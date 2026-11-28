@@ -1,4 +1,8 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.data
+
+import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.screens.SavedMessage
+import ai.duagenai.design.screens.isOfficialAgentThread
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException

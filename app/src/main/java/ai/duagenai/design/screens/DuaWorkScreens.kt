@@ -1,5 +1,11 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.AgentInstructionItem
+import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.data.LEGACY_OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.SkillItem
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -15,17 +21,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +49,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -50,12 +68,14 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,9 +116,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.theme.LocalDuaGenAISpacing
 import ai.duagenai.design.theme.TeamilyLightPalette
 import ai.duagenai.design.theme.TeamilyMarks
 import ai.duagenai.design.theme.TeamilyPalette
+import ai.duagenai.design.theme.TeamilyShapes
+import ai.duagenai.design.theme.teamilyCanvas
 import ai.duagenai.design.theme.teamilyPalette
 
 /* ============================================================================
@@ -1887,4 +1910,36 @@ private fun AgentChatHeaderPillLongDarkPreview() = DuaGenAITheme(darkTheme = tru
         onOpenProfile = {},
         onInvite = {},
     )
+}
+
+@Preview(name = "tap48 — light", showBackground = true)
+@Composable
+private fun Tap48Preview() = DuaGenAITheme(darkTheme = false) {
+    val c = rememberAgentColors()
+    Box(
+        modifier = Modifier
+            .background(c.body)
+            .padding(16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .tap48(
+                    onClick = {},
+                    visual = Modifier
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(c.plusFill),
+                    label = stringResource(R.string.create_agent_action),
+                )
+                .padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.create_agent_action),
+                style = t(16, 22, true),
+                color = c.plusIcon,
+            )
+        }
+    }
 }

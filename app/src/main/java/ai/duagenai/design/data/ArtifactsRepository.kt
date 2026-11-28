@@ -1,4 +1,6 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.data
+
+import ai.duagenai.design.screens.nowLabel
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

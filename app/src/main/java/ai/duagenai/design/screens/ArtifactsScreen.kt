@@ -1,5 +1,13 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactVersionItem
+import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.artifactSizeLabel
+import ai.duagenai.design.data.deleteWithUndo
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi

@@ -238,6 +238,12 @@ claim("1", "screens/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
+claim("1", "data/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the data/ count", /(\d+) in `data\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/data", ".kt"),
+  ),
+);
+
 claim("1", "theme/ Kotlin file count matches AGENTS.md", () =>
   numberClaim("the theme/ count", /(\d+) in `theme\/`/, () =>
     countFiles("app/src/main/java/ai/duagenai/design/theme", ".kt"),
@@ -474,7 +480,7 @@ claim("6.17", "DuaAgentSkills hardcodes the number of starter skills AGENTS.md c
 );
 
 claim("6.17", "BaseRemoteRepository maps official agent ids (dua-work / legacy dua-agent) to Dua Work", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/screens/BaseRemoteRepository.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
   const ok =
     src.includes('OFFICIAL_AGENT_ID = "dua-work"') &&
     src.includes('LEGACY_OFFICIAL_AGENT_ID = "dua-agent"') &&
@@ -488,13 +494,13 @@ claim("6.17", "BaseRemoteRepository maps official agent ids (dua-work / legacy d
 
 claim("6.17", "BaseRemoteRepository blocks delete via isOfficialAgentId", () =>
   has(
-    "app/src/main/java/ai/duagenai/design/screens/BaseRemoteRepository.kt",
+    "app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt",
     "if (isOfficialAgentId(id))",
   ),
 );
 
 claim("6.17", "InMemorySkillsDataSource seeds every skill with isStarter = true", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/BaseRemoteRepository.kt", "isStarter = true"),
+  has("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt", "isStarter = true"),
 );
 
 claim("6.17", "HomeScreen uses DuaWorkHeroCard and R.string.dua_work_title without PERSONAL_AGENT_TITLE", () => {
@@ -534,16 +540,16 @@ claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () =>
 // ---------------------------------------------------------------------------
 
 claim("7", "ChatTranscriptStore.kt cites sse.mjs", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/ChatTranscriptStore.kt", "sse.mjs"),
+  has("app/src/main/java/ai/duagenai/design/data/ChatTranscriptStore.kt", "sse.mjs"),
 );
 claim("7", "ChatTranscriptStoreTest.kt cites sse.mjs", () =>
   has("app/src/test/java/ai/duagenai/design/screens/ChatTranscriptStoreTest.kt", "sse.mjs"),
 );
 claim("7", "X-Dua-Native: 1 is sent from JsonHttpClient", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
+  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
 );
 claim("7", "instanceFollowRedirects is false on authenticated requests", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/JsonHttpClient.kt", "instanceFollowRedirects = false"),
+  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", "instanceFollowRedirects = false"),
 );
 
 // ---------------------------------------------------------------------------
@@ -553,7 +559,7 @@ claim("7", "instanceFollowRedirects is false on authenticated requests", () =>
 // Fixed: the Apps Script secret and its client are gone. The check is kept and
 // inverted rather than deleted, so a reintroduction fails here.
 claim("9", "ApiConfig no longer declares sheetSecretKey", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/screens/ApiConfig.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/data/ApiConfig.kt");
   const there = src.includes("sheetSecretKey") || src.includes("SHEET_WEB_APP_URL");
   return {
     ok: !there,
@@ -564,12 +570,15 @@ claim("9", "ApiConfig no longer declares sheetSecretKey", () => {
 claim("9", "SheetBackendClient is deleted", () =>
   absent("app/src/main/java/ai/duagenai/design/screens/SheetBackendClient.kt"),
 );
+claim("9", "SheetBackendClient is not present in data/", () =>
+  absent("app/src/main/java/ai/duagenai/design/data/SheetBackendClient.kt"),
+);
 // Fixed: allowBackup is disabled in AndroidManifest.xml. Kept inverted so re-enabling fails CI.
 claim("9", "allowBackup is disabled in AndroidManifest.xml", () =>
   has("app/src/main/AndroidManifest.xml", 'android:allowBackup="false"'),
 );
 claim("9", "SessionStore stores the token in noBackupFilesDir", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/SessionStore.kt", "noBackupFilesDir"),
+  has("app/src/main/java/ai/duagenai/design/data/SessionStore.kt", "noBackupFilesDir"),
 );
 claim("9", "the oversized test class line count matches AGENTS.md", () => {
   const claimed = claimedNumber(/One (\d+)-line test class in `nav\/`/);

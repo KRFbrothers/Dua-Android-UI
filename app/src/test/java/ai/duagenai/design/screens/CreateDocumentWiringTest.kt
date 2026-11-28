@@ -1,5 +1,13 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactVersionItem
+import ai.duagenai.design.data.ArtifactsDataSource
+import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.data.WriteResult
+
 import ai.duagenai.design.theme.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled

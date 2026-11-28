@@ -9,9 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ai.duagenai.design.screens.SettingsStore
+import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.TokenStore
 import ai.duagenai.design.theme.DuaGenAITheme
 
 /**

@@ -14,6 +14,9 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.ConversationItem
+
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -66,21 +69,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1885,6 +1896,251 @@ private fun TabGlyph(tab: HomeTab, tint: Color, strong: Boolean = false) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Agents & Discover dock tab destinations
+// ---------------------------------------------------------------------------
+
+/**
+ * The Agents / Discover list card: `TeamilyShapes.card` on `bgSurface`, a 1dp
+ * `border` edge and the resting glass shadow, with a leading [avatar], a title
+ * and one subtitle line. The whole card is one 48dp+ button for TalkBack.
+ */
+@Composable
+internal fun TeamilyListCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .teamilyRestingShadow(palette, TeamilyShapes.card),
+        shape = TeamilyShapes.card,
+        color = palette.bgSurface,
+        border = BorderStroke(1.dp, palette.border),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            avatar()
+            Spacer(Modifier.width(spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AgentsScreen(
+    modifier: Modifier = Modifier,
+    agents: List<AgentItem> = emptyList(),
+    onCreateAgent: () -> Unit = {},
+    /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
+    bottomBar: @Composable () -> Unit = {},
+    /** Opens the agent's thread on the shared `chat/{chatId}?title=` route. */
+    onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+) {
+    val spacing = LocalDuaGenAISpacing.current
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = bottomBar,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Agents",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                },
+                actions = {
+                    IconButton(onClick = onCreateAgent) {
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = "New Agent",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+    ) { inner ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxSize()
+                    .padding(horizontal = spacing.gutter, vertical = spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                Text(
+                    text = "MANAGED",
+                    style = DuaGenAITextStyles.eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (agents.isEmpty()) {
+                    Text(
+                        text = "No agents yet",
+                        style = DuaGenAITextStyles.rowTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "Agents you add will show up here.",
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                        contentPadding = PaddingValues(bottom = 96.dp),
+                    ) {
+                        items(agents.size, key = { agents[it].id }) { idx ->
+                            val agent = agents[idx]
+                            TeamilyListCard(
+                                title = agent.name,
+                                subtitle = agent.description.ifBlank { "Mode: ${agent.mode}" },
+                                onClick = { onOpenChat(agent.id, agent.name) },
+                                avatar = {
+                                    PandaMark(
+                                        size = 40.dp,
+                                        contentDescription = agent.name,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One suggested starting point, with its leading glyph. */
+private data class DiscoverCard(val title: String, val subtitle: String, val icon: ImageVector)
+
+private val discoverCards = listOf(
+    DiscoverCard("Draft a landing page", "Dark hero, one CTA, mobile-first", Icons.Outlined.Web),
+    DiscoverCard("Build a 12-slide deck", "Brand theme, exported to your workspace", Icons.Outlined.Slideshow),
+    DiscoverCard("Reconcile this month", "Match invoices against the ledger", Icons.AutoMirrored.Outlined.ReceiptLong),
+    DiscoverCard("Summarise a long PDF", "Cited, with the pages quoted", Icons.Outlined.Description),
+)
+
+@Composable
+fun DiscoverScreen(
+    modifier: Modifier = Modifier,
+    /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
+    bottomBar: @Composable () -> Unit = {},
+    /**
+     * Starts a NEW thread from a card on the shared chat route. The nav host
+     * gives it a fresh id; the card title is the title and first message.
+     */
+    onStartChat: (prompt: String) -> Unit = {},
+) {
+    val spacing = LocalDuaGenAISpacing.current
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = bottomBar,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Discover",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+    ) { inner ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxSize()
+                .padding(horizontal = spacing.gutter, vertical = spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "START WITH",
+                    style = DuaGenAITextStyles.eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // Sample cards, not a live catalogue yet.
+                Spacer(Modifier.width(spacing.xs))
+                DemoBadge()
+            }
+            discoverCards.forEach { card ->
+                TeamilyListCard(
+                    title = card.title,
+                    subtitle = card.subtitle,
+                    onClick = { onStartChat(card.title) },
+                    avatar = {
+                        val palette = teamilyPalette()
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(DuaGenAITheme.shapes.avatarList)
+                                .background(palette.primarySoft),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                card.icon,
+                                contentDescription = null,
+                                tint = palette.primaryInk,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+        }
+    }
+}
+
 @Preview(name = "Home Dua — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Preview(name = "Home Dua — light — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
 @Preview(name = "Home Dua — light — foldable", showBackground = true, widthDp = 673, heightDp = 841)
@@ -1912,3 +2168,19 @@ private fun HomeAgentLight() = DuaGenAITheme(darkTheme = false) {
 private fun HomeAgentDark() = DuaGenAITheme(darkTheme = true) {
     HomeScreen(mode = HomeMode.Agent)
 }
+
+@Preview(name = "Agents \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsLight() = DuaGenAITheme(darkTheme = false) { AgentsScreen() }
+
+@Preview(name = "Agents \u2014 dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsDark() = DuaGenAITheme(darkTheme = true) { AgentsScreen() }
+
+@Preview(name = "Discover \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun DiscoverLight() = DuaGenAITheme(darkTheme = false) { DiscoverScreen() }
+
+@Preview(name = "Discover \u2014 dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun DiscoverDark() = DuaGenAITheme(darkTheme = true) { DiscoverScreen() }
