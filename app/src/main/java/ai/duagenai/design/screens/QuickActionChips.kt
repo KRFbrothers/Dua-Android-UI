@@ -29,7 +29,7 @@ import ai.duagenai.design.theme.teamilyPalette
 /**
  * A caption plus prompt chips in rows of two.
  *
- * Lived in `DuaAgentDemoScreen.kt` until that demo screen was deleted; Dua
+ * Lived in the legacy Dua Work demo screen until that screen was deleted; Dua
  * home's quick starters still use it, so it moved here rather than going with
  * the demo.
  */
