@@ -40,6 +40,11 @@ class McpServerListSaverTest {
     private fun save(value: List<McpServerItem>): List<String>? =
         with(McpServerListSaver) { scope.save(value) } as List<String>?
 
+    /** The restore half, narrowed back to the model list. */
+    @Suppress("UNCHECKED_CAST")
+    private fun restore(saved: Any): List<McpServerItem>? =
+        McpServerListSaver.restore(saved) as List<McpServerItem>?
+
     @Test
     fun `saves only primitives so the bundle can hold it`() {
         val saved = save(servers)!!
@@ -53,7 +58,7 @@ class McpServerListSaverTest {
 
     @Test
     fun `round trip restores every field of every server`() {
-        val restored = McpServerListSaver.restore(save(servers))
+        val restored = restore(save(servers)!!)
 
         assertNotNull("restore must produce a list", restored)
         assertEquals(servers, restored)
@@ -61,7 +66,7 @@ class McpServerListSaverTest {
 
     @Test
     fun `round trip keeps the enabled flag and tool count`() {
-        val restored = McpServerListSaver.restore(save(servers))!!
+        val restored = restore(save(servers)!!)!!
 
         assertEquals(false, restored[1].enabled)
         assertEquals(12, restored[1].toolCount)
@@ -79,7 +84,7 @@ class McpServerListSaverTest {
         val saved = save(emptyList())
 
         assertNull("listSaver encodes an empty list as null", saved)
-        assertEquals(emptyList<McpServerItem>(), McpServerListSaver.restore(emptyList()))
+        assertEquals(emptyList<McpServerItem>(), restore(emptyList<String>()))
     }
 
     @Test
@@ -88,7 +93,7 @@ class McpServerListSaverTest {
         // on restore — the complete servers come back and the partial one goes.
         val truncated = save(servers)!!.dropLast(3)
 
-        val restored = McpServerListSaver.restore(truncated)
+        val restored = restore(truncated)
 
         assertEquals(2, restored?.size)
         assertEquals(servers[0], restored?.get(0))
