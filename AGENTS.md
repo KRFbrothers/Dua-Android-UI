@@ -93,7 +93,7 @@ Behaviour implemented. Existing file edited in place, nothing duplicated, no unr
 
 ## 9. Known defects, do not repeat them
 
-`allowBackup` enabled in `AndroidManifest.xml`. The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. CI swallowing the SDK install failure. Release unsigned, minify off. `versionCode` never incremented. Demo conversation data with a real-looking handle reachable in `DuaAgentScreens`. One 5724-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. `RECORD_AUDIO` declared but never requested from Kotlin.
+The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. CI swallowing the SDK install failure. Release unsigned, minify off. `versionCode` never incremented. Demo conversation data with a real-looking handle reachable in `DuaAgentScreens`. One 5724-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. `RECORD_AUDIO` declared but never requested from Kotlin.
 
 ## 10. Why this file replaced the last two
 
