@@ -564,8 +564,9 @@ claim("9", "ApiConfig no longer declares sheetSecretKey", () => {
 claim("9", "SheetBackendClient is deleted", () =>
   absent("app/src/main/java/ai/duagenai/design/screens/SheetBackendClient.kt"),
 );
-claim("9", "allowBackup is enabled in AndroidManifest.xml", () =>
-  has("app/src/main/AndroidManifest.xml", 'android:allowBackup="true"'),
+// Fixed: allowBackup is disabled in AndroidManifest.xml. Kept inverted so re-enabling fails CI.
+claim("9", "allowBackup is disabled in AndroidManifest.xml", () =>
+  has("app/src/main/AndroidManifest.xml", 'android:allowBackup="false"'),
 );
 claim("9", "SessionStore stores the token in noBackupFilesDir", () =>
   has("app/src/main/java/ai/duagenai/design/screens/SessionStore.kt", "noBackupFilesDir"),
