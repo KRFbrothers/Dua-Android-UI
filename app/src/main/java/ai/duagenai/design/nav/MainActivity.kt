@@ -11,7 +11,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.screens.RequestNotificationPermissionOnOpen
 import ai.duagenai.design.screens.ThemeMode
+import ai.duagenai.design.screens.rememberNotificationPermission
 import ai.duagenai.design.theme.DuaGenAITheme
 
 /**
@@ -41,6 +43,15 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Dark -> true
                 ThemeMode.System -> isSystemInDarkTheme()
             }
+            // Android 13+ gates notifications behind a runtime permission, and
+            // the switches default to ON: `defaultNotificationState` has Push
+            // and TaskUpdates true, so a fresh install shows them enabled while
+            // the system drops every notification. Asking only when the
+            // Notifications screen opens would never reach a user who does not
+            // visit it, so the grant is requested once at launch. The hook is a
+            // no-op below API 33 and asks at most once per process.
+            val notificationPermission = rememberNotificationPermission()
+            RequestNotificationPermissionOnOpen(notificationPermission)
             DuaGenAITheme(darkTheme = isDark) {
                 DuaGenAINavHost()
             }

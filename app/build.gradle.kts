@@ -62,6 +62,75 @@ fun engineBaseUrlFor(buildTypeSuffix: String): String {
         ?: defaultEngineBaseUrl
 }
 
+/* ============================================================================
+ *  Release signing.
+ *
+ *  A release build is only installable as an update if it is signed with the
+ *  SAME key as the build already on the device. Before this block existed the
+ *  release build type declared no `signingConfig` at all, so `assembleRelease`
+ *  produced an unsigned APK that no store and no device would accept.
+ *
+ *  The key is never in this repo. `.gitignore` blocks `*.jks`, `*.keystore`,
+ *  `keystore.properties` and `signing.properties`, and AGENTS.md section 4
+ *  records that no keystore has ever been committed. The four values arrive
+ *  from one of two places, in this order:
+ *
+ *    1. `keystore.properties` at the repo root (local builds, git-ignored)
+ *    2. environment variables (CI): DUA_KEYSTORE_PATH, DUA_KEYSTORE_PASSWORD,
+ *       DUA_KEY_ALIAS, DUA_KEY_PASSWORD
+ *
+ *  When neither is present the `release` signing config is not created, and
+ *  `checkReleaseSigning` fails `assembleRelease` / `bundleRelease` with the
+ *  reason. A release APK signed with the throwaway debug key would install
+ *  nowhere and update nothing, so failing is the honest outcome.
+ * ==========================================================================*/
+
+/**
+ * `keystore.properties` at the repo root, read through a provider.
+ *
+ * Why a provider and not `file.readText()`: `gradle.properties` turns the
+ * configuration cache on. A plain read at configuration time is invisible to
+ * the cache, so editing the keystore file would keep serving the old key from
+ * a cached configuration. `providers.fileContents` registers the file as a
+ * configuration input, so a change invalidates the cache. A missing file
+ * yields an empty string, which parses to an empty map.
+ */
+val keystoreProperties: Provider<Map<String, String>> =
+    providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+        .asText
+        .map { text ->
+            if (text.isBlank()) {
+                emptyMap()
+            } else {
+                java.util.Properties().apply { load(text.reader()) }
+                    .entries
+                    .associate { (key, value) -> key.toString() to value.toString() }
+            }
+        }
+
+/** One signing value: `keystore.properties` first, then the environment. */
+fun signingValue(propertyKey: String, envKey: String): String? =
+    keystoreProperties.get()[propertyKey]?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
+
+val releaseKeystorePath: String? = signingValue("storeFile", "DUA_KEYSTORE_PATH")
+val releaseKeystorePassword: String? = signingValue("storePassword", "DUA_KEYSTORE_PASSWORD")
+val releaseKeyAlias: String? = signingValue("keyAlias", "DUA_KEY_ALIAS")
+val releaseKeyPassword: String? = signingValue("keyPassword", "DUA_KEY_PASSWORD")
+
+/**
+ * True only when all four values are present AND the keystore file exists.
+ *
+ * A provider, so `checkReleaseSigning` evaluates it at execution time against
+ * the real filesystem rather than against a cached configuration.
+ */
+val hasReleaseKeystore: Provider<Boolean> = providers.provider {
+    val path = releaseKeystorePath ?: return@provider false
+    val complete = listOf(releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+        .all { !it.isNullOrBlank() }
+    complete && rootProject.file(path).isFile
+}
+
 android {
     namespace = "ai.duagenai.design"
     compileSdk {
@@ -74,10 +143,28 @@ android {
         applicationId = "ai.duagenai.design"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // Bumped by hand on every release. Android refuses to install an update
+        // whose versionCode is not higher than the installed one, so a release
+        // without a bump cannot ship.
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Created only when a key is actually configured. `release` below reads it
+    // with `findByName`, which returns null when it is absent, and
+    // `checkReleaseSigning` then fails the release build instead of letting an
+    // unsigned artefact through.
+    signingConfigs {
+        if (hasReleaseKeystore.get()) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystorePath.orEmpty())
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -91,6 +178,10 @@ android {
         }
         release {
             isMinifyEnabled = false
+            // Null when no keystore is configured; `checkReleaseSigning` fails
+            // assembleRelease / bundleRelease in that case, so an unsigned
+            // artefact is never produced silently.
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -192,3 +283,37 @@ val copyRobolectricAndroidAll = tasks.register<Copy>("copyRobolectricAndroidAll"
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     dependsOn(copyRobolectricAndroidAll)
 }
+
+/* ============================================================================
+ *  Release signing gate.
+ *
+ *  `assembleRelease` and `bundleRelease` depend on this task, which fails when
+ *  no release keystore is configured. Without it the release build type would
+ *  quietly produce `app-release-unsigned.apk`, which installs nowhere, and the
+ *  failure would surface only when someone tried to ship it.
+ *
+ *  `tasks.matching { ... }.configureEach` rather than `tasks.named(...)`: the
+ *  AGP tasks are registered after this script body runs, and `named` would
+ *  throw at configuration time. `configureEach` is also configuration-cache
+ *  safe, which `gradle.properties` requires.
+ * ==========================================================================*/
+
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    group = "verification"
+    description = "Fails when a release build would have no signing key."
+    doLast {
+        if (!hasReleaseKeystore.get()) {
+            throw GradleException(
+                "No release keystore configured, so a release build cannot be signed. " +
+                    "Provide keystore.properties at the repo root (storeFile, storePassword, " +
+                    "keyAlias, keyPassword) or the DUA_KEYSTORE_PATH, DUA_KEYSTORE_PASSWORD, " +
+                    "DUA_KEY_ALIAS and DUA_KEY_PASSWORD environment variables. " +
+                    "An unsigned APK installs nowhere, and one signed with the debug key " +
+                    "cannot update an install signed with the release key.",
+            )
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
+    .configureEach { dependsOn(checkReleaseSigning) }

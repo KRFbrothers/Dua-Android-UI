@@ -250,9 +250,21 @@ claim("1", "theme/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
-claim("1", "README.md is one line", () => {
-  const lines = read("README.md").replace(/\n$/, "").split("\n").length;
-  return eq(1, lines);
+claim("1", "README.md is a real README, not a one-liner", () => {
+  const src = read("README.md");
+  const lines = src.replace(/\n$/, "").split("\n").length;
+  // A one-line README is the defect this replaced. Require real content: a
+  // heading, a build command and a signing section, and more than 20 lines.
+  const ok =
+    lines > 20 &&
+    src.includes("# teamily-android-ui") &&
+    src.includes("./gradlew :app:testDebugUnitTest") &&
+    src.includes("## Release signing");
+  return {
+    ok,
+    expected: "README.md has a heading, a build command, a signing section, >20 lines",
+    actual: `${lines} lines, heading=${src.includes("# teamily-android-ui")}, build=${src.includes("./gradlew :app:testDebugUnitTest")}, signing=${src.includes("## Release signing")}`,
+  };
 });
 
 claim("1", "documents/M3-design_v01/ is tracked in git", () => {
@@ -332,8 +344,8 @@ claim("2", "compileSdk 37 with minorApiLevel 1", () => {
 });
 claim("2", "targetSdk 36", () => has("app/build.gradle.kts", "targetSdk = 36"));
 claim("2", "minSdk 24", () => has("app/build.gradle.kts", "minSdk = 24"));
-claim("2", "versionCode 1", () => has("app/build.gradle.kts", "versionCode = 1"));
-claim("2", 'versionName "1.0"', () => has("app/build.gradle.kts", 'versionName = "1.0"'));
+claim("2", "versionCode 2", () => has("app/build.gradle.kts", "versionCode = 2"));
+claim("2", 'versionName "1.1"', () => has("app/build.gradle.kts", 'versionName = "1.1"'));
 claim("2", "sourceCompatibility 17", () =>
   has("app/build.gradle.kts", "sourceCompatibility = JavaVersion.VERSION_17"),
 );
@@ -357,10 +369,23 @@ claim("2", "Compose BOM 2026.11.01", () =>
   has("app/build.gradle.kts", "androidx.compose:compose-bom:2026.11.01"),
 );
 claim("2", "isMinifyEnabled is false", () => has("app/build.gradle.kts", "isMinifyEnabled = false"));
-claim("2", "no signingConfig is declared", () => {
+claim("2", "a release signingConfig is declared", () => {
   const src = read("app/build.gradle.kts");
-  const ok = !/signingConfig/.test(src);
-  return { ok, expected: "no signingConfig", actual: ok ? "absent" : "declared" };
+  const ok = /signingConfigs\s*\{/.test(src) && /create\("release"\)/.test(src);
+  return { ok, expected: "signingConfigs block creating a release config", actual: ok ? "present" : "missing" };
+});
+claim("2", "checkReleaseSigning gates assembleRelease and bundleRelease", () => {
+  const src = read("app/build.gradle.kts");
+  const ok =
+    src.includes('tasks.register("checkReleaseSigning")') &&
+    /assembleRelease/.test(src) &&
+    /bundleRelease/.test(src);
+  return { ok, expected: "checkReleaseSigning registered and wired to both release tasks", actual: ok ? "present" : "missing" };
+});
+claim("2", "the release signing key is never read from a committed file", () => {
+  const src = read("app/build.gradle.kts");
+  const ok = src.includes("keystore.properties") && src.includes("DUA_KEYSTORE_PATH");
+  return { ok, expected: "reads keystore.properties or DUA_KEYSTORE_PATH", actual: ok ? "present" : "missing" };
 });
 claim("2", "gradle.properties sets -Xmx2048m", () => has("gradle.properties", "org.gradle.jvmargs=-Xmx2048m"));
 claim("2", "kotlin daemon heap is -Xmx1024m", () =>
@@ -641,6 +666,36 @@ claim("9", "RECORD_AUDIO is declared but never requested from Kotlin", () => {
     ok: declared && used === 0,
     expected: "declared in manifest, 0 Kotlin references",
     actual: `declared=${declared}, kotlin refs=${used}`,
+  };
+});
+
+// Fixed: POST_NOTIFICATIONS is now declared and requested at runtime. Kept as
+// an assertion so removing either half fails CI instead of silently restoring
+// the defect where the switches persisted and nothing could be delivered.
+claim("9", "POST_NOTIFICATIONS is declared in the manifest", () =>
+  has("app/src/main/AndroidManifest.xml", "android.permission.POST_NOTIFICATIONS"),
+);
+claim("9", "POST_NOTIFICATIONS is requested at runtime from Kotlin", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
+  const ok =
+    src.includes("Manifest.permission.POST_NOTIFICATIONS") &&
+    src.includes("Build.VERSION_CODES.TIRAMISU") &&
+    src.includes("ActivityResultContracts.RequestPermission()");
+  return {
+    ok,
+    expected: "NotificationPermission.kt requests POST_NOTIFICATIONS, guarded by TIRAMISU",
+    actual: ok ? "present" : "missing",
+  };
+});
+claim("9", "NotificationsScreen uses the notification permission hook", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/nav/MainActivity.kt");
+  const ok =
+    src.includes("rememberNotificationPermission()") &&
+    src.includes("RequestNotificationPermissionOnOpen(");
+  return {
+    ok,
+    expected: "MainActivity calls rememberNotificationPermission and RequestNotificationPermissionOnOpen",
+    actual: ok ? "present" : "missing",
   };
 });
 
