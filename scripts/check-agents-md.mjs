@@ -545,7 +545,7 @@ claim("6.17", "HomeScreen hero card is the only Dua Work row and AGENTS.md says 
   const agents = read("AGENTS.md");
   const ok =
     src.includes("fun DuaWorkHeroCard(") &&
-    src.includes("R.string.dua_work_title") &&
+    src.includes("R.string.dua_work_hero_title_pattern") &&
     !src.includes("PERSONAL_AGENT_TITLE") &&
     !src.includes("home_pinned_official_row") &&
     agents.includes("does not repeat Dua Work as a pinned row");
