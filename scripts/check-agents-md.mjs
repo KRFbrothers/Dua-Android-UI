@@ -503,16 +503,19 @@ claim("6.17", "InMemorySkillsDataSource seeds every skill with isStarter = true"
   has("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt", "isStarter = true"),
 );
 
-claim("6.17", "HomeScreen uses DuaWorkHeroCard and R.string.dua_work_title without PERSONAL_AGENT_TITLE", () => {
+claim("6.17", "HomeScreen hero card is the only Dua Work row and AGENTS.md says so", () => {
   const src = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const agents = read("AGENTS.md");
   const ok =
     src.includes("fun DuaWorkHeroCard(") &&
     src.includes("R.string.dua_work_title") &&
-    !src.includes("PERSONAL_AGENT_TITLE");
+    !src.includes("PERSONAL_AGENT_TITLE") &&
+    !src.includes("home_pinned_official_row") &&
+    agents.includes("does not repeat Dua Work as a pinned row");
   return {
     ok,
-    expected: "HomeScreen uses DuaWorkHeroCard + R.string.dua_work_title without PERSONAL_AGENT_TITLE",
-    actual: ok ? "found" : "hero card check failed",
+    expected: "hero card only, no home_pinned_official_row, AGENTS.md states that",
+    actual: ok ? "found" : "hero card or pinned-row claim failed",
   };
 });
 
