@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.data
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

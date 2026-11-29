@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore

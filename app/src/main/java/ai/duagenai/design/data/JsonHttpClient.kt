@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.data
 
 import java.io.IOException
 import java.net.HttpURLConnection
