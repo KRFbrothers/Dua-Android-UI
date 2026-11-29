@@ -39,9 +39,12 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -73,6 +76,9 @@ import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -145,6 +151,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import ai.duagenai.design.theme.MaxContentWidth
 
@@ -1930,35 +1939,38 @@ fun AgentsScreen(
     /** Opens the agent's thread on the shared `chat/{chatId}?title=` route. */
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
 ) {
-    val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    // `borderStrong` is the light-only token, so a null value means dark mode.
+    val isDark = palette.borderStrong == null
+
+    var selectedTab by rememberSaveable { mutableStateOf(AgentsTab.Agents) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf(AgentsSort.Newest) }
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
+
+    val visible = remember(agents, query, sort) {
+        val needle = query.trim()
+        val matched = if (needle.isEmpty()) {
+            agents
+        } else {
+            agents.filter { agent ->
+                agent.name.contains(needle, ignoreCase = true) ||
+                    agent.description.contains(needle, ignoreCase = true)
+            }
+        }
+        when (sort) {
+            AgentsSort.Newest -> matched
+            AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
+        }
+    }
 
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = bottomBar,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.agents_screen_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                },
-                actions = {
-                    IconButton(onClick = onCreateAgent) {
-                        Icon(
-                            Icons.Filled.Add,
-                            contentDescription = "New Agent",
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
+        // The header applies its own `statusBarsPadding()`, so the Scaffold must
+        // not add the system-bar inset a second time.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
         Box(
             modifier = Modifier
@@ -1970,48 +1982,494 @@ fun AgentsScreen(
                 modifier = Modifier
                     .widthIn(max = MaxContentWidth)
                     .fillMaxSize()
-                    .padding(horizontal = spacing.gutter, vertical = spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    .statusBarsPadding(),
             ) {
-                Text(
-                    text = stringResource(R.string.agents_section_managed),
-                    style = DuaGenAITextStyles.eyebrow,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                AgentsHeader(onCreateAgent = onCreateAgent)
+
+                AgentsTabSwitcher(
+                    selected = selectedTab,
+                    isDark = isDark,
+                    onSelect = { selectedTab = it },
                 )
-                if (agents.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.public_profile_no_agents),
-                        style = DuaGenAITextStyles.rowTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.agents_empty_body),
-                        style = DuaGenAITextStyles.snippet,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                        contentPadding = PaddingValues(bottom = 96.dp),
-                    ) {
-                        items(agents.size, key = { agents[it].id }) { idx ->
-                            val agent = agents[idx]
-                            TeamilyListCard(
-                                title = agent.name,
-                                subtitle = agent.description.ifBlank {
-                                    stringResource(R.string.agents_mode_label, agent.mode)
-                                },
-                                onClick = { onOpenChat(agent.id, agent.name) },
-                                avatar = {
-                                    PandaMark(
-                                        size = 40.dp,
-                                        contentDescription = agent.name,
-                                    )
+
+                when (selectedTab) {
+                    AgentsTab.Agents -> {
+                        AgentsSearchRow(
+                            query = query,
+                            onQueryChange = { query = it },
+                            filterOpen = filterOpen,
+                            onToggleFilter = { filterOpen = !filterOpen },
+                        )
+                        if (filterOpen) {
+                            AgentsSortChips(
+                                selected = sort,
+                                onSelect = {
+                                    sort = it
+                                    filterOpen = false
                                 },
                             )
                         }
+                        if (visible.isEmpty()) {
+                            AgentsEmptyState(
+                                modifier = Modifier.weight(1f),
+                                title = stringResource(
+                                    if (agents.isEmpty()) R.string.public_profile_no_agents
+                                    else R.string.agents_no_results_title,
+                                ),
+                                body = stringResource(
+                                    if (agents.isEmpty()) R.string.agents_empty_body
+                                    else R.string.agents_no_results_body,
+                                ),
+                                actionLabel = if (agents.isEmpty()) {
+                                    stringResource(R.string.agents_empty_action)
+                                } else {
+                                    null
+                                },
+                                onAction = onCreateAgent,
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 4.dp,
+                                    bottom = 108.dp,
+                                ),
+                            ) {
+                                items(visible.size, key = { visible[it].id }) { idx ->
+                                    val agent = visible[idx]
+                                    AgentCard(
+                                        agent = agent,
+                                        onChat = { onOpenChat(agent.id, agent.name) },
+                                    )
+                                }
+                            }
+                        }
                     }
+
+                    AgentsTab.Teams -> AgentsEmptyState(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(R.string.agents_teams_empty_title),
+                        body = stringResource(R.string.agents_teams_empty_body),
+                        actionLabel = stringResource(R.string.agents_teams_action),
+                        onAction = onCreateAgent,
+                    )
+
+                    AgentsTab.Automations -> AgentsEmptyState(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(R.string.agents_automations_empty_title),
+                        body = stringResource(R.string.agents_automations_empty_body),
+                        actionLabel = stringResource(R.string.agents_automations_action),
+                        onAction = onCreateAgent,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The three segments of the Agents tab switcher. */
+private enum class AgentsTab { Agents, Teams, Automations }
+
+/** The order the agent list is shown in. */
+private enum class AgentsSort { Newest, Name }
+
+/**
+ * Header: the "Agents" title and the soft tonal `+` that opens Create Agent.
+ * The circle is 44dp inside a 48dp touch target.
+ */
+@Composable
+private fun AgentsHeader(onCreateAgent: () -> Unit) {
+    val newAgentCd = stringResource(R.string.agents_new_cd)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.agents_screen_title),
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onCreateAgent)
+                .semantics { contentDescription = newAgentCd },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The underline tab switcher. The active label is bold and carries a 2.5dp
+ * rounded bar; the inactive ones stay `onSurfaceVariant` with a transparent
+ * bar so the row never shifts.
+ */
+@Composable
+private fun AgentsTabSwitcher(
+    selected: AgentsTab,
+    isDark: Boolean,
+    onSelect: (AgentsTab) -> Unit,
+) {
+    val underline = if (isDark) {
+        MaterialTheme.colorScheme.secondary
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AgentsTab.entries.forEach { tab ->
+            val active = tab == selected
+            val label = when (tab) {
+                AgentsTab.Agents -> stringResource(R.string.agents_tab_agents)
+                AgentsTab.Teams -> stringResource(R.string.agents_tab_teams)
+                AgentsTab.Automations -> stringResource(R.string.agents_tab_automations)
+            }
+            Column(
+                modifier = Modifier
+                    .width(IntrinsicSize.Min)
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Tab, onClick = { onSelect(tab) })
+                    .semantics {
+                        contentDescription = label
+                        this.selected = active
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 15.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = if (active) {
+                        MaterialTheme.colorScheme.onBackground
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .clip(CircleShape)
+                        .background(if (active) underline else Color.Transparent),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The capsule search field plus the bare filter button. The field is a real
+ * input: it live-filters the list by name and description.
+ */
+@Composable
+private fun AgentsSearchRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filterOpen: Boolean,
+    onToggleFilter: () -> Unit,
+) {
+    val searchCd = stringResource(R.string.agents_search_cd)
+    val filterCd = stringResource(R.string.agents_filter_cd)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.agents_search_hint),
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = searchCd },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onToggleFilter)
+                .semantics {
+                    contentDescription = filterCd
+                    if (filterOpen) selected = true
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Tune,
+                contentDescription = null,
+                tint = if (filterOpen) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+/** The sort chips the filter button reveals. */
+@Composable
+private fun AgentsSortChips(
+    selected: AgentsSort,
+    onSelect: (AgentsSort) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AgentsSort.entries.forEach { option ->
+            val active = option == selected
+            val label = when (option) {
+                AgentsSort.Newest -> stringResource(R.string.agents_sort_newest)
+                AgentsSort.Name -> stringResource(R.string.agents_sort_name)
+            }
+            Surface(
+                onClick = { onSelect(option) },
+                shape = CircleShape,
+                color = if (active) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 13.5.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One agent row: a 48dp tonal avatar, the name and a two-line description, and
+ * a compact "Chat" capsule. The capsule is 38dp tall inside a 48dp target.
+ */
+@Composable
+private fun AgentCard(
+    agent: AgentItem,
+    onChat: () -> Unit,
+) {
+    val palette = teamilyPalette()
+    val chatCd = stringResource(R.string.agents_chat_cd, agent.name)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(palette.primarySoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                PandaMark(size = 28.dp, contentDescription = agent.name)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp),
+            ) {
+                Text(
+                    text = agent.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = agent.description.ifBlank { "Mode: ${agent.mode}" },
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onChat)
+                    .semantics { contentDescription = chatCd },
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.height(38.dp),
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.agents_chat_action),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A centred empty state: a title, one supporting line and an optional quick
+ * action. Used by the empty agent list and by the Teams / Automations tabs.
+ */
+@Composable
+private fun AgentsEmptyState(
+    title: String,
+    body: String,
+    actionLabel: String?,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = title,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = body,
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (actionLabel != null) {
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                onClick = onAction,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = actionLabel,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -2149,11 +2607,44 @@ private fun HomeAgentDark() = DuaGenAITheme(darkTheme = true) {
 
 @Preview(name = "Agents \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun AgentsLight() = DuaGenAITheme(darkTheme = false) { AgentsScreen() }
+private fun AgentsLight() = DuaGenAITheme(darkTheme = false) {
+    AgentsScreen(agents = previewAgents)
+}
 
 @Preview(name = "Agents \u2014 dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun AgentsDark() = DuaGenAITheme(darkTheme = true) { AgentsScreen() }
+private fun AgentsDark() = DuaGenAITheme(darkTheme = true) {
+    AgentsScreen(agents = previewAgents)
+}
+
+/** Sample rows for the Agents previews only; never rendered in the app. */
+private val previewAgents = listOf(
+    AgentItem(
+        id = "preview-content-creator",
+        name = "Content Creator",
+        description = "Writes posts, captions and long-form drafts in your voice.",
+    ),
+    AgentItem(
+        id = "preview-image-prompt",
+        name = "Image Prompt Engineer",
+        description = "Turns a rough idea into a precise image prompt.",
+    ),
+    AgentItem(
+        id = "preview-visual-storyteller",
+        name = "Visual Storyteller",
+        description = "Builds a shot list and a storyboard from a brief.",
+    ),
+    AgentItem(
+        id = "preview-short-video",
+        name = "Short-Video Editing",
+        description = "Cuts a long clip into short vertical edits.",
+    ),
+    AgentItem(
+        id = "preview-frontend",
+        name = "Frontend Developer",
+        description = "Scaffolds screens and components from a spec.",
+    ),
+)
 
 @Preview(name = "Discover \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable

@@ -187,6 +187,27 @@
     <string name="agents_section_managed">MANAGED</string>
     <string name="agents_empty_body">Agents you add will show up here.</string>
     <string name="agents_mode_label">Mode: %1$s</string>
+    <!-- Agents tab redesign: switcher, search, cards, empty states -->
+    <string name="agents_tab_agents">Agents</string>
+    <string name="agents_tab_teams">Agent Teams</string>
+    <string name="agents_tab_automations">Automations</string>
+    <string name="agents_new_cd">New Agent</string>
+    <string name="agents_search_hint">Search agents</string>
+    <string name="agents_search_cd">Search agents</string>
+    <string name="agents_filter_cd">Filter and sort agents</string>
+    <string name="agents_sort_newest">Newest first</string>
+    <string name="agents_sort_name">Name A to Z</string>
+    <string name="agents_chat_action">Chat</string>
+    <string name="agents_chat_cd">Chat with %1$s</string>
+    <string name="agents_empty_action">Create an agent</string>
+    <string name="agents_no_results_title">No agents match</string>
+    <string name="agents_no_results_body">Try another name, or clear the search.</string>
+    <string name="agents_teams_empty_title">No agent teams yet</string>
+    <string name="agents_teams_empty_body">Agent teams are not available in this build yet.</string>
+    <string name="agents_teams_action">Create a team</string>
+    <string name="agents_automations_empty_title">No automations yet</string>
+    <string name="agents_automations_empty_body">Automations are not available in this build yet.</string>
+    <string name="agents_automations_action">Create an automation</string>
     <string name="discover_screen_title">Discover</string>
     <string name="discover_section_start">START WITH</string>
     <string name="mcp_servers_label">ADK_MCP_SERVERS</string>
