@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
  *            borderGradient (--nv-edge) 145deg #FFF 0% / #E8EDE9 35% / #CFD9D2 100%
  *    dark    AMOLED depth (freeze override by Fareed, fix/genuine-teamily-android-ui):
  *            canvas #0F1412 (#242B27 glow at 8% 92%, transparent at 48%)
- *            bgSurface/bottomnavBg #1A231E · composerBg #222D27 · cardHero #1E3A2B
+ *            bgSurface #1A231E · bottomnavBg #1F2521 · composerBg #222D27 · cardHero #1E3A2B
  *            border / rim #D1DAD3 @ 0x38 · borderGradient (--nv-edge) #AEBBB1 @ 0x5C -> #4B5750
  *            primary fill = brandGradient #0B8249 -> #087C45, white glyph, subtle glow
  *            bubbleUser #1E4632 · bubbleAgent #1A231E
@@ -172,14 +172,15 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Hero pinned card fill (dark).
     cardHeroColor = Color(0xFF1E3A2B),
     heroCardBorder = Color(0x18AEBBB1),
-    // Live measured recessed search field: #181D1B (R=24, G=29, B=27)
-    surfaceRecessed = Color(0xFF181D1B),
+    // Live measured recessed search field: #181C1B (R=24, G=28, B=27)
+    surfaceRecessed = Color(0xFF181C1B),
     // Header sits on the canvas, so it matches it (no band at the top).
     statusbarBg = Color(0xFF1D2120),
     topbarBg = Color(0xFF1D2120),
     // Top of `--nv-glass-surface` dark (spec allows solid #323B36 only as an elevated fallback).
     composerBg = Color(0xFF222D27),
-    bottomnavBg = Color(0xFF1A231E),
+    // Live measured dock fill: #1F2521 (R=31, G=37, B=33).
+    bottomnavBg = Color(0xFF1F2521),
     // Live measured primary text: #F7F9F7 (R=247, G=249, B=247)
     textPrimary = DuagenAIInkDark,
     // Section labels on the home list, sampled 8 Nov 2026: #B4BFB8
@@ -192,8 +193,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Header add button. Fill #CBE7D2, glyph #17201B.
     plusFill = DuagenAIGreenDark,
     plusIcon = DuagenAIGreenDarkOn,
-    // Selected tab bubble #545B56, label #F7F9F7. Idle icons #EDF1ED.
-    navSelected = Color(0xFF545B56),
+    // Selected tab bubble #545A56, label #F7F9F7. Idle icons #EDF1ED.
+    navSelected = Color(0xFF545A56),
     navSelectedContent = Color(0xFFF7F9F7),
     iconIdle = Color(0xFFEDF1ED),
     accent = DuagenAIGreen,
