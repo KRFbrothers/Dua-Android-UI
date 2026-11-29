@@ -1223,6 +1223,7 @@ fun DuaAgentWorkspaceScreen(
     onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
 ) {
     val c = rememberAgentColors()
+    val tapToOpen = stringResource(R.string.home_tap_to_open)
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(c) { AgentAppBar("Agent workspace", c, onBack, center = true) }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -1293,7 +1294,7 @@ fun DuaAgentWorkspaceScreen(
                     ConversationRow(
                         c = c,
                         title = item.title,
-                        subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                        subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
                         time = item.lastMessageAt,
                         onClick = { onOpenConversation(item.id, item.title) },
                         avatar = { AgentAvatar(item.agentId, item.title, 40.dp) },
@@ -1326,6 +1327,7 @@ fun DuaAgentOverviewScreen(
     } else {
         stringResource(R.string.agent_overview_description, agentName)
     }
+    val tapToOpen = stringResource(R.string.home_tap_to_open)
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(c, subtitle = "Attention, recent work, and original conversations") {
@@ -1419,7 +1421,7 @@ fun DuaAgentOverviewScreen(
                     ConversationRow(
                         c = c,
                         title = item.title,
-                        subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                        subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
                         time = item.lastMessageAt,
                         onClick = { onOpenConversation(item.id, item.title) },
                         avatar = { AgentAvatar(item.agentId, item.title, 40.dp) },

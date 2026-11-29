@@ -884,14 +884,14 @@ internal fun ComposerMcpSheet(
             SheetSectionLabel("Server & MCP Capabilities")
             Column(Modifier.alpha(if (mcpEnabled) 1f else 0.45f)) {
                 Text(
-                    text = "ADK_MCP_SERVERS",
+                    text = stringResource(R.string.mcp_servers_label),
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
                 )
                 if (ADK_MCP_SERVERS.isEmpty()) {
                     Text(
-                        text = "None configured",
+                        text = stringResource(R.string.mcp_none_configured),
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
@@ -900,7 +900,7 @@ internal fun ComposerMcpSheet(
                     ToolChips(ADK_MCP_SERVERS)
                 }
                 Text(
-                    text = "Built-in tools",
+                    text = stringResource(R.string.mcp_builtin_tools),
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(

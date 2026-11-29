@@ -1746,15 +1746,14 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The empty Chats state is centred in the list, not pinned under the header.
+     * The empty Chats copy sits under the Chats header.
      *
-     * It used to be a top-aligned Column with `padding(top = 12.dp)`, which left
-     * roughly 80% of the screen empty below it and made the screen look broken
-     * rather than intentionally empty. It now sits in a `fillParentMaxHeight` Box
-     * with `contentAlignment = Center`.
+     * Centring it in the leftover list height left a large blank between
+     * "Chats · 0" and the message, so the copy looked parked above the dock.
+     * It now follows the header by one section gap (`spacing.lg`, 16dp).
      */
     @Test
-    fun emptyChatsStateIsCentredNotStuckUnderTheHeader() {
+    fun emptyChatsStateSitsUnderTheChatsHeader() {
         launch()
         switchTo(HomeMode.Agent)
 
@@ -1765,46 +1764,57 @@ class DuaGenAINavHostTest {
             .fetchSemanticsNode().boundsInRoot.bottom
         val empty = compose.onNodeWithTag("home_empty_chats_state")
             .fetchSemanticsNode().boundsInRoot
+        val gap = empty.top - headerBottom
 
-        // Not hugging the header: a real gap, not the old 12dp.
         assertTrue(
-            "empty state must clear the Chats header, gap was " +
-                "${(empty.top - headerBottom) / density}dp",
-            empty.top - headerBottom >= 40f * density,
+            "empty state must sit one section gap under the Chats header, gap was " +
+                "${gap / density}dp",
+            gap in (12f * density)..(24f * density),
         )
-
-        // And it sits in the middle third of the list viewport, not at its top.
-        val centre = (empty.top + empty.bottom) / 2f
-        val lower = viewport.top + viewport.height * 0.30f
-        val upper = viewport.top + viewport.height * 0.70f
         assertTrue(
-            "empty state must be vertically centred, its centre was at " +
-                "${(centre - viewport.top) / density}dp of ${viewport.height / density}dp",
-            centre in lower..upper,
+            "empty state must stay in the top of the list, its top was " +
+                "${(empty.top - viewport.top) / density}dp of ${viewport.height / density}dp",
+            empty.top < viewport.top + viewport.height * 0.45f,
         )
     }
 
     /**
-     * The section divider is inset to the content, not full-bleed.
+     * The section divider is part of the Pinned block.
      *
-     * It used to be a bare `HorizontalDivider` with only vertical padding, so it
-     * ran the whole 390dp screen width while every other element on Agent home is
-     * inset. It read as a rule from a different layout system.
-     *
-     * It is now inset symmetrically on both sides to the section header's TEXT
-     * left edge:
+     * With no pinned chats it used to draw anyway, a rule with nothing above it
+     * between the hero card and "Chats · 0". It is absent in that state. When a
+     * real pinned chat exists it is inset symmetrically to the header text edge:
      *
      *   inset = gutter (14) + header inner padding (6) + icon (13) + xs (4) = 37dp
      *
-     * Both sides use the same value. An earlier revision used 37dp on the left
-     * and 20dp on the right, which lined the rule up with two different edges and
-     * made it look off-centre. The inset is derived from the same constants the
-     * composables use, so this test fails if either side drifts.
+     * Both sides use the same value. The inset is derived from the same constants
+     * the composable uses, so this test fails if either side drifts.
      */
     @Test
-    fun sectionDividerIsInsetToTheContentNotFullBleed() {
+    fun sectionDividerIsHiddenWhenNothingIsPinned() {
         launch()
         switchTo(HomeMode.Agent)
+        assertEquals(
+            "the divider must be absent when nothing is pinned",
+            0,
+            compose.onAllNodesWithTag("home_section_divider", useUnmergedTree = true)
+                .fetchSemanticsNodes().size,
+        )
+    }
+
+    @Test
+    fun sectionDividerIsInsetToTheContentNotFullBleed() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversations = listOf(
+                        ConversationItem(id = "chat_pin_1", title = "Launch Checklist", pinned = true),
+                    ),
+                )
+            }
+        }
+        compose.waitForIdle()
 
         val density = compose.density.density
         val rootWidth = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.width

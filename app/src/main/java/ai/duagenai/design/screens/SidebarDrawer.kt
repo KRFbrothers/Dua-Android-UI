@@ -273,7 +273,7 @@ fun SidebarDrawer(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "HISTORY",
+                        text = stringResource(R.string.drawer_history_label),
                         style = DuaGenAITextStyles.eyebrow,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -290,7 +290,7 @@ fun SidebarDrawer(
                         // says so instead of listing chats that are not there.
                         item {
                             Text(
-                                text = "No conversations yet",
+                                text = stringResource(R.string.agent_no_conversations),
                                 style = drawerRowText().copy(fontSize = 15.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
@@ -307,7 +307,7 @@ fun SidebarDrawer(
                         // the other unbuilt destinations.
                         item {
                             Text(
-                                text = "See all",
+                                text = stringResource(R.string.drawer_see_all),
                                 style = drawerRowText().copy(fontSize = 15.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
@@ -350,7 +350,7 @@ fun SidebarDrawer(
                         )
                         Spacer(Modifier.width(spacing.sm))
                         Text(
-                            text = "Chat",
+                            text = stringResource(R.string.drawer_new_chat),
                             style = drawerRowText().copy(fontWeight = FontWeight.Bold),
                         )
                     }

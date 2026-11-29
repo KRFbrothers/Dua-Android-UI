@@ -729,7 +729,7 @@ fun ChatScreen(
                                 )
                                 Spacer(Modifier.width(spacing.xs))
                                 Text(
-                                    text = "Agent · always on",
+                                    text = stringResource(R.string.chat_agent_always_on),
                                     style = DuaGenAITextStyles.meta,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

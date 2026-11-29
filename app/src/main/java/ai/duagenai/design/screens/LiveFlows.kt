@@ -133,7 +133,7 @@ internal fun profileChatRows(): List<ProfileListRow> = emptyList()
  * that used to fill this list are gone — they were not the user's agents.
  */
 internal fun profileAgentRows(created: List<String>): List<ProfileListRow> = buildList {
-    add(ProfileListRow(AGENT_CHAT_ID, DUA_WORK_TITLE, DUA_WORK_PINNED_SUBTITLE, DUA_WORK_TIME))
+    add(ProfileListRow(AGENT_CHAT_ID, DUA_WORK_TITLE, DUA_WORK_PINNED_SUBTITLE))
     created.forEachIndexed { index, line ->
         add(ProfileListRow(madeAgentId(line, index), madeAgentName(line), "Your agent"))
     }
@@ -408,13 +408,13 @@ internal fun ProfileListScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "Abhi kuch nahi hai",
+                    text = stringResource(R.string.flow_empty_title),
                     style = DuaGenAITextStyles.rowTitle,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(LocalDuaGenAISpacing.current.xs))
                 Text(
-                    text = "Yahan jo aap banayenge wahi dikhega.",
+                    text = stringResource(R.string.flow_empty_body),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -426,7 +426,7 @@ internal fun ProfileListScreen(
             ) {
                 item {
                     Text(
-                        text = "$kicker · ${rows.size}",
+                        text = stringResource(R.string.flow_section_count, kicker, rows.size),
                         style = DuaGenAITextStyles.eyebrow,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(
@@ -572,7 +572,7 @@ internal fun PublicProfileScreen(
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "AGENTS",
+                text = stringResource(R.string.profile_stat_agents),
                 style = DuaGenAITextStyles.eyebrow,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -709,12 +709,12 @@ internal fun SettingsDirectory(
     )
     if (visible.isEmpty()) {
         Text(
-            text = "Kuch nahi mila",
+            text = stringResource(R.string.flow_no_match),
             style = DuaGenAITextStyles.rowTitle,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = "Doosra shabd try karein.",
+            text = stringResource(R.string.flow_no_match_hint),
             style = DuaGenAITextStyles.snippet,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1271,7 +1271,7 @@ internal fun SkillConfigScreen(
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
-                                text = "Agent Capability Engine",
+                                text = stringResource(R.string.capability_engine_title),
                                 style = DuaGenAITextStyles.rowTitle,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -1281,7 +1281,7 @@ internal fun SkillConfigScreen(
                             color = palette.signalGreen.copy(alpha = 0.15f),
                         ) {
                             Text(
-                                text = "${enabledIds.size + activeTools.size} Active",
+                                text = stringResource(R.string.capability_active_count, enabledIds.size + activeTools.size),
                                 style = DuaGenAITextStyles.meta,
                                 color = palette.signalGreen,
                                 modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
@@ -1289,7 +1289,7 @@ internal fun SkillConfigScreen(
                         }
                     }
                     Text(
-                        text = "Configure personas, native ADK execution tools, and Model Context Protocol (MCP) servers connected to Dua Work.",
+                        text = stringResource(R.string.capability_engine_body),
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1412,7 +1412,7 @@ internal fun SkillConfigScreen(
                                                     color = palette.signalGreen.copy(alpha = 0.15f),
                                                 ) {
                                                     Text(
-                                                        text = "Active",
+                                                        text = stringResource(R.string.capability_active),
                                                         style = DuaGenAITextStyles.meta,
                                                         color = palette.signalGreen,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -1572,7 +1572,7 @@ internal fun SkillConfigScreen(
                                             color = MaterialTheme.colorScheme.surfaceVariant,
                                         ) {
                                             Text(
-                                                text = "${server.toolCount} tools",
+                                                text = stringResource(R.string.mcp_tool_count, server.toolCount),
                                                 style = DuaGenAITextStyles.meta,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -1580,7 +1580,7 @@ internal fun SkillConfigScreen(
                                         }
                                     }
                                     Text(
-                                        text = "${server.transport.uppercase()} • ${server.command}",
+                                        text = stringResource(R.string.mcp_server_command, server.transport.uppercase(), server.command),
                                         style = DuaGenAITextStyles.snippet,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -1622,7 +1622,7 @@ internal fun SkillConfigScreen(
                             )
                             Spacer(Modifier.width(spacing.xs))
                             Text(
-                                text = "Add MCP Server",
+                                text = stringResource(R.string.mcp_add_server),
                                 style = DuaGenAITextStyles.rowTitle,
                                 color = palette.signalGreen,
                             )
@@ -1725,13 +1725,13 @@ internal fun CreateKindScreen(
                 minLines = 4,
             )
             Text(
-                text = "KAISE CHALEGA",
+                text = stringResource(R.string.create_how_it_works),
                 style = DuaGenAITextStyles.eyebrow,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             for ((index, step) in tile.steps.withIndex()) {
                 Text(
-                    text = "${index + 1}. $step",
+                    text = stringResource(R.string.create_step, index + 1, step),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -1739,7 +1739,7 @@ internal fun CreateKindScreen(
             if (kind == "document" && onBanao != null) {
                 if (!signedIn) {
                     Text(
-                        text = "Document save karne ke liye pehle sign in karo.",
+                        text = stringResource(R.string.create_document_sign_in),
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1787,7 +1787,7 @@ internal fun CreateKindScreen(
                 }
             } else {
                 Text(
-                    text = "Yahan generation nahi hoti. Yeh screen sirf navigation hai.",
+                    text = stringResource(R.string.create_navigation_only),
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

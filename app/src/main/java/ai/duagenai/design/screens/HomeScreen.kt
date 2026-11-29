@@ -23,6 +23,8 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
@@ -129,6 +131,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import ai.duagenai.design.theme.DuaGenAITextStyles
 import ai.duagenai.design.theme.TeamilyMarks
+import ai.duagenai.design.theme.TeamilyMotion
 import ai.duagenai.design.theme.DuaGenAITheme
 import ai.duagenai.design.theme.LocalDuaGenAISpacing
 import ai.duagenai.design.theme.TeamilyShapes
@@ -307,7 +310,7 @@ fun HomeScreen(
      * that circle's top-right rim. The green app badge is [AppBadge].
      */
     userAvatar: Painter? = null,
-    hasUnreadMemory: Boolean = true,
+    hasUnreadMemory: Boolean = false,
     conversations: List<ConversationItem> = emptyList(),
     /** Pull-to-refresh state and callback for refreshing the agent & conversation list. */
     isRefreshing: Boolean = false,
@@ -738,11 +741,6 @@ private fun ModeToggle(
 internal const val DUA_WORK_TITLE = "Dua Work"
 internal const val DUA_WORK_HERO_SUBTITLE = "Your official agent \u2014 tap to chat"
 internal const val DUA_WORK_PINNED_SUBTITLE = "I'm Dua Work \u2014 the official agent of Dua Gen AI"
-/** Timestamp on the pinned row: "Mon" right-aligned matching Teamily parity. */
-internal const val DUA_WORK_TIME = "Mon"
-
-/** Header brand text. Matches Teamily AI mobile app parity. */
-internal const val APP_NAME = "Dua Gen AI"
 
 /**
  * The section header's leading glyph. Named because the divider's inset is
@@ -804,15 +802,22 @@ private fun AgentHomeTopBar(
             }
         }
 
-        // CENTER — badge + app name. Compact, with 8dp between them.
+        // CENTER — badge + app name. The row fills the bar and keeps 48dp clear
+        // on both sides, so the title stays centred and a large font stops
+        // before the avatar and the plus. 8dp between badge and name is the
+        // measured gap; the spacing scale has no 8dp step.
         Row(
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = 48.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppBadge(size = 28.dp)
             Spacer(Modifier.width(8.dp))
             Text(
-                text = APP_NAME,
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontSize = 20.sp,
                     lineHeight = 24.sp,
@@ -821,6 +826,7 @@ private fun AgentHomeTopBar(
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -851,14 +857,14 @@ private fun AgentHomeTopBar(
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Create Agent") },
+                    text = { Text(stringResource(R.string.create_agent_title)) },
                     onClick = {
                         menuOpen = false
                         onCreateAgent()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("New Group") },
+                    text = { Text(stringResource(R.string.menu_new_group)) },
                     onClick = {
                         menuOpen = false
                         onNewGroup()
@@ -1015,7 +1021,7 @@ private fun SearchRow(
                 )
                 Spacer(Modifier.width(spacing.sm))
                 Text(
-                    text = "Search",
+                    text = stringResource(R.string.home_search_placeholder),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 16.sp,
                     ),
@@ -1091,7 +1097,7 @@ internal fun DuaWorkHeroCard(
         border = BorderStroke(0.5.dp, palette.heroCardBorder),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChatAvatar(
@@ -1277,7 +1283,7 @@ private fun EmptyChatsMessage(modifier: Modifier = Modifier) {
             .testTag("home_empty_chats_state"),
     ) {
         Text(
-            text = "No conversations yet",
+            text = stringResource(R.string.agent_no_conversations),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Normal,
                 fontSize = 14.5.sp,
@@ -1287,7 +1293,7 @@ private fun EmptyChatsMessage(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Chats you start will appear here.",
+            text = stringResource(R.string.home_empty_chats_body),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Normal,
                 fontSize = 13.sp,
@@ -1341,6 +1347,13 @@ private fun SectionHeader(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val expandedState = stringResource(R.string.home_section_expanded)
+    val collapsedState = stringResource(R.string.home_section_collapsed)
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 0f else -90f,
+        animationSpec = tween(TeamilyMotion.durationSmall),
+        label = "chevron",
+    )
     Row(
         modifier = Modifier
             // The whole row is the tap target, not just the ~100dp of content.
@@ -1361,7 +1374,7 @@ private fun SectionHeader(
             .sizeIn(minHeight = 48.dp)
             .padding(horizontal = spacing.sm)
             .semantics(mergeDescendants = true) {
-                stateDescription = if (expanded) "Expanded" else "Collapsed"
+                stateDescription = if (expanded) expandedState else collapsedState
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1408,7 +1421,7 @@ private fun SectionHeader(
             DemoBadge()
         }
         Spacer(Modifier.width(spacing.xs))
-        Canvas(Modifier.size(11.dp).rotate(if (expanded) 0f else -90f)) {
+        Canvas(Modifier.size(11.dp).rotate(rotation)) {
             val w = size.width
             val h = size.height
             val p = Path().apply {
@@ -1434,16 +1447,16 @@ private fun AgentHomeList(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
+    val tapToOpen = stringResource(R.string.home_tap_to_open)
     var pinnedExpanded by rememberSaveable { mutableStateOf(true) }
     var chatsExpanded by rememberSaveable { mutableStateOf(true) }
     val pinnedChats = remember(conversations) { conversations.filter { it.pinned } }
     val regularChats = remember(conversations) { conversations.filterNot { it.pinned } }
 
     if (conversations.isEmpty()) {
-        // Nothing to scroll, so a plain Column is the right container: the empty
-        // state can then take the space left under the Chats header and centre
-        // itself in it. A LazyColumn item cannot do that — `fillParentMaxHeight`
-        // measures the whole viewport, so the text would land below the fold.
+        // Nothing to scroll. The empty copy sits under the Chats header with
+        // one section gap. Centring it in the leftover height left a large
+        // blank under the header and parked the message above the dock.
         Column(modifier = modifier.fillMaxWidth()) {
             AgentHomeHeaderBlock(
                 pinnedExpanded = pinnedExpanded,
@@ -1455,19 +1468,13 @@ private fun AgentHomeList(
                 onOpenListedChat = onOpenListedChat,
             )
             if (chatsExpanded) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        // Same screen gutter as the headers and the hero card, so
-                        // all of them share one left edge.
-                        .padding(horizontal = spacing.gutter)
-                        // Clearance for the floating dock drawn over the list.
-                        .padding(bottom = 112.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EmptyChatsMessage()
-                }
+                EmptyChatsMessage(
+                    modifier = Modifier.padding(
+                        start = spacing.gutter,
+                        end = spacing.gutter,
+                        top = spacing.lg,
+                    ),
+                )
             }
         }
     } else {
@@ -1503,7 +1510,7 @@ private fun AgentHomeList(
                         val item = regularChats[index]
                         CanvasChatRow(
                             title = item.title,
-                            subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                            subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
                             time = item.lastMessageAt,
                             onClick = { onOpenListedChat(item.id, item.title) },
                         ) {
@@ -1527,10 +1534,11 @@ private fun AgentHomeList(
 
 /**
  * The Pinned and Chats header block: "Pinned · N" → the user's pinned chats →
- * a thin divider → "Chats · N". Dua Work is not repeated here: it lives on the
- * hero card only, and the Pinned section is drawn only when real pinned chats
- * exist, so its count is always the real one. Shared by the scrolling list and
- * the empty layout so the two cannot drift apart.
+ * a thin divider → "Chats · N". The divider is part of the Pinned block, so it
+ * is absent when nothing is pinned. Dua Work is not repeated here: it lives on
+ * the hero card only, and the Pinned section is drawn only when real pinned
+ * chats exist, so its count is always the real one. Shared by the scrolling
+ * list and the empty layout so the two cannot drift apart.
  */
 @Composable
 private fun AgentHomeHeaderBlock(
@@ -1544,6 +1552,7 @@ private fun AgentHomeHeaderBlock(
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
+    val tapToOpen = stringResource(R.string.home_tap_to_open)
     // One root Column: a LazyColumn `item {}` places its content in a single
     // slot, so emitting three siblings here would stack them on top of each
     // other instead of one below the next.
@@ -1551,7 +1560,7 @@ private fun AgentHomeHeaderBlock(
         if (pinnedChats.isNotEmpty()) {
             SectionHeader(
                 icon = SectionIcon.Pin,
-                label = "Pinned \u00b7 ${pinnedChats.size}",
+                label = stringResource(R.string.home_section_pinned, pinnedChats.size),
                 expanded = pinnedExpanded,
                 onToggle = onTogglePinned,
             )
@@ -1559,7 +1568,7 @@ private fun AgentHomeHeaderBlock(
                 pinnedChats.forEach { item ->
                     CanvasChatRow(
                         title = item.title,
-                        subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                        subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
                         time = item.lastMessageAt,
                         onClick = { onOpenListedChat(item.id, item.title) },
                     ) {
@@ -1576,34 +1585,28 @@ private fun AgentHomeHeaderBlock(
                     }
                 }
             }
+            // The divider belongs to the Pinned block. With nothing pinned it
+            // used to sit alone between the hero card and "Chats · N".
+            //
+            // Inset is symmetric, on the section header's TEXT edge:
+            //   gutter (14) + header inner padding (6) + icon (13) + xs (4) = 37dp
+            val dividerInset = spacing.gutter + spacing.sm + SECTION_ICON_SIZE + spacing.xs
+            HorizontalDivider(
+                modifier = Modifier
+                    .padding(
+                        start = dividerInset,
+                        end = dividerInset,
+                        top = 6.dp,
+                        bottom = 2.dp,
+                    )
+                    .testTag("home_section_divider"),
+                thickness = 0.5.dp,
+                color = palette.border,
+            )
         }
-        // The divider used to be full-bleed: it ran the whole 390dp width while
-        // every other element on the screen is inset, so it read as a line from a
-        // different layout system. It is now inset symmetrically on both sides to
-        // the section header's TEXT edge, so the rule reads as belonging to the
-        // header block rather than to the chat rows below it.
-        //
-        //   inset = gutter (14) + header inner padding (6) + icon (13) + xs (4)
-        //         = 37dp  -> the "Pinned"/"Chats" label's left edge
-        //
-        // Both sides use the same value: an asymmetric rule (37dp left, 20dp
-        // right) lined up with two different edges and looked off-centre.
-        val dividerInset = spacing.gutter + spacing.sm + SECTION_ICON_SIZE + spacing.xs
-        HorizontalDivider(
-            modifier = Modifier
-                .padding(
-                    start = dividerInset,
-                    end = dividerInset,
-                    top = 6.dp,
-                    bottom = 2.dp,
-                )
-                .testTag("home_section_divider"),
-            thickness = 0.5.dp,
-            color = palette.border,
-        )
         SectionHeader(
             icon = SectionIcon.Chat,
-            label = "Chats \u00b7 $regularCount",
+            label = stringResource(R.string.home_section_chats, regularCount),
             expanded = chatsExpanded,
             onToggle = onToggleChats,
         )
@@ -1628,7 +1631,7 @@ internal fun HomeBottomNav(
      * yet, so it defaults to false: no dot, and TalkBack says just "Memory".
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
-    hasUnreadMemory: Boolean = true,
+    hasUnreadMemory: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -1937,7 +1940,7 @@ fun AgentsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Agents",
+                        text = stringResource(R.string.agents_screen_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -1971,18 +1974,18 @@ fun AgentsScreen(
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
                 Text(
-                    text = "MANAGED",
+                    text = stringResource(R.string.agents_section_managed),
                     style = DuaGenAITextStyles.eyebrow,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (agents.isEmpty()) {
                     Text(
-                        text = "No agents yet",
+                        text = stringResource(R.string.public_profile_no_agents),
                         style = DuaGenAITextStyles.rowTitle,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Agents you add will show up here.",
+                        text = stringResource(R.string.agents_empty_body),
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1996,7 +1999,9 @@ fun AgentsScreen(
                             val agent = agents[idx]
                             TeamilyListCard(
                                 title = agent.name,
-                                subtitle = agent.description.ifBlank { "Mode: ${agent.mode}" },
+                                subtitle = agent.description.ifBlank {
+                                    stringResource(R.string.agents_mode_label, agent.mode)
+                                },
                                 onClick = { onOpenChat(agent.id, agent.name) },
                                 avatar = {
                                     PandaMark(
@@ -2016,13 +2021,6 @@ fun AgentsScreen(
 /** One suggested starting point, with its leading glyph. */
 private data class DiscoverCard(val title: String, val subtitle: String, val icon: ImageVector)
 
-private val discoverCards = listOf(
-    DiscoverCard("Draft a landing page", "Dark hero, one CTA, mobile-first", Icons.Outlined.Web),
-    DiscoverCard("Build a 12-slide deck", "Brand theme, exported to your workspace", Icons.Outlined.Slideshow),
-    DiscoverCard("Reconcile this month", "Match invoices against the ledger", Icons.AutoMirrored.Outlined.ReceiptLong),
-    DiscoverCard("Summarise a long PDF", "Cited, with the pages quoted", Icons.Outlined.Description),
-)
-
 @Composable
 fun DiscoverScreen(
     modifier: Modifier = Modifier,
@@ -2035,6 +2033,28 @@ fun DiscoverScreen(
     onStartChat: (prompt: String) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val discoverCards = listOf(
+        DiscoverCard(
+            stringResource(R.string.discover_card_landing_title),
+            stringResource(R.string.discover_card_landing_subtitle),
+            Icons.Outlined.Web,
+        ),
+        DiscoverCard(
+            stringResource(R.string.discover_card_deck_title),
+            stringResource(R.string.discover_card_deck_subtitle),
+            Icons.Outlined.Slideshow,
+        ),
+        DiscoverCard(
+            stringResource(R.string.discover_card_reconcile_title),
+            stringResource(R.string.discover_card_reconcile_subtitle),
+            Icons.AutoMirrored.Outlined.ReceiptLong,
+        ),
+        DiscoverCard(
+            stringResource(R.string.discover_card_pdf_title),
+            stringResource(R.string.discover_card_pdf_subtitle),
+            Icons.Outlined.Description,
+        ),
+    )
 
     Scaffold(
         modifier = modifier,
@@ -2044,7 +2064,7 @@ fun DiscoverScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Discover",
+                        text = stringResource(R.string.discover_screen_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -2070,7 +2090,7 @@ fun DiscoverScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "START WITH",
+                    text = stringResource(R.string.discover_section_start),
                     style = DuaGenAITextStyles.eyebrow,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -576,7 +576,7 @@ fun AppearanceScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Appearance",
+                        text = stringResource(R.string.appearance_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -616,7 +616,7 @@ fun AppearanceScreen(
         ) {
             item {
                 Text(
-                    text = "THEME",
+                    text = stringResource(R.string.appearance_section_theme),
                     style = DuaGenAITextStyles.eyebrow,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -641,7 +641,7 @@ fun AppearanceScreen(
             }
             item {
                 Text(
-                    text = "System default follows your device's light / dark setting.",
+                    text = stringResource(R.string.appearance_system_hint),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -733,7 +733,7 @@ fun NotificationsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Notifications",
+                        text = stringResource(R.string.notifications_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -773,7 +773,7 @@ fun NotificationsScreen(
         ) {
             item {
                 Text(
-                    text = "ALERTS",
+                    text = stringResource(R.string.notifications_section_alerts),
                     style = DuaGenAITextStyles.eyebrow,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -870,7 +870,7 @@ fun StorageScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Storage",
+                        text = stringResource(R.string.storage_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -916,13 +916,13 @@ fun StorageScreen(
                 ) {
                     Column(Modifier.padding(spacing.lg)) {
                         Text(
-                            text = "USED",
+                            text = stringResource(R.string.storage_used_label),
                             style = DuaGenAITextStyles.eyebrow,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(spacing.xxs))
                         Text(
-                            text = "${formatGb(usedGb)} of ${formatGb(totalGb)}",
+                            text = stringResource(R.string.storage_used_of_total, formatGb(usedGb), formatGb(totalGb)),
                             style = DuaGenAITextStyles.statNumber,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -938,7 +938,7 @@ fun StorageScreen(
                         )
                         Spacer(Modifier.height(spacing.sm))
                         Text(
-                            text = "${(fraction * 100).toInt()}% used",
+                            text = stringResource(R.string.storage_percent_used, (fraction * 100).toInt()),
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -956,7 +956,7 @@ fun StorageScreen(
             }
             item {
                 Text(
-                    text = "Clearing the cache removes temporary files. Your chats, memories and artifacts are not affected.",
+                    text = stringResource(R.string.storage_clear_cache_body),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

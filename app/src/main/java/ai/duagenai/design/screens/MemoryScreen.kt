@@ -5,6 +5,7 @@ import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
 import ai.duagenai.design.data.deleteWithUndo
+import ai.duagenai.design.R
 
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -68,6 +69,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -341,7 +343,7 @@ fun MemoryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Memory",
+                        text = stringResource(R.string.memory_screen_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -936,7 +938,7 @@ private fun MemoryContextMenu(
         DropdownMenuItem(
             text = {
                 Text(
-                    text = "Delete",
+                    text = stringResource(R.string.action_delete),
                     style = DuaGenAITextStyles.rowTitle,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -1109,14 +1111,14 @@ private fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "Koi memory nahi mili",
+                text = stringResource(R.string.memory_no_match),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.sm))
             Text(
-                text = "Search ya filter badal kar dekhein.",
+                text = stringResource(R.string.memory_no_match_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -1149,14 +1151,14 @@ private fun MemoryEmptyState(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "Abhi koi memory nahi hai",
+                text = stringResource(R.string.memory_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.sm))
             Text(
-                text = "Memories yahan dikhengi — jo cheezein Dua aur Agent yaad rakhenge.",
+                text = stringResource(R.string.memory_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
