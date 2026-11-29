@@ -1321,13 +1321,13 @@ private fun EmptyChatsMessage(
 @Composable
 internal fun VerifiedCheck() {
     val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
     Canvas(
         Modifier
             // Reference measures 14×13 px (11–12dp). 12dp is the 4dp-grid size.
             .size(sizes.iconVerified)
             .semantics { contentDescription = "Verified" },
     ) {
-    val sizes = LocalDuaGenAISizes.current
         val w = size.width
         val h = size.height
         drawCircle(palette.accent)
@@ -2092,6 +2092,8 @@ private enum class AgentsSort { Newest, Name }
  */
 @Composable
 private fun AgentsHeader(onCreateAgent: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val newAgentCd = stringResource(R.string.agents_new_cd)
     Row(
         modifier = Modifier
@@ -2099,8 +2101,6 @@ private fun AgentsHeader(onCreateAgent: () -> Unit) {
             .padding(horizontal = spacing.lg, vertical = spacing.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
         Text(
             text = stringResource(R.string.agents_screen_title),
             style = DuaGenAITextStyles.screenTitle,
