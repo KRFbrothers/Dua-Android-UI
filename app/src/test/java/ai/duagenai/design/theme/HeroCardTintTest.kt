@@ -56,13 +56,13 @@ class HeroCardTintTest {
 
     @Test
     fun dark_heroCardTint_isTheDedicatedToken() {
-        assertEquals(DuagenAIHeroCardDark, TeamilyDarkPalette.cardHeroColor)
+        assertEquals(DuagenAIHeroFill, TeamilyDarkPalette.cardHeroColor)
     }
 
     @Test
-    fun dark_heroCardTint_keepsItsPreviousValue() {
-        // Refactor, not redesign: the dark card must look exactly as before.
-        assertEquals(Color(0xFF1E3A2B), TeamilyDarkPalette.cardHeroColor)
+    fun dark_heroCardTint_matchesTheReference() {
+        // 1:1 with the Teamily AI reference screenshot: #253D30.
+        assertEquals(Color(0xFF253D30), TeamilyDarkPalette.cardHeroColor)
     }
 
     @Test
