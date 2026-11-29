@@ -94,18 +94,30 @@ fun engineBaseUrlFor(buildTypeSuffix: String): String {
  * a cached configuration. `providers.fileContents` registers the file as a
  * configuration input, so a change invalidates the cache. A missing file
  * yields an empty string, which parses to an empty map.
+ *
+ * The parse is hand-rolled rather than `java.util.Properties`: the Gradle
+ * Kotlin DSL script classpath does not expose the `java.util` package, so
+ * `java.util.Properties()` fails to resolve and the whole build script fails to
+ * compile. The format here is the one this file actually uses, `key=value` per
+ * line with `#` comments, which is a subset of what Properties accepts.
  */
 val keystoreProperties: Provider<Map<String, String>> =
     providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
         .asText
         .map { text ->
-            if (text.isBlank()) {
-                emptyMap()
-            } else {
-                java.util.Properties().apply { load(text.reader()) }
-                    .entries
-                    .associate { (key, value) -> key.toString() to value.toString() }
-            }
+            text.lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") }
+                .mapNotNull { line ->
+                    val separator = line.indexOf('=')
+                    if (separator <= 0) {
+                        null
+                    } else {
+                        line.substring(0, separator).trim() to
+                            line.substring(separator + 1).trim()
+                    }
+                }
+                .toMap()
         }
 
 /** One signing value: `keystore.properties` first, then the environment. */
