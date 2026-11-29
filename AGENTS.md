@@ -93,7 +93,7 @@ Behaviour implemented. Existing file edited in place, nothing duplicated, no unr
 
 ## 9. Known defects, do not repeat them
 
-The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. Release unsigned, minify off. `versionCode` never incremented. One 5692-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i6` through Gradle and copy it into the local Maven repository before the tests run. `RECORD_AUDIO` declared but never requested from Kotlin.
+The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. Release unsigned, minify off. `versionCode` never incremented. One 5689-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i6` through Gradle and copy it into the local Maven repository before the tests run. `RECORD_AUDIO` declared but never requested from Kotlin.
 
 ## 10. Why this file replaced the last two
 
