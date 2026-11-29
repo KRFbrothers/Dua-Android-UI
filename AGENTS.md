@@ -14,7 +14,7 @@ Kotlin plus Jetpack Compose, one Gradle module `:app`, `rootProject.name = "DuaG
 
 AGP `9.2.0` and Kotlin Compose plugin `2.2.21` (`build.gradle.kts` root), Gradle wrapper `9.6.0` (`gradle-wrapper.properties`), CI JDK 21 Temurin. `compileSdk` 37 with `minorApiLevel` 1, `targetSdk` 36, `minSdk` 24, `versionCode` 1, `versionName` `"1.0"` (`defaultConfig`). `sourceCompatibility` and `targetCompatibility` 17, `jvmTarget` `JVM_17`.
 
-`FACT:` the Kotlin Android plugin is not applied, only `com.android.application` and `org.jetbrains.kotlin.plugin.compose`, so Kotlin comes from AGP 9 built-in support. `FACT:` `compileSdk 37.1` is unsupported and its warning is suppressed by `android.suppressUnsupportedCompileSdk` in `gradle.properties`. `FACT:` `core-ktx` 1.13.1 and `activity-compose` 1.9.0 are 2024 libraries in a 2026 stack; Compose BOM `2026.11.01` ships Material3 1.5.0. `isMinifyEnabled` is false and no `signingConfig` is declared, so a release build is unsigned and unminified. `gradle.properties` sets `-Xmx4096m` and turns the configuration cache, parallel build and build cache on, so any new task must be configuration-cache safe.
+`FACT:` the Kotlin Android plugin is not applied, only `com.android.application` and `org.jetbrains.kotlin.plugin.compose`, so Kotlin comes from AGP 9 built-in support. `FACT:` `compileSdk 37.1` is unsupported and its warning is suppressed by `android.suppressUnsupportedCompileSdk` in `gradle.properties`. `FACT:` `core-ktx` 1.13.1 and `activity-compose` 1.9.0 are 2024 libraries in a 2026 stack; Compose BOM `2026.11.01` ships Material3 1.5.0. `isMinifyEnabled` is false and no `signingConfig` is declared, so a release build is unsigned and unminified. `gradle.properties` sets `-Xmx2048m` for the Gradle daemon and `-Xmx1024m` for the Kotlin compile daemon, and turns the configuration cache, parallel build and build cache on, so any new task must be configuration-cache safe.
 
 ## 3. Commands
 
@@ -29,9 +29,9 @@ Run from the repo root.
 
 Point the app elsewhere without editing source: `-PduaApiBaseUrl`, `-PduaApiBaseUrlDebug` or `DUA_API_BASE_URL`, same pattern for the engine, per `apiBaseUrlFor` in `app/build.gradle.kts`.
 
-`FACT:` CI is `debug-apk-release.yml`, name `Debug APK Release`. It runs `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace`, then publishes a release tagged `debug-apk-<run_number>` and refuses to overwrite an existing tag. It never runs `lintDebug`, `assembleRelease` or `connectedDebugAndroidTest`, and has no secret scan and no audit. `FACT:` its SDK step tries `platforms;android-37.1` then `platforms;android-37` and ends with `|| true`, so an SDK install failure is swallowed and surfaces later as a less clear error.
+`FACT:` CI is `debug-apk-release.yml`, name `Debug APK Release`. It runs `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace`, then publishes a release tagged `debug-apk-<run_number>` and refuses to overwrite an existing tag. It never runs `lintDebug`, `assembleRelease` or `connectedDebugAndroidTest`, and has no secret scan and no audit. `FACT:` its SDK step tries `platforms;android-37.1` then `platforms;android-37` and fails the job if both installs fail. The license pipe still ends with `|| true` because `yes` gets a broken pipe after `sdkmanager` exits.
 
-**A build may be impossible where you run.** Two independent blockers were hit here: no Android SDK (`ANDROID_HOME` unset, `sdkmanager` absent, fetching the SDK tools not permitted), and `-Xmx4096m` against about 773 MB of RAM makes the Gradle daemon disappear. Never claim a build or a unit test passed unless you ran it and read the result.
+**A build may be impossible where you run.** A missing Android SDK (`ANDROID_HOME` unset, `sdkmanager` absent) still blocks the build. `gradle.properties` sets `-Xmx2048m` so the daemon can start when free RAM is under 4 GB. Never claim a build or a unit test passed unless you ran it and read the result.
 
 ## 4. What must never be committed
 
@@ -93,7 +93,7 @@ Behaviour implemented. Existing file edited in place, nothing duplicated, no unr
 
 ## 9. Known defects, do not repeat them
 
-The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. CI swallowing the SDK install failure. Release unsigned, minify off. `versionCode` never incremented. One 5692-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. `RECORD_AUDIO` declared but never requested from Kotlin.
+The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. Release unsigned, minify off. `versionCode` never incremented. One 5692-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i6` through Gradle and copy it into the local Maven repository before the tests run. `RECORD_AUDIO` declared but never requested from Kotlin.
 
 ## 10. Why this file replaced the last two
 

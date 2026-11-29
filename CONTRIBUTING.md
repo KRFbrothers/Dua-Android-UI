@@ -29,7 +29,7 @@ Requirements: JDK 21, Android SDK with `platforms;android-37.1` and `build-tools
 ./gradlew :app:assembleDebug
 ```
 
-`gradle.properties` sets `-Xmx4096m` and turns the configuration cache, parallel build and build cache
+`gradle.properties` sets `-Xmx2048m` and turns the configuration cache, parallel build and build cache
 on, so any new Gradle task must be configuration-cache safe.
 
 There is no Kotlin linter and no formatter beyond `kotlin.code.style=official`. Do not write "lint
