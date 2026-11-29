@@ -118,6 +118,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun ChatBar(
     state: TextFieldState,
+    modifier: Modifier = Modifier,
     hasMessages: Boolean = false,
     onSend: () -> Unit = {},
     placeholder: String = "",
@@ -126,7 +127,6 @@ fun ChatBar(
     onDictateClick: () -> Unit = {},
     onVoiceMessageClick: () -> Unit = {},
     voiceContentDescription: String? = null,
-    modifier: Modifier = Modifier,
     /** A reply is in flight. With [onStop] the trailing control becomes Stop. */
     sending: Boolean = false,
     onStop: (() -> Unit)? = null,
@@ -641,6 +641,7 @@ fun ChatBar(
 @Composable
 fun ChatBar(
     value: String,
+    modifier: Modifier = Modifier,
     onValueChange: (String) -> Unit = {},
     hasMessages: Boolean = false,
     onSend: () -> Unit = {},
@@ -650,7 +651,6 @@ fun ChatBar(
     onDictateClick: () -> Unit = {},
     onVoiceMessageClick: () -> Unit = {},
     voiceContentDescription: String? = null,
-    modifier: Modifier = Modifier,
     sending: Boolean = false,
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),

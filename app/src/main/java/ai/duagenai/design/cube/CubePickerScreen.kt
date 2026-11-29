@@ -117,10 +117,10 @@ private const val CreateAgentShapeColumns = 5
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreateAgentScreen(
+    modifier: Modifier = Modifier,
     onCreate: (name: String, silhouette: AgentSilhouette, swatch: AgentSwatch) -> Unit =
         { _, _, _ -> },
     onCancel: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()

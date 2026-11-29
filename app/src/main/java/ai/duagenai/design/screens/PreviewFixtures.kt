@@ -1,8 +1,6 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.InMemoryArtifactsDataSource
-import ai.duagenai.design.data.InMemoryMemoryDataSource
 import ai.duagenai.design.data.MemoryItem
 
 /* ============================================================================

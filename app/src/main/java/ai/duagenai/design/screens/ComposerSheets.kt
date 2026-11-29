@@ -266,6 +266,7 @@ internal fun QuickActionSheetContent(
     onOpenSkills: () -> Unit,
     onOpenMcp: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenCreate: (String) -> Unit = {},
     onUpload: () -> Unit = onDismiss,
     onPhotos: () -> Unit = onDismiss,
@@ -276,7 +277,6 @@ internal fun QuickActionSheetContent(
     onContext: (String) -> Unit = { onDismiss() },
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Box(
@@ -765,6 +765,7 @@ internal fun ComposerPlusSheetContent(
     onOpenSkills: () -> Unit,
     onOpenMcp: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenCreate: (String) -> Unit = {},
     onUpload: () -> Unit = onDismiss,
     onPhotos: () -> Unit = onDismiss,
@@ -775,7 +776,6 @@ internal fun ComposerPlusSheetContent(
     onContext: (String) -> Unit = { onDismiss() },
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
-    modifier: Modifier = Modifier,
 ) = QuickActionSheetContent(
     onOpenSkills = onOpenSkills,
     onOpenMcp = onOpenMcp,
