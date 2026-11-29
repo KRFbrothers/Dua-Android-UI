@@ -2159,7 +2159,7 @@ private fun AgentsTabSwitcher(
                 modifier = Modifier
                     .width(IntrinsicSize.Min)
                     .heightIn(min = 48.dp)
-                    .clickable(role = Role.Tab, onClick = { onSelect(tab) })
+                    .clickable(role = Role.Button, onClick = { onSelect(tab) })
                     .semantics {
                         contentDescription = label
                         this.selected = active
