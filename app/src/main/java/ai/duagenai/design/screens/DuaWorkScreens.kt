@@ -2,6 +2,7 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.AgentInstructionItem
 import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.LEGACY_OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.SkillItem
@@ -59,8 +60,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
@@ -161,7 +160,7 @@ data class AgentColors(
     val well: Color, val wellInk: Color, val wellConnectors: Color, val wellConnectorsInk: Color,
     val wellMute: Color, val wellMuteInk: Color, val wellPin: Color, val wellPinInk: Color,
     val track: Color, val thumb: Color, val trackOn: Color, val thumbOn: Color,
-    val unread: Color, val unreadInk: Color, val needsYou: Color, val scrim: Color, val sheet: Color,
+    val scrim: Color, val sheet: Color,
     val button: Color, val buttonInk: Color, val tabIdle: Color, val tabActive: Color,
     val tabUnderline: Color, val focusRing: Color, val dashed: Color, val emptyIconBg: Color,
     val handle: Color, val navSelected: Color, val navSelectedInk: Color, val surface: Color,
@@ -191,9 +190,6 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     thumb = if (dark) TeamilyMarks.thumbDark else p.accentContrast,
     trackOn = if (dark) p.primaryInk else p.accent,
     thumbOn = if (dark) p.tileInk else p.accentContrast,
-    unread = if (dark) p.primaryInk else p.primarySoft,
-    unreadInk = if (dark) p.tileInk else p.primaryInk,
-    needsYou = if (dark) TeamilyMarks.needsYouDark else TeamilyMarks.needsYouLight,
     scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
     tabIdle = p.textSecondary, tabActive = p.textPrimary, tabUnderline = p.logoMint,
@@ -1172,42 +1168,16 @@ fun DuaAgentConnectAppScreen(onClose: () -> Unit = {}, modifier: Modifier = Modi
 // Shared list row (07, 08)
 // ---------------------------------------------------------------------------
 
-/** Three overlapping avatar circles — the 3-avatar group cluster. */
-@Composable
-internal fun GroupCluster() {
-    Box(Modifier.size(40.dp)) {
-        val s = 23.2.dp
-        val avatars = listOf(
-            Triple(Offset(0f, 16.8f), R.drawable.avatar_code_reviewer, "Code Reviewer"),
-            Triple(Offset(16.8f, 20.28f), R.drawable.avatar_backend_architect, "Backend Architect"),
-            Triple(Offset(8.12f, 0f), R.drawable.avatar_frontend_developer, "Frontend Developer"),
-        )
-        for ((pos, res, desc) in avatars) {
-            Image(
-                painter = painterResource(res),
-                contentDescription = desc,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .offset(pos.x.dp, pos.y.dp)
-                    .size(s)
-                    .clip(CircleShape)
-                    .border(1.5.dp, TeamilyMarks.clusterRing, CircleShape),
-            )
-        }
-    }
-}
-
 @Composable
 private fun ConversationRow(
     c: AgentColors,
     title: String,
     subtitle: String,
     time: String,
-    unread: String? = null,
-    plus: Boolean = false,
-    avatar: @Composable () -> Unit = { GroupCluster() },
+    onClick: () -> Unit,
+    avatar: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().height(54.dp)) {
+    Box(Modifier.fillMaxWidth().height(54.dp).clickable(onClick = onClick)) {
         Box(Modifier.offset(16.dp, 6.dp)) { avatar() }
         Row(
             modifier = Modifier
@@ -1216,50 +1186,24 @@ private fun ConversationRow(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(title, style = t(14, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (plus) {
-                    Box(Modifier.padding(top = 1.dp).height(15.dp).clip(RoundedCornerShape(8.dp)).background(TeamilyLightPalette.tileViolet)) {
-                        AgentIcon("star", 9.dp, TeamilyLightPalette.tileInk, Modifier.offset(4.dp, 3.dp), strokeWidth = 1.2f)
-                        Text("PLUS", style = t(11, 14, true), color = TeamilyLightPalette.tileInk, modifier = Modifier.padding(start = 14.dp, end = 8.dp))
-                    }
-                }
-            }
+            Text(
+                title, style = t(14, 18, true), color = c.ink, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
             Spacer(Modifier.width(8.dp))
             Text(time, style = t(11, 14), color = c.ink2)
         }
-        Row(
+        Text(
+            text = subtitle,
+            style = t(12, 16),
+            color = c.ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 64.dp, end = 16.dp, bottom = 6.dp)
                 .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = subtitle,
-                style = t(12, 16),
-                color = c.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (unread != null) {
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(c.unread),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(unread, style = t(10, 13, true), color = c.unreadInk)
-                }
-            }
-        }
+        )
     }
 }
 
@@ -1292,7 +1236,8 @@ fun DuaAgentWorkspaceScreen(
     agentName: String = DUA_WORK_TITLE,
     agentId: String = AGENT_CHAT_ID,
     onAgentHome: () -> Unit = onBack,
-    userAvatar: (@Composable () -> Unit)? = null,
+    conversations: List<ConversationItem> = emptyList(),
+    onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
 ) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
@@ -1347,31 +1292,31 @@ fun DuaAgentWorkspaceScreen(
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 Text("CHAT", style = t(10, 14, true), color = c.ink2)
-                Text("5", style = t(11, 14), color = c.ink2, modifier = Modifier.align(Alignment.TopEnd))
+                Text(
+                    conversations.size.toString(), style = t(11, 14), color = c.ink2,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
             }
             Spacer(Modifier.height(5.dp))
             SearchField(c, "Search")
             Spacer(Modifier.height(6.dp))
-            ConversationRow(
-                c, "fareed",
-                "Teamily Android ai app Open karo rea Open frontend developer than click upper baar it agent profile,",
-                "19:50", plus = true, unread = "2", avatar = {
-                    if (userAvatar != null) {
-                        Box(Modifier.size(40.dp).clip(CircleShape)) { userAvatar() }
-                    } else {
-                        Image(
-                            painter = painterResource(R.drawable.dua_user_avatar),
-                            contentDescription = "fareed avatar",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(40.dp).clip(CircleShape),
-                        )
-                    }
-                },
-            )
-            ConversationRow(c, "Full-Stack Delivery Guild", "[Someone @you] Code Reviewer: [Custom Message]", "Sun", unread = "4")
-            ConversationRow(c, "Full-Stack Delivery Guild", "[Someone @you] Frontend Developer: PR ready hai: https://github.com/KRFbrothers/teamily-android-ui/pull/9", "Sun")
-            ConversationRow(c, "Full-Stack Delivery Guild", "[Someone @you] $agentName: [Custom Message]", "11/03/26", unread = "4")
-            ConversationRow(c, "AI Feature Build Room", "Prompt Engineer, Data Engineer, Frontend Developer were invited to", "10/17/26", unread = "1")
+            if (conversations.isEmpty()) {
+                Text(
+                    stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            } else {
+                conversations.forEach { item ->
+                    ConversationRow(
+                        c = c,
+                        title = item.title,
+                        subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                        time = item.lastMessageAt,
+                        onClick = { onOpenConversation(item.id, item.title) },
+                        avatar = { AgentAvatar(item.agentId, item.title, 40.dp) },
+                    )
+                }
+            }
         }
     }
 }
@@ -1390,6 +1335,8 @@ fun DuaAgentOverviewScreen(
     modifier: Modifier = Modifier,
     agentName: String = DUA_WORK_TITLE,
     agentId: String = AGENT_CHAT_ID,
+    conversations: List<ConversationItem> = emptyList(),
+    onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
 ) {
     val description = if (isOfficialAgentThread(agentId)) {
         stringResource(R.string.dua_work_pinned_subtitle)
@@ -1479,20 +1426,23 @@ fun DuaAgentOverviewScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(
-                "2 items need your attention across 3 conversations.", style = t(14, 20), color = c.ink2,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Needs you", style = t(16, 22, true), color = c.ink)
-                Text("2", style = t(14, 20, true), color = c.needsYou, modifier = Modifier.offset(y = 1.dp))
+            if (conversations.isEmpty()) {
+                Text(
+                    stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            } else {
+                conversations.forEach { item ->
+                    ConversationRow(
+                        c = c,
+                        title = item.title,
+                        subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                        time = item.lastMessageAt,
+                        onClick = { onOpenConversation(item.id, item.title) },
+                        avatar = { AgentAvatar(item.agentId, item.title, 40.dp) },
+                    )
+                }
             }
-            Spacer(Modifier.height(2.dp))
-            Text("Unread or waiting for a decision", style = t(12, 16), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
-            Spacer(Modifier.height(12.dp))
-            ConversationRow(c, "Full-Stack Delivery Guild", "Frontend Developer, Backend Archite…", "Wed", unread = "1")
-            ConversationRow(c, "Full-Stack Delivery Guild", "[Someone @you] $agentName: [Cust…", "11/03/26", unread = "2")
         }
     }
 }
@@ -1741,7 +1691,7 @@ fun DuaAgentNewGroupScreen(
                     UnderlinedTab({
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Agents", style = t(14, 20, true), color = c.ink)
-                            Text("21", style = t(13, 20), color = c.ink2)
+                            Text(GROUP_AGENTS.size.toString(), style = t(13, 20), color = c.ink2)
                         }
                     }, c, on = true)
                 }
