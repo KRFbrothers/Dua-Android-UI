@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
 import androidx.compose.foundation.Image
@@ -115,10 +116,14 @@ data class DuaGenAIShapes(
  * The spacing scale the screens use for every gap.
  *
  * `gutter` is the screen's own horizontal inset (14dp). The steps are the
- * design reference's own values, not a 4dp ladder: 2, 4, 6, 10, 16, 24. The
- * comment here used to claim a 4dp ladder and a 16dp gutter while the code said
- * 6dp / 10dp / 14dp, so the doc and the values disagreed. The values are the
- * ones every screen is laid out against, so the doc now describes them.
+ * design reference's own values, not a 4dp ladder: 2, 4, 6, 8, 10, 16, 24.
+ *
+ * The 8dp step (`smd`) was missing until now, and the gap it fills is real: the
+ * app badge and the app name are 8dp apart, the search row sits 8dp below the
+ * top bar, and the sort chips are 8dp apart. Every one of those was a literal
+ * `8.dp` in a screen, because the scale had no name for it. A scale that cannot
+ * express a value the design actually uses does not stop the value being used —
+ * it only stops it being named, which is worse.
  *
  * Kept as a data class rather than a file of constants so a screen reads
  * `spacing.md` — one name, one value, no magic numbers.
@@ -132,6 +137,8 @@ data class DuaGenAISpacing(
     val xs: Dp = 4.dp,
     /** 6dp. */
     val sm: Dp = 6.dp,
+    /** 8dp — between a badge and its label, and between adjacent chips. */
+    val smd: Dp = 8.dp,
     /** 10dp. */
     val md: Dp = 10.dp,
     /** 16dp — between sections. */
@@ -217,6 +224,146 @@ object DuaGenAITextStyles {
     val statNumber: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.headlineMedium.copy(
             fontSize = 20.sp,
+        )
+
+    /* ------------------------------------------------------------------
+     * The steps the 6-role scale above does not cover.
+     *
+     * The scale is 24 / 20 / 18 / 16 / 14 / 12. The home screen needs 17.5,
+     * 17, 15, 14.5 and 13 as well, and until now it wrote each of those as a
+     * literal `fontSize` on a `MaterialTheme.typography` role — eleven times.
+     * That is the worst of both worlds: the role's line height and weight are
+     * inherited from a size it is not, and the real size is invisible to the
+     * theme.
+     *
+     * Each role below is the exact size, line height, weight and tracking the
+     * screen rendered before, so this is a rename, not a redesign. They are
+     * named for what they are, not for where they are used, so another screen
+     * can pick them up.
+     * ------------------------------------------------------------------ */
+
+    /** The app name in the top bar: 20/24 bold, tight tracking. */
+    val appTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.headlineMedium.copy(
+            fontSize = 20.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.01).em,
+        )
+
+    /** A search field's placeholder: 16/22 regular. */
+    val searchPlaceholder: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontSize = 16.sp,
+        )
+
+    /** The title on the one filled hero card: 17.5/22 bold. */
+    val heroTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.5.sp,
+            lineHeight = 22.sp,
+        )
+
+    /** A card's or a row's second line: 15/20 regular. */
+    val supportingText: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontWeight = FontWeight.Normal,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+        )
+
+    /** A chat row's title: 17/22 regular. */
+    val chatRowTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontWeight = FontWeight.Normal,
+            fontSize = 17.sp,
+            lineHeight = 22.sp,
+        )
+
+    /** A chat row's timestamp: 13/22 regular. */
+    val chatRowTime: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontWeight = FontWeight.Normal,
+            fontSize = 13.sp,
+        )
+
+    /** An empty state's heading: 14.5/20 regular. */
+    val emptyTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontWeight = FontWeight.Normal,
+            fontSize = 14.5.sp,
+            lineHeight = 20.sp,
+        )
+
+    /** An empty state's body line: 13/18 regular. */
+    val emptyBody: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontWeight = FontWeight.Normal,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+        )
+
+    /** A list section's label ("Chats · 0"): 12/16 bold. */
+    val sectionLabel: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        )
+
+    /** A screen's own title ("Agents"): 26/26 bold.
+     *  Base is bodyLarge, not headlineMedium, because the call site had no
+     *  `style` and so took its 26sp line height from LocalTextStyle. */
+    val screenTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+        )
+
+    /** A segmented control's tab label: 15/26. Weight is set by the caller. */
+    val tabLabel: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 15.sp,
+        )
+
+    /**
+     * The text a search field actually edits: 15/22.
+     *
+     * Distinct from [tabLabel] because this call site started from
+     * `bodyMedium` (22sp line height) while the bare labels next to it started
+     * from `LocalTextStyle`, which MaterialTheme sets to `bodyLarge` (26sp).
+     * Keeping one role for both would silently add 4sp of leading to the field.
+     */
+    val fieldText: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontSize = 15.sp,
+        )
+
+    /** A small chip's label: 13.5/26. Weight is set by the caller. */
+    val chipLabel: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 13.5.sp,
+        )
+
+    /** A card's title line: 16/26 bold. */
+    val cardTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+        )
+
+    /** A card's or empty state's body copy: 13.5/19. */
+    val cardBody: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+        )
+
+    /** A small action label inside a pill: 14/26. Weight is set by the caller. */
+    val actionLabel: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 14.sp,
         )
 }
 
