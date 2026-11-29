@@ -106,7 +106,6 @@ import ai.duagenai.design.screens.SettingsScreen
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_WORK_HERO_SUBTITLE
-import ai.duagenai.design.screens.DUA_WORK_PINNED_SUBTITLE
 import ai.duagenai.design.screens.DUA_WORK_TITLE
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.isOfficialAgentThread
@@ -285,7 +284,6 @@ private const val GUTTER_DP = 14f
 /** res/values/strings.xml demo_label. */
 private const val DEMO_LABEL = "Demo"
 private const val APP_NAME_TEXT = "Dua Gen AI"
-private const val DUA_WORK_PINNED_ROW_SUBTITLE = DUA_WORK_PINNED_SUBTITLE
 
 /* The composer's controls, by their TalkBack descriptions. */
 private const val ATTACH_LABEL = "Attach"
@@ -920,7 +918,7 @@ class DuaGenAINavHostTest {
     private fun openAgentThread() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithTag("home_pinned_official_row").performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
     }
 
@@ -1234,21 +1232,20 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        // The reference's chat-list home: search row, hero card, Pinned · 1
-        // with Dua Work, the (empty) Chats section, and the floating dock.
+        // The reference's chat-list home: search row, hero card, the (empty)
+        // Chats section, and the floating dock. Dua Work appears once, on the
+        // hero card; the Pinned section is absent because nothing is pinned.
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
-        assertVisible(PINNED_HEADER)
-        assertVisible(DUA_WORK_PINNED_ROW_SUBTITLE)
+        assertNotVisible(PINNED_HEADER)
         assertEquals(
-            "Both hero card and pinned official row must show Dua Work",
-            2,
+            "Dua Work must render once, on the hero card only",
+            1,
             compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         compose.onNodeWithTag("home_hero_card").assertExists()
-        compose.onNodeWithTag("home_pinned_official_row").assertExists()
-        assertVisibleDescCount("Verified", 1)
+        assertVisibleDescCount("Verified", 0)
         assertVisible(CHATS_HEADER)
         compose.onNodeWithTag("home_pull_to_refresh").assertExists()
         // No fake conversations: the section says so, and none of the old
@@ -1428,8 +1425,9 @@ class DuaGenAINavHostTest {
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
-        assertVisible(PINNED_HEADER)
-        assertVisible(DUA_WORK_PINNED_ROW_SUBTITLE)
+        // Dua Work lives on the hero card only; no Pinned section without
+        // real pinned chats.
+        assertNotVisible(PINNED_HEADER)
         assertVisible(CHATS_HEADER)
         for (tab in HomeTab.entries) assertVisible(tab.label)
         // Option D: no Dua | Agent pill on Agent home.
@@ -1455,28 +1453,14 @@ class DuaGenAINavHostTest {
         assertNotVisible(PINNED_HEADER)
     }
 
-    /** The Pinned and Chats section headers collapse and expand their rows. */
+    /** The Chats section header collapses and expands its rows. */
     @Test
     fun theSectionHeadersCollapseAndExpand() {
         launch()
         switchTo(HomeMode.Agent)
 
-        compose.onNodeWithText(PINNED_HEADER).performClick()
-        compose.waitForIdle()
-        assertNotVisible(DUA_WORK_PINNED_ROW_SUBTITLE)
-        assertEquals(
-            0,
-            compose.onAllNodesWithTag("home_pinned_official_row")
-                .fetchSemanticsNodes().count { isOnScreen(it) },
-        )
-        compose.onNodeWithText(PINNED_HEADER).performClick()
-        compose.waitForIdle()
-        assertVisible(DUA_WORK_PINNED_ROW_SUBTITLE)
-        assertEquals(
-            1,
-            compose.onAllNodesWithTag("home_pinned_official_row")
-                .fetchSemanticsNodes().count { isOnScreen(it) },
-        )
+        // No pinned chats exist, so the Pinned section is not drawn at all.
+        assertNotVisible(PINNED_HEADER)
 
         compose.onNodeWithText(CHATS_HEADER).performClick()
         compose.waitForIdle()
@@ -1546,7 +1530,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // Offline canned reply in a thread.
-        compose.onNodeWithTag("home_pinned_official_row").performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
         val before = demoCount()
         compose.onNode(hasSetTextAction()).performTextInput("Hi")
@@ -1710,7 +1694,7 @@ class DuaGenAINavHostTest {
         // rounding.
         val minWidth = rootWidth - 2f * GUTTER_DP * density - 1f
 
-        for (label in listOf(PINNED_HEADER, CHATS_HEADER)) {
+        for (label in listOf(CHATS_HEADER)) {
             val b = compose.onNode(hasText(label) and hasClickAction())
                 .fetchSemanticsNode().boundsInRoot
             assertTrue(
@@ -1747,8 +1731,6 @@ class DuaGenAINavHostTest {
         val heroLeft = compose
             .onNode(hasTestTag("home_hero_card") and hasClickAction())
             .fetchSemanticsNode().boundsInRoot.left
-        val pinnedLeft = compose.onNode(hasText(PINNED_HEADER) and hasClickAction())
-            .fetchSemanticsNode().boundsInRoot.left
         val chatsLeft = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
             .fetchSemanticsNode().boundsInRoot.left
         val emptyLeft = compose.onNodeWithTag("home_empty_chats_state")
@@ -1756,7 +1738,6 @@ class DuaGenAINavHostTest {
 
         for ((name, left) in listOf(
             "hero card" to heroLeft,
-            "Pinned header" to pinnedLeft,
             "Chats header" to chatsLeft,
             "empty state" to emptyLeft,
         )) {
@@ -3332,7 +3313,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("HISTORY")
         assertEquals(DuaGenAIRoutes.HOME, currentRoute())
         assertVisible(CHATS_HEADER)
-        assertVisible(PINNED_HEADER)
+        assertNotVisible(PINNED_HEADER)
         assertVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisibleDescCount("Dua mode", 0)
@@ -3765,18 +3746,19 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The pinned Dua Work row opens Dua Work's thread.
+     * The hero card opens Dua Work's thread.
      *
      * The id is [AGENT_CHAT_ID], which is what sends `mode: "agent"` and the
-     * skill ids to the engine. The row stays the same visual; it is now a button.
+     * skill ids to the engine. The Pinned section no longer carries a second
+     * Dua Work row, so the hero card is the one entry point.
      */
     @Test
-    fun tappingTheDuaAgentRowOpensTheAgentThread() {
+    fun tappingTheDuaWorkHeroCardOpensTheAgentThread() {
         launch()
         switchTo(HomeMode.Agent)
 
-        assertVisible(DUA_WORK_PINNED_ROW_SUBTITLE)
-        compose.onNodeWithTag("home_pinned_official_row").performClick()
+        assertVisible(HERO_SUBTITLE)
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
         assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
@@ -3814,7 +3796,7 @@ class DuaGenAINavHostTest {
     fun agentsThreadShowsTheConversationAndTheComposer() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithTag("home_pinned_official_row").performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
         // The thread is open…
@@ -3843,7 +3825,7 @@ class DuaGenAINavHostTest {
     fun sendingAMessageAddsItToTheThreadAndAgentReplies() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithTag("home_pinned_official_row").performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
         // Type into the composer's field: the trailing control turns from the
@@ -4016,7 +3998,7 @@ class DuaGenAINavHostTest {
     fun backFromAgentsThreadReturnsToAgentsHome() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithTag("home_pinned_official_row").performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
         assertOnChat()
 
@@ -5544,10 +5526,10 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * HomeScreen renders Dua Work on both hero card and Pinned official row,
-     * includes additional pinned conversations in `Pinned · <count>`, renders
-     * non-pinned conversations in `Chats · <count>`, preserves collapse/expand,
-     * and wires hero/official/regular clicks.
+     * HomeScreen renders Dua Work once (the hero card), includes pinned
+     * conversations in `Pinned \u00b7 <count>`, renders non-pinned conversations
+     * in `Chats \u00b7 <count>`, preserves collapse/expand, and wires the hero
+     * and regular-row clicks.
      */
     @Test
     fun homeScreenRendersDuaWorkHeroPinnedAndRegularChatsAndCollapse() {
@@ -5572,47 +5554,33 @@ class DuaGenAINavHostTest {
 
         assertVisible(DUA_WORK_TITLE)
         assertVisible(HERO_SUBTITLE)
-        assertVisible(DUA_WORK_PINNED_ROW_SUBTITLE)
+        // Dua Work appears exactly once: the hero card. The Pinned section
+        // holds only real pinned chats, so its count is the real one.
         assertEquals(
-            2,
+            "Dua Work must render once, on the hero card only",
+            1,
             compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
-        assertVisible("Pinned \u00b7 2")
+        assertVisible("Pinned \u00b7 1")
         assertVisible("Launch Checklist")
         assertVisible("Chats \u00b7 2")
         assertVisible("Research Notes")
         assertVisible("Design Review")
         assertNotVisible("No conversations yet")
-        assertEquals(
-            "Agent home must render Dua Work as the only pinned official card and row",
-            2,
-            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
-        )
 
         compose.onNodeWithTag("home_hero_card").performClick()
-        compose.onNodeWithTag("home_pinned_official_row").performClick()
         compose.onNodeWithText("Research Notes").performClick()
         compose.waitForIdle()
-        assertEquals(2, duaWorkClicks)
+        assertEquals(1, duaWorkClicks)
         assertEquals(listOf("chat_reg_1" to "Research Notes"), listedClicks)
 
-        compose.onNodeWithText("Pinned \u00b7 2").performClick()
+        compose.onNodeWithText("Pinned \u00b7 1").performClick()
         compose.waitForIdle()
-        assertEquals(
-            0,
-            compose.onAllNodesWithTag("home_pinned_official_row")
-                .fetchSemanticsNodes().count { isOnScreen(it) },
-        )
         assertNotVisible("Launch Checklist")
         assertVisible("Research Notes")
 
-        compose.onNodeWithText("Pinned \u00b7 2").performClick()
+        compose.onNodeWithText("Pinned \u00b7 1").performClick()
         compose.waitForIdle()
-        assertEquals(
-            1,
-            compose.onAllNodesWithTag("home_pinned_official_row")
-                .fetchSemanticsNodes().count { isOnScreen(it) },
-        )
         assertVisible("Launch Checklist")
     }
 

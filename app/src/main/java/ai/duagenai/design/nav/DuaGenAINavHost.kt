@@ -605,6 +605,9 @@ fun DuaGenAINavHost(
                     filterActive = publicProfileOpen,
                     onFilterActiveChange = { publicProfileOpen = it },
                     onPublicProfileSettings = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
+                    profileName = profileName,
+                    profileUsername = profileUsername,
+                    profileAgents = remoteAgents.map { it.name },
                 )
             }
 
@@ -826,6 +829,10 @@ fun DuaGenAINavHost(
                 val id = entry.agentId()
                 val name = entry.agentName()
                 DuaAgentWorkspaceScreen(
+                    conversations = conversations,
+                    onOpenConversation = { chatId, title ->
+                        navController.navigate(DuaGenAIRoutes.chat(chatId, title))
+                    },
                     agentId = id,
                     agentName = name,
                     onBack = { navController.popBackStack() },
@@ -849,6 +856,10 @@ fun DuaGenAINavHost(
             }
             composable(DuaGenAIRoutes.AGENT_OVERVIEW, arguments = agentArguments) { entry ->
                 DuaAgentOverviewScreen(
+                    conversations = conversations,
+                    onOpenConversation = { chatId, title ->
+                        navController.navigate(DuaGenAIRoutes.chat(chatId, title))
+                    },
                     agentId = entry.agentId(),
                     agentName = entry.agentName(),
                     onBack = { navController.popBackStack() },

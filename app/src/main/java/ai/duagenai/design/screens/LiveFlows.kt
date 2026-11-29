@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.R
 import ai.duagenai.design.data.WriteResult
 
 import androidx.compose.foundation.background
@@ -93,6 +94,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -456,6 +458,9 @@ internal fun PublicProfileScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    displayName: String = "",
+    username: String = "",
+    agents: List<String> = emptyList(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var tab by rememberSaveable { mutableStateOf("Posts") }
@@ -501,7 +506,7 @@ internal fun PublicProfileScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "f",
+                        text = displayName.trim().take(1).uppercase().ifBlank { "?" },
                         style = MaterialTheme.typography.headlineMedium,
                         color = DuaGenAITheme.colors.onLogoMint,
                     )
@@ -509,12 +514,12 @@ internal fun PublicProfileScreen(
                 Spacer(Modifier.width(spacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "fareed",
+                        text = displayName.ifBlank { stringResource(R.string.profile_not_signed_in) },
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = "Dua Gen AI",
+                        text = username.ifBlank { stringResource(R.string.app_name) },
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -575,8 +580,15 @@ internal fun PublicProfileScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(spacing.sm))
-            PublicAgentRow("Webpage Developer", TeamilyMarks.publicAgentMint)
-            PublicAgentRow("Feishu Integration Developer", TeamilyMarks.publicAgentLilac)
+            if (agents.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.public_profile_no_agents),
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                agents.forEach { name -> PublicAgentRow(name, TeamilyMarks.publicAgentMint) }
+            }
         }
     }
 }

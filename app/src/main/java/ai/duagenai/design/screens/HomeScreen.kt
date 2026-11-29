@@ -317,6 +317,11 @@ fun HomeScreen(
     onFilterActiveChange: ((Boolean) -> Unit)? = null,
     /** Public profile's top-right menu. */
     onPublicProfileSettings: () -> Unit = {},
+    /** Public profile's identity: the signed-in user's name and handle. */
+    profileName: String = "",
+    profileUsername: String = "",
+    /** Public profile's AGENTS list: the user's real agents, by name. */
+    profileAgents: List<String> = emptyList(),
     /**
      * Agent home's header photo. Null draws `dua_user_avatar` in the 48.dp
      * circle. A 10.dp `#42D982` online dot with a 2.dp `#1D2220` ring sits on
@@ -547,6 +552,9 @@ fun HomeScreen(
         if (mode == HomeMode.Agent && filterOn) {
             androidx.activity.compose.BackHandler(onBack = closeProfile)
             PublicProfileScreen(
+                displayName = profileName,
+                username = profileUsername,
+                agents = profileAgents,
                 onBack = closeProfile,
                 onOpenSettings = onPublicProfileSettings,
                 modifier = Modifier.fillMaxSize(),
