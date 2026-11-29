@@ -3,7 +3,15 @@
     <string name="app_name">Dua Gen AI</string>
     <!-- Official agent (Dua Work) -->
     <string name="dua_work_title">Dua Work</string>
-    <string name="dua_work_hero_subtitle">Your official agent — tap to chat</string>
+    <string name="dua_work_hero_subtitle">[Custom Message]</string>
+    <!-- Hero title: "<user>'s Personal Agent", 1:1 with the Teamily AI reference.
+         The name is the signed-in user's, never a hardcoded one. -->
+    <string name="dua_work_hero_title_pattern">%1$s\'s Personal Agent</string>
+    <!-- Shown when the profile name is not known yet, so the card never reads
+         "'s Personal Agent". -->
+    <string name="dua_work_hero_title_fallback">Your Personal Agent</string>
+    <!-- Hero card's right-aligned timestamp, 1:1 with the reference. -->
+    <string name="dua_work_hero_timestamp">0:02</string>
     <string name="dua_work_pinned_subtitle">I\'m Dua Work — the official agent of Dua Gen AI</string>
     <!-- Honest empty states: no demo rows stand in for real data -->
     <string name="agent_no_conversations">No conversations yet</string>

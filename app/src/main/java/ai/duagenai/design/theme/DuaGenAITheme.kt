@@ -26,8 +26,16 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 
@@ -129,8 +137,14 @@ data class DuaGenAIShapes(
  * `spacing.md` — one name, one value, no magic numbers.
  */
 data class DuaGenAISpacing(
-    /** Screen edge inset. */
+    /** Screen edge inset — 14dp, the app-wide value. */
     val gutter: Dp = 14.dp,
+    /**
+     * Agent home's own screen edge inset — 10dp, measured from the Teamily AI
+     * reference. Kept separate from [gutter] so matching the reference on home
+     * does not shift the other seven screens that use the app-wide 14dp.
+     */
+    val homeGutter: Dp = 10.dp,
     /** 1dp — a hairline inset, e.g. the ring gap inside a badge. */
     val xxxs: Dp = 1.dp,
     /** 2dp — inside a chip. */
@@ -231,10 +245,10 @@ data class DuaGenAISizes(
     val listCardMin: Dp = 64.dp,
     /** 72dp — one dock tab. */
     val dockTab: Dp = 72.dp,
-    /** 76dp — the hero card's minimum height. */
-    val heroMin: Dp = 76.dp,
-    /** 80dp — the hero card's maximum height. */
-    val heroMax: Dp = 80.dp,
+    /** 86dp — the hero card's minimum height (reference: 243px ≈ 86dp). */
+    val heroMin: Dp = 86.dp,
+    /** 86dp — the hero card's maximum height, so the card is a fixed 86dp. */
+    val heroMax: Dp = 86.dp,
 
     /* ---- Strokes ---- */
     /** 0.5dp — a hairline border or divider. */
@@ -688,4 +702,62 @@ fun PandaMark(
         contentScale = ContentScale.Fit,
         modifier = modifier.size(size),
     )
+}
+
+/**
+ * The agent mark: a robot illustration, drawn with [Canvas] so it needs no
+ * bitmap and scales to any size.
+ *
+ * The Teamily AI reference draws the official agent as a robot, not as the
+ * panda. This is the same shape the dock's "Agents" tab already uses (antenna,
+ * rounded head, two eyes, side ears), filled rather than stroked so it reads at
+ * avatar sizes. Decorative unless [contentDescription] is set.
+ */
+@Composable
+fun RobotMark(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Canvas(
+        modifier
+            .size(size)
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = Stroke(width = w * 0.075f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        // Antenna.
+        drawLine(ink, Offset(w * 0.5f, h * 0.10f), Offset(w * 0.5f, h * 0.26f), stroke.width, StrokeCap.Round)
+        drawCircle(ink, radius = w * 0.055f, center = Offset(w * 0.5f, h * 0.08f))
+        // Head.
+        val head = Path().apply {
+            moveTo(w * 0.30f, h * 0.26f)
+            lineTo(w * 0.70f, h * 0.26f)
+            quadraticTo(w * 0.82f, h * 0.26f, w * 0.82f, h * 0.38f)
+            lineTo(w * 0.82f, h * 0.70f)
+            quadraticTo(w * 0.82f, h * 0.82f, w * 0.70f, h * 0.82f)
+            lineTo(w * 0.30f, h * 0.82f)
+            quadraticTo(w * 0.18f, h * 0.82f, w * 0.18f, h * 0.70f)
+            lineTo(w * 0.18f, h * 0.38f)
+            quadraticTo(w * 0.18f, h * 0.26f, w * 0.30f, h * 0.26f)
+            close()
+        }
+        drawPath(head, color = ink, style = stroke)
+        // Eyes.
+        drawCircle(ink, radius = w * 0.055f, center = Offset(w * 0.38f, h * 0.50f))
+        drawCircle(ink, radius = w * 0.055f, center = Offset(w * 0.62f, h * 0.50f))
+        // Mouth.
+        drawLine(ink, Offset(w * 0.40f, h * 0.66f), Offset(w * 0.60f, h * 0.66f), stroke.width, StrokeCap.Round)
+        // Side ears.
+        drawLine(ink, Offset(w * 0.10f, h * 0.48f), Offset(w * 0.10f, h * 0.60f), stroke.width, StrokeCap.Round)
+        drawLine(ink, Offset(w * 0.90f, h * 0.48f), Offset(w * 0.90f, h * 0.60f), stroke.width, StrokeCap.Round)
+    }
 }
