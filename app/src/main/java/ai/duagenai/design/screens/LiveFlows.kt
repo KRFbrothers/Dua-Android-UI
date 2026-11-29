@@ -1685,7 +1685,7 @@ internal fun SkillConfigScreen(
                                             style = DuaGenAITextStyles.meta,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
-                                        is McpProbeState.Found -> if (probeState.tools.isEmpty()) {
+                                        is McpProbeState.Found -> if (outcome.tools.isEmpty()) {
                                             Text(
                                                 text = stringResource(R.string.mcp_tools_none),
                                                 style = DuaGenAITextStyles.meta,
