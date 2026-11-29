@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
@@ -101,6 +102,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import ai.duagenai.design.theme.DuaGenAITextStyles
@@ -830,11 +832,12 @@ internal fun ConnectorsScreen(
     onBack: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var confirm by rememberSaveable { mutableStateOf(false) }
     val connected = rows.count { it.connected }
-    FlowPage(title = "App Connectors", onBack = onBack, snackbar = snackbar) {
+    FlowPage(title = "App Connectors", onBack = onBack, snackbar = snackbar, centerTitle = true) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -846,64 +849,90 @@ internal fun ConnectorsScreen(
                 Note(stringResource(R.string.connectors_none_connected))
             }
             for ((index, row) in rows.withIndex()) {
-                Row(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .sizeIn(minHeight = 48.dp)
-                        .padding(horizontal = spacing.sm, vertical = spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = spacing.gutter, vertical = spacing.xs),
+                    shape = RoundedCornerShape(28.dp),
+                    color = palette.surfaceRecessed,
                 ) {
-                    Icon(
-                        Icons.Filled.DragHandle,
-                        contentDescription = "Reorder ${row.label}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Row(
                         modifier = Modifier
-                            .size(48.dp)
-                            .pointerInput(row.key, rows.size) {
-                                var accum = 0f
-                                detectDragGesturesAfterLongPress(
-                                    onDragEnd = { accum = 0f },
-                                    onDragCancel = { accum = 0f },
-                                    onDrag = { change, drag ->
-                                        change.consume()
-                                        accum += drag.y
-                                        val step = 56.dp.toPx()
-                                        val list = rows
-                                        val from = list.indexOfFirst { it.key == row.key }
-                                        if (from >= 0 && accum > step && from < list.lastIndex) {
-                                            onChange(list.moved(from, from + 1))
-                                            accum = 0f
-                                        } else if (accum < -step && from > 0) {
-                                            onChange(list.moved(from, from - 1))
-                                            accum = 0f
-                                        }
-                                    },
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = 48.dp)
+                            .padding(horizontal = spacing.lg, vertical = spacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Outlined.Extension,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(22.dp),
                                 )
-                            },
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(row.label, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface)
-                        Text(row.subtitle, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(
-                        text = if (row.connected) "Connected" else "Connect",
-                        modifier = Modifier
-                            .clip(DuaGenAITheme.shapes.pill)
-                            .background(
-                                if (row.connected) DuaGenAITheme.colors.brandSoft
-                                else MaterialTheme.colorScheme.surfaceVariant,
-                            )
-                            .clickable {
-                                onChange(rows.mapIndexed { i, item ->
-                                    if (i == index) item.copy(connected = !item.connected) else item
-                                })
                             }
-                            .padding(horizontal = spacing.md, vertical = spacing.sm)
-                            .semantics { contentDescription = if (row.connected) "Connected" else "Connect" },
-                        style = DuaGenAITextStyles.button,
-                        color = if (row.connected) DuaGenAITheme.colors.onBrandSoft
-                        else MaterialTheme.colorScheme.onSurface,
-                    )
+                        }
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .padding(horizontal = spacing.md),
+                        ) {
+                            Text(
+                                text = row.label,
+                                style = DuaGenAITextStyles.rowTitle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = row.subtitle,
+                                style = DuaGenAITextStyles.snippet,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .sizeIn(minHeight = 48.dp)
+                                .clip(DuaGenAITheme.shapes.pill)
+                                .clickable {
+                                    onChange(rows.mapIndexed { i, item ->
+                                        if (i == index) item.copy(connected = !item.connected) else item
+                                    })
+                                }
+                                .semantics { contentDescription = if (row.connected) "Connected" else "Connect" },
+                            shape = DuaGenAITheme.shapes.pill,
+                            color = if (row.connected) {
+                                palette.signalGreen.copy(alpha = 0.18f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            ) {
+                                Icon(
+                                    if (row.connected) Icons.Outlined.LinkOff else Icons.Outlined.Language,
+                                    contentDescription = null,
+                                    tint = if (row.connected) palette.signalGreen else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = if (row.connected) "Connected" else "Connect",
+                                    style = DuaGenAITextStyles.button,
+                                    color = if (row.connected) palette.signalGreen else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
                 }
             }
             SettingsRow(title = "Add connector", subtitle = "Koi naya app jodo", icon = null, onClick = onAdd)
@@ -1302,7 +1331,7 @@ internal fun SkillConfigScreen(
         }
     }
 
-    FlowPage(title = "Tool & Skill Configuration", onBack = onBack) {
+    FlowPage(title = "Tool & Skill Configuration", onBack = onBack, centerTitle = true) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -1371,6 +1400,7 @@ internal fun SkillConfigScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter)
+                    .height(48.dp)
                     .semantics { contentDescription = "Search skills and tools" },
                 placeholder = { Text("Search tools, skills, or MCP...") },
                 leadingIcon = {
@@ -1388,6 +1418,7 @@ internal fun SkillConfigScreen(
                     }
                 },
                 singleLine = true,
+                shape = RoundedCornerShape(28.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
 
@@ -1605,9 +1636,8 @@ internal fun SkillConfigScreen(
                     for (server in matchingServers) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(28.dp),
                             color = palette.surfaceRecessed,
-                            border = BorderStroke(1.dp, palette.border),
                         ) {
                             Row(
                                 modifier = Modifier
@@ -1620,14 +1650,14 @@ internal fun SkillConfigScreen(
                                 Surface(
                                     shape = CircleShape,
                                     color = if (server.enabled) palette.signalGreen.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.size(36.dp),
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             Icons.Outlined.Dns,
                                             contentDescription = null,
                                             tint = if (server.enabled) palette.signalGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp),
+                                            modifier = Modifier.size(22.dp),
                                         )
                                     }
                                 }
@@ -1723,9 +1753,9 @@ internal fun SkillConfigScreen(
                             .fillMaxWidth()
                             .clickable(onClick = { showAddMcpDialog = true })
                             .semantics { contentDescription = "Add MCP Server" },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(28.dp),
                         color = Color.Transparent,
-                        border = BorderStroke(1.dp, palette.signalGreen.copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, palette.border),
                     ) {
                         Row(
                             modifier = Modifier
@@ -1738,14 +1768,14 @@ internal fun SkillConfigScreen(
                             Icon(
                                 Icons.Filled.Add,
                                 contentDescription = null,
-                                tint = palette.signalGreen,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(spacing.xs))
                             Text(
                                 text = stringResource(R.string.mcp_add_server),
                                 style = DuaGenAITextStyles.rowTitle,
-                                color = palette.signalGreen,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -1927,6 +1957,12 @@ private fun FlowPage(
     title: String,
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
+    /**
+     * Centre the title over the whole bar instead of left-aligning it next to
+     * the back arrow. The App Connectors and MCP screens are drawn that way in
+     * the design; every other flow page keeps the left-aligned default.
+     */
+    centerTitle: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Scaffold(
@@ -1939,6 +1975,8 @@ private fun FlowPage(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = if (centerTitle) TextAlign.Center else TextAlign.Start,
+                        modifier = if (centerTitle) Modifier.fillMaxWidth() else Modifier,
                     )
                 },
                 navigationIcon = {
