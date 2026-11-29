@@ -247,7 +247,7 @@
     <string name="capability_active">Active</string>
     <string name="mcp_tool_count">%1$d tools</string>
     <string name="mcp_server_command">%1$s • %2$s</string>
-    <string name="mcp_add_server">Add MCP Server</string>
+    <string name="mcp_add_server">Add MCP server</string>
     <string name="mcp_none_configured_hint">Koi MCP server configured nahi hai. Neeche se ek add karo.</string>
     <string name="mcp_discover_tools">Tools discover karo</string>
     <string name="mcp_probing">Tools poochh rahe hain…</string>
