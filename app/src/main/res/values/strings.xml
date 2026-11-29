@@ -183,6 +183,7 @@
     <string name="drawer_new_chat">Chat</string>
     <string name="home_search_placeholder">Search</string>
     <string name="home_empty_chats_body">Chats you start will appear here.</string>
+    <string name="home_empty_chats_action">Start a chat</string>
     <string name="agents_screen_title">Agents</string>
     <string name="agents_section_managed">MANAGED</string>
     <string name="agents_empty_body">Agents you add will show up here.</string>

@@ -131,6 +131,8 @@ data class DuaGenAIShapes(
 data class DuaGenAISpacing(
     /** Screen edge inset. */
     val gutter: Dp = 14.dp,
+    /** 1dp — a hairline inset, e.g. the ring gap inside a badge. */
+    val xxxs: Dp = 1.dp,
     /** 2dp — inside a chip. */
     val xxs: Dp = 2.dp,
     /** 4dp. */
@@ -145,10 +147,126 @@ data class DuaGenAISpacing(
     val lg: Dp = 16.dp,
     /** 24dp — above the last element on a sheet. */
     val xxl: Dp = 24.dp,
+    /** 32dp — a wide inset, e.g. an empty state's side margin. */
+    val xxxl: Dp = 32.dp,
+    /** 48dp — a very wide inset, e.g. the top bar's title clearance. */
+    val huge: Dp = 48.dp,
+    /*
+     * The t-shirt steps above are the design's own ladder (1/2/4/6/8/10/16/24/
+     * 32/48). The values below are gaps the design also uses that fall OUTSIDE
+     * that ladder. They are named `sN` for their exact dp so a reader never has
+     * to guess what `s12` means, and so the ladder above stays a ladder instead
+     * of growing a step for every one-off measurement.
+     */
+    /** 3dp — the mode toggle's track padding and the filter glyph's bar gap. */
+    val s3: Dp = 3.dp,
+    /** 5dp — the unread dot's vertical offset. */
+    val s5: Dp = 5.dp,
+    /** 12dp — the Agents list's row gap and the header's vertical padding. */
+    val s12: Dp = 12.dp,
+    /** 14dp — an inner inset that happens to equal the gutter but is not one. */
+    val s14: Dp = 14.dp,
+    /** 20dp — the Agents tab switcher's gap and a chat row's side padding. */
+    val s20: Dp = 20.dp,
+    /** 108dp — the Agents list's bottom inset, clearing the floating dock. */
+    val s108: Dp = 108.dp,
+    /** 112dp — the chat list's bottom inset, clearing the floating dock. */
+    val s112: Dp = 112.dp,
 )
 
 /** The spacing scale for the current composition. */
 val LocalDuaGenAISpacing = staticCompositionLocalOf { DuaGenAISpacing() }
+
+/**
+ * The component-size scale — the second half of the same idea.
+ *
+ * A 46dp avatar is not a gap, and putting it in [DuaGenAISpacing] would make
+ * `spacing.avatarRow` read as nonsense. Sizes get their own scale so a screen
+ * still never writes a bare `46.dp`, but the two scales keep their meanings:
+ * [DuaGenAISpacing] is distance BETWEEN things, this is how big a thing IS.
+ *
+ * Read through `LocalDuaGenAISizes`, exactly like the spacing scale.
+ */
+data class DuaGenAISizes(
+    /* ---- Icons and glyphs ---- */
+    /** 11dp — the section header's chevron. */
+    val iconChevron: Dp = 11.dp,
+    /** 12dp — the verified check. */
+    val iconVerified: Dp = 12.dp,
+    /** 13dp — a section header's leading glyph and the unread dot. */
+    val iconSection: Dp = 13.dp,
+    /** 20dp — a top-bar or search-field icon. */
+    val iconBase: Dp = 20.dp,
+    /** 22dp — a dock tab glyph and a header button's icon. */
+    val iconLg: Dp = 22.dp,
+    /** 24dp — the Agents filter icon. */
+    val iconXl: Dp = 24.dp,
+    /** 28dp — the app badge and the Chats tab's panda. */
+    val iconXxl: Dp = 28.dp,
+
+    /* ---- Avatars ---- */
+    /** 14dp — the mini badge inside a chat avatar. */
+    val avatarBadge: Dp = 14.dp,
+    /** 17dp — the mini badge on a 40dp avatar. */
+    val avatarBadgeSm: Dp = 17.dp,
+    /** 18dp — the mini badge on a 46dp avatar. */
+    val avatarBadgeLg: Dp = 18.dp,
+    /** 40dp — a list card's avatar. */
+    val avatarList: Dp = 40.dp,
+    /** 42dp — the top bar's user photo. */
+    val avatarTopBar: Dp = 42.dp,
+    /** 46dp — a chat row's and the hero card's avatar. */
+    val avatarRow: Dp = 46.dp,
+    /** 56dp — Dua home's welcome bot badge. */
+    val avatarWelcome: Dp = 56.dp,
+
+    /* ---- Controls ---- */
+    /** 38dp — a mode-toggle cell and the Agents "Chat" capsule. */
+    val controlChip: Dp = 38.dp,
+    /** 44dp — a circular header button's visual circle. */
+    val controlButton: Dp = 44.dp,
+    /** 48dp — the M3 minimum touch target, and a search field's height. */
+    val touchTarget: Dp = 48.dp,
+    /** 64dp — a list card's minimum height. */
+    val listCardMin: Dp = 64.dp,
+    /** 72dp — one dock tab. */
+    val dockTab: Dp = 72.dp,
+    /** 76dp — the hero card's minimum height. */
+    val heroMin: Dp = 76.dp,
+    /** 80dp — the hero card's maximum height. */
+    val heroMax: Dp = 80.dp,
+
+    /* ---- Strokes ---- */
+    /** 0.5dp — a hairline border or divider. */
+    val strokeHairline: Dp = 0.5.dp,
+    /** 1dp — a standard border, and the verified tick's stroke. */
+    val strokeThin: Dp = 1.dp,
+    /** 2dp — a filter glyph bar. */
+    val strokeBar: Dp = 2.dp,
+    /** 2.5dp — the Agents tab switcher's underline. */
+    val strokeBarThick: Dp = 2.5.dp,
+
+    /* ---- Corner radii that are not in [TeamilyShapes] ---- */
+    /** 28dp — the Agents search field's radius (a capsule at its 48dp height). */
+    val radiusField: Dp = 28.dp,
+
+    /* ---- Elevation ---- */
+    /** 3dp — the dock's light-theme shadow. */
+    val elevationDock: Dp = 3.dp,
+    /** 4dp — the hero card's dark-theme shadow. */
+    val elevationCard: Dp = 4.dp,
+
+    /* ---- The filter glyph's three bars, longest on top ---- */
+    /** 15dp — the filter glyph's top bar. */
+    val filterBarLong: Dp = 15.dp,
+    /** 10dp — the filter glyph's middle bar. */
+    val filterBarMid: Dp = 10.dp,
+    /** 5dp — the filter glyph's bottom bar. */
+    val filterBarShort: Dp = 5.dp,
+)
+
+/** The component-size scale for the current composition. */
+val LocalDuaGenAISizes = staticCompositionLocalOf { DuaGenAISizes() }
 
 /**
  * The kit's type scale.
@@ -450,7 +568,10 @@ object DuaGenAITheme {
                     insetsController.isAppearanceLightNavigationBars = !darkTheme
                 }
             }
-            CompositionLocalProvider(LocalDuaGenAISpacing provides DuaGenAISpacing()) {
+            CompositionLocalProvider(
+                LocalDuaGenAISpacing provides DuaGenAISpacing(),
+                LocalDuaGenAISizes provides DuaGenAISizes(),
+            ) {
                 // True edge-to-edge: no opaque status-bar band on top. Each
                 // screen's own `teamilyCanvas` / top bar fill draws behind the
                 // transparent status bar; the icon colour is set just above.
