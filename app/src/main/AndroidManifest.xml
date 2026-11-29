@@ -9,6 +9,14 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Voice note recording and speech features. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!--
+        Notifications. Android 13 (API 33) made this a runtime permission: the
+        NotificationsScreen switches persist a preference, but without this
+        declaration and a runtime grant the system drops every notification, so
+        the switches would save and deliver nothing. Declared here, requested in
+        NotificationsScreen via RequestPermission.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
