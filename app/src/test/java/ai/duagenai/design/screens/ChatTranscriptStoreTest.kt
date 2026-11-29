@@ -4,6 +4,7 @@ import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.parseAgentReply
 
 import androidx.compose.ui.text.font.FontFamily
