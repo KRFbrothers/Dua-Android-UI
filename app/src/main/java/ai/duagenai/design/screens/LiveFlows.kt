@@ -95,7 +95,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -229,9 +228,19 @@ internal data class ConnectorRow(
 
 internal data class CatalogApp(val key: String, val label: String, val subtitle: String)
 
+/**
+ * The connectors list a fresh install starts with: every row disconnected.
+ *
+ * An earlier revision shipped GitHub and Notion with `connected = true`, so a
+ * device that had never run an OAuth flow told the user it already had two
+ * accounts linked. Nothing in this module can complete an OAuth handshake, so
+ * there is no state a fresh install could honestly inherit from the server.
+ * The rows are the apps that *can* be added; none of them is live, and the
+ * count Settings shows is now `0/5` instead of `2/5`.
+ */
 internal fun defaultConnectors(): List<ConnectorRow> = listOf(
-    ConnectorRow("github", "GitHub", "Repos, pull requests, issues", true),
-    ConnectorRow("notion", "Notion", "Pages and databases", true),
+    ConnectorRow("github", "GitHub", "Repos, pull requests, issues", false),
+    ConnectorRow("notion", "Notion", "Pages and databases", false),
     ConnectorRow("drive", "Google Drive", "Files an agent can read", false),
     ConnectorRow("gmail", "Gmail", "Read and draft mail", false),
     ConnectorRow("slack", "Slack", "Channels and messages", false),
@@ -265,30 +274,51 @@ internal fun decodeConnectors(raw: String): List<ConnectorRow> =
 
 internal val DEFAULT_CONNECTOR_STATE: String = encodeConnectors(defaultConnectors())
 
+/**
+ * One reachable-channel row.
+ *
+ * The model carries no activity at all: no `whenLabel`, no `unread`, no
+ * `fresh` flag. Those three fields used to be part of this class and were
+ * filled with invented values ("2m", "18m", 3 unread, 1 unread, 2 unread) on
+ * a device that had never received a message. Removing the fields removes the
+ * possibility of the fabrication coming back, rather than zeroing it once.
+ *
+ * `on` is the user's own switch on this device, which is all this screen can
+ * honestly report.
+ */
 internal data class ChannelRow(
     val key: String,
     val label: String,
     val subtitle: String,
     val on: Boolean,
-    val whenLabel: String,
-    val unread: Int,
-    val fresh: Boolean,
 )
 
+/**
+ * The channels a fresh install starts with: every one switched off.
+ *
+ * WhatsApp, Telegram and Agent API used to start `on = true` with invented
+ * last-message times and unread badges, so the screen claimed three live
+ * channels and six unread messages on a device with no channel connected.
+ */
 internal fun defaultChannels(): List<ChannelRow> = listOf(
-    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua Work", true, "2m", 3, true),
-    ChannelRow("telegram", "Telegram", "Bot handle se messages", true, "18m", 1, false),
-    ChannelRow("slack", "Slack", "Workspace channels me mention", false, "1h", 0, false),
-    ChannelRow("email", "Email", "Agent ka apna inbox address", false, "3h", 2, false),
-    ChannelRow("web", "Web widget", "Website pe embed chat box", false, "Yesterday", 0, false),
-    ChannelRow("api", "Agent API", "Apne apps se direct calls", true, "2d", 0, false),
+    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua Work", false),
+    ChannelRow("telegram", "Telegram", "Bot handle se messages", false),
+    ChannelRow("slack", "Slack", "Workspace channels me mention", false),
+    ChannelRow("email", "Email", "Agent ka apna inbox address", false),
+    ChannelRow("web", "Web widget", "Website pe embed chat box", false),
+    ChannelRow("api", "Agent API", "Apne apps se direct calls", false),
 )
 
 internal fun encodeChannels(rows: List<ChannelRow>): String =
-    rows.joinToString("\n") {
-        "${it.key}\t${it.label}\t${it.subtitle}\t${if (it.on) 1 else 0}\t${it.whenLabel}\t${it.unread}\t${if (it.fresh) 1 else 0}"
-    }
+    rows.joinToString("\n") { "${it.key}\t${it.label}\t${it.subtitle}\t${if (it.on) 1 else 0}" }
 
+/**
+ * Reads rows written in the current four-field shape and in the older
+ * seven-field shape, so a state string saved by a build before the activity
+ * fields were dropped still restores instead of resetting. The old
+ * `whenLabel`/`unread`/`fresh` columns are read and discarded: their values
+ * were invented, so carrying them forward would preserve the lie.
+ */
 internal fun decodeChannels(raw: String): List<ChannelRow> =
     if (raw.isBlank()) defaultChannels()
     else raw.lineSequence().filter { it.isNotBlank() }.map { line ->
@@ -298,9 +328,6 @@ internal fun decodeChannels(raw: String): List<ChannelRow> =
             label = p.getOrElse(1) { "" },
             subtitle = p.getOrElse(2) { "" },
             on = p.getOrElse(3) { "0" } == "1",
-            whenLabel = p.getOrElse(4) { "" },
-            unread = p.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
-            fresh = p.getOrElse(6) { "0" } == "1",
         )
     }.filter { it.key.isNotEmpty() }.toList()
 
@@ -811,6 +838,9 @@ internal fun ConnectorsScreen(
                 .padding(bottom = spacing.xxl),
         ) {
             Note("Third-party accounts your agents can use. A connected account lets an agent read and act in that service.")
+            if (connected == 0) {
+                Note(stringResource(R.string.connectors_none_connected))
+            }
             for ((index, row) in rows.withIndex()) {
                 Row(
                     modifier = Modifier
@@ -1045,7 +1075,7 @@ internal fun ChannelsScreen(
     onBack: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val unreadTotal = rows.sumOf { it.unread }
+    val connectedCount = rows.count { it.on }
     FlowPage(title = "Channels for Dua Work", onBack = onBack) {
         Column(
             Modifier
@@ -1053,6 +1083,9 @@ internal fun ChannelsScreen(
                 .padding(bottom = spacing.xxl),
         ) {
             Note("Woh jagah jahan se Dua Work tak baat pahunchti hai.")
+            if (connectedCount == 0) {
+                Note(stringResource(R.string.channels_none_connected))
+            }
             for (row in rows) {
                 Row(
                     modifier = Modifier
@@ -1093,29 +1126,6 @@ internal fun ChannelsScreen(
                         Text(row.label, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface)
                         Text(row.subtitle, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (row.unread > 0) {
-                        Text(
-                            text = row.unread.toString(),
-                            modifier = Modifier
-                                .clip(DuaGenAITheme.shapes.pill)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable {
-                                    onChange(rows.map { if (it.key == row.key) it.copy(unread = 0) else it })
-                                }
-                                .padding(horizontal = spacing.sm, vertical = spacing.xs)
-                                .semantics { contentDescription = "${row.unread} unread" },
-                            style = DuaGenAITextStyles.meta.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                        Spacer(Modifier.width(spacing.xs))
-                    }
-                    Text(
-                        text = row.whenLabel,
-                        style = DuaGenAITextStyles.meta,
-                        color = if (row.fresh) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.width(spacing.sm))
                     Switch(
                         checked = row.on,
                         onCheckedChange = { on ->
@@ -1124,15 +1134,6 @@ internal fun ChannelsScreen(
                         modifier = Modifier.semantics { contentDescription = row.label },
                     )
                 }
-            }
-            if (unreadTotal > 0) {
-                SettingsRow(
-                    title = "Mark all as read",
-                    subtitle = if (unreadTotal == 1) "1 unread message clear ho jayega"
-                    else "$unreadTotal unread messages clear ho jayenge",
-                    icon = null,
-                    onClick = { onChange(rows.map { it.copy(unread = 0) }) },
-                )
             }
             Note("Switch is device ki state badalta hai. Koi asli channel verify nahi hota.")
         }
@@ -1207,11 +1208,18 @@ private val DEFAULT_ADK_TOOLS = listOf(
     AdkBuiltInTool("search_documents", "Document Index", "Search workspace reference documents and manuals"),
 )
 
-private val DEFAULT_MCP_SERVERS = listOf(
-    McpServerItem("sqlite", "SQLite Explorer", "sqlite3 memory.db", "stdio", true, 4),
-    McpServerItem("rea", "REA Agents", "npx rea-agents", "stdio", true, 12),
-    McpServerItem("web-search", "WebMCP Hub", "http://localhost:3000/sse", "sse", false, 3),
-)
+/**
+ * The MCP servers a fresh install starts with: none.
+ *
+ * An earlier revision seeded three servers that do not exist on the device or
+ * on any backend — "SQLite Explorer" (`sqlite3 memory.db`), "REA Agents"
+ * (`npx rea-agents`) and "WebMCP Hub" (`http://localhost:3000/sse`) — each
+ * with an invented tool count (4, 12, 3). Nothing in this module can start a
+ * stdio process or reach an SSE endpoint, so a seeded row could only ever be
+ * a claim about a connection that was never made. The list now starts empty
+ * and only holds servers the user adds themselves.
+ */
+private val DEFAULT_MCP_SERVERS: List<McpServerItem> = emptyList()
 
 @Composable
 internal fun SkillConfigScreen(
@@ -1522,6 +1530,12 @@ internal fun SkillConfigScreen(
                 }
 
                 SectionLabel("Model Context Protocol (MCP) Servers")
+                if (matchingServers.isEmpty()) {
+                    Note(
+                        if (mcpServers.isEmpty()) stringResource(R.string.mcp_none_configured_hint)
+                        else stringResource(R.string.flow_no_match),
+                    )
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1567,16 +1581,18 @@ internal fun SkillConfigScreen(
                                             style = DuaGenAITextStyles.rowTitle,
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.mcp_tool_count, server.toolCount),
-                                                style = DuaGenAITextStyles.meta,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            )
+                                        if (server.toolCount > 0) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.mcp_tool_count, server.toolCount),
+                                                    style = DuaGenAITextStyles.meta,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                )
+                                            }
                                         }
                                     }
                                     Text(
@@ -1672,7 +1688,9 @@ internal fun SkillConfigScreen(
                             command = serverCommand.trim(),
                             transport = serverTransport,
                             enabled = true,
-                            toolCount = 1,
+                            // 0 means "not known yet": the chip is hidden rather
+                            // than claiming the server exposes exactly one tool.
+                            toolCount = 0,
                         )
                         mcpServers = mcpServers + newServer
                         showAddMcpDialog = false
