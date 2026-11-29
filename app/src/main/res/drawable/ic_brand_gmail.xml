@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Gmail brand mark.
+
+  Path data is copied verbatim from the upstream SVG (gmail-wiki.svg), so the
+  shape is the real logo rather than a redrawn approximation. Colours
+  are the brand's own; do not retint these to fit the theme, or the
+  mark stops being the brand's.
+
+  Source viewBox was "52 42 88 66". It is shifted to
+  the origin and centred in a 88x88 square viewport, because a
+  vector drawable scales width and height independently and a non-square
+  viewport would squash the mark.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="88"
+    android:viewportHeight="88">
+    <group android:translateX="-52" android:translateY="-31">
+        <path
+            android:pathData="M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6"
+            android:fillColor="#4285f4" />
+        <path
+            android:pathData="M120 108h14c3.32 0 6-2.69 6-6V59l-20 15"
+            android:fillColor="#34a853" />
+        <path
+            android:pathData="M120 48v26l20-15v-8c0-7.42-8.47-11.65-14.4-7.2"
+            android:fillColor="#fbbc04" />
+        <path
+            android:pathData="M72 74V48l24 18 24-18v26L96 92"
+            android:fillColor="#ea4335" />
+        <path
+            android:pathData="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2"
+            android:fillColor="#c5221f" />
+    </group>
+</vector>
