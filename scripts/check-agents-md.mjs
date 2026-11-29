@@ -362,7 +362,10 @@ claim("2", "no signingConfig is declared", () => {
   const ok = !/signingConfig/.test(src);
   return { ok, expected: "no signingConfig", actual: ok ? "absent" : "declared" };
 });
-claim("2", "gradle.properties sets -Xmx4096m", () => has("gradle.properties", "-Xmx4096m"));
+claim("2", "gradle.properties sets -Xmx2048m", () => has("gradle.properties", "org.gradle.jvmargs=-Xmx2048m"));
+claim("2", "kotlin daemon heap is -Xmx1024m", () =>
+  has("gradle.properties", "kotlin.daemon.jvmargs=-Xmx1024m"),
+);
 claim("2", "configuration cache is on", () => has("gradle.properties", "org.gradle.configuration-cache=true"));
 claim("2", "parallel build is on", () => has("gradle.properties", "org.gradle.parallel=true"));
 claim("2", "build cache is on", () => has("gradle.properties", "org.gradle.caching=true"));
@@ -393,6 +396,15 @@ claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or conne
   return { ok: bad.length === 0, expected: "none of the three", actual: bad.length ? bad.join(", ") : "none" };
 });
 claim("3", "pr-checks.yml has contents: read", () => has(".github/workflows/pr-checks.yml", "contents: read"));
+claim("3", "SDK package install failure is not swallowed", () => {
+  const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
+  const bad = files.filter((f) => read(f).includes('build-tools;37.0.0" || true'));
+  return {
+    ok: bad.length === 0,
+    expected: "neither workflow swallows the platform install",
+    actual: bad.length ? bad.join(", ") : "clean",
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Section 4: What must never be committed
@@ -616,6 +628,12 @@ claim("9", "Robolectric @Config(sdk = [34]) in every test file that uses @Config
     actual: `${files.length} files with @Config, ${pinned.length} pinned to 34`,
   };
 });
+claim("9", "the SDK 34 Robolectric jar is a Gradle dependency", () =>
+  has(
+    "app/build.gradle.kts",
+    "org.robolectric:android-all-instrumented:14-robolectric-10818077-i6",
+  ),
+);
 claim("9", "RECORD_AUDIO is declared but never requested from Kotlin", () => {
   const declared = read("app/src/main/AndroidManifest.xml").includes("android.permission.RECORD_AUDIO");
   const used = grepLineCount(/RECORD_AUDIO/, ["app/src/main/java"]);
