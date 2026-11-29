@@ -104,6 +104,12 @@ fun engineBaseUrlFor(buildTypeSuffix: String): String {
 val keystoreProperties: Provider<Map<String, String>> =
     providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
         .asText
+        // `orElse("")` is required, not cosmetic: when the file does not exist
+        // `asText` is a provider with NO value, and `.get()` on it throws
+        // MissingValueException at configuration time. That is the normal case
+        // for every build without a keystore, including CI, so without this the
+        // whole build script fails before any task runs.
+        .orElse("")
         .map { text ->
             text.lineSequence()
                 .map { it.trim() }
