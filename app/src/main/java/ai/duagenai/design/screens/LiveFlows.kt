@@ -8,6 +8,7 @@ import ai.duagenai.design.data.McpToolDiscovery
 import ai.duagenai.design.data.McpToolInfo
 import ai.duagenai.design.data.WriteResult
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -96,6 +97,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -233,6 +235,69 @@ internal data class ConnectorRow(
 )
 
 internal data class CatalogApp(val key: String, val label: String, val subtitle: String)
+
+/**
+ * The brand mark for a connector key, or null when we have no real logo for it.
+ *
+ * These are the brands' own marks, drawn from their published SVG path data
+ * (see the drawable files). They are deliberately NOT tinted to the theme: a
+ * recoloured logo is no longer the brand's logo, and the whole point of the
+ * row is that the user recognises the service at a glance.
+ *
+ * Returning null for an unknown key is the honest answer. The caller falls
+ * back to a neutral glyph, which reads as "some app" rather than as a
+ * misattributed brand.
+ */
+internal fun brandIconFor(key: String): Int? = when (key) {
+    "github" -> R.drawable.ic_brand_github
+    "notion" -> R.drawable.ic_brand_notion
+    "gmail" -> R.drawable.ic_brand_gmail
+    "slack" -> R.drawable.ic_brand_slack
+    "figma" -> R.drawable.ic_brand_figma
+    "drive" -> R.drawable.ic_brand_google_drive
+    else -> null
+}
+
+/**
+ * The 48dp circular avatar a connector row leads with.
+ *
+ * A brand mark sits on a light disc in both themes, because several of these
+ * logos (Notion's black-on-white, GitHub's near-black) are invisible on a dark
+ * disc. The neutral fallback keeps the theme's own surface so it does not
+ * pretend to be a brand.
+ *
+ * The disc carries a hairline ring. Without it the white disc is invisible
+ * against the light theme's near-white canvas, so the mark looks like it is
+ * floating with a ragged edge instead of sitting in a circle.
+ */
+@Composable
+private fun ConnectorAvatar(key: String) {
+    val brand = brandIconFor(key)
+    val palette = teamilyPalette()
+    Surface(
+        shape = CircleShape,
+        color = if (brand != null) palette.brandMarkDisc else MaterialTheme.colorScheme.surfaceVariant,
+        border = if (brand != null) BorderStroke(1.dp, palette.border) else null,
+        modifier = Modifier.size(48.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (brand != null) {
+                Image(
+                    painter = painterResource(brand),
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp),
+                )
+            } else {
+                Icon(
+                    Icons.Outlined.Extension,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+    }
+}
 
 /**
  * The connectors list a fresh install starts with: every row disconnected.
@@ -863,20 +928,7 @@ internal fun ConnectorsScreen(
                             .padding(horizontal = spacing.lg, vertical = spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Outlined.Extension,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        }
+                        ConnectorAvatar(row.key)
                         Column(
                             Modifier
                                 .weight(1f)
@@ -1029,6 +1081,7 @@ private fun CatalogRow(app: CatalogApp, connected: Boolean, onAdd: () -> Unit) {
         title = app.label,
         subtitle = if (connected) "Connected" else app.subtitle,
         icon = null,
+        leading = { ConnectorAvatar(app.key) },
         onClick = if (connected) null else onAdd,
         enabled = !connected,
     )
