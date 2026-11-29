@@ -249,6 +249,10 @@
     <string name="mcp_server_command">%1$s • %2$s</string>
     <string name="mcp_add_server">Add MCP Server</string>
     <string name="mcp_none_configured_hint">Koi MCP server configured nahi hai. Neeche se ek add karo.</string>
+    <string name="mcp_discover_tools">Tools discover karo</string>
+    <string name="mcp_probing">Tools poochh rahe hain…</string>
+    <string name="mcp_probe_unsupported">stdio server app se probe nahi ho sakta — ye device pe child process nahi chalta.</string>
+    <string name="mcp_tools_none">Server ne koi tool nahi bataya.</string>
     <string name="connectors_none_connected">Abhi koi app connected nahi hai.</string>
     <string name="channels_none_connected">Abhi koi channel on nahi hai.</string>
     <string name="create_how_it_works">KAISE CHALEGA</string>

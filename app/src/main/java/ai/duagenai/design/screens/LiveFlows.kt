@@ -3,6 +3,9 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
+import ai.duagenai.design.data.McpDiscoveryResult
+import ai.duagenai.design.data.McpToolDiscovery
+import ai.duagenai.design.data.McpToolInfo
 import ai.duagenai.design.data.WriteResult
 
 import androidx.compose.foundation.background
@@ -51,6 +54,7 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Tune
@@ -1150,6 +1154,29 @@ internal data class McpServerItem(
 )
 
 /**
+ * The transient outcome of asking one MCP server for its tools.
+ *
+ * Deliberately NOT saved: a probe is a live fact about a connection, and a
+ * restored "Found 7 tools" from a previous session would be a claim about a
+ * connection that is no longer open. The COUNT is persisted (in
+ * [McpServerItem.toolCount]) because it is the server's own answer; the state
+ * of the last attempt is not.
+ */
+private sealed interface McpProbeState {
+    /** The request is in flight. */
+    data object Probing : McpProbeState
+
+    /** The server answered with this tool list. May be empty — that is an answer. */
+    data class Found(val tools: List<McpToolInfo>) : McpProbeState
+
+    /** The server could not be asked, or answered with an error. */
+    data class Failed(val message: String, val retryable: Boolean) : McpProbeState
+
+    /** This transport cannot be probed from the app (a `stdio` child process). */
+    data object Unsupported : McpProbeState
+}
+
+/**
  * [McpServerItem] is a plain data class, not `Parcelable`/`Serializable`, so
  * `rememberSaveable` cannot put it in the saved-state `Bundle` — doing that
  * throws inside `SaveableStateRegistry` on Activity recreation (rotation,
@@ -1241,6 +1268,39 @@ internal fun SkillConfigScreen(
     val categories = listOf("All", "Personas (${DuaAgentSkills.all.size})", "Built-in (${DEFAULT_ADK_TOOLS.size})", "MCP Servers (${mcpServers.size})")
 
     val query = searchQuery.trim().lowercase()
+
+    // ---- Live tool discovery -------------------------------------------------
+    //
+    // The tool count on a server row is now something the server TOLD us, not a
+    // number this screen invented. `mcpProbes` holds the transient outcome of
+    // asking (in flight / found / failed / cannot be probed); the count itself
+    // is written back into `mcpServers`, so it survives rotation through
+    // [McpServerListSaver] while the probe state does not need to.
+    val discovery = remember { McpToolDiscovery() }
+    val scope = rememberCoroutineScope()
+    var mcpProbes by remember { mutableStateOf<Map<String, McpProbeState>>(emptyMap()) }
+
+    fun probe(server: McpServerItem) {
+        mcpProbes = mcpProbes + (server.id to McpProbeState.Probing)
+        scope.launch {
+            val result = discovery.discover(server.transport, server.command)
+            mcpProbes = mcpProbes + (
+                server.id to when (result) {
+                    is McpDiscoveryResult.Found -> McpProbeState.Found(result.tools)
+                    is McpDiscoveryResult.Failed -> McpProbeState.Failed(result.message, result.retryable)
+                    McpDiscoveryResult.Unsupported -> McpProbeState.Unsupported
+                }
+                )
+            // Only a real answer updates the persisted count. A failure leaves
+            // the previous number alone rather than resetting it to zero, which
+            // would look like "this server has no tools".
+            if (result is McpDiscoveryResult.Found) {
+                mcpServers = mcpServers.map {
+                    if (it.id == server.id) it.copy(toolCount = result.tools.size) else it
+                }
+            }
+        }
+    }
 
     FlowPage(title = "Tool & Skill Configuration", onBack = onBack) {
         Column(
@@ -1581,13 +1641,18 @@ internal fun SkillConfigScreen(
                                             style = DuaGenAITextStyles.rowTitle,
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
-                                        if (server.toolCount > 0) {
+                                        val probeState = mcpProbes[server.id]
+                                        val knownCount = when (probeState) {
+                                            is McpProbeState.Found -> probeState.tools.size
+                                            else -> server.toolCount
+                                        }
+                                        if (knownCount > 0) {
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                             ) {
                                                 Text(
-                                                    text = stringResource(R.string.mcp_tool_count, server.toolCount),
+                                                    text = stringResource(R.string.mcp_tool_count, knownCount),
                                                     style = DuaGenAITextStyles.meta,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -1599,6 +1664,46 @@ internal fun SkillConfigScreen(
                                         text = stringResource(R.string.mcp_server_command, server.transport.uppercase(), server.command),
                                         style = DuaGenAITextStyles.snippet,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    // The probe outcome, in words. A failure says
+                                    // what went wrong; a stdio server says it
+                                    // cannot be probed at all. Neither is a
+                                    // number we made up.
+                                    when (val outcome = mcpProbes[server.id]) {
+                                        McpProbeState.Probing -> Text(
+                                            text = stringResource(R.string.mcp_probing),
+                                            style = DuaGenAITextStyles.meta,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        is McpProbeState.Failed -> Text(
+                                            text = outcome.message,
+                                            style = DuaGenAITextStyles.meta,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                        McpProbeState.Unsupported -> Text(
+                                            text = stringResource(R.string.mcp_probe_unsupported),
+                                            style = DuaGenAITextStyles.meta,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        is McpProbeState.Found -> if (probeState.tools.isEmpty()) {
+                                            Text(
+                                                text = stringResource(R.string.mcp_tools_none),
+                                                style = DuaGenAITextStyles.meta,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        null -> Unit
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { probe(server) },
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Refresh,
+                                        contentDescription = stringResource(R.string.mcp_discover_tools),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                                 Switch(
@@ -1690,10 +1795,13 @@ internal fun SkillConfigScreen(
                             enabled = true,
                             // 0 means "not known yet": the chip is hidden rather
                             // than claiming the server exposes exactly one tool.
+                            // [probe] below replaces it with the real count as
+                            // soon as the server answers.
                             toolCount = 0,
                         )
                         mcpServers = mcpServers + newServer
                         showAddMcpDialog = false
+                        probe(newServer)
                     },
                 ) {
                     Text("Add Server")
