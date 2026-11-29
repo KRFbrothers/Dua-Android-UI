@@ -227,6 +227,9 @@
     <string name="mcp_tool_count">%1$d tools</string>
     <string name="mcp_server_command">%1$s • %2$s</string>
     <string name="mcp_add_server">Add MCP Server</string>
+    <string name="mcp_none_configured_hint">Koi MCP server configured nahi hai. Neeche se ek add karo.</string>
+    <string name="connectors_none_connected">Abhi koi app connected nahi hai.</string>
+    <string name="channels_none_connected">Abhi koi channel on nahi hai.</string>
     <string name="create_how_it_works">KAISE CHALEGA</string>
     <string name="create_step">%1$d. %2$s</string>
     <string name="create_document_sign_in">Document save karne ke liye pehle sign in karo.</string>
