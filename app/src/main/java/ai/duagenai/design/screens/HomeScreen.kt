@@ -534,7 +534,6 @@ fun HomeScreen(
                             .testTag("home_pull_to_refresh"),
                     ) {
                         AgentHomeList(
-                            onOpenDuaWorkChat = onOpenDuaWorkChat,
                             conversations = conversations,
                             onOpenListedChat = onOpenListedChat,
                             modifier = Modifier.fillMaxSize(),
@@ -1445,13 +1444,12 @@ private fun SectionHeader(
 }
 
 /**
- * Agent home's scrolling body: Pinned section (Dua Work + any pinned chats)
- * and Chats section, matching the exact Teamily AI mobile app hierarchy.
+ * Agent home's scrolling body: Pinned section (only the user's real pinned
+ * chats, hidden when there are none) and Chats section, matching the exact Teamily AI mobile app hierarchy.
  * The Dua Work hero card remains fixed at the top during scroll.
  */
 @Composable
 private fun AgentHomeList(
-    onOpenDuaWorkChat: () -> Unit,
     conversations: List<ConversationItem> = emptyList(),
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
@@ -1476,7 +1474,6 @@ private fun AgentHomeList(
                 regularCount = 0,
                 onTogglePinned = { pinnedExpanded = !pinnedExpanded },
                 onToggleChats = { chatsExpanded = !chatsExpanded },
-                onOpenDuaWorkChat = onOpenDuaWorkChat,
                 onOpenListedChat = onOpenListedChat,
             )
             if (chatsExpanded) {
@@ -1508,7 +1505,6 @@ private fun AgentHomeList(
                     regularCount = regularChats.size,
                     onTogglePinned = { pinnedExpanded = !pinnedExpanded },
                     onToggleChats = { chatsExpanded = !chatsExpanded },
-                    onOpenDuaWorkChat = onOpenDuaWorkChat,
                     onOpenListedChat = onOpenListedChat,
                 )
             }
@@ -1552,9 +1548,11 @@ private fun AgentHomeList(
 }
 
 /**
- * The Pinned and Chats header block: "Pinned · N" → the Dua Work row (+ pinned
- * chats) → a thin divider → "Chats · N". Shared by the scrolling list and the
- * empty layout so the two cannot drift apart.
+ * The Pinned and Chats header block: "Pinned · N" → the user's pinned chats →
+ * a thin divider → "Chats · N". Dua Work is not repeated here: it lives on the
+ * hero card only, and the Pinned section is drawn only when real pinned chats
+ * exist, so its count is always the real one. Shared by the scrolling list and
+ * the empty layout so the two cannot drift apart.
  */
 @Composable
 private fun AgentHomeHeaderBlock(
@@ -1564,57 +1562,39 @@ private fun AgentHomeHeaderBlock(
     regularCount: Int,
     onTogglePinned: () -> Unit,
     onToggleChats: () -> Unit,
-    onOpenDuaWorkChat: () -> Unit,
     onOpenListedChat: (chatId: String, title: String) -> Unit,
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
-    val duaWorkTitle = stringResource(R.string.dua_work_title)
-    val duaWorkSubtitle = stringResource(R.string.dua_work_pinned_subtitle)
-    val pinnedCount = 1 + pinnedChats.size
     // One root Column: a LazyColumn `item {}` places its content in a single
     // slot, so emitting three siblings here would stack them on top of each
     // other instead of one below the next.
     Column {
-        SectionHeader(
-            icon = SectionIcon.Pin,
-            label = "Pinned \u00b7 $pinnedCount",
-            expanded = pinnedExpanded,
-            onToggle = onTogglePinned,
-        )
-        if (pinnedExpanded) {
-            CanvasChatRow(
-                title = duaWorkTitle,
-                subtitle = duaWorkSubtitle,
-                time = DUA_WORK_TIME,
-                verified = true,
-                onClick = onOpenDuaWorkChat,
-                modifier = Modifier.testTag("home_pinned_official_row"),
-            ) {
-                ChatAvatar(
-                    ring = if (palette.borderStrong == null) palette.bgCanvas else palette.bgSurface,
-                    miniBadge = false,
-                    size = 46.dp,
-                ) {
-                    SignalBotBadge(46.dp)
-                }
-            }
-            pinnedChats.forEach { item ->
-                CanvasChatRow(
-                    title = item.title,
-                    subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
-                    time = item.lastMessageAt,
-                    onClick = { onOpenListedChat(item.id, item.title) },
-                ) {
-                    ChatAvatar(
-                        ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
-                        miniBadge = false,
-                        size = 46.dp,
+        if (pinnedChats.isNotEmpty()) {
+            SectionHeader(
+                icon = SectionIcon.Pin,
+                label = "Pinned \u00b7 ${pinnedChats.size}",
+                expanded = pinnedExpanded,
+                onToggle = onTogglePinned,
+            )
+            if (pinnedExpanded) {
+                pinnedChats.forEach { item ->
+                    CanvasChatRow(
+                        title = item.title,
+                        subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                        time = item.lastMessageAt,
+                        onClick = { onOpenListedChat(item.id, item.title) },
                     ) {
-                        PandaMark(
+                        ChatAvatar(
+                            ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
+                            miniBadge = false,
                             size = 46.dp,
-                            contentDescription = item.title,
-                        )
+                        ) {
+                            PandaMark(
+                                size = 46.dp,
+                                contentDescription = item.title,
+                            )
+                        }
                     }
                 }
             }
