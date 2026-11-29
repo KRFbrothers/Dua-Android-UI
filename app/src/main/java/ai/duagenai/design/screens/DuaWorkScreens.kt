@@ -22,26 +22,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -50,10 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -67,14 +55,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,12 +101,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
 import ai.duagenai.design.theme.TeamilyLightPalette
 import ai.duagenai.design.theme.TeamilyMarks
 import ai.duagenai.design.theme.TeamilyPalette
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.teamilyCanvas
 import ai.duagenai.design.theme.teamilyPalette
 
 /* ============================================================================
@@ -769,11 +752,11 @@ private fun ProfileRow(
  */
 @Composable
 fun DuaAgentProfileScreen(
+    modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onOpenWorkspace: () -> Unit = {},
     onOpenNewGroup: () -> Unit = {},
     onOpenConnectApp: () -> Unit = {},
-    modifier: Modifier = Modifier,
     agentName: String = DUA_WORK_TITLE,
     agentId: String = AGENT_CHAT_ID,
     onOpenOverview: () -> Unit = {},
@@ -1123,7 +1106,7 @@ private val CONNECT_APPS = listOf(
 
 /** SVG 06 — Connect App: focused search, ten apps with icon tiles, Manage in Settings. */
 @Composable
-fun DuaAgentConnectAppScreen(onClose: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit = {}) {
     val c = rememberAgentColors()
     Box(modifier.fillMaxSize().agentAtmosphere(c.topbar, c)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -1230,9 +1213,9 @@ enum class AgentWorkspaceDestination { Overview, Channels, LiveSites, Mail, Arti
  */
 @Composable
 fun DuaAgentWorkspaceScreen(
+    modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onOpen: (AgentWorkspaceDestination) -> Unit = {},
-    modifier: Modifier = Modifier,
     agentName: String = DUA_WORK_TITLE,
     agentId: String = AGENT_CHAT_ID,
     onAgentHome: () -> Unit = onBack,
@@ -1331,8 +1314,8 @@ fun DuaAgentWorkspaceScreen(
  */
 @Composable
 fun DuaAgentOverviewScreen(
-    onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
     agentName: String = DUA_WORK_TITLE,
     agentId: String = AGENT_CHAT_ID,
     conversations: List<ConversationItem> = emptyList(),
@@ -1453,7 +1436,7 @@ fun DuaAgentOverviewScreen(
 
 /** SVG 09 — Artifacts empty state. */
 @Composable
-fun DuaAgentArtifactsScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun DuaAgentArtifactsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(c, subtitle = "Work created and shared by this Agent") {
@@ -1501,7 +1484,7 @@ private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, c
 
 /** SVG 10 — Agent API, Setup tab. */
 @Composable
-fun DuaAgentApiScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier, agentName: String = DUA_WORK_TITLE) {
+fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_WORK_TITLE) {
     val c = rememberAgentColors()
     val toggles = remember { mutableStateMapOf<String, Boolean>() }
     Column(modifier.fillMaxSize().background(c.body)) {
@@ -1558,7 +1541,7 @@ fun DuaAgentApiScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier, ag
 
 /** SVG 11 — Live Sites empty state. */
 @Composable
-fun DuaAgentLiveSitesScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier, agentName: String = DUA_WORK_TITLE) {
+fun DuaAgentLiveSitesScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_WORK_TITLE) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(c, subtitle = "Built, connected, and operated by $agentName's Agent Team") {
@@ -1581,7 +1564,7 @@ fun DuaAgentLiveSitesScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifi
 
 /** SVG 12 — Mail, coming soon on mobile. */
 @Composable
-fun DuaAgentMailScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun DuaAgentMailScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(c, hairline = false) { AgentAppBar("Mail", c, onBack, center = true, icon = "mail") }
@@ -1631,9 +1614,9 @@ private val GROUP_AGENTS = listOf(
 /** SVG 13 — New Group (Custom Group selected, Agents tab, Members Pay). */
 @Composable
 fun DuaAgentNewGroupScreen(
+    modifier: Modifier = Modifier,
     onClose: () -> Unit = {},
     onCreate: () -> Unit = {},
-    modifier: Modifier = Modifier,
     /** The agent the group starts with ("Selected 1"). */
     agentId: String = AGENT_CHAT_ID,
     agentName: String = DUA_WORK_TITLE,

@@ -561,10 +561,10 @@ enum class ThemeMode(val label: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceScreen(
+    modifier: Modifier = Modifier,
     selected: ThemeMode = ThemeMode.System,
     onSelect: (ThemeMode) -> Unit = {},
     onBack: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
@@ -718,10 +718,10 @@ fun notificationSummary(state: Map<NotificationSetting, Boolean>): String {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
+    modifier: Modifier = Modifier,
     enabled: Map<NotificationSetting, Boolean> = defaultNotificationState,
     onToggle: (NotificationSetting, Boolean) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
@@ -849,11 +849,11 @@ private fun NotificationRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StorageScreen(
+    modifier: Modifier = Modifier,
     usedGb: Double = 3.2,
     totalGb: Double = 15.0,
     onClearCache: () -> Unit = {},
     onBack: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
@@ -1028,6 +1028,7 @@ internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    modifier: Modifier = Modifier,
     photoPath: String? = null,
     photoVersion: Long = 0L,
     displayName: String = "",
@@ -1057,7 +1058,6 @@ fun ProfileScreen(
     onOpenChats: () -> Unit = {},
     onOpenAgents: () -> Unit = {},
     onOpenArtifacts: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
@@ -1518,6 +1518,7 @@ internal fun SettingsRow(
     title: String,
     subtitle: String,
     icon: ImageVector?,
+    modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     /** Optional leading slot, drawn before the icon. Used by "Choose cube" to
      *  show the current cube as a thumbnail. */
@@ -1537,7 +1538,6 @@ internal fun SettingsRow(
     subtitleColor: Color = Color.Unspecified,
     position: SegmentedItemPosition? = null,
     shape: Shape = if (position != null) segmentedShape(position) else RoundedCornerShape(16.dp),
-    modifier: Modifier = Modifier,
 ) {
     val isDark = DuaGenAITheme.isDark
     val containerColor = if (position != null) {

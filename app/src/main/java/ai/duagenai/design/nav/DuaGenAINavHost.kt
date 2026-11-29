@@ -1,6 +1,5 @@
 package ai.duagenai.design.nav
 
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
@@ -57,7 +56,6 @@ import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
-import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.SkillsUiState
 import ai.duagenai.design.data.TokenStore

@@ -11,7 +11,6 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
-import ai.duagenai.design.theme.DemoBadge
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.theme.DuaGenAITextStyles
 import ai.duagenai.design.theme.DuaGenAITheme

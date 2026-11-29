@@ -945,6 +945,7 @@ private fun ArtifactsLoading(modifier: Modifier = Modifier) {
 private fun ArtifactsError(
     message: String,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
     /**
      * Whether trying again could plausibly succeed.
      *
@@ -954,7 +955,6 @@ private fun ArtifactsError(
      */
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
