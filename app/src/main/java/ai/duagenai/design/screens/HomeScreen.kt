@@ -2142,28 +2142,20 @@ fun DiscoverScreen(
 }
 
 @Preview(name = "Home Dua — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Dua — light — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Dua — light — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeDuaLight() = DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) }
 
 @Preview(name = "Home Dua — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Dua — dark — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Dua — dark — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeDuaDark() = DuaGenAITheme(darkTheme = true) { HomeScreen(mode = HomeMode.Dua) }
 
 @Preview(name = "Home Agent — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Agent — light — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Agent — light — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeAgentLight() = DuaGenAITheme(darkTheme = false) {
     HomeScreen(mode = HomeMode.Agent)
 }
 
 @Preview(name = "Home Agent — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Agent — dark — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Agent — dark — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeAgentDark() = DuaGenAITheme(darkTheme = true) {
     HomeScreen(mode = HomeMode.Agent)

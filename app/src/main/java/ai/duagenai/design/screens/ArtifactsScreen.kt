@@ -1331,16 +1331,12 @@ private fun ArtifactsGlyph(tint: Color, modifier: Modifier = Modifier) {
 }
 
 @Preview(name = "Artifacts — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Artifacts — light — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Artifacts — light — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun ArtifactsLight() = DuaGenAITheme(darkTheme = false) {
     ArtifactsScreen(repository = ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0))
 }
 
 @Preview(name = "Artifacts — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Artifacts — dark — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Artifacts — dark — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun ArtifactsDark() = DuaGenAITheme(darkTheme = true) {
     ArtifactsScreen(repository = ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0))

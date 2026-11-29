@@ -1646,14 +1646,10 @@ internal fun SettingsRow(
 // ---------------------------------------------------------------------------
 
 @Preview(name = "Settings \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Settings \u2014 light \u2014 tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Settings \u2014 light \u2014 foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun SettingsLight() = DuaGenAITheme(darkTheme = false) { SettingsScreen() }
 
 @Preview(name = "Settings \u2014 dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Settings \u2014 dark \u2014 tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Settings \u2014 dark \u2014 foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun SettingsDark() = DuaGenAITheme(darkTheme = true) { SettingsScreen() }
 

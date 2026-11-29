@@ -13,11 +13,9 @@ import ai.duagenai.design.data.isOfficialAgentId
 
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.theme.DemoBadge
-import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Parcel
 import android.os.Parcelable
 import android.speech.RecognizerIntent
@@ -107,8 +105,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -127,8 +123,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
-import java.util.Locale
 import ai.duagenai.design.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
@@ -141,7 +135,6 @@ import ai.duagenai.design.theme.LocalDuaGenAISpacing
 import ai.duagenai.design.theme.DuaGenAITextStyles
 import ai.duagenai.design.theme.DuaGenAITheme
 import ai.duagenai.design.theme.TeamilySansFontFamily
-import ai.duagenai.design.theme.TeamilyShapes
 import ai.duagenai.design.theme.rememberReduceMotion
 import ai.duagenai.design.theme.teamilyCanvas
 import ai.duagenai.design.theme.teamilyPalette
@@ -399,9 +392,9 @@ fun ChatScreen(
     // because the cube is derived from it. A default here would silently show
     // one chat's cube inside another chat's thread.
     chatId: String,
+    modifier: Modifier = Modifier,
     chatTitle: String = "Webpage Developer",
     onBack: () -> Unit = {},
-    modifier: Modifier = Modifier,
     // The composer's agent tools, hoisted by the nav host so the choice is one
     // app-wide setting, not per thread. Defaults keep every existing caller (and
     // the @Previews) compiling: with no handler the screen keeps its own copy.
@@ -484,11 +477,11 @@ fun ChatScreen(
     var replyJob by remember { mutableStateOf<Job?>(null) }
 
     // Local fallback for the agent tools when no caller hoists them (previews).
-    var localSkills by rememberSaveable { mutableStateOf(ArrayList(enabledSkillIds)) }
+    var localSkills by rememberSaveable { mutableStateOf(enabledSkillIds.toList()) }
     var localMcp by rememberSaveable { mutableStateOf(mcpEnabled) }
     val skills: Set<String> = if (onToggleSkill != null) enabledSkillIds else localSkills.toSet()
     val toggleSkill: (String) -> Unit = onToggleSkill ?: { id ->
-        localSkills = ArrayList(if (id in localSkills) localSkills - id else localSkills + id)
+        localSkills = if (id in localSkills) localSkills - id else localSkills + id
     }
     val mcp = if (onToggleMcp != null) mcpEnabled else localMcp
     val toggleMcp: (Boolean) -> Unit = onToggleMcp ?: { localMcp = it }
@@ -496,11 +489,13 @@ fun ChatScreen(
     var remoteSkills by remember { mutableStateOf<List<SkillItem>?>(null) }
     LaunchedEffect(chatId) {
         if (TokenStore.token != null) {
-            scope.launch(Dispatchers.IO) {
-                try {
-                    remoteSkills = RemoteSkillsDataSource().fetch(if (isOfficialAgentThread(chatId)) OFFICIAL_AGENT_ID else null)
-                } catch (_: Exception) {}
-            }
+            try {
+                remoteSkills = withContext(Dispatchers.IO) {
+                    RemoteSkillsDataSource().fetch(if (isOfficialAgentThread(chatId)) OFFICIAL_AGENT_ID else null)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {}
         }
     }
 
@@ -657,14 +652,16 @@ fun ChatScreen(
             send()
         } else if (TokenStore.token != null && !isOfficialAgent && !chatId.startsWith("chat_")) {
             // Load persistent conversation history from GET /api/conversations/:id/messages
-            scope.launch(Dispatchers.IO) {
-                try {
-                    val saved = RemoteConversationsDataSource().fetchMessages(chatId)
-                    if (saved.isNotEmpty()) {
-                        transcriptStore.ensure(chatId, saved)
-                    }
-                } catch (_: Exception) {}
-            }
+            try {
+                val saved = withContext(Dispatchers.IO) {
+                    RemoteConversationsDataSource().fetchMessages(chatId)
+                }
+                if (saved.isNotEmpty()) {
+                    transcriptStore.ensure(chatId, saved)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {}
         }
     }
 
@@ -1158,21 +1155,9 @@ private fun ChatStarterChips(
     modifier: Modifier = Modifier,
 ) {
     val starters = listOf(
-        Triple(
-            stringResource(R.string.chat_starter_plan_day),
-            Icons.Outlined.CalendarToday,
-            stringResource(R.string.chat_starter_plan_day),
-        ),
-        Triple(
-            stringResource(R.string.chat_starter_draft_reply),
-            Icons.Outlined.EditNote,
-            stringResource(R.string.chat_starter_draft_reply),
-        ),
-        Triple(
-            stringResource(R.string.chat_starter_brainstorm),
-            Icons.Outlined.Lightbulb,
-            stringResource(R.string.chat_starter_brainstorm),
-        ),
+        stringResource(R.string.chat_starter_plan_day) to Icons.Outlined.CalendarToday,
+        stringResource(R.string.chat_starter_draft_reply) to Icons.Outlined.EditNote,
+        stringResource(R.string.chat_starter_brainstorm) to Icons.Outlined.Lightbulb,
     )
     val isDark = DuaGenAITheme.isDark
     val chipColor = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -1188,7 +1173,7 @@ private fun ChatStarterChips(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        starters.forEach { (text, icon, _) ->
+        starters.forEach { (text, icon) ->
             Surface(
                 onClick = { onPick(text) },
                 shape = RoundedCornerShape(20.dp),
@@ -1235,8 +1220,8 @@ private fun ChatStarterChips(
 @Composable
 fun VoiceLiveScreen(
     onBack: () -> Unit,
-    userName: String = "",
     modifier: Modifier = Modifier,
+    userName: String = "",
 ) {
     val isDark = DuaGenAITheme.isDark
     val palette = teamilyPalette()
@@ -1473,7 +1458,6 @@ fun VoiceLiveScreen(
                         fontWeight = FontWeight.Normal,
                         fontSize = 28.sp,
                         lineHeight = 36.sp,
-                        textAlign = TextAlign.Center,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
