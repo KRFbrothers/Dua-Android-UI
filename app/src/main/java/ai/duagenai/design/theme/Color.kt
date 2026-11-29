@@ -34,6 +34,14 @@ val DuagenAIGreenOn        = Color(0xFFFFFFFF)
 val DuagenAIGreenSoft      = Color(0xFFDDF3E5)
 val DuagenAIGreenInk       = Color(0xFF066A3B)
 
+// Hero card tint — its OWN raw token, deliberately NOT DuagenAIGreenSoft.
+// The nav bar's selected pill and the Dua Work hero card used to resolve to
+// the same constant, so restyling one silently restyled the other. This is a
+// half-step deeper than the nav pill (#DDF3E5) so the two read as related but
+// distinct surfaces. Contrast on the card's own text: 12.00:1 vs #182B23
+// (title) and 4.90:1 vs #56665C (subtitle) — both clear WCAG AA.
+val DuagenAIHeroCard      = Color(0xFFD2EDDD)
+
 // Mint accent — sirf dots / indicators ke liye, TEXT ke liye nahi
 val DuagenAIMint           = Color(0xFF42D982)
 val DuagenAIMintInk        = Color(0xFF06301C)
@@ -82,6 +90,11 @@ val DuagenAIGreenDark      = Color(0xFFCBE7D2)
 val DuagenAIGreenDarkOn    = Color(0xFF17201B)
 val DuagenAIGreenDarkSoft  = Color(0xFF235039)
 val DuagenAIGreenDarkInk   = Color(0xFFA2E4B6)
+
+// Hero card tint (dark) — its own raw token, same reasoning as the light one.
+// Value is unchanged from the previous literal #1E3A2B, so the dark hero card
+// renders exactly as before; only its provenance moved off a bare hex.
+val DuagenAIHeroCardDark  = Color(0xFF1E3A2B)
 
 val DuagenAIMintDarkInk    = Color(0xFF06291A)
 val DuagenAIBrandSoftDark  = Color(0xFF183826)

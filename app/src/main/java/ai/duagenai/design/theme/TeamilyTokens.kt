@@ -50,7 +50,23 @@ data class TeamilyPalette(
     val bgElevated: Color,
     val cardGradient: Brush,
     val borderGradient: Brush,
+    /**
+     * Fill of the official agent hero card (Dua Work).
+     *
+     * Its own token, NOT an alias of [navSelected]: the two used to share the
+     * raw `DuagenAIGreenSoft` constant, so a change to the nav pill's selected
+     * state would have repainted the hero card too. They are now independent
+     * in both themes.
+     */
     val cardHeroColor: Color,
+    /**
+     * Fill of the Tool & Skill Configuration summary card (LiveFlows).
+     *
+     * Split out of [cardHeroColor] when the home hero card got its own tint:
+     * this card is a different surface and must keep rendering exactly as it
+     * did, so it holds the old `DuagenAIGreenSoft` value.
+     */
+    val cardSummaryColor: Color,
     /** Soft rim on the official agent hero card: 0.5dp Color(0x18AEBBB1). */
     val heroCardBorder: Color,
     val surfaceRecessed: Color,
@@ -169,8 +185,10 @@ val TeamilyDarkPalette = TeamilyPalette(
             Color(0xFF4B5750),
         ),
     ),
-    // Hero pinned card fill (dark).
-    cardHeroColor = Color(0xFF1E3A2B),
+    // Hero pinned card fill (dark) — own token, not the nav pill's #545A56.
+    cardHeroColor = DuagenAIHeroCardDark,
+    // Summary card keeps the value it had before the hero tint split.
+    cardSummaryColor = Color(0xFF1E3A2B),
     heroCardBorder = Color(0x18AEBBB1),
     // Live measured recessed search field: #181C1B (R=24, G=28, B=27)
     surfaceRecessed = Color(0xFF181C1B),
@@ -281,7 +299,11 @@ val TeamilyLightPalette = TeamilyPalette(
         0.35f to Color(0xFFE8EDE9),
         1f to Color(0xFFCFD9D2),
     ),
-    cardHeroColor = DuagenAIGreenSoft,
+    // Hero card fill — own token. Was `DuagenAIGreenSoft`, which is also the
+    // nav pill's fill; that alias is what coupled the two surfaces.
+    cardHeroColor = DuagenAIHeroCard,
+    // Summary card keeps the value it had before the hero tint split.
+    cardSummaryColor = DuagenAIGreenSoft,
     heroCardBorder = Color(0x18AEBBB1),
     surfaceRecessed = Color(0xFFF2F4F3),
     statusbarBg = Color(0xFFFAFBFA),
