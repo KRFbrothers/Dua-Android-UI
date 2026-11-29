@@ -73,7 +73,7 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.13 48dp touch targets.** Every interactive element keeps at least 48dp by 48dp. `TouchTargets.kt` exists to enforce it.
 
-**6.14 Strings in `strings.xml`.** `app/src/main/res/values/strings.xml` is the one copy source. `FACT:` the rule is not followed everywhere: 68 `text = "..."` literals remain in `screens/`. Do not add more, and do not mass-rewrite them inside an unrelated PR.
+**6.14 Strings in `strings.xml`.** `app/src/main/res/values/strings.xml` is the one copy source. `FACT:` 0 `text = "..."` literals remain in `screens/`. Do not add more.
 
 **6.15 UI design freeze.** On a data or API task, do not change colors, typography, spacing, shapes or navigation unless the task asks.
 
@@ -93,7 +93,7 @@ Behaviour implemented. Existing file edited in place, nothing duplicated, no unr
 
 ## 9. Known defects, do not repeat them
 
-The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. Release unsigned, minify off. `versionCode` never incremented. One 5689-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i6` through Gradle and copy it into the local Maven repository before the tests run. `RECORD_AUDIO` declared but never requested from Kotlin.
+The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. Release unsigned, minify off. `versionCode` never incremented. One 5699-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i6` through Gradle and copy it into the local Maven repository before the tests run. `RECORD_AUDIO` declared but never requested from Kotlin.
 
 ## 10. Why this file replaced the last two
 

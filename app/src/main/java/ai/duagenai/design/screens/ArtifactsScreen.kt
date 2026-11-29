@@ -7,6 +7,7 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.artifactSizeLabel
 import ai.duagenai.design.data.deleteWithUndo
+import ai.duagenai.design.R
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -73,6 +74,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -287,7 +289,7 @@ fun ArtifactsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Artifacts",
+                        text = stringResource(R.string.artifacts_screen_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -570,7 +572,7 @@ private fun ArtifactPreviewCaption(artifact: ArtifactItem, modifier: Modifier = 
     ) {
         Column(Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {
             Text(
-                text = "PREVIEW",
+                text = stringResource(R.string.artifacts_preview_label),
                 style = DuaGenAITextStyles.eyebrow,
                 color = colors.onBrandSoft,
             )
@@ -612,7 +614,7 @@ private fun FilterSheetContent(
                 .padding(bottom = spacing.lg),
         ) {
         Text(
-            text = "Filter by type",
+            text = stringResource(R.string.artifacts_filter_by_type),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(
@@ -822,7 +824,7 @@ private fun ArtifactContextMenu(
             text = {
                 Column {
                     Text(
-                        text = "Open in new tab",
+                        text = stringResource(R.string.artifacts_open_in_new_tab),
                         style = DuaGenAITextStyles.rowTitle,
                         color = if (hasUrl) {
                             MaterialTheme.colorScheme.onSurface
@@ -832,7 +834,7 @@ private fun ArtifactContextMenu(
                     )
                     if (!hasUrl) {
                         Text(
-                            text = "No link for this artifact",
+                            text = stringResource(R.string.artifacts_no_link),
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -862,12 +864,12 @@ private fun ArtifactContextMenu(
             text = {
                 Column {
                     Text(
-                        text = "Share",
+                        text = stringResource(R.string.agent_share),
                         style = DuaGenAITextStyles.rowTitle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = "Not available in this build",
+                        text = stringResource(R.string.artifacts_share_unavailable),
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -887,7 +889,7 @@ private fun ArtifactContextMenu(
         DropdownMenuItem(
             text = {
                 Text(
-                    text = "Delete",
+                    text = stringResource(R.string.action_delete),
                     style = DuaGenAITextStyles.rowTitle,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -1016,14 +1018,14 @@ private fun ArtifactsNoMatch(
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "Koi ${filter.label} artifact nahi mila",
+                text = stringResource(R.string.artifacts_no_match, filter.label),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.sm))
             Text(
-                text = "Filter hata kar saari artifacts dekhein.",
+                text = stringResource(R.string.artifacts_clear_filter),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -1289,14 +1291,14 @@ private fun ArtifactsEmptyState(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "Abhi koi artifact nahi hai",
+                text = stringResource(R.string.artifacts_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.sm))
             Text(
-                text = "Artifacts yahan dikhengi — jo files, pages aur decks Dua aur Agent banayenge.",
+                text = stringResource(R.string.artifacts_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -1386,13 +1388,17 @@ private fun ArtifactRevisionSheet(
                 .padding(bottom = spacing.xxl),
         ) {
             Text(
-                text = "${artifact.title} · Revisions",
+                text = stringResource(R.string.artifacts_revisions_title, artifact.title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(spacing.sm))
             Text(
-                text = "Current Type: ${artifact.type} · ${artifactSizeLabel(artifact.sizeBytes)}",
+                text = stringResource(
+                    R.string.artifacts_current_type,
+                    artifact.type,
+                    artifactSizeLabel(artifact.sizeBytes),
+                ),
                 style = DuaGenAITextStyles.meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1473,7 +1479,7 @@ private fun ArtifactRevisionSheet(
             }
 
             Text(
-                text = "Version History (${versions.size})",
+                text = stringResource(R.string.artifacts_version_history, versions.size),
                 style = DuaGenAITextStyles.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -1491,7 +1497,7 @@ private fun ArtifactRevisionSheet(
                 }
             } else if (versions.isEmpty()) {
                 Text(
-                    text = "No previous revisions recorded yet.",
+                    text = stringResource(R.string.artifacts_no_revisions),
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = spacing.sm),
@@ -1515,7 +1521,7 @@ private fun ArtifactRevisionSheet(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
-                                        text = "Version ${ver.versionNum}",
+                                        text = stringResource(R.string.artifacts_version_label, ver.versionNum),
                                         style = DuaGenAITextStyles.rowTitle,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
@@ -1530,7 +1536,7 @@ private fun ArtifactRevisionSheet(
                                 ver.promptNote?.takeIf { it.isNotBlank() }?.let { note ->
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "Instruction: $note",
+                                        text = stringResource(R.string.artifacts_instruction, note),
                                         style = DuaGenAITextStyles.meta,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
