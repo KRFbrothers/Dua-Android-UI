@@ -59,14 +59,11 @@ jobs:
       # matching compileSdk in app/build.gradle.kts, allowing AGP to cleanly
       # auto-resolve any dependencies.
       - name: Accept Android SDK licenses & install SDK packages
-        run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" || \
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+        uses: ./.github/actions/install-android-sdk
 
       # Caches the Gradle 9.6.0 distribution and dependency jars between runs.
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # Runs JVM unit tests before assembling the debug APK as a release gate.
       - name: Run unit tests and build the debug APK

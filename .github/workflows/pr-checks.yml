@@ -57,13 +57,10 @@ jobs:
       # Same SDK packages as the release job, so a PR cannot pass here and then
       # fail on `main` because of a missing platform.
       - name: Accept Android SDK licenses & install SDK packages
-        run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" || \
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+        uses: ./.github/actions/install-android-sdk
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # No upload-artifact step: this account's Actions artifact storage quota is
       # exhausted (see the header of debug-apk-release.yml), so it would fail the

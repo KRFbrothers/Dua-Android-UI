@@ -1,0 +1,13 @@
+name: Install Android SDK packages
+description: Accept SDK licenses and install compileSdk 37.1, then 37 if 37.1 is missing.
+
+runs:
+  using: composite
+  steps:
+    - name: Accept Android SDK licenses and install SDK packages
+      shell: bash
+      run: |
+        # `yes` gets SIGPIPE after sdkmanager exits, so this pipe must not fail the job.
+        yes | sdkmanager --licenses >/dev/null 2>&1 || true
+        sdkmanager "platforms;android-37.1" "build-tools;37.0.0" || \
+        sdkmanager "platforms;android-37" "build-tools;37.0.0"

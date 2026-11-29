@@ -29,7 +29,7 @@ Run from the repo root.
 
 Point the app elsewhere without editing source: `-PduaApiBaseUrl`, `-PduaApiBaseUrlDebug` or `DUA_API_BASE_URL`, same pattern for the engine, per `apiBaseUrlFor` in `app/build.gradle.kts`.
 
-`FACT:` CI is `debug-apk-release.yml`, name `Debug APK Release`. It runs `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace`, then publishes a release tagged `debug-apk-<run_number>` and refuses to overwrite an existing tag. It never runs `lintDebug`, `assembleRelease` or `connectedDebugAndroidTest`, and has no secret scan and no audit. `FACT:` its SDK step tries `platforms;android-37.1` then `platforms;android-37` and fails the job if both installs fail. The license pipe still ends with `|| true` because `yes` gets a broken pipe after `sdkmanager` exits.
+`FACT:` CI is `debug-apk-release.yml`, name `Debug APK Release`. It runs `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace`, then publishes a release tagged `debug-apk-<run_number>` and refuses to overwrite an existing tag. It never runs `lintDebug`, `assembleRelease` or `connectedDebugAndroidTest`, and has no secret scan and no audit. `FACT:` the SDK install lives once in `.github/actions/install-android-sdk` and is used by `debug-apk-release.yml` and `pr-checks.yml`. It tries `platforms;android-37.1` then `platforms;android-37` and fails the job if both installs fail. The license pipe still ends with `|| true` because `yes` gets a broken pipe after `sdkmanager` exits. `FACT:` `copyRobolectricAndroidAll` in `app/build.gradle.kts` resolves `android-all-instrumented:14-robolectric-10818077-i6` and copies that jar into the local Maven repository before unit tests run.
 
 **A build may be impossible where you run.** A missing Android SDK (`ANDROID_HOME` unset, `sdkmanager` absent) still blocks the build. `gradle.properties` sets `-Xmx2048m` so the daemon can start when free RAM is under 4 GB. Never claim a build or a unit test passed unless you ran it and read the result.
 
@@ -93,7 +93,7 @@ Behaviour implemented. Existing file edited in place, nothing duplicated, no unr
 
 ## 9. Known defects, do not repeat them
 
-The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. Release unsigned, minify off. `versionCode` never incremented. One 5692-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i6` through Gradle and copy it into the local Maven repository before the tests run. `RECORD_AUDIO` declared but never requested from Kotlin.
+The session token stored in `noBackupFilesDir`, app-private but not encrypted and with no client expiry, per the comment in `SessionStore`. Release unsigned, minify off. `versionCode` never incremented. One 5692-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in all four test files while `compileSdk` is 37.1. `RECORD_AUDIO` declared but never requested from Kotlin.
 
 ## 10. Why this file replaced the last two
 

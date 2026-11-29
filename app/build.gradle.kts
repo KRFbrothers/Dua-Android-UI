@@ -134,6 +134,7 @@ kotlin {
 
 // Not on the test classpath. Robolectric loads this jar in its own sandbox.
 // Gradle 9 accepts dependencies only on a dependency scope, not on a resolvable view.
+val robolectricSdk34 = "14-robolectric-10818077-i6"
 val robolectricAndroidAllDeps = configurations.dependencyScope("robolectricAndroidAllDeps")
 val robolectricAndroidAll = configurations.resolvable("robolectricAndroidAll") {
     extendsFrom(robolectricAndroidAllDeps.get())
@@ -168,7 +169,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.12.2")
     // SDK 34 jar Robolectric 4.12.2 loads. Gradle fetches it so tests do not HTTP-download it.
-    add("robolectricAndroidAllDeps", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
+    add("robolectricAndroidAllDeps", "org.robolectric:android-all-instrumented:$robolectricSdk34")
     testImplementation("androidx.test.ext:junit:1.1.5")
     testImplementation("androidx.test:core:1.5.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
@@ -179,11 +180,12 @@ dependencies {
 // Robolectric 4.12.2 skips its own download only when this exact jar is already in ~/.m2.
 val copyRobolectricAndroidAll = tasks.register<Copy>("copyRobolectricAndroidAll") {
     from(robolectricAndroidAll.get())
+    val sdkVersion = robolectricSdk34
     into(
         providers.systemProperty("user.home").map { home ->
             File(
                 home,
-                ".m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6",
+                ".m2/repository/org/robolectric/android-all-instrumented/$sdkVersion",
             )
         },
     )
