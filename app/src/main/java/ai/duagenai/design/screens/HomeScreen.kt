@@ -127,8 +127,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -496,7 +494,7 @@ fun HomeScreen(
                         start = LocalDuaGenAISpacing.current.gutter,
                         end = LocalDuaGenAISpacing.current.gutter,
                         top = 4.dp,
-                        bottom = 8.dp,
+                        bottom = LocalDuaGenAISpacing.current.smd,
                     ),
                 )
                 // Dua Work hero card is FIXED: remains pinned at top during scroll
@@ -507,7 +505,7 @@ fun HomeScreen(
                     modifier = Modifier.padding(
                         start = LocalDuaGenAISpacing.current.gutter,
                         end = LocalDuaGenAISpacing.current.gutter,
-                        top = 8.dp,
+                        top = LocalDuaGenAISpacing.current.smd,
                         bottom = 6.dp,
                     ),
                 )
@@ -784,7 +782,7 @@ private fun AgentHomeTopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.gutter, end = spacing.gutter, top = 8.dp, bottom = 6.dp),
+            .padding(start = spacing.gutter, end = spacing.gutter, top = spacing.smd, bottom = 6.dp),
     ) {
         // LEFT — the user's photo: 42.dp clean visual circle inside 48.dp touch target (no online dot, matching Teamily AI).
         val photo = userAvatar ?: painterResource(R.drawable.dua_user_avatar)
@@ -814,7 +812,7 @@ private fun AgentHomeTopBar(
         // CENTER — badge + app name. The row fills the bar and keeps 48dp clear
         // on both sides, so the title stays centred and a large font stops
         // before the avatar and the plus. 8dp between badge and name is the
-        // measured gap; the spacing scale has no 8dp step.
+        // measured gap, now named `spacing.smd`.
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -824,15 +822,10 @@ private fun AgentHomeTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppBadge(size = 28.dp)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(spacing.smd))
             Text(
                 text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 20.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.01).em,
-                ),
+                style = DuaGenAITextStyles.appTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -923,7 +916,7 @@ private fun DuaHomeWelcome(
                 label = null,
                 actions = starters,
                 onPick = onPick,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.CenterHorizontally),
             )
         }
     }
@@ -1031,9 +1024,7 @@ private fun SearchRow(
                 Spacer(Modifier.width(spacing.sm))
                 Text(
                     text = stringResource(R.string.home_search_placeholder),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 16.sp,
-                    ),
+                    style = DuaGenAITextStyles.searchPlaceholder,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -1121,11 +1112,7 @@ internal fun DuaWorkHeroCard(
                 // The card carries the title only — no trailing label.
                 Text(
                     text = heroTitle,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.5.sp,
-                        lineHeight = 22.sp,
-                    ),
+                    style = DuaGenAITextStyles.heroTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1134,11 +1121,7 @@ internal fun DuaWorkHeroCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = heroSubtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
-                    ),
+                    style = DuaGenAITextStyles.supportingText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1239,11 +1222,7 @@ private fun CanvasChatRow(
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 17.sp,
-                            lineHeight = 22.sp,
-                        ),
+                        style = DuaGenAITextStyles.chatRowTitle,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1258,10 +1237,7 @@ private fun CanvasChatRow(
                     Spacer(Modifier.width(spacing.sm))
                     Text(
                         text = time,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 13.sp,
-                        ),
+                        style = DuaGenAITextStyles.chatRowTime,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -1269,11 +1245,7 @@ private fun CanvasChatRow(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                ),
+                style = DuaGenAITextStyles.supportingText,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1293,21 +1265,13 @@ private fun EmptyChatsMessage(modifier: Modifier = Modifier) {
     ) {
         Text(
             text = stringResource(R.string.agent_no_conversations),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Normal,
-                fontSize = 14.5.sp,
-                lineHeight = 20.sp,
-            ),
+            style = DuaGenAITextStyles.emptyTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.home_empty_chats_body),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Normal,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-            ),
+            style = DuaGenAITextStyles.emptyBody,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -1418,11 +1382,7 @@ private fun SectionHeader(
         Spacer(Modifier.width(spacing.xs))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-            ),
+            style = DuaGenAITextStyles.sectionLabel,
             color = ink,
         )
         if (demo) {
@@ -1757,7 +1717,6 @@ internal fun HomeBottomNav(
                             Text(
                                 text = tab.label,
                                 style = DuaGenAITextStyles.navLabel.copy(
-                                    fontSize = 12.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                 ),
                                 color = tint,
@@ -2091,8 +2050,7 @@ private fun AgentsHeader(onCreateAgent: () -> Unit) {
     ) {
         Text(
             text = stringResource(R.string.agents_screen_title),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
+            style = DuaGenAITextStyles.screenTitle,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .weight(1f)
@@ -2169,8 +2127,9 @@ private fun AgentsTabSwitcher(
             ) {
                 Text(
                     text = label,
-                    fontSize = 15.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    style = DuaGenAITextStyles.tabLabel.copy(
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    ),
                     color = if (active) {
                         MaterialTheme.colorScheme.onBackground
                     } else {
@@ -2204,6 +2163,7 @@ private fun AgentsSearchRow(
 ) {
     val searchCd = stringResource(R.string.agents_search_cd)
     val filterCd = stringResource(R.string.agents_filter_cd)
+    val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2235,7 +2195,7 @@ private fun AgentsSearchRow(
                     if (query.isEmpty()) {
                         Text(
                             text = stringResource(R.string.agents_search_hint),
-                            fontSize = 15.sp,
+                            style = DuaGenAITextStyles.tabLabel,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
@@ -2244,8 +2204,7 @@ private fun AgentsSearchRow(
                         value = query,
                         onValueChange = onQueryChange,
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 15.sp,
+                        textStyle = DuaGenAITextStyles.fieldText.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -2257,7 +2216,7 @@ private fun AgentsSearchRow(
                 }
             }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(spacing.smd))
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -2289,11 +2248,12 @@ private fun AgentsSortChips(
     selected: AgentsSort,
     onSelect: (AgentsSort) -> Unit,
 ) {
+    val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = spacing.smd),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
     ) {
         AgentsSort.entries.forEach { option ->
             val active = option == selected
@@ -2318,8 +2278,9 @@ private fun AgentsSortChips(
                 ) {
                     Text(
                         text = label,
-                        fontSize = 13.5.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        style = DuaGenAITextStyles.chipLabel.copy(
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        ),
                         color = if (active) {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
@@ -2370,16 +2331,14 @@ private fun AgentCard(
             ) {
                 Text(
                     text = agent.name,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = DuaGenAITextStyles.cardTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = agent.description.ifBlank { "Mode: ${agent.mode}" },
-                    fontSize = 13.5.sp,
-                    lineHeight = 19.sp,
+                    style = DuaGenAITextStyles.cardBody,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -2405,8 +2364,9 @@ private fun AgentCard(
                     ) {
                         Text(
                             text = stringResource(R.string.agents_chat_action),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
+                            style = DuaGenAITextStyles.actionLabel.copy(
+                                fontWeight = FontWeight.Medium,
+                            ),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                         )
@@ -2438,16 +2398,14 @@ private fun AgentsEmptyState(
     ) {
         Text(
             text = title,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
+            style = DuaGenAITextStyles.cardTitle,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = body,
-            fontSize = 13.5.sp,
-            lineHeight = 19.sp,
+            style = DuaGenAITextStyles.cardBody,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
@@ -2465,8 +2423,9 @@ private fun AgentsEmptyState(
                 ) {
                     Text(
                         text = actionLabel,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = DuaGenAITextStyles.actionLabel.copy(
+                            fontWeight = FontWeight.Medium,
+                        ),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         maxLines = 1,
                     )
