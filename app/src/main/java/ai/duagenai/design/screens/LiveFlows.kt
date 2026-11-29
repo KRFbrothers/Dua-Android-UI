@@ -1345,7 +1345,7 @@ internal fun SkillConfigScreen(
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 shape = RoundedCornerShape(16.dp),
-                color = palette.cardHeroColor,
+                color = palette.cardSummaryColor,
                 border = BorderStroke(1.dp, palette.heroCardBorder),
             ) {
                 Column(
