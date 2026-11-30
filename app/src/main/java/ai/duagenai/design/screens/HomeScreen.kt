@@ -15,7 +15,9 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentsUiState
 import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsUiState
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -46,6 +48,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,6 +82,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -335,6 +341,22 @@ fun HomeScreen(
      */
     userPhotoPath: String? = null,
     conversations: List<ConversationItem> = emptyList(),
+    /**
+     * Load state for the agent-home conversation list and the drawer.
+     *
+     * Null keeps the previous behaviour for previews and tests that only pass
+     * [conversations]: that list is treated as already loaded. The nav host
+     * always passes the real [ConversationsUiState] so a first load can show
+     * a spinner and a failure can show Retry, instead of looking empty.
+     */
+    conversationsState: ConversationsUiState? = null,
+    /** Retry a failed conversations load. The host re-runs `load()`. */
+    onRetryConversations: () -> Unit = {},
+    /**
+     * Sign-in path for a non-retryable (401/403) conversations failure.
+     * The host opens Settings, the same destination Artifacts and Memory use.
+     */
+    onSignIn: () -> Unit = {},
     /** Pull-to-refresh state and callback for refreshing the agent & conversation list. */
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -365,6 +387,9 @@ fun HomeScreen(
             snackbarHostState.showSnackbar(comingSoon)
         }
     }
+
+    val effectiveConversationsState = conversationsState
+        ?: ConversationsUiState.Loaded(conversations)
 
     val isLightAgentHome = mode == HomeMode.Agent && palette.borderStrong != null
     Box(
@@ -539,9 +564,11 @@ fun HomeScreen(
                             .testTag("home_pull_to_refresh"),
                     ) {
                         AgentHomeList(
-                            conversations = conversations,
+                            conversationsState = effectiveConversationsState,
                             onOpenListedChat = onOpenListedChat,
                             onStartChat = onNewChat,
+                            onRetry = onRetryConversations,
+                            onSignIn = onSignIn,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -1484,10 +1511,12 @@ private fun SectionHeader(
 @Composable
 private fun AgentHomeList(
     modifier: Modifier = Modifier,
-    conversations: List<ConversationItem> = emptyList(),
+    conversationsState: ConversationsUiState = ConversationsUiState.Loaded(emptyList()),
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     /** The empty state's "Start a chat" button. Same action as the header's "+". */
     onStartChat: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1495,8 +1524,31 @@ private fun AgentHomeList(
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     var pinnedExpanded by rememberSaveable { mutableStateOf(true) }
     var chatsExpanded by rememberSaveable { mutableStateOf(true) }
+    val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
     val pinnedChats = remember(conversations) { conversations.filter { it.pinned } }
     val regularChats = remember(conversations) { conversations.filterNot { it.pinned } }
+
+    if (conversationsState is ConversationsUiState.Loading) {
+        ListLoadingState(
+            contentDescription = stringResource(R.string.conversations_loading_cd),
+            modifier = modifier.fillMaxSize(),
+            testTag = "home_conversations_loading",
+        )
+        return
+    }
+    if (conversationsState is ConversationsUiState.Error) {
+        ListErrorState(
+            message = conversationsState.message,
+            onRetry = onRetry,
+            retryable = conversationsState.retryable,
+            onSignIn = onSignIn,
+            retryContentDescription = stringResource(R.string.conversations_retry_cd),
+            signInContentDescription = stringResource(R.string.conversations_sign_in_cd),
+            modifier = modifier.fillMaxSize(),
+            testTag = "home_conversations_error",
+        )
+        return
+    }
 
     if (conversations.isEmpty()) {
         // Nothing to scroll. The empty copy sits under the Chats header with
@@ -1978,6 +2030,19 @@ internal fun TeamilyListCard(
 fun AgentsScreen(
     modifier: Modifier = Modifier,
     agents: List<AgentItem> = emptyList(),
+    /**
+     * Load state for the roster. Null treats [agents] as already loaded, so
+     * existing previews and tests keep working. The nav host passes the real
+     * [AgentsUiState].
+     */
+    agentsState: AgentsUiState? = null,
+    /** Retry a failed agents load. The host re-runs `load()`. */
+    onRetry: () -> Unit = {},
+    /** Sign-in path for a non-retryable (401/403) agents failure. */
+    onSignIn: () -> Unit = {},
+    /** Pull-to-refresh: the list stays visible while this is true. */
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     onCreateAgent: () -> Unit = {},
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
@@ -1988,6 +2053,8 @@ fun AgentsScreen(
     val palette = teamilyPalette()
     // `borderStrong` is the light-only token, so a null value means dark mode.
     val isDark = palette.borderStrong == null
+    val effectiveAgentsState = agentsState ?: AgentsUiState.Loaded(agents)
+    val agents = (effectiveAgentsState as? AgentsUiState.Loaded)?.agents.orEmpty()
 
     var selectedTab by rememberSaveable { mutableStateOf(AgentsTab.Agents) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -2032,13 +2099,46 @@ fun AgentsScreen(
             ) {
                 AgentsHeader(onCreateAgent = onCreateAgent)
 
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .testTag("agents_pull_to_refresh"),
+                ) {
+                Column(Modifier.fillMaxSize()) {
                 AgentsTabSwitcher(
                     selected = selectedTab,
                     isDark = isDark,
                     onSelect = { selectedTab = it },
                 )
 
-                when (selectedTab) {
+                when (val load = effectiveAgentsState) {
+                    is AgentsUiState.Loading -> if (selectedTab == AgentsTab.Agents) {
+                        ListLoadingState(
+                            contentDescription = stringResource(R.string.agents_loading_cd),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            testTag = "agents_loading",
+                        )
+                    } else {
+                        AgentsSecondaryTab(selectedTab, onCreateAgent)
+                    }
+                    is AgentsUiState.Error -> if (selectedTab == AgentsTab.Agents) {
+                        ListErrorState(
+                            message = load.message,
+                            onRetry = onRetry,
+                            retryable = load.retryable,
+                            onSignIn = onSignIn,
+                            retryContentDescription = stringResource(R.string.agents_retry_cd),
+                            signInContentDescription = stringResource(R.string.agents_sign_in_cd),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            testTag = "agents_error",
+                        )
+                    } else {
+                        AgentsSecondaryTab(selectedTab, onCreateAgent)
+                    }
+                    is AgentsUiState.Loaded -> when (selectedTab) {
                     AgentsTab.Agents -> {
                         AgentsSearchRow(
                             query = query,
@@ -2110,6 +2210,9 @@ fun AgentsScreen(
                         actionLabel = stringResource(R.string.agents_automations_action),
                         onAction = onCreateAgent,
                     )
+                    }
+                    }
+                }
                 }
             }
         }
@@ -2642,6 +2745,99 @@ fun DiscoverScreen(
     }
 }
 
+@Composable
+private fun ColumnScope.AgentsSecondaryTab(selectedTab: AgentsTab, onCreateAgent: () -> Unit) {
+    when (selectedTab) {
+        AgentsTab.Agents -> Unit
+        AgentsTab.Teams -> AgentsEmptyState(
+            modifier = Modifier.weight(1f),
+            title = stringResource(R.string.agents_teams_empty_title),
+            body = stringResource(R.string.agents_teams_empty_body),
+            actionLabel = stringResource(R.string.agents_teams_action),
+            onAction = onCreateAgent,
+        )
+        AgentsTab.Automations -> AgentsEmptyState(
+            modifier = Modifier.weight(1f),
+            title = stringResource(R.string.agents_automations_empty_title),
+            body = stringResource(R.string.agents_automations_empty_body),
+            actionLabel = stringResource(R.string.agents_automations_action),
+            onAction = onCreateAgent,
+        )
+    }
+}
+
+/** The first-load state: a centred spinner, announced to TalkBack. */
+@Composable
+internal fun ListLoadingState(
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    testTag: String? = null,
+) {
+    Box(
+        modifier = modifier
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/**
+ * The error state: the message plus Retry, or Sign in when a retry cannot help
+ * (the same 401/403 rule Artifacts and Memory use).
+ */
+@Composable
+internal fun ListErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    retryContentDescription: String,
+    signInContentDescription: String,
+    modifier: Modifier = Modifier,
+    retryable: Boolean = true,
+    onSignIn: () -> Unit = {},
+    testTag: String? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val actionCd = if (retryable) retryContentDescription else signInContentDescription
+    Box(
+        modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = spacing.gutter),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(spacing.lg))
+            Button(
+                onClick = if (retryable) onRetry else onSignIn,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = actionCd },
+                shape = DuaGenAITheme.shapes.pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (retryable) R.string.action_retry else R.string.action_sign_in,
+                    ),
+                    style = DuaGenAITextStyles.button,
+                )
+            }
+        }
+    }
+}
+
 @Preview(name = "Home Dua — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun HomeDuaLight() = DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) }
@@ -2702,6 +2898,60 @@ private val previewAgents = listOf(
         description = "Scaffolds screens and components from a spec.",
     ),
 )
+
+@Preview(name = "Home Agent — loading — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentLoadingLight() = DuaGenAITheme(darkTheme = false) {
+    HomeScreen(mode = HomeMode.Agent, conversationsState = ConversationsUiState.Loading)
+}
+
+@Preview(name = "Home Agent — loading — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentLoadingDark() = DuaGenAITheme(darkTheme = true) {
+    HomeScreen(mode = HomeMode.Agent, conversationsState = ConversationsUiState.Loading)
+}
+
+@Preview(name = "Home Agent — error — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentErrorLight() = DuaGenAITheme(darkTheme = false) {
+    HomeScreen(
+        mode = HomeMode.Agent,
+        conversationsState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+    )
+}
+
+@Preview(name = "Home Agent — error — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentErrorDark() = DuaGenAITheme(darkTheme = true) {
+    HomeScreen(
+        mode = HomeMode.Agent,
+        conversationsState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+    )
+}
+
+@Preview(name = "Agents — loading — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsLoadingLight() = DuaGenAITheme(darkTheme = false) {
+    AgentsScreen(agentsState = AgentsUiState.Loading)
+}
+
+@Preview(name = "Agents — loading — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsLoadingDark() = DuaGenAITheme(darkTheme = true) {
+    AgentsScreen(agentsState = AgentsUiState.Loading)
+}
+
+@Preview(name = "Agents — error — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsErrorLight() = DuaGenAITheme(darkTheme = false) {
+    AgentsScreen(agentsState = AgentsUiState.Error("Agents load nahi ho paye."))
+}
+
+@Preview(name = "Agents — error — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsErrorDark() = DuaGenAITheme(darkTheme = true) {
+    AgentsScreen(agentsState = AgentsUiState.Error("Agents load nahi ho paye."))
+}
 
 @Preview(name = "Discover \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable

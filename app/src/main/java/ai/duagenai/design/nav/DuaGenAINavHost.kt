@@ -341,6 +341,15 @@ fun DuaGenAINavHost(
     signedOutArtifacts: List<ArtifactItem> = emptyList(),
     /** Seed for the signed-out in-memory Memory source. Empty by default. */
     signedOutMemories: List<MemoryItem> = emptyList(),
+    /**
+     * Test seam: when set, the host uses this conversations repository instead
+     * of building one from [TokenStore]. Production never passes it.
+     */
+    conversationsRepositoryOverride: ConversationsRepository? = null,
+    /** Test seam for the agents repository. Production never passes it. */
+    agentsRepositoryOverride: AgentsRepository? = null,
+    /** Test seam for the skills repository. Production never passes it. */
+    skillsRepositoryOverride: SkillsRepository? = null,
 ) {
     val context = LocalContext.current
     val settings = remember(context) { SettingsStore(context.applicationContext) }
@@ -375,21 +384,24 @@ fun DuaGenAINavHost(
             seed = signedOutMemories,
         )
     }
-    val conversationsRepository = remember(sessionToken) {
+    val builtConversationsRepository = remember(sessionToken) {
         ConversationsRepository(
             dataSource = if (sessionToken != null) RemoteConversationsDataSource() else null,
         )
     }
-    val agentsRepository = remember(sessionToken) {
+    val conversationsRepository = conversationsRepositoryOverride ?: builtConversationsRepository
+    val builtAgentsRepository = remember(sessionToken) {
         AgentsRepository(
             dataSource = if (sessionToken != null) RemoteAgentsDataSource() else null,
         )
     }
-    val skillsRepository = remember(sessionToken) {
+    val agentsRepository = agentsRepositoryOverride ?: builtAgentsRepository
+    val builtSkillsRepository = remember(sessionToken) {
         SkillsRepository(
             dataSource = if (sessionToken != null) RemoteSkillsDataSource() else null,
         )
     }
+    val skillsRepository = skillsRepositoryOverride ?: builtSkillsRepository
 
     LaunchedEffect(conversationsRepository) { conversationsRepository.load() }
     LaunchedEffect(agentsRepository) { agentsRepository.load() }
@@ -404,6 +416,9 @@ fun DuaGenAINavHost(
     LaunchedEffect(artifactsRepository) { artifactsRepository.load() }
 
     val conversationsState by conversationsRepository.state.collectAsStateWithLifecycle()
+    // Only the Loaded list is a real list. Loading and Error are passed through
+    // to Home, the drawer and Agents so they can show a spinner or Retry
+    // instead of the empty-state CTA.
     val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
     val conversationsRefreshing by conversationsRepository.isRefreshing.collectAsStateWithLifecycle()
 
@@ -412,9 +427,12 @@ fun DuaGenAINavHost(
     val agentsRefreshing by agentsRepository.isRefreshing.collectAsStateWithLifecycle()
 
     val skillsState by skillsRepository.state.collectAsStateWithLifecycle()
-    val remoteSkills = (skillsState as? SkillsUiState.Loaded)?.skills.orEmpty()
+    val remoteSkills = (skillsState as? SkillsUiState.Loaded)?.skills
 
     val scope = rememberCoroutineScope()
+    val retryConversations: () -> Unit = { scope.launch { conversationsRepository.load() } }
+    val retryAgents: () -> Unit = { scope.launch { agentsRepository.load() } }
+    val openSignIn: () -> Unit = { navController.navigate(DuaGenAIRoutes.SETTINGS) }
     // ONE transcript store for every thread, scoped to the host (not to a
     // chat's back-stack entry), so an agent profile's "Clear Chat History"
     // clears the same transcript the thread shows.
@@ -537,6 +555,9 @@ fun DuaGenAINavHost(
                 history = remember(conversations) {
                     conversations.map { ChatRow(it.id, it.title) }
                 },
+                historyState = conversationsState,
+                onRetryHistory = retryConversations,
+                onSignIn = openSignIn,
                 onSelect = { destination ->
                     scope.launch { drawerState.close() }
                     when (destination) {
@@ -627,6 +648,9 @@ fun DuaGenAINavHost(
                         navController.navigate(DuaGenAIRoutes.chat(chatId, title))
                     },
                     conversations = conversations,
+                    conversationsState = conversationsState,
+                    onRetryConversations = retryConversations,
+                    onSignIn = openSignIn,
                     isRefreshing = conversationsRefreshing || agentsRefreshing,
                     onRefresh = {
                         scope.launch {
@@ -846,7 +870,7 @@ fun DuaGenAINavHost(
                     onMutedChange = { on -> scope.launch { settings.setAgentMuted(id, on) } },
                     pinned = id in pinnedAgents,
                     onPinnedChange = { on -> scope.launch { settings.setAgentPinned(id, on) } },
-                    skillsList = remoteSkills,
+                    skillsList = remoteSkills.orEmpty(),
                     onAddSkill = { navController.navigate(DuaGenAIRoutes.SETTINGS_SKILLS) },
                     onClearHistory = { transcriptStore.clear(id) },
                     canDelete = isUserMadeAgent(id),
@@ -950,6 +974,11 @@ fun DuaGenAINavHost(
             composable(DuaGenAIRoutes.AGENTS) {
                 AgentsScreen(
                     agents = remoteAgents,
+                    agentsState = agentsState,
+                    onRetry = retryAgents,
+                    onSignIn = openSignIn,
+                    isRefreshing = agentsRefreshing,
+                    onRefresh = { scope.launch { agentsRepository.refresh() } },
                     onCreateAgent = { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) },
                     bottomBar = tabDock,
                     onOpenChat = { chatId, title ->

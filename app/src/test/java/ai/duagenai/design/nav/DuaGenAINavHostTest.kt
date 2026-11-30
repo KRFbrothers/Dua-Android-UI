@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -72,6 +73,14 @@ import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.AgentsUiState
+import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.data.ConversationsRepository
+import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.InMemoryConversationsDataSource
+import ai.duagenai.design.data.AgentsDataSource
+import kotlinx.coroutines.CompletableDeferred
 import ai.duagenai.design.data.InMemoryAgentsDataSource
 import ai.duagenai.design.data.LEGACY_OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
@@ -660,6 +669,40 @@ private class FailingWriteMemoryDataSource(
     }
 }
 
+
+/** A conversations source whose fetch never completes — used to pin the Loading UI. */
+private class HangingConversationsDataSource : ConversationsDataSource by InMemoryConversationsDataSource() {
+    override suspend fun fetch(): List<ConversationItem> {
+        CompletableDeferred<Unit>().await()
+        return emptyList()
+    }
+
+    override suspend fun fetch(query: String?): List<ConversationItem> = fetch()
+}
+
+/** A conversations source whose fetch always fails with [error]. */
+private class FailingConversationsDataSource(
+    private val error: ApiError,
+) : ConversationsDataSource by InMemoryConversationsDataSource() {
+    override suspend fun fetch(): List<ConversationItem> = throw error
+    override suspend fun fetch(query: String?): List<ConversationItem> = throw error
+}
+
+/** An agents source whose fetch never completes — used to pin the Loading UI. */
+private class HangingAgentsDataSource : AgentsDataSource by InMemoryAgentsDataSource() {
+    override suspend fun fetch(): List<AgentItem> {
+        CompletableDeferred<Unit>().await()
+        return emptyList()
+    }
+}
+
+/** An agents source whose fetch always fails with [error]. */
+private class FailingAgentsDataSource(
+    private val error: ApiError,
+) : AgentsDataSource by InMemoryAgentsDataSource() {
+    override suspend fun fetch(): List<AgentItem> = throw error
+}
+
 /**
  * A fake [HttpTransport] that records every call and returns a canned body.
  *
@@ -742,7 +785,10 @@ class DuaGenAINavHostTest {
     private lateinit var navController: NavHostController
 
     /** Launches the graph. Call at most once per test — see rule 1 above. */
-    private fun launch() {
+    private fun launch(
+        conversationsRepositoryOverride: ConversationsRepository? = null,
+        agentsRepositoryOverride: AgentsRepository? = null,
+    ) {
         navController = TestNavHostController(compose.activity).apply {
             // Navigation Compose needs its navigator registered before the graph
             // is attached; TestNavHostController does not do it for you.
@@ -758,6 +804,8 @@ class DuaGenAINavHostTest {
                     navController = navController,
                     signedOutArtifacts = demoArtifacts,
                     signedOutMemories = sampleMemories,
+                    conversationsRepositoryOverride = conversationsRepositoryOverride,
+                    agentsRepositoryOverride = agentsRepositoryOverride,
                 )
             }
         }
@@ -5782,6 +5830,147 @@ class DuaGenAINavHostTest {
             ds.delete(customAgentId)
             assertEquals(listOf(OFFICIAL_AGENT_ID, LEGACY_OFFICIAL_AGENT_ID), ds.fetch().map { it.id })
         }
+    }
+
+
+    // ------------------------------------------- Loading / Error are not empty
+
+    @Test
+    fun agentHomeShowsASpinnerWhileConversationsLoadAndNotTheEmptyCta() {
+        launch(conversationsRepositoryOverride = ConversationsRepository(HangingConversationsDataSource()))
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithTag("home_conversations_loading").assertExists()
+        assertNotVisible("No conversations yet")
+        assertNotVisible("Start a chat")
+    }
+
+    @Test
+    fun agentHomeShowsRetryWhenConversationsFailAndNotTheEmptyCta() {
+        val repo = ConversationsRepository(
+            FailingConversationsDataSource(
+                ApiError(status = 500, retryable = true, userMessage = "Conversations load nahi ho paye."),
+            ),
+        )
+        launch(conversationsRepositoryOverride = repo)
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithTag("home_conversations_error").assertExists()
+        assertVisible("Conversations load nahi ho paye.")
+        assertVisible("Retry")
+        assertNotVisible("No conversations yet")
+        assertNotVisible("Start a chat")
+        assertEquals(1, repo.loadCount)
+        clickVisibleText("Retry")
+        compose.waitForIdle()
+        assertEquals(2, repo.loadCount)
+        compose.onNodeWithTag("home_conversations_error").assertExists()
+    }
+
+    @Test
+    fun agentHomeShowsSignInWhenConversationsFailWithAuthError() {
+        launch(
+            conversationsRepositoryOverride = ConversationsRepository(
+                FailingConversationsDataSource(
+                    ApiError(status = 401, retryable = false, userMessage = "Conversations: sign-in required."),
+                ),
+            ),
+        )
+        switchTo(HomeMode.Agent)
+        assertVisible("Conversations: sign-in required.")
+        assertVisible("Sign in")
+        assertNotVisible("Retry")
+        clickVisibleText("Sign in")
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+    }
+
+    @Test
+    fun drawerShowsASpinnerWhileConversationsLoadAndNotTheEmptyHistory() {
+        launch(conversationsRepositoryOverride = ConversationsRepository(HangingConversationsDataSource()))
+        openDrawer()
+        compose.onNodeWithTag("drawer_history_loading").assertExists()
+        // The closed drawer is still composed, so the loading tag is enough.
+        // The empty copy must not be the thing on the open sheet.
+        assertEquals(
+            "empty history must not show while loading",
+            0,
+            compose.onAllNodesWithText("No conversations yet").fetchSemanticsNodes().count { isOnScreen(it) },
+        )
+    }
+
+    @Test
+    fun drawerShowsRetryWhenConversationsFail() {
+        launch(
+            conversationsRepositoryOverride = ConversationsRepository(
+                FailingConversationsDataSource(
+                    ApiError(status = 500, retryable = true, userMessage = "Conversations load nahi ho paye."),
+                ),
+            ),
+        )
+        openDrawer()
+        compose.onNodeWithTag("drawer_history_error").assertExists()
+        assertVisible("Conversations load nahi ho paye.")
+        assertVisible("Retry")
+        assertEquals(
+            "empty history must not replace an error",
+            0,
+            compose.onAllNodesWithText("No conversations yet").fetchSemanticsNodes().count { isOnScreen(it) },
+        )
+    }
+
+    @Test
+    fun agentsScreenShowsASpinnerWhileAgentsLoadAndNotTheEmptyCta() {
+        launch(agentsRepositoryOverride = AgentsRepository(HangingAgentsDataSource()))
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText(HomeTab.Managed.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("agents_loading").assertExists()
+        compose.onNodeWithContentDescription("Loading agents").assertExists()
+        assertNotVisible("No agents yet")
+        assertNotVisible("Create an agent")
+    }
+
+    @Test
+    fun agentsScreenShowsRetryWhenAgentsFailAndNotTheEmptyCta() {
+        val repo = AgentsRepository(
+            FailingAgentsDataSource(
+                ApiError(status = 500, retryable = true, userMessage = "Agents load nahi ho paye."),
+            ),
+        )
+        launch(agentsRepositoryOverride = repo)
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText(HomeTab.Managed.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("agents_error").assertExists()
+        assertVisible("Agents load nahi ho paye.")
+        assertVisible("Retry")
+        assertNotVisible("No agents yet")
+        assertEquals(1, repo.loadCount)
+        compose.onNodeWithText("Retry").performClick()
+        compose.waitForIdle()
+        assertEquals(2, repo.loadCount)
+    }
+
+    @Test
+    fun homeKeepsLoadedConversationsVisibleWhileRefreshing() {
+        val items = listOf(
+            ConversationItem(id = "chat_reg_1", title = "Research Notes", pinned = false),
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversationsState = ConversationsUiState.Loaded(items),
+                    isRefreshing = true,
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertVisible("Research Notes")
+        assertEquals(
+            0,
+            compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size,
+        )
+        assertNotVisible("No conversations yet")
     }
 
     // ------------------------------------------------------------- labels

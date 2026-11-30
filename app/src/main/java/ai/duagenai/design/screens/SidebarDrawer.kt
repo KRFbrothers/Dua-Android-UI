@@ -11,6 +11,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
+import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.theme.DuaGenAITextStyles
 import ai.duagenai.design.theme.DuaGenAITheme
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -160,6 +162,16 @@ fun SidebarDrawer(
     signedIn: Boolean,
     mode: HomeMode,
     history: List<ChatRow>,
+    /**
+     * Load state for the history list. Null treats [history] as already loaded.
+     * The nav host passes the real [ConversationsUiState] so a first load shows
+     * a spinner and a failure shows Retry, instead of "No conversations yet".
+     */
+    historyState: ConversationsUiState? = null,
+    /** Retry a failed conversations load. */
+    onRetryHistory: () -> Unit = {},
+    /** Sign-in path for a non-retryable (401/403) conversations failure. */
+    onSignIn: () -> Unit = {},
     onSelect: (DrawerDestination) -> Unit,
     onModeChange: (HomeMode) -> Unit,
     onOpenChat: (chatId: String, title: String) -> Unit,
@@ -283,13 +295,39 @@ fun SidebarDrawer(
                     )
                 }
 
+                val effectiveHistoryState = historyState
+                    ?: ConversationsUiState.Loaded(emptyList())
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     // Room under the last row so the floating footer never
                     // covers it.
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp),
                 ) {
-                    if (history.isEmpty()) {
+                    when (effectiveHistoryState) {
+                        is ConversationsUiState.Loading -> item {
+                            ListLoadingState(
+                                contentDescription = stringResource(R.string.conversations_loading_cd),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .sizeIn(minHeight = 96.dp),
+                                testTag = "drawer_history_loading",
+                            )
+                        }
+                        is ConversationsUiState.Error -> item {
+                            ListErrorState(
+                                message = effectiveHistoryState.message,
+                                onRetry = onRetryHistory,
+                                retryable = effectiveHistoryState.retryable,
+                                onSignIn = onSignIn,
+                                retryContentDescription = stringResource(R.string.conversations_retry_cd),
+                                signInContentDescription = stringResource(R.string.conversations_sign_in_cd),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = spacing.md),
+                                testTag = "drawer_history_error",
+                            )
+                        }
+                        is ConversationsUiState.Loaded -> if (history.isEmpty()) {
                         // No sample conversations are shipped: the history
                         // says so instead of listing chats that are not there.
                         item {
@@ -321,6 +359,7 @@ fun SidebarDrawer(
                                     .padding(horizontal = spacing.lg, vertical = spacing.md),
                             )
                         }
+                    }
                     }
                 }
             }
@@ -545,5 +584,47 @@ private fun DrawerHistoryRow(row: ChatRow, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .sizeIn(minHeight = 52.dp)
             .padding(horizontal = spacing.lg, vertical = 14.dp),
+    )
+}
+
+@Preview(name = "Drawer — loading — light", showBackground = true, widthDp = 304, heightDp = 844)
+@Composable
+private fun DrawerHistoryLoadingLight() = DuaGenAITheme(darkTheme = false) {
+    SidebarDrawerPreview(historyState = ConversationsUiState.Loading)
+}
+
+@Preview(name = "Drawer — loading — dark", showBackground = true, widthDp = 304, heightDp = 844)
+@Composable
+private fun DrawerHistoryLoadingDark() = DuaGenAITheme(darkTheme = true) {
+    SidebarDrawerPreview(historyState = ConversationsUiState.Loading)
+}
+
+@Preview(name = "Drawer — error — light", showBackground = true, widthDp = 304, heightDp = 844)
+@Composable
+private fun DrawerHistoryErrorLight() = DuaGenAITheme(darkTheme = false) {
+    SidebarDrawerPreview(
+        historyState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+    )
+}
+
+@Preview(name = "Drawer — error — dark", showBackground = true, widthDp = 304, heightDp = 844)
+@Composable
+private fun DrawerHistoryErrorDark() = DuaGenAITheme(darkTheme = true) {
+    SidebarDrawerPreview(
+        historyState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+    )
+}
+
+@Composable
+private fun SidebarDrawerPreview(historyState: ConversationsUiState) {
+    SidebarDrawer(
+        signedIn = false,
+        mode = HomeMode.Dua,
+        history = emptyList(),
+        historyState = historyState,
+        onSelect = {},
+        onModeChange = {},
+        onOpenChat = { _, _ -> },
+        onOpenProfile = {},
     )
 }
