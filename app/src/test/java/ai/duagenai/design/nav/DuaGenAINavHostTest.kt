@@ -332,6 +332,9 @@ private const val COMING_SOON = "Jaldi aa raha hai"
  * tab's indicator moved.
  */
 private const val MEMORY_HEADING = "Memory"
+
+/** The Space screen's Artifact | Memory segmented control's Memory cell. */
+private const val MEMORY_PANE_LABEL = "Memory"
 private const val MEMORY_EMPTY = "Abhi koi memory nahi hai"
 
 /** The Artifacts placeholder screen's markers (`ArtifactsScreen.kt`). */
@@ -986,6 +989,21 @@ class DuaGenAINavHostTest {
     }
 
     /**
+     * Opens the Memory screen the way a user now reaches it: the Space tab,
+     * then the Memory cell of the Artifact | Memory segmented control.
+     *
+     * Memory is no longer a dock tab (the reference dock is Chats / Agents /
+     * Discover / Space / Me), so a test that clicked a "Memory" dock item would
+     * be testing a control that no longer exists. This drives the real path.
+     */
+    private fun openMemoryFromSpace() {
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(MEMORY_PANE_LABEL).performClick()
+        compose.waitForIdle()
+    }
+
+    /**
      * Opens a conversation by navigating straight to its chat route — what a
      * real history row (or a deep link) does once conversations exist. The
      * drawer ships no sample rows, so the UI path has nothing to tap yet;
@@ -1082,8 +1100,8 @@ class DuaGenAINavHostTest {
         assertNotVisible("Search")
         assertNotVisible(HomeTab.Managed.label)
         assertNotVisible(HomeTab.Discover.label)
-        assertNotVisible(HomeTab.Memory.label)
-        assertNotVisible(HomeTab.Artifacts.label)
+        assertNotVisible(HomeTab.Space.label)
+        assertNotVisible(HomeTab.Me.label)
 
         // No chat row either: Dua's home is empty, so no conversation title is
         // on screen and no per-chat cube is drawn.
@@ -1596,8 +1614,8 @@ class DuaGenAINavHostTest {
         for ((tab, route) in listOf(
             HomeTab.Managed to DuaGenAIRoutes.AGENTS,
             HomeTab.Discover to DuaGenAIRoutes.DISCOVER,
-            HomeTab.Memory to DuaGenAIRoutes.MEMORY,
-            HomeTab.Artifacts to DuaGenAIRoutes.ARTIFACTS,
+            HomeTab.Space to DuaGenAIRoutes.ARTIFACTS,
+            HomeTab.Me to DuaGenAIRoutes.PROFILE,
         )) {
             compose.onAllNodes(hasText(tab.label) and hasClickAction()).onLast().performClick()
             compose.waitForIdle()
@@ -1629,40 +1647,40 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * No real unread-memory source yet: by default the Memory tab draws no
-     * dot and announces just "Memory". With hasUnreadMemory = true the old
-     * "Memory, New updates" label comes back.
+     * No real unread source yet: by default the Space tab draws no dot and
+     * announces just "Space". With hasUnreadSpace = true the
+     * "Space, New updates" label comes back.
      */
     @Test
-    fun memoryTabHasNoUnreadDotUntilARealSourceSaysSo() {
+    fun spaceTabHasNoUnreadDotUntilARealSourceSaysSo() {
         val unread = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ai.duagenai.design.screens.HomeBottomNav(
                     selected = HomeTab.Chats,
                     onSelect = {},
-                    hasUnreadMemory = unread.value,
+                    hasUnreadSpace = unread.value,
                 )
             }
         }
         compose.waitForIdle()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Memory")).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Space")).fetchSemanticsNodes().size)
         assertEquals(
             0,
-            compose.onAllNodes(hasContentDescription("Memory, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
         )
-        val bounds = compose.onNode(hasContentDescription("Memory")).fetchSemanticsNode().boundsInRoot
+        val bounds = compose.onNode(hasContentDescription("Space")).fetchSemanticsNode().boundsInRoot
 
         compose.runOnIdle { unread.value = true }
         compose.waitForIdle()
         assertEquals(
             1,
-            compose.onAllNodes(hasContentDescription("Memory, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
         )
         // Same tab size with or without the dot: the dock layout does not move.
         assertEquals(
             bounds,
-            compose.onNode(hasContentDescription("Memory, New updates")).fetchSemanticsNode().boundsInRoot,
+            compose.onNode(hasContentDescription("Space, New updates")).fetchSemanticsNode().boundsInRoot,
         )
     }
 
@@ -1946,10 +1964,26 @@ class DuaGenAINavHostTest {
         assertEquals(HomeTab.Chats, homeTabFor(DuaGenAIRoutes.HOME))
         assertEquals(HomeTab.Managed, homeTabFor(DuaGenAIRoutes.AGENTS))
         assertEquals(HomeTab.Discover, homeTabFor(DuaGenAIRoutes.DISCOVER))
-        assertEquals(HomeTab.Memory, homeTabFor(DuaGenAIRoutes.MEMORY))
-        assertEquals(HomeTab.Artifacts, homeTabFor(DuaGenAIRoutes.ARTIFACTS))
+        assertEquals(HomeTab.Space, homeTabFor(DuaGenAIRoutes.ARTIFACTS))
+        assertEquals(HomeTab.Me, homeTabFor(DuaGenAIRoutes.PROFILE))
+        // Memory is a real route but NOT a dock tab any more.
+        assertEquals(null, homeTabFor(DuaGenAIRoutes.MEMORY))
         assertEquals(null, homeTabFor(DuaGenAIRoutes.SETTINGS))
         assertEquals(5, HomeTab.entries.size)
+    }
+
+    /**
+     * The dock is the reference's five tabs, in the reference's order.
+     *
+     * Pinned as a list, not a count: a rename or a reorder is exactly the kind
+     * of change that would otherwise slip through a size assertion.
+     */
+    @Test
+    fun theDockIsChatsAgentsDiscoverSpaceMe() {
+        assertEquals(
+            listOf("Chats", "Agents", "Discover", "Space", "Me"),
+            HomeTab.entries.map { it.label },
+        )
     }
 
     @Test
@@ -1957,8 +1991,7 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         assertEquals(
             "the Memory tab must open the memory screen",
@@ -1986,8 +2019,7 @@ class DuaGenAINavHostTest {
     fun theMemoryScreenRendersTheMemoryList() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         assertVisible(MEMORY_FIRST_ITEM)
         assertVisible(MEMORY_LAST_ITEM)
@@ -2065,7 +2097,7 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         assertEquals(
@@ -2093,7 +2125,7 @@ class DuaGenAINavHostTest {
     fun theArtifactsScreenRendersTheArtifactGrid() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         assertVisible(ARTIFACTS_FIRST_ITEM)
@@ -2124,7 +2156,7 @@ class DuaGenAINavHostTest {
     fun theArtifactsFilterButtonOpensTheSheetAndFiltersTheGrid() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         // The unfiltered list: a webpage and an image are both on screen.
@@ -2163,7 +2195,7 @@ class DuaGenAINavHostTest {
     fun aFilterWithNoMatchesShowsTheNoMatchPanel() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
@@ -2199,7 +2231,7 @@ class DuaGenAINavHostTest {
     fun theArtifactRowDescriptionIsBuiltFromTheArtifact() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         // The first row's description names its title and its type.
@@ -2253,8 +2285,7 @@ class DuaGenAINavHostTest {
     fun theMemoryFilterChipNarrowsTheList() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         // Unfiltered: a project memory and a preference memory are both there.
         assertVisible(MEMORY_PROJECT_ITEM)
@@ -2281,8 +2312,7 @@ class DuaGenAINavHostTest {
     fun theMemorySearchFiltersTheList() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         // The search field is there (its placeholder is showing)…
         assertVisible(MEMORY_SEARCH_HINT)
@@ -2307,8 +2337,7 @@ class DuaGenAINavHostTest {
     fun aMemoryFilterWithNoMatchesShowsTheNoMatchPanel() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         compose.onNodeWithContentDescription(MEMORY_CHIP_TASK).performClick()
         compose.waitForIdle()
@@ -2336,7 +2365,7 @@ class DuaGenAINavHostTest {
     fun swipingAnArtifactCardOpensTheDeleteConfirmation() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         assertVisible(ARTIFACTS_IMAGE_ITEM)
@@ -2367,7 +2396,7 @@ class DuaGenAINavHostTest {
     fun undoingADeleteRestoresTheArtifact() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText(ARTIFACTS_IMAGE_ITEM).performTouchInput { swipeLeft() }
@@ -2392,7 +2421,7 @@ class DuaGenAINavHostTest {
     fun cancellingTheDeleteConfirmationKeepsTheArtifact() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText(ARTIFACTS_IMAGE_ITEM).performTouchInput { swipeLeft() }
@@ -2452,7 +2481,7 @@ class DuaGenAINavHostTest {
     fun longPressOpensTheContextMenu() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         // Long-press the image row: the menu opens with its actions.
@@ -2480,7 +2509,7 @@ class DuaGenAINavHostTest {
     fun theContextMenuShareItemIsDisabled() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
@@ -2508,7 +2537,7 @@ class DuaGenAINavHostTest {
     fun theContextMenuDeleteOpensTheConfirmation() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")

@@ -1058,6 +1058,8 @@ fun ProfileScreen(
     onOpenChats: () -> Unit = {},
     onOpenAgents: () -> Unit = {},
     onOpenArtifacts: () -> Unit = {},
+    /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
@@ -1129,6 +1131,7 @@ fun ProfileScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = bottomBar,
         topBar = {
             TopAppBar(
                 title = {
