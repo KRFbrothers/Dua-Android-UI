@@ -394,6 +394,15 @@ fun ChatScreen(
     chatId: String,
     modifier: Modifier = Modifier,
     chatTitle: String = "Webpage Developer",
+    /**
+     * Whether this thread is a GROUP the user created (New Group).
+     *
+     * WHY IT EXISTS: the plain header's subtitle is "Agent · always on", which
+     * is a claim about an agent. A group has no agent behind it, so the header
+     * was asserting something untrue about the thread it was titling. A group
+     * shows a group subtitle instead, and draws no "online" dot.
+     */
+    isGroup: Boolean = false,
     onBack: () -> Unit = {},
     // The composer's agent tools, hoisted by the nav host so the choice is one
     // app-wide setting, not per thread. Defaults keep every existing caller (and
@@ -721,15 +730,23 @@ fun ChatScreen(
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.logoMint),
-                                )
-                                Spacer(Modifier.width(spacing.xs))
+                                // The green dot means "this agent is always on".
+                                // A group has no agent, so it draws no dot.
+                                if (!isGroup) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.logoMint),
+                                    )
+                                    Spacer(Modifier.width(spacing.xs))
+                                }
                                 Text(
-                                    text = stringResource(R.string.chat_agent_always_on),
+                                    text = if (isGroup) {
+                                        stringResource(R.string.chat_group_members)
+                                    } else {
+                                        stringResource(R.string.chat_agent_always_on)
+                                    },
                                     style = DuaGenAITextStyles.meta,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

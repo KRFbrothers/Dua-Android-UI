@@ -44,6 +44,7 @@ import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.AgentsUiState
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
@@ -79,7 +80,9 @@ import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
 import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.isAgentChatId
+import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeScreen
@@ -391,6 +394,14 @@ fun DuaGenAINavHost(
     LaunchedEffect(conversationsRepository) { conversationsRepository.load() }
     LaunchedEffect(agentsRepository) { agentsRepository.load() }
     LaunchedEffect(skillsRepository) { skillsRepository.load() }
+    // The artifacts list is loaded HERE, not only inside ArtifactsScreen.
+    //
+    // WHY: the dock's Space dot is derived from the loaded list, and the dock is
+    // on every tab. Loading only when Space is opened meant the list was empty
+    // until the user was already looking at it — so the dot could never appear,
+    // which is the same defect as never passing the flag. ArtifactsScreen still
+    // calls load() itself; a second load is a refresh, not a duplicate.
+    LaunchedEffect(artifactsRepository) { artifactsRepository.load() }
 
     val conversationsState by conversationsRepository.state.collectAsStateWithLifecycle()
     val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
@@ -427,6 +438,15 @@ fun DuaGenAINavHost(
     // Artifact bookmarks, persisted per artifact id. Read here so the Artifacts
     // tab's bookmark buttons reflect the saved set on every visit.
     val bookmarkedArtifacts by settings.bookmarkedArtifacts.collectAsStateWithLifecycle(emptySet())
+    // Artifact ids the user has already seen on the Space tab. The dock's Space
+    // dot is DERIVED from this against the loaded list, so it is a real signal:
+    // an artifact that arrived and has not been looked at is unread.
+    val seenArtifacts by settings.seenArtifacts.collectAsStateWithLifecycle(emptySet())
+    val artifactsState by artifactsRepository.state.collectAsStateWithLifecycle()
+    val loadedArtifacts = (artifactsState as? ArtifactsUiState.Loaded)?.artifacts.orEmpty()
+    // Unread = something is there that the user has not seen. Empty list, or a
+    // list they have already looked at, means no dot — never a permanent one.
+    val hasUnreadSpace = loadedArtifacts.any { it.id !in seenArtifacts }
     val profileName by settings.profileName.collectAsStateWithLifecycle("")
     val profileAbout by settings.profileAbout.collectAsStateWithLifecycle("")
     val profileUsername by settings.profileUsername.collectAsStateWithLifecycle("")
@@ -463,6 +483,8 @@ fun DuaGenAINavHost(
             // The Me tab shows the user's own photo, the same one the Profile
             // screen shows. Null draws the panda mark.
             userPhotoPath = profilePhotoPath,
+            // The Space dot. It was drawn but never fed, so it could not appear.
+            hasUnreadSpace = hasUnreadSpace,
         )
     }
 
@@ -590,6 +612,9 @@ fun DuaGenAINavHost(
                     onSelectTab = { tab -> navController.navigateToTab(tab) },
                     selectedTab = selectedTab,
                     userPhotoPath = profilePhotoPath,
+                    // Home's own dock is a second HomeBottomNav, so it needs the
+                    // same flag or the dot would appear on four tabs and not here.
+                    hasUnreadSpace = hasUnreadSpace,
                     // Both the hero card and the pinned "Dua Work" row open the
                     // single official Dua Work engine thread ([AGENT_CHAT_ID]).
                     // The listed chats below use the same chat route as the drawer.
@@ -771,6 +796,9 @@ fun DuaGenAINavHost(
                     chatId = chatId,
                     initialMessage = firstMessage.ifBlank { null },
                     chatTitle = shownTitle,
+                    // A group the user made is not an agent: its header must not
+                    // claim "Agent · always on".
+                    isGroup = isGroupChatId(chatId),
                     // Back returns to whatever opened the thread — Home, in the
                     // normal flow. popBackStack() is a no-op if the stack is
                     // empty, so a deep link into a chat cannot crash on back.
@@ -898,7 +926,9 @@ fun DuaGenAINavHost(
                         // The name the user typed, or the old default when they
                         // left the field empty (it is labelled Optional).
                         val title = typedName.ifBlank { "Agent Team" }
-                        val newGroupId = java.util.UUID.randomUUID().toString()
+                        // Prefixed, so the chat header can tell a group from an
+                        // agent without guessing from what the id is NOT.
+                        val newGroupId = GROUP_CHAT_PREFIX + java.util.UUID.randomUUID().toString()
                         scope.launch {
                             conversationsRepository.add(
                                 ConversationItem(
@@ -955,6 +985,14 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.ARTIFACTS) {
+                // Opening Space is what marks it read: the user is looking at the
+                // list, so every artifact in it has now been seen. Without this
+                // the dot would be permanent, which is the same lie as never
+                // showing it.
+                LaunchedEffect(loadedArtifacts) {
+                    val ids = loadedArtifacts.map { it.id }
+                    if (ids.isNotEmpty()) settings.markArtifactsSeen(ids)
+                }
                 // The screen reads from the repository, not a hardcoded list.
                 ArtifactsScreen(
                     repository = artifactsRepository,
