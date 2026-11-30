@@ -5107,6 +5107,50 @@ class DuaGenAINavHostTest {
         assertVisible("AI")
     }
 
+    /**
+     * A group the user created shows the name they typed in the header.
+     *
+     * The defect this pins: New Group's `onCreate` passed the typed name into
+     * the route, but nothing proved the header actually rendered it — the
+     * screen's own default was a hardcoded "Webpage Developer", so a group
+     * could open titled with an unrelated agent's name and every test would
+     * still pass.
+     */
+    @Test
+    fun aCreatedGroupShowsItsTypedNameInTheHeader() {
+        launch()
+        compose.runOnUiThread {
+            navController.navigate(DuaGenAIRoutes.chat("group_abc123", "Q4 Planning"))
+        }
+        compose.waitForIdle()
+
+        assertVisible("Q4 Planning")
+        assertNotVisible("Webpage Developer")
+        // The group's own subtitle, not the agent claim.
+        assertVisible("Group · members")
+        assertNotVisible(CHAT_MARKER)
+    }
+
+    /**
+     * A group is not an agent: no "Agent · always on" claim, and no agent pill.
+     *
+     * The header used to say "Agent · always on" for EVERY non-agent thread,
+     * including a group the user made — a claim about an agent that does not
+     * exist behind that thread.
+     */
+    @Test
+    fun aGroupThreadDoesNotClaimToBeAnAgent() {
+        launch()
+        compose.runOnUiThread {
+            navController.navigate(DuaGenAIRoutes.chat("group_abc123", "Q4 Planning"))
+        }
+        compose.waitForIdle()
+
+        assertNotVisible(CHAT_MARKER)
+        assertNotVisible("Invite")
+        assertVisible("Group · members")
+    }
+
     /** A person's or group's thread keeps the plain header: no pill, no Invite. */
     @Test
     fun aPersonsThreadHasNoAgentPill() {
