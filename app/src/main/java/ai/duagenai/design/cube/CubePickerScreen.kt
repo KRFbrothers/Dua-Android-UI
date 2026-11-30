@@ -37,10 +37,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -163,6 +166,8 @@ fun CreateAgentScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.background)
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = spacing.gutter, vertical = spacing.md)
                     .sizeIn(minHeight = MinTouchTarget),
                 shape = DuaGenAITheme.shapes.pill,
@@ -288,7 +293,10 @@ fun CreateAgentScreen(
             Spacer(Modifier.height(spacing.lg))
 
             // The 15 shapes, 5 per row. Thumbnails have no eyes.
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Column(
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
                 AgentSilhouette.values().toList().chunked(CreateAgentShapeColumns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         row.forEach { s ->
@@ -306,7 +314,9 @@ fun CreateAgentScreen(
 
             // The colour swatches, centred and wrapping on a narrow phone.
             FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {

@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -102,6 +104,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -508,7 +511,9 @@ internal fun PublicProfileScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
     ) {
         Row(
             modifier = Modifier
@@ -560,13 +565,22 @@ internal fun PublicProfileScreen(
             }
             Spacer(Modifier.height(spacing.md))
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                TextButton(onClick = { following = !following }) {
+                TextButton(
+                    onClick = { following = !following },
+                    modifier = Modifier.minTouchTarget(),
+                ) {
                     Text(if (following) "Following" else "Follow")
                 }
-                TextButton(onClick = { alertsOn = !alertsOn }) {
+                TextButton(
+                    onClick = { alertsOn = !alertsOn },
+                    modifier = Modifier.minTouchTarget(),
+                ) {
                     Text(if (alertsOn) "Alerts on" else "Notifications")
                 }
-                TextButton(onClick = { /* share stays on this screen */ }) {
+                TextButton(
+                    onClick = { /* share stays on this screen */ },
+                    modifier = Modifier.minTouchTarget(),
+                ) {
                     Text("Share")
                 }
             }
@@ -577,25 +591,31 @@ internal fun PublicProfileScreen(
                 PublicStat("0", "Likes & Saves")
             }
             Spacer(Modifier.height(spacing.lg))
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
                 for (name in tabs) {
                     val selected = name == tab
-                    Text(
-                        text = name,
+                    Box(
                         modifier = Modifier
                             .weight(1f)
+                            .minTouchTarget()
                             .clip(DuaGenAITheme.shapes.pill)
                             .then(
                                 if (selected) Modifier.background(DuaGenAITheme.colors.brandSoft)
                                 else Modifier,
                             )
                             .clickable(role = Role.Tab) { tab = name }
+                            .semantics { this.selected = selected }
                             .padding(vertical = spacing.sm),
-                        textAlign = TextAlign.Center,
-                        style = DuaGenAITextStyles.button,
-                        color = if (selected) DuaGenAITheme.colors.onBrandSoft
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = name,
+                            textAlign = TextAlign.Center,
+                            style = DuaGenAITextStyles.button,
+                            color = if (selected) DuaGenAITheme.colors.onBrandSoft
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(spacing.lg))
@@ -1587,6 +1607,7 @@ internal fun SkillConfigScreen(
                         selected = selectedCategory == index,
                         onClick = { selectedCategory = index },
                         label = { Text(label) },
+                        modifier = Modifier.minTouchTarget(),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = palette.surfaceRecessed,
                             selectedLabelColor = palette.signalGreen,

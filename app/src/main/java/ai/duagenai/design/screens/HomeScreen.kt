@@ -713,7 +713,8 @@ private fun ModeToggle(
         modifier = modifier
             .clip(DuaGenAITheme.shapes.pill)
             .background(trackColor)
-            .padding(spacing.s3),
+            .padding(spacing.s3)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
     ) {
         HomeMode.entries.forEach { entry ->

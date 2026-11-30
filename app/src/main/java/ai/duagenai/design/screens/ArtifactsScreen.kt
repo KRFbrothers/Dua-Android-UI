@@ -24,10 +24,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -304,6 +308,7 @@ fun ArtifactsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(
                         start = spacing.gutter,
                         end = spacing.xs,
@@ -734,7 +739,8 @@ private fun ArtifactPaneToggle(
             .height(48.dp)
             .clip(TeamilyShapes.capsule)
             .background(palette.surfaceRecessed)
-            .padding(spacing.xs),
+            .padding(spacing.xs)
+            .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ArtifactPane.entries.forEach { pane ->
@@ -792,7 +798,8 @@ private fun ViewModeToggle(
             .height(40.dp)
             .clip(TeamilyShapes.capsule)
             .background(palette.surfaceRecessed)
-            .padding(spacing.xxs),
+            .padding(spacing.xxs)
+            .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ArtifactViewMode.entries.forEach { entry ->
@@ -857,6 +864,8 @@ private fun FilterSheetContent(
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(bottom = spacing.lg),
         ) {
             Text(
@@ -1841,6 +1850,8 @@ private fun ArtifactRevisionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = spacing.gutter)
                 .padding(bottom = spacing.xxl),
         ) {

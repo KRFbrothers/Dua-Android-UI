@@ -15,6 +15,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +29,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -451,16 +456,19 @@ fun AgentChatHeaderPill(
 
         Spacer(Modifier.width(8.dp))
 
-        // 2. Middle — Auto-Sizing [Avatar + Name] Floating Capsule
+        // 2. Middle — Auto-Sizing [Avatar + Name] Floating Capsule (44.dp visual height in 48.dp touch target)
         Box(
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = 48.dp)
                 .wrapContentWidth(Alignment.Start)
                 .animateContentSize(),
+            contentAlignment = Alignment.CenterStart,
         ) {
             Surface(
                 onClick = onOpenProfile,
                 modifier = Modifier
+                    .minTouchTarget()
                     .height(44.dp)
                     .semantics {
                         onClick(label = profileLabel) {
@@ -944,6 +952,7 @@ fun DuaAgentProfileScreen(
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(c.sheet)
+                    .navigationBarsPadding()
                     .padding(bottom = 24.dp),
             ) {
                 Box(Modifier.fillMaxWidth().height(32.dp)) {
@@ -1131,21 +1140,32 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                 Text("Search apps…", style = t(15, 22), color = c.ink2, modifier = Modifier.offset(40.dp, 11.dp))
             }
             Spacer(Modifier.height(16.dp))
-            for ((key, name) in CONNECT_APPS) {
-                Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AppTile(key, c)
-                    Spacer(Modifier.width(10.dp))
-                    Text(name, style = t(16, 22), color = c.ink, modifier = Modifier.weight(1f))
-                    Box(
-                        Modifier.tap48(
-                            {}, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, c.border, RoundedCornerShape(16.dp)),
-                        ).padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("Connect", style = t(13, 18, true), color = c.ink) }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(bottom = 64.dp),
+            ) {
+                for ((key, name) in CONNECT_APPS) {
+                    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AppTile(key, c)
+                        Spacer(Modifier.width(10.dp))
+                        Text(name, style = t(16, 22), color = c.ink, modifier = Modifier.weight(1f))
+                        Box(
+                            Modifier.tap48(
+                                {}, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, c.border, RoundedCornerShape(16.dp)),
+                            ).padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("Connect", style = t(13, 18, true), color = c.ink) }
+                    }
                 }
             }
         }
-        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 26.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             AgentIcon("check", 14.dp, c.ink2, Modifier.offset(y = 2.dp))
             Text("Manage in Settings", style = t(13, 16), color = c.ink2)
         }
@@ -1237,7 +1257,10 @@ fun DuaAgentWorkspaceScreen(
                 AgentAvatar(agentId, agentName, 36.dp, Modifier.offset(14.dp, 9.dp))
                 Text(agentName, style = t(15, 20, true), color = c.ink, modifier = Modifier.offset(58.dp, 8.dp))
                 Row(
-                    Modifier.offset(58.dp, 28.dp).clickable(onClick = onAgentHome),
+                    Modifier
+                        .offset(58.dp, 28.dp)
+                        .minTouchTarget()
+                        .clickable(role = Role.Button, onClick = onAgentHome),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1352,7 +1375,7 @@ fun DuaAgentOverviewScreen(
                 )
                 Text(
                     description, style = t(14, 20), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(16.dp, 80.dp).width(326.dp),
+                    modifier = Modifier.offset(y = 80.dp).fillMaxWidth().padding(horizontal = 16.dp),
                 )
                 Row(Modifier.offset(16.dp, 116.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Public URL: Not set", style = t(12, 16), color = c.ink2)
@@ -1371,24 +1394,35 @@ fun DuaAgentOverviewScreen(
                     AgentIcon("share", 20.dp, c.ink, Modifier.offset(14.dp, 8.dp))
                     Text("Share", style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
                 }
-                Row(Modifier.offset(16.dp, 152.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        Modifier.tap48({}, Modifier.size(145.36.dp, 40.dp).clip(RoundedCornerShape(20.dp)).background(c.button)),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AgentIcon("pencil", 18.dp, c.buttonInk)
-                        Text("Edit profile", style = t(13, 18, true), color = c.buttonInk)
+                Row(
+                    Modifier.offset(y = 152.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.weight(145.36f)) {
+                        Row(
+                            Modifier.tap48(
+                                {},
+                                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(c.button),
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AgentIcon("pencil", 18.dp, c.buttonInk)
+                            Text("Edit profile", style = t(13, 18, true), color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    Row(
-                        Modifier.tap48(
-                            {}, Modifier.size(170.64.dp, 40.dp).clip(RoundedCornerShape(20.dp)).border(1.25.dp, c.ink, RoundedCornerShape(20.dp)),
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AgentIcon("arrow_up_right", 16.dp, c.ink)
-                        Text("View public profile", style = t(13, 18, true), color = c.ink)
+                    Box(Modifier.weight(170.64f)) {
+                        Row(
+                            Modifier.tap48(
+                                {},
+                                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.25.dp, c.ink, RoundedCornerShape(20.dp)),
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AgentIcon("arrow_up_right", 16.dp, c.ink)
+                            Text("View public profile", style = t(13, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -1499,7 +1533,15 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
             c,
             subtitle = "How websites, programs and other agents reach $agentName, and what happened there",
             below = {
-                Row(Modifier.padding(start = 16.dp, top = 11.dp).height(28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 11.dp)
+                        .height(28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     listOf("Setup", "Conversations", "Call log", "Keys", "Site access").forEachIndexed { i, tab ->
                         UnderlinedTab({ Text(tab, style = t(14, 20, i == 0), color = if (i == 0) c.tabActive else c.tabIdle) }, c, on = i == 0)
                     }
@@ -1652,101 +1694,135 @@ fun DuaAgentNewGroupScreen(
                     ) { Text("Create", style = t(16, 22, true), color = c.plusIcon) }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(c.chrome)) {
-                Box(Modifier.offset(2.dp, 2.dp).size(177.dp, 36.dp).clip(RoundedCornerShape(18.dp)).background(c.navSelected))
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Custom Group", style = t(13, 22, true), color = selectedInk)
-                    }
-                    Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("AI Agent Team", style = t(13, 22), color = c.ink2)
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.padding(horizontal = 16.dp).height(36.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Group Name", style = t(13, 18, true), color = c.ink, modifier = Modifier.padding(top = 8.dp))
-                // A REAL input, not a Text painted to look like one.
-                //
-                // The old version was a bordered Box holding the placeholder
-                // string: it could not be focused, typed into, or cleared, and
-                // the name the user thought they were entering never existed.
-                // BasicTextField is used rather than OutlinedTextField so the
-                // 1.25dp border and 10dp radius stay exactly as the SVG has them
-                // instead of being redrawn by Material's own container.
-                BasicTextField(
-                    value = groupName,
-                    onValueChange = { groupName = it },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .border(1.25.dp, c.border, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp),
-                    singleLine = true,
-                    textStyle = t(13, 18).copy(color = c.ink),
-                    cursorBrush = SolidColor(c.focusRing),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onCreate(groupName.trim()) }),
-                    decorationBox = { inner ->
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                            if (groupName.isEmpty()) {
-                                Text("Enter group name (Optional)", style = t(13, 18), color = c.ink2)
-                            }
-                            inner()
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 112.dp),
+            ) {
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(c.chrome)) {
+                    Row(Modifier.fillMaxSize().padding(2.dp)) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(c.navSelected),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("Custom Group", style = t(13, 22, true), color = selectedInk)
                         }
-                    },
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Hairline(c)
-            // "Selected 1" text top sits 11dp under the hairline; the 28dp avatar is
-            // centred on it (6dp above the text top), so the row starts 6dp earlier.
-            Spacer(Modifier.height(5.dp))
-            Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Selected 1", style = t(13, 18), color = c.ink2, modifier = Modifier.padding(top = 6.dp))
-                Box(Modifier.size(30.dp)) {
-                    AgentAvatar(agentId, agentName, 28.dp)
-                    AgentBadgeDot(9.dp, c, c.body, Modifier.align(Alignment.BottomEnd))
+                        Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("AI Agent Team", style = t(13, 22), color = c.ink2)
+                        }
+                    }
                 }
-            }
-            Spacer(Modifier.height(18.dp))
-            SearchField(c, "Search")
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(26.dp)) {
-                Box(Modifier.offset(48.dp, 0.dp)) {
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.padding(horizontal = 16.dp).height(36.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Group Name", style = t(13, 18, true), color = c.ink, modifier = Modifier.padding(top = 8.dp))
+                    // A REAL input, not a Text painted to look like one.
+                    //
+                    // The old version was a bordered Box holding the placeholder
+                    // string: it could not be focused, typed into, or cleared, and
+                    // the name the user thought they were entering never existed.
+                    // BasicTextField is used rather than OutlinedTextField so the
+                    // 1.25dp border and 10dp radius stay exactly as the SVG has them
+                    // instead of being redrawn by Material's own container.
+                    BasicTextField(
+                        value = groupName,
+                        onValueChange = { groupName = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .border(1.25.dp, c.border, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp),
+                        singleLine = true,
+                        textStyle = t(13, 18).copy(color = c.ink),
+                        cursorBrush = SolidColor(c.focusRing),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { onCreate(groupName.trim()) }),
+                        decorationBox = { inner ->
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                                if (groupName.isEmpty()) {
+                                    Text("Enter group name (Optional)", style = t(13, 18), color = c.ink2)
+                                }
+                                inner()
+                            }
+                        },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Hairline(c)
+                // "Selected 1" text top sits 11dp under the hairline; the 28dp avatar is
+                // centred on it (6dp above the text top), so the row starts 6dp earlier.
+                Spacer(Modifier.height(5.dp))
+                Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("Selected 1", style = t(13, 18), color = c.ink2, modifier = Modifier.padding(top = 6.dp))
+                    Box(Modifier.size(30.dp)) {
+                        AgentAvatar(agentId, agentName, 28.dp)
+                        AgentBadgeDot(9.dp, c, c.body, Modifier.align(Alignment.BottomEnd))
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                SearchField(c, "Search")
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(26.dp)
+                        .padding(horizontal = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     UnderlinedTab({
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Agents", style = t(14, 20, true), color = c.ink)
                             Text(GROUP_AGENTS.size.toString(), style = t(13, 20), color = c.ink2)
                         }
                     }, c, on = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Friends", style = t(14, 20), color = c.ink2)
+                        Text("0", style = t(13, 20), color = c.ink2)
+                    }
                 }
-                Row(Modifier.offset(220.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Friends", style = t(14, 20), color = c.ink2)
-                    Text("0", style = t(13, 20), color = c.ink2)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            for ((fill, name) in GROUP_AGENTS.filter { it.second != agentName }) {
-                Box(Modifier.fillMaxWidth().height(52.dp)) {
-                    Box(Modifier.offset(23.dp, 10.dp).size(20.dp).border(1.5.dp, c.ink2, CircleShape))
-                    Box(Modifier.offset(48.dp, 4.dp)) { ColoredAgentAvatar(fill, c.body) }
-                    Text(name, style = t(15, 22, true), color = c.ink, modifier = Modifier.offset(86.dp, 8.dp))
+                Spacer(Modifier.height(8.dp))
+                for ((fill, name) in GROUP_AGENTS.filter { it.second != agentName }) {
+                    Box(Modifier.fillMaxWidth().height(52.dp)) {
+                        Box(Modifier.offset(23.dp, 10.dp).size(20.dp).border(1.5.dp, c.ink2, CircleShape))
+                        Box(Modifier.offset(48.dp, 4.dp)) { ColoredAgentAvatar(fill, c.body) }
+                        Text(name, style = t(15, 22, true), color = c.ink, modifier = Modifier.offset(86.dp, 8.dp))
+                    }
                 }
             }
         }
         // Payment mode, pinned to the bottom (SVG frame y 748 → 844).
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(96.dp).background(c.body)) {
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(c.body)
+                .navigationBarsPadding()
+                .imePadding()
+                .height(96.dp),
+        ) {
             Row(Modifier.offset(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Payment Mode", style = t(13, 18, true), color = c.ink)
                 Row(Modifier.offset(y = (-4).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(
-                        Modifier.height(28.dp).clip(RoundedCornerShape(14.dp)).background(c.navSelected).padding(horizontal = 11.dp),
+                        Modifier
+                            .minTouchTarget()
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(c.navSelected)
+                            .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text("Members Pay", style = t(12, 16, true), color = selectedInk) }
                     Box(
-                        Modifier.height(28.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, c.border, RoundedCornerShape(14.dp))
+                        Modifier
+                            .minTouchTarget()
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(1.dp, c.border, RoundedCornerShape(14.dp))
                             .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text("Owner Pays", style = t(12, 16), color = c.ink2) }

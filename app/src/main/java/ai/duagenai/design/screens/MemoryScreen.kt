@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ApiError
@@ -16,6 +18,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -648,7 +651,10 @@ fun MemoryScreen(
                 // "Open source" and the text "Close". It copies the whole
                 // memory (title + summary) and confirms with the SAME snackbar
                 // the undo flow uses, so the two read alike.
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
+                ) {
                     OutlinedButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(memory.title + "\n\n" + memory.summary))
@@ -669,8 +675,7 @@ fun MemoryScreen(
                     ) {
                         Text("Copy text", style = DuaGenAITextStyles.button)
                     }
-                    Spacer(Modifier.width(spacing.sm))
-                    // "Share" \u2014 the platform's OWN share sheet (an ACTION_SEND
+                    // "Share" — the platform's OWN share sheet (an ACTION_SEND
                     // intent), beside "Copy text". Tonal/outlined, the same
                     // secondary weight as Copy text. It hands the memory's text
                     // (plus its URL when it has one) to the chooser; no custom
@@ -692,7 +697,6 @@ fun MemoryScreen(
                     ) {
                         Text("Share", style = DuaGenAITextStyles.button)
                     }
-                    Spacer(Modifier.width(spacing.sm))
                     TextButton(
                         onClick = { detailFor = null },
                         modifier = Modifier.minTouchTarget(),

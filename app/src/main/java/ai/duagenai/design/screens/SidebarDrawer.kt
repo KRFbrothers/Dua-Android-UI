@@ -29,13 +29,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
@@ -196,6 +199,7 @@ fun SidebarDrawer(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .statusBarsPadding()
                         .padding(start = spacing.lg, end = spacing.md, top = spacing.lg, bottom = spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -326,6 +330,7 @@ fun SidebarDrawer(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(horizontal = spacing.lg, vertical = spacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -431,7 +436,8 @@ private fun DrawerModeToggle(
                     cornerRadius = CornerRadius(h / 2f),
                 )
             }
-            .padding(horizontal = ToggleInset),
+            .padding(horizontal = ToggleInset)
+            .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HomeMode.entries.forEach { entry ->
