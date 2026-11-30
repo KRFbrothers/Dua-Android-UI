@@ -261,13 +261,10 @@ private const val COMPOSER_PLACEHOLDER = "Type a message..."
 private const val AGENT_COMPOSER_HINT = "Ask Dua..."
 
 /**
- * The Agent-home hero card's title and subtitle.
- *
- * The title is now "<user>'s Personal Agent" (1:1 with the Teamily AI
- * reference). The test host passes no profile name, so the card renders the
- * fallback string. The subtitle is the reference's "[Custom Message]".
+ * The Agent-home hero card's title and subtitle (Dua Work — the single
+ * official pinned agent).
  */
-private const val AGENT_ROLE_LINE = "Your Personal Agent"
+private const val AGENT_ROLE_LINE = DUA_WORK_TITLE
 private const val HERO_SUBTITLE = DUA_WORK_HERO_SUBTITLE
 
 /** Agent home's section headers and header brand. */
@@ -1241,9 +1238,9 @@ class DuaGenAINavHostTest {
         assertVisible(HERO_SUBTITLE)
         assertNotVisible(PINNED_HEADER)
         assertEquals(
-            "the hero title must render once, on the hero card only",
+            "Dua Work must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(AGENT_ROLE_LINE).fetchSemanticsNodes().count { isOnScreen(it) },
+            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         compose.onNodeWithTag("home_hero_card").assertExists()
         // The hero avatar carries the reference's verified badge.
@@ -5566,12 +5563,12 @@ class DuaGenAINavHostTest {
 
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
-        // The hero title appears exactly once: the hero card. The Pinned section
+        // Dua Work appears exactly once: the hero card. The Pinned section
         // holds only real pinned chats, so its count is the real one.
         assertEquals(
-            "the hero title must render once, on the hero card only",
+            "Dua Work must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(AGENT_ROLE_LINE).fetchSemanticsNodes().count { isOnScreen(it) },
+            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         assertVisible("Pinned \u00b7 1")
         assertVisible("Launch Checklist")
