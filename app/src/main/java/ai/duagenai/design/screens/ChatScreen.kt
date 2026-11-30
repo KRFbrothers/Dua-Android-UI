@@ -118,7 +118,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,6 +137,7 @@ import ai.duagenai.design.theme.LocalDuaGenAISpacing
 import ai.duagenai.design.theme.DuaGenAITextStyles
 import ai.duagenai.design.theme.DuaGenAITheme
 import ai.duagenai.design.theme.TeamilySansFontFamily
+import ai.duagenai.design.theme.TeamilyShapes
 import ai.duagenai.design.theme.rememberReduceMotion
 import ai.duagenai.design.theme.teamilyCanvas
 import ai.duagenai.design.theme.teamilyPalette
@@ -989,7 +989,7 @@ private fun TypingBubble(chatTitle: String) {
         )
         Spacer(Modifier.width(spacing.sm))
         Surface(
-            shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 8.dp),
+            shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
             modifier = Modifier.semantics {
@@ -1039,7 +1039,7 @@ private fun ChatErrorBubble(
         )
         Spacer(Modifier.width(spacing.sm))
         Surface(
-            shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 8.dp),
+            shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.errorContainer,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
             modifier = Modifier
@@ -1049,10 +1049,7 @@ private fun ChatErrorBubble(
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(
                     text = message,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                    ),
+                    style = DuaGenAITextStyles.chatBody,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
                 if (onRetry != null) {
@@ -1088,7 +1085,7 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
         Spacer(Modifier.width(spacing.sm))
         Column {
             Surface(
-                shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 8.dp),
+                shape = DuaGenAITheme.shapes.agentBubble,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                 modifier = Modifier
@@ -1100,14 +1097,7 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
             ) {
                 Text(
                     text = formatChatMarkdown(msg.text),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.None,
-                        ),
-                    ),
+                    style = DuaGenAITextStyles.chatBody,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
@@ -1147,7 +1137,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
     ) {
         Column(horizontalAlignment = Alignment.End) {
             Surface(
-                shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp),
+                shape = TeamilyShapes.userBubble,
                 color = palette.bubbleUser,
                 modifier = Modifier
                     .widthIn(max = 300.dp)
@@ -1158,14 +1148,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
             ) {
                 Text(
                     text = msg.text,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.None,
-                        ),
-                    ),
+                    style = DuaGenAITextStyles.chatBody,
                     color = palette.bubbleUserText,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )

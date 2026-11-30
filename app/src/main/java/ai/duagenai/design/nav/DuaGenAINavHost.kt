@@ -2,6 +2,8 @@ package ai.duagenai.design.nav
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -127,6 +129,7 @@ import ai.duagenai.design.screens.notificationSummary
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
 import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.theme.rememberReduceMotion
 import kotlin.math.round
 import kotlinx.coroutines.launch
 
@@ -1159,6 +1162,7 @@ fun DuaGenAINavHost(
         val isRobolectric = runCatching {
             Class.forName("org.robolectric.Robolectric")
         }.isSuccess
+        val reduceMotion = rememberReduceMotion()
 
         if (isRobolectric) {
             NavHost(
@@ -1173,28 +1177,44 @@ fun DuaGenAINavHost(
                 startDestination = DuaGenAIRoutes.HOME,
                 modifier = Modifier.fillMaxSize(),
                 enterTransition = {
-                    slideIntoContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                        animationSpec = tween(250),
-                    ) + fadeIn(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(250),
+                        ) + fadeIn(animationSpec = tween(250))
+                    }
                 },
                 exitTransition = {
-                    slideOutOfContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                        animationSpec = tween(250),
-                    ) + fadeOut(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        ExitTransition.None
+                    } else {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(250),
+                        ) + fadeOut(animationSpec = tween(250))
+                    }
                 },
                 popEnterTransition = {
-                    slideIntoContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.End,
-                        animationSpec = tween(250),
-                    ) + fadeIn(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(250),
+                        ) + fadeIn(animationSpec = tween(250))
+                    }
                 },
                 popExitTransition = {
-                    slideOutOfContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.End,
-                        animationSpec = tween(250),
-                    ) + fadeOut(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        ExitTransition.None
+                    } else {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(250),
+                        ) + fadeOut(animationSpec = tween(250))
+                    }
                 },
                 builder = navGraph,
             )

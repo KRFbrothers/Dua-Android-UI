@@ -330,6 +330,19 @@ object DuaGenAITextStyles {
             lineHeight = 20.sp,
         )
 
+    /**
+     * The body inside a sent or received chat bubble: 15/22 regular.
+     *
+     * Distinct from [bubble] (14/20), which the composer field uses. All three
+     * transcript bubbles (agent, user, error) rendered 15/22, so this is a
+     * named token for that intended size, not a resize.
+     */
+    val chatBody: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+        )
+
     /** Button / chip label. */
     val button: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
@@ -403,6 +416,18 @@ object DuaGenAITextStyles {
             fontWeight = FontWeight.Normal,
             fontSize = 17.sp,
             lineHeight = 22.sp,
+        )
+
+    /**
+     * A drawer row's label: 17/26 regular.
+     *
+     * Starts from bodyLarge so the 26sp line height stays what the drawer
+     * already rendered; [chatRowTitle] is 17/22 and would tighten the rows.
+     */
+    val drawerRow: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontWeight = FontWeight.Normal,
+            fontSize = 17.sp,
         )
 
     /** A chat row's timestamp: 13/22 regular. */

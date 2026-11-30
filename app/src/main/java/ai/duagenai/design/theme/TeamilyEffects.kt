@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
@@ -131,6 +132,7 @@ fun DemoBadge(modifier: Modifier = Modifier) {
         style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .border(
                 width = 1.dp,
