@@ -161,18 +161,27 @@ class ChatTranscriptStore : ViewModel() {
  * Sends one user turn and returns the assistant text.
  *
  * @param skills the enabled Dua Work skill ids. A normal thread ignores them.
+ * @param history the turns the user saw BEFORE [text], oldest first. Only the
+ *   Dua Work engine thread sends them (see [chatHistoryTurns]); a normal Node
+ *   thread ignores them, so its payload is unchanged. Defaults to empty.
  */
 interface ChatDataSource {
-    suspend fun sendMessage(chatId: String, text: String, skills: Set<String>): String
+    suspend fun sendMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage> = emptyList(),
+    ): String
 
     suspend fun streamMessage(
         chatId: String,
         text: String,
         skills: Set<String>,
+        history: List<SavedMessage> = emptyList(),
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
         onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
     ): String {
-        val reply = sendMessage(chatId, text, skills)
+        val reply = sendMessage(chatId, text, skills, history)
         onChunk(null, null, reply)
         onAgentDone(null, null)
         return reply
@@ -199,10 +208,11 @@ class RemoteChatDataSource(
         chatId: String,
         text: String,
         skills: Set<String>,
+        history: List<SavedMessage>,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
         val url = if (isEngine) ApiConfig.engineUrl("/api/chat") else ApiConfig.url("/api/chat")
-        val payload = buildChatPayload(chatId, text, skills, stream = isEngine)
+        val payload = buildChatPayload(chatId, text, skills, history, stream = isEngine)
         val body = client.requestOrThrow("POST", url, payload.toString(), label = "Chat request")
         if (isEngine) parseAgentReply(body) else plainChatText(body)
     }
@@ -211,11 +221,12 @@ class RemoteChatDataSource(
         chatId: String,
         text: String,
         skills: Set<String>,
+        history: List<SavedMessage>,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
         onAgentDone: (agentId: String?, agentName: String?) -> Unit,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
-        val payload = buildChatPayload(chatId, text, skills, stream = true)
+        val payload = buildChatPayload(chatId, text, skills, history, stream = true)
         val url = if (isEngine) ApiConfig.engineUrl("/api/chat") else ApiConfig.url("/api/chat")
 
         val accumulated = StringBuilder()
@@ -272,7 +283,7 @@ class RemoteChatDataSource(
             // there only replaced the real error with that 400, so the engine
             // path surfaces the original failure instead.
             if (!sawAnyChunk && !isEngine) {
-                val nonStreamPayload = buildChatPayload(chatId, text, skills, stream = false)
+                val nonStreamPayload = buildChatPayload(chatId, text, skills, history, stream = false)
                 val body = client.requestOrThrow("POST", url, nonStreamPayload.toString(), label = "Chat request")
                 val fallbackText = plainChatText(body)
                 accumulated.append(fallbackText)
@@ -291,21 +302,24 @@ class RemoteChatDataSource(
         chatId: String,
         text: String,
         skills: Set<String>,
+        history: List<SavedMessage>,
         stream: Boolean,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId)
+        // Dua Work: the prior turns go first so the engine sees the whole
+        // conversation. A normal (Node) thread still sends only the new turn —
+        // its payload is byte-identical to before this change.
+        val messages = if (isEngine) chatHistoryTurns(history) else JSONArray()
+        messages.put(
+            JSONObject()
+                .put("role", "user")
+                .put("text", text),
+        )
         val payload = JSONObject()
             .put("model", "Dua")
             .put("mode", if (isEngine) "agent" else "auto")
             .put("stream", stream)
-            .put(
-                "messages",
-                JSONArray().put(
-                    JSONObject()
-                        .put("role", "user")
-                        .put("text", text),
-                ),
-            )
+            .put("messages", messages)
 
         if (!isEngine && !chatId.startsWith("chat_")) {
             payload.put("conversation_id", chatId)
@@ -315,6 +329,78 @@ class RemoteChatDataSource(
             payload.put("skills", skillIds(skills))
         }
         return payload
+    }
+}
+
+/** At most this many prior turns go to the engine with a Dua Work message. */
+internal const val CHAT_HISTORY_MAX_TURNS = 20
+
+/** The prior turns' combined text is capped here; the oldest are dropped first. */
+internal const val CHAT_HISTORY_MAX_CHARS = 24_000
+
+/**
+ * The engine `messages` turns for [history] (oldest first), WITHOUT the new
+ * user turn — the caller appends that last, so it is always the final item.
+ *
+ * - [SavedMessage.USER] -> `"user"`, [SavedMessage.AGENT] -> `"model"` (the
+ *   only roles the engine accepts, `apps/ai-engine/app.py` `build_contents`).
+ *   Any other `who` is skipped.
+ * - Blank text is skipped.
+ * - Keeps the newest [CHAT_HISTORY_MAX_TURNS] turns whose combined text fits
+ *   [CHAT_HISTORY_MAX_CHARS]; older turns are dropped first.
+ *
+ * Two user turns in a row (a failed reply) are fine: the engine merges
+ * same-role neighbours and drops a leading model turn itself.
+ */
+internal fun chatHistoryTurns(history: List<SavedMessage>): JSONArray {
+    val usable = history.mapNotNull { message ->
+        val role = when (message.who) {
+            SavedMessage.USER -> "user"
+            SavedMessage.AGENT -> "model"
+            else -> return@mapNotNull null
+        }
+        if (message.text.isBlank()) null else role to message.text
+    }
+    val kept = ArrayDeque<Pair<String, String>>()
+    var chars = 0
+    for (turn in usable.asReversed()) {
+        if (kept.size >= CHAT_HISTORY_MAX_TURNS) break
+        if (chars + turn.second.length > CHAT_HISTORY_MAX_CHARS) break
+        chars += turn.second.length
+        kept.addFirst(turn)
+    }
+    val array = JSONArray()
+    kept.forEach { (role, text) -> array.put(JSONObject().put("role", role).put("text", text)) }
+    return array
+}
+
+/**
+ * The turns the user saw before [text], for the next Dua Work request.
+ *
+ * [transcript] is the thread as it is in the store when the reply starts.
+ * - A normal send ([alreadyRecorded] = false) reads the store BEFORE the new
+ *   user bubble is appended, so nothing needs dropping.
+ * - A Retry ([alreadyRecorded] = true) finds the failed user bubble already at
+ *   the end; it is dropped here so the engine never gets that turn twice.
+ * - Agent messages whose text is [skipAgentText] (the offline canned reply)
+ *   were never a real answer, so they are left out.
+ */
+internal fun chatHistoryBefore(
+    transcript: List<SavedMessage>,
+    text: String,
+    alreadyRecorded: Boolean,
+    skipAgentText: String? = null,
+): List<SavedMessage> {
+    val last = transcript.lastOrNull()
+    val prior = if (alreadyRecorded && last != null && last.who == SavedMessage.USER && last.text == text) {
+        transcript.dropLast(1)
+    } else {
+        transcript
+    }
+    return if (skipAgentText == null) {
+        prior
+    } else {
+        prior.filterNot { it.who == SavedMessage.AGENT && it.text == skipAgentText }
     }
 }
 
