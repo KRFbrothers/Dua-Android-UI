@@ -489,4 +489,73 @@
     <string name="agents_loading_cd">Loading agents</string>
     <string name="agents_retry_cd">Retry loading agents</string>
     <string name="agents_sign_in_cd">Sign in to load agents</string>
+
+    <!-- Generic actions -->
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="undo">Undo</string>
+    <string name="filter">Filter</string>
+    <!-- Home dock tabs and TalkBack labels -->
+    <string name="home_tab_chats">Chats</string>
+    <string name="home_tab_agents">Agents</string>
+    <string name="home_tab_discover">Discover</string>
+    <string name="home_tab_space">Space</string>
+    <string name="home_tab_me">Me</string>
+    <string name="home_tab_space_updates">%1$s, New updates</string>
+    <string name="home_open_menu_cd">Open menu</string>
+    <string name="home_new_chat_cd">New chat</string>
+    <string name="home_mode_cd">%1$s mode</string>
+    <string name="home_hero_cd">%1$s, %2$s</string>
+    <string name="home_verified_cd">Verified</string>
+    <!-- Sidebar TalkBack -->
+    <string name="drawer_search_cd">Search</string>
+    <string name="drawer_new_chat_cd">Start a new chat</string>
+    <!-- Memory TalkBack -->
+    <string name="memory_clear_search_cd">Clear search</string>
+    <string name="memory_filter_cd">Filter: %1$s</string>
+    <string name="memory_open_source_cd">Open source in browser</string>
+    <string name="memory_copy_text_cd">Copy memory text</string>
+    <string name="memory_share_cd">Share memory</string>
+    <string name="memory_open_cd">Open %1$s</string>
+    <string name="memory_scope_cd">%1$s %2$s</string>
+    <string name="memory_delete_cd">Delete %1$s</string>
+    <string name="memory_card_cd">Memory: %1$s</string>
+    <!-- Create Agent TalkBack -->
+    <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
+    <string name="create_agent_shape_cd">Shape: %1$s</string>
+    <string name="create_agent_color_cd">Color: %1$s</string>
+    <!-- Connectors, add-connector catalog, and skills search (LiveFlows) -->
+    <string name="connectors_title">App Connectors</string>
+    <string name="connectors_intro">Third-party accounts your agents can use. A connected account lets an agent read and act in that service.</string>
+    <string name="connectors_connected">Connected</string>
+    <string name="connectors_connect">Connect</string>
+    <string name="connectors_add">Add connector</string>
+    <string name="connectors_add_subtitle">Koi naya app jodo</string>
+    <string name="connectors_disconnect_all">Disconnect all</string>
+    <string name="connectors_disconnect_all_title">Disconnect all?</string>
+    <string name="connectors_disconnected_snackbar">Saare apps disconnect ho gaye</string>
+    <string name="connectors_device_note">Yeh list is device par rehti hai. Koi asli OAuth nahi hota.</string>
+    <plurals name="connectors_apps_connected">
+        <item quantity="one">%1$d app connected</item>
+        <item quantity="other">%1$d apps connected</item>
+    </plurals>
+    <plurals name="connectors_disconnect_all_body">
+        <item quantity="one">%1$d app hat jayega. Aap baad me dobara connect kar sakte hain.</item>
+        <item quantity="other">%1$d apps hat jayenge. Aap baad me dobara connect kar sakte hain.</item>
+    </plurals>
+    <string name="connectors_add_pick_note">Ek app chuno — wo App Connectors list me jud jayega.</string>
+    <string name="connectors_search_apps">Search apps</string>
+    <string name="connectors_recently_used">Recently used</string>
+    <string name="connectors_suggested_apps">Suggested apps</string>
+    <string name="connectors_all_apps">All apps</string>
+    <string name="connectors_oauth_note">Koi asli OAuth nahi hota; app sirf list me judta hai.</string>
+    <string name="settings_sign_out_title">Sign out?</string>
+    <string name="settings_sign_out_body">Aap Dua Gen AI se sign out ho jayenge. Aapke chats, memories aur artifacts safe rahenge — dobara sign in karke wahi sab milega.</string>
+    <string name="skills_config_title">Tool &amp; Skill Configuration</string>
+    <string name="skills_search_hint">Search tools, skills, or MCP...</string>
+    <string name="skills_search_cd">Search skills and tools</string>
+    <string name="skills_clear_search_cd">Clear search</string>
+    <string name="skills_personas_section">Specialized Personas</string>
+    <string name="skills_persona_cd">%1$s persona</string>
+    <string name="skills_tool_cd">%1$s tool</string>
 </resources>

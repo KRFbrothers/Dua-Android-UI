@@ -396,7 +396,7 @@ fun MemoryScreen(
                             ) {
                                 Icon(
                                     Icons.Filled.Close,
-                                    contentDescription = "Clear search",
+                                    contentDescription = stringResource(R.string.memory_clear_search_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -413,6 +413,7 @@ fun MemoryScreen(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
                     items(MemoryCategory.entries) { entry ->
+                        val filterCd = stringResource(R.string.memory_filter_cd, entry.label)
                         FilterChip(
                             selected = entry == category,
                             onClick = { category = entry },
@@ -427,7 +428,7 @@ fun MemoryScreen(
                                 // filter surfaces agree.
                                 .minTouchTarget()
                                 .semantics {
-                                    contentDescription = "Filter: ${entry.label}"
+                                    contentDescription = filterCd
                                 },
                             label = { Text(entry.label) },
                             colors = FilterChipDefaults.filterChipColors(
@@ -627,6 +628,7 @@ fun MemoryScreen(
                 // routes through the SHARED [UrlOpener], the same helper the
                 // context menu's "Open" uses, so there is no second opening path.
                 if (!memory.url.isNullOrBlank()) {
+                    val openSourceCd = stringResource(R.string.memory_open_source_cd)
                     Button(
                         onClick = {
                             // The helper guards null/blank itself; the check above
@@ -638,7 +640,7 @@ fun MemoryScreen(
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
-                                contentDescription = "Open source in browser"
+                                contentDescription = openSourceCd
                             },
                     ) {
                         Text(stringResource(R.string.memory_action_open_source), style = DuaGenAITextStyles.button)
@@ -652,6 +654,8 @@ fun MemoryScreen(
                 // memory (title + summary) and confirms with the SAME snackbar
                 // the undo flow uses, so the two read alike.
                 val copiedText = stringResource(R.string.memory_copied_toast)
+                val copyMemoryCd = stringResource(R.string.memory_copy_text_cd)
+                val shareMemoryCd = stringResource(R.string.memory_share_cd)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
@@ -671,7 +675,7 @@ fun MemoryScreen(
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
-                                contentDescription = "Copy memory text"
+                                contentDescription = copyMemoryCd
                             },
                     ) {
                         Text(stringResource(R.string.memory_action_copy_text), style = DuaGenAITextStyles.button)
@@ -693,7 +697,7 @@ fun MemoryScreen(
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
-                                contentDescription = "Share memory"
+                                contentDescription = shareMemoryCd
                             },
                     ) {
                         Text(stringResource(R.string.memory_action_share), style = DuaGenAITextStyles.button)
@@ -915,6 +919,8 @@ private fun MemoryContextMenu(
     onDelete: () -> Unit,
     onToggleScope: () -> Unit = {},
 ) {
+    val openCd = stringResource(R.string.memory_open_cd, memory.title)
+    val deleteCd = stringResource(R.string.memory_delete_cd, memory.title)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -925,9 +931,10 @@ private fun MemoryContextMenu(
             onClick = onOpen,
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "Open ${memory.title}" },
+                .semantics { contentDescription = openCd },
         )
         val scopeLabel = if (memory.scope.startsWith("group")) "Make Global" else "Make Group"
+        val scopeCd = stringResource(R.string.memory_scope_cd, scopeLabel, memory.title)
         DropdownMenuItem(
             text = { Text(scopeLabel, style = DuaGenAITextStyles.rowTitle) },
             onClick = {
@@ -936,7 +943,7 @@ private fun MemoryContextMenu(
             },
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "$scopeLabel ${memory.title}" },
+                .semantics { contentDescription = scopeCd },
         )
         // The destructive action is separated from the safe one, per M3.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -951,7 +958,7 @@ private fun MemoryContextMenu(
             onClick = onDelete,
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "Delete ${memory.title}" },
+                .semantics { contentDescription = deleteCd },
         )
     }
 }
@@ -1010,6 +1017,7 @@ private fun MemoryCard(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
+    val cardCd = stringResource(R.string.memory_card_cd, memory.title)
 
     Surface(
         modifier = Modifier
@@ -1023,7 +1031,7 @@ private fun MemoryCard(
             // A stable handle for the swipe gesture: the row's own text is
             // several nodes, so a test (and a screen reader) needs one node that
             // IS the row.
-            .semantics { contentDescription = "Memory: ${memory.title}" },
+            .semantics { contentDescription = cardCd },
         // Forest-slate card: `cardGradient` fill, 1dp `borderGradient` edge,
         // 20dp corners. The Surface itself is the solid `bgCanvas` so the
         // translucent gradient never lets the swipe-to-delete red show through.

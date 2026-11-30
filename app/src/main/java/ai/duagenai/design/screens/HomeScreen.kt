@@ -134,6 +134,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import ai.duagenai.design.R
+import androidx.annotation.StringRes
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
@@ -248,18 +249,18 @@ data class ChatRow(
  * [Managed] keeps its identifier and its destination (the agents route) but
  * its visible label is "Agents", as in the reference dock.
  */
-enum class HomeTab(val label: String) {
-    Chats("Chats"),
-    Managed("Agents"),
-    Discover("Discover"),
+enum class HomeTab(@param:StringRes val labelRes: Int) {
+    Chats(R.string.home_tab_chats),
+    Managed(R.string.home_tab_agents),
+    Discover(R.string.home_tab_discover),
     /**
      * The artifact library. Named "Space" to match the reference dock; the
      * screen behind it is still [ArtifactsScreen] and its route is still
      * `artifacts`, so nothing about the content moved.
      */
-    Space("Space"),
+    Space(R.string.home_tab_space),
     /** The user's own profile. Opens the existing `profile` route. */
-    Me("Me"),
+    Me(R.string.home_tab_me),
 }
 
 @Composable
@@ -634,7 +635,7 @@ private fun HomeTopBar(
     ) {
         CircleIconButton(
             onClick = onOpenDrawer,
-            contentDescription = "Open menu",
+            contentDescription = stringResource(R.string.home_open_menu_cd),
         ) {
             Icon(
                 Icons.Filled.Menu,
@@ -655,7 +656,11 @@ private fun HomeTopBar(
         val isPlus = mode == HomeMode.Agent
         CircleIconButton(
             onClick = if (mode == HomeMode.Dua) onOpenSettings else onNewChat,
-            contentDescription = if (mode == HomeMode.Dua) "Settings" else "New chat",
+            contentDescription = if (mode == HomeMode.Dua) {
+                stringResource(R.string.settings_title)
+            } else {
+                stringResource(R.string.home_new_chat_cd)
+            },
             fill = if (isPlus) teamilyPalette().plusFill else null,
         ) {
             Icon(
@@ -746,6 +751,7 @@ private fun ModeToggle(
     ) {
         HomeMode.entries.forEach { entry ->
             val active = entry == mode
+            val modeCd = stringResource(R.string.home_mode_cd, entry.label)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -757,7 +763,7 @@ private fun ModeToggle(
                     // list; this makes the control unambiguous to a screen
                     // reader ("Agent mode, selected") and to a test.
                     .semantics {
-                        contentDescription = "${entry.label} mode"
+                        contentDescription = modeCd
                         role = Role.Tab
                         selected = active
                     }
@@ -832,12 +838,13 @@ private fun AgentHomeTopBar(
     ) {
         // LEFT — the user's photo: 42.dp clean visual circle inside 48.dp touch target (no online dot, matching Teamily AI).
         val photo = userAvatar ?: painterResource(R.drawable.dua_user_avatar)
+        val openMenuCd = stringResource(R.string.home_open_menu_cd)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .size(sizes.touchTarget)
                 .clickable(role = Role.Button, onClick = onOpenDrawer)
-                .semantics { contentDescription = "Open menu" },
+                .semantics { contentDescription = openMenuCd },
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(
@@ -880,12 +887,13 @@ private fun AgentHomeTopBar(
 
         // RIGHT — 44dp green circle inside a 48dp hit box. Opens the real-action menu.
         var menuOpen by remember { mutableStateOf(false) }
+        val newChatCd = stringResource(R.string.home_new_chat_cd)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .size(sizes.touchTarget)
                 .clickable(role = Role.Button) { menuOpen = true }
-                .semantics { contentDescription = "New chat" },
+                .semantics { contentDescription = newChatCd },
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -997,6 +1005,8 @@ private fun SearchRow(
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val palette = teamilyPalette()
+    val filterCd = stringResource(R.string.filter)
+    val searchCd = stringResource(R.string.home_search_placeholder)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -1021,7 +1031,7 @@ private fun SearchRow(
                 )
                 .clickable(role = Role.Button, onClick = onToggleFilter)
                 .semantics {
-                    contentDescription = "Filter"
+                    contentDescription = filterCd
                     if (filterActive) selected = true
                 },
             contentAlignment = Alignment.Center,
@@ -1049,7 +1059,7 @@ private fun SearchRow(
                 .weight(1f)
                 .height(sizes.touchTarget)
                 .semantics {
-                    contentDescription = "Search"
+                    contentDescription = searchCd
                     disabled()
                 },
             shape = TeamilyShapes.capsule,
@@ -1102,6 +1112,7 @@ internal fun DuaWorkHeroCard(
     val heroTitle = stringResource(R.string.dua_work_title)
     val heroSubtitle = stringResource(R.string.dua_work_hero_subtitle)
     val heroTimestamp = stringResource(R.string.dua_work_hero_timestamp)
+    val heroCd = stringResource(R.string.home_hero_cd, heroTitle, heroSubtitle)
     // Light: soft 4dp shadow. Colors stay the palette's low-alpha tokens.
     // Dark keeps elevation 4dp and the reduced alphas already set below.
     val heroElevation = if (lightCard) palette.restingShadowElevation else sizes.elevationCard
@@ -1140,7 +1151,7 @@ internal fun DuaWorkHeroCard(
                 },
             )
             .semantics {
-                contentDescription = "$heroTitle, $heroSubtitle"
+                contentDescription = heroCd
             },
         shape = heroShape,
         color = palette.cardHeroColor,
@@ -1380,11 +1391,12 @@ private fun EmptyChatsMessage(
 internal fun VerifiedCheck() {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
+    val verifiedCd = stringResource(R.string.home_verified_cd)
     Canvas(
         Modifier
             // Reference measures 14×13 px (11–12dp). 12dp is the 4dp-grid size.
             .size(sizes.iconVerified)
-            .semantics { contentDescription = "Verified" },
+            .semantics { contentDescription = verifiedCd },
     ) {
         val w = size.width
         val h = size.height
@@ -1778,6 +1790,12 @@ internal fun HomeBottomNav(
         ) {
             HomeTab.entries.forEach { tab ->
                 val active = tab == selected
+                val tabLabel = stringResource(tab.labelRes)
+                val spaceCd = if (hasUnreadSpace) {
+                    stringResource(R.string.home_tab_space_updates, tabLabel)
+                } else {
+                    tabLabel
+                }
                 val tint = if (active) palette.navSelectedContent
                 else palette.iconIdle
                 Box(
@@ -1808,8 +1826,7 @@ internal fun HomeBottomNav(
                                 // Matches Teamily mobile app accessibility label.
                                 // "New updates" only with a real unread source.
                                 if (tab == HomeTab.Space) {
-                                    contentDescription =
-                                        if (hasUnreadSpace) "${tab.label}, New updates" else tab.label
+                                    contentDescription = spaceCd
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -1853,7 +1870,7 @@ internal fun HomeBottomNav(
                             }
                             Spacer(Modifier.height(spacing.s3))
                             Text(
-                                text = tab.label,
+                                text = tabLabel,
                                 style = DuaGenAITextStyles.navLabel.copy(
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                 ),

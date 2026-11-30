@@ -760,6 +760,10 @@ class DuaGenAINavHostTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    /** Dock tab copy, resolved from strings.xml so tests keep using HomeTab.label. */
+    private val HomeTab.label: String
+        get() = compose.activity.getString(labelRes)
+
     /**
      * Session and host overrides are process-wide. A test that signs in or
      * repoints [ApiConfig] must not leak into the next one: the UI tests depend

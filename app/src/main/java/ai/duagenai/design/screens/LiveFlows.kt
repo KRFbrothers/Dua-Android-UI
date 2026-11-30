@@ -103,6 +103,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -736,7 +737,7 @@ internal fun SettingsDirectory(
     )
 
     val rows = listOfNotNull(
-        DirRow("AI & Agent Setup", "App Connectors", "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors),
+        DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors),
         DirRow("AI & Agent Setup", "Runtimes", "Python 3.11, Node 20, Chromium", icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
         DirRow("AI & Agent Setup", "Skill Configuration", icon = Icons.Outlined.Build, onClick = onOpenSkills),
         DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage),
@@ -770,15 +771,16 @@ internal fun SettingsDirectory(
             row.subtitle.lowercase().contains(needle)
     }
 
+    val settingsSearch = stringResource(R.string.settings_search)
     OutlinedTextField(
         value = query,
         onValueChange = { query = it },
         modifier = Modifier
             .fillMaxWidth()
             .then(if (searchFocusRequester != null) Modifier.focusRequester(searchFocusRequester) else Modifier)
-            .semantics { contentDescription = "Search settings" },
+            .semantics { contentDescription = settingsSearch },
         singleLine = true,
-        placeholder = { Text("Search settings") },
+        placeholder = { Text(settingsSearch) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     )
     if (visible.isEmpty()) {
@@ -824,10 +826,10 @@ internal fun SettingsDirectory(
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text("Sign out?") },
+            title = { Text(stringResource(R.string.settings_sign_out_title)) },
             text = {
                 Text(
-                    "Aap Dua Gen AI se sign out ho jayenge. Aapke chats, memories aur artifacts safe rahenge — dobara sign in karke wahi sab milega.",
+                    stringResource(R.string.settings_sign_out_body),
                 )
             },
             confirmButton = {
@@ -837,7 +839,7 @@ internal fun SettingsDirectory(
                 }) { Text(SETTINGS_SIGN_OUT_LABEL) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -878,14 +880,14 @@ internal fun ConnectorsScreen(
     val snackbar = remember { SnackbarHostState() }
     var confirm by rememberSaveable { mutableStateOf(false) }
     val connected = rows.count { it.connected }
-    FlowPage(title = "App Connectors", onBack = onBack, snackbar = snackbar, centerTitle = true) {
+    FlowPage(title = stringResource(R.string.connectors_title), onBack = onBack, snackbar = snackbar, centerTitle = true) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Third-party accounts your agents can use. A connected account lets an agent read and act in that service.")
+            Note(stringResource(R.string.connectors_intro))
             if (connected == 0) {
                 Note(stringResource(R.string.connectors_none_connected))
             }
@@ -938,6 +940,9 @@ internal fun ConnectorsScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        val connectLabel = stringResource(
+                            if (row.connected) R.string.connectors_connected else R.string.connectors_connect,
+                        )
                         Surface(
                             modifier = Modifier
                                 .sizeIn(minHeight = 48.dp)
@@ -947,7 +952,7 @@ internal fun ConnectorsScreen(
                                         if (i == index) item.copy(connected = !item.connected) else item
                                     })
                                 }
-                                .semantics { contentDescription = if (row.connected) "Connected" else "Connect" },
+                                .semantics { contentDescription = connectLabel },
                             shape = DuaGenAITheme.shapes.pill,
                             color = if (row.connected) {
                                 palette.primarySoft
@@ -967,7 +972,7 @@ internal fun ConnectorsScreen(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = if (row.connected) "Connected" else "Connect",
+                                    text = connectLabel,
                                     style = DuaGenAITextStyles.button,
                                     color = if (row.connected) palette.primaryInk else MaterialTheme.colorScheme.onSurface,
                                 )
@@ -976,46 +981,47 @@ internal fun ConnectorsScreen(
                     }
                 }
             }
-            SettingsRow(title = "Add connector", subtitle = "Koi naya app jodo", icon = null, onClick = onAdd)
+            SettingsRow(title = stringResource(R.string.connectors_add), subtitle = stringResource(R.string.connectors_add_subtitle), icon = null, onClick = onAdd)
             if (connected > 0) {
                 SettingsRow(
-                    title = "Disconnect all",
-                    subtitle = if (connected == 1) "1 app connected" else "$connected apps connected",
+                    title = stringResource(R.string.connectors_disconnect_all),
+                    subtitle = pluralStringResource(R.plurals.connectors_apps_connected, connected, connected),
                     icon = null,
                     onClick = { confirm = true },
                     titleColor = MaterialTheme.colorScheme.error,
                 )
             }
-            Note("Yeh list is device par rehti hai. Koi asli OAuth nahi hota.")
+            Note(stringResource(R.string.connectors_device_note))
         }
     }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Disconnect all?") },
+            title = { Text(stringResource(R.string.connectors_disconnect_all_title)) },
             text = {
                 Text(
-                    if (connected == 1) "1 app hat jayega. Aap baad me dobara connect kar sakte hain."
-                    else "$connected apps hat jayenge. Aap baad me dobara connect kar sakte hain.",
+                    pluralStringResource(R.plurals.connectors_disconnect_all_body, connected, connected),
                 )
             },
             confirmButton = {
+                val snackbarMessage = stringResource(R.string.connectors_disconnected_snackbar)
+                val undoLabel = stringResource(R.string.undo)
                 TextButton(onClick = {
                     confirm = false
                     val snapshot = rows
                     onChange(rows.map { it.copy(connected = false) })
                     scope.launch {
                         val result = snackbar.showSnackbar(
-                            message = "Saare apps disconnect ho gaye",
-                            actionLabel = "Undo",
+                            message = snackbarMessage,
+                            actionLabel = undoLabel,
                             duration = SnackbarDuration.Short,
                         )
                         if (result == SnackbarResult.ActionPerformed) onChange(snapshot)
                     }
-                }) { Text("Disconnect all") }
+                }) { Text(stringResource(R.string.connectors_disconnect_all)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = false }) { Text("Cancel") }
+                TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -1036,14 +1042,14 @@ internal fun AddConnectorScreen(
     }
     val recent = recentKeys.mapNotNull { key -> catalog.firstOrNull { it.key == key } }
     val rest = catalog.filter { app -> recent.none { it.key == app.key } }
-    FlowPage(title = "Add connector", onBack = onBack) {
+    FlowPage(title = stringResource(R.string.connectors_add), onBack = onBack) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Ek app chuno — wo App Connectors list me jud jayega.")
+            Note(stringResource(R.string.connectors_add_pick_note))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -1051,15 +1057,18 @@ internal fun AddConnectorScreen(
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter),
                 singleLine = true,
-                placeholder = { Text("Search apps") },
+                placeholder = { Text(stringResource(R.string.connectors_search_apps)) },
             )
             if (recent.isNotEmpty()) {
-                SectionLabel("Recently used")
+                SectionLabel(stringResource(R.string.connectors_recently_used))
                 for (app in recent) CatalogRow(app, already.contains(app.key)) { onAdd(app) }
             }
-            SectionLabel(if (recent.isEmpty()) "Suggested apps" else "All apps")
+            SectionLabel(
+                if (recent.isEmpty()) stringResource(R.string.connectors_suggested_apps)
+                else stringResource(R.string.connectors_all_apps),
+            )
             for (app in rest) CatalogRow(app, already.contains(app.key)) { onAdd(app) }
-            Note("Koi asli OAuth nahi hota; app sirf list me judta hai.")
+            Note(stringResource(R.string.connectors_oauth_note))
         }
     }
 }
@@ -1068,7 +1077,7 @@ internal fun AddConnectorScreen(
 private fun CatalogRow(app: CatalogApp, connected: Boolean, onAdd: () -> Unit) {
     SettingsRow(
         title = app.label,
-        subtitle = if (connected) "Connected" else app.subtitle,
+        subtitle = if (connected) stringResource(R.string.connectors_connected) else app.subtitle,
         icon = null,
         onClick = if (connected) null else onAdd,
         enabled = !connected,
@@ -1521,7 +1530,7 @@ internal fun SkillConfigScreen(
         }
     }
 
-    FlowPage(title = "Tool & Skill Configuration", onBack = onBack, centerTitle = true) {
+    FlowPage(title = stringResource(R.string.skills_config_title), onBack = onBack, centerTitle = true) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -1584,6 +1593,7 @@ internal fun SkillConfigScreen(
             }
 
             // Search Bar
+            val skillsSearchCd = stringResource(R.string.skills_search_cd)
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -1591,8 +1601,8 @@ internal fun SkillConfigScreen(
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter)
                     .height(48.dp)
-                    .semantics { contentDescription = "Search skills and tools" },
-                placeholder = { Text("Search tools, skills, or MCP...") },
+                    .semantics { contentDescription = skillsSearchCd },
+                placeholder = { Text(stringResource(R.string.skills_search_hint)) },
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Search,
@@ -1603,7 +1613,7 @@ internal fun SkillConfigScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.skills_clear_search_cd))
                         }
                     }
                 },
@@ -1642,7 +1652,7 @@ internal fun SkillConfigScreen(
                 }
 
                 if (matchingSkills.isNotEmpty()) {
-                    SectionLabel("Specialized Personas")
+                    SectionLabel(stringResource(R.string.skills_personas_section))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1651,6 +1661,7 @@ internal fun SkillConfigScreen(
                     ) {
                         for (skill in matchingSkills) {
                             val on = skill.id in enabledIds
+                            val personaCd = stringResource(R.string.skills_persona_cd, skill.title)
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1659,7 +1670,7 @@ internal fun SkillConfigScreen(
                                         role = Role.Switch,
                                         onValueChange = { onToggle(skill.id) },
                                     )
-                                    .semantics { contentDescription = "${skill.title} persona" },
+                                    .semantics { contentDescription = personaCd },
                                 shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, if (on) palette.primaryInk.copy(alpha = 0.5f) else palette.border),
@@ -1744,6 +1755,7 @@ internal fun SkillConfigScreen(
                     ) {
                         for (tool in matchingTools) {
                             val on = tool.id in activeTools
+                            val toolCd = stringResource(R.string.skills_tool_cd, tool.name)
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1754,7 +1766,7 @@ internal fun SkillConfigScreen(
                                             activeTools = if (on) activeTools - tool.id else activeTools + tool.id
                                         },
                                     )
-                                    .semantics { contentDescription = "${tool.name} tool" },
+                                    .semantics { contentDescription = toolCd },
                                 shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, palette.border),
@@ -1939,11 +1951,12 @@ internal fun SkillConfigScreen(
                     }
 
                     // Add MCP Server Action Button
+                    val addMcpCd = stringResource(R.string.mcp_dialog_title)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = { showAddMcpDialog = true })
-                            .semantics { contentDescription = "Add MCP Server" },
+                            .semantics { contentDescription = addMcpCd },
                         shape = RoundedCornerShape(28.dp),
                         color = Color.Transparent,
                         border = BorderStroke(1.dp, palette.border),

@@ -142,7 +142,7 @@ fun CreateAgentScreen(
                     IconButton(onClick = onCancel) {
                         Icon(
                             Icons.Filled.Close,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onBackground,
                         )
                     }
@@ -246,7 +246,7 @@ fun CreateAgentScreen(
                     fill = swatch.color(palette),
                     size = 132.dp,
                     shape = RectangleShape,
-                    contentDescription = "Agent preview: ${silhouette.label}, ${swatch.label}",
+                    contentDescription = stringResource(R.string.create_agent_preview_cd, silhouette.label, swatch.label),
                     showEyes = true,
                     animateMorph = true,
                 )
@@ -340,6 +340,7 @@ private fun AgentShapeCell(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val shapeCd = stringResource(R.string.create_agent_shape_cd, silhouette.label)
     Box(
         modifier = Modifier
             .size(56.dp)
@@ -357,7 +358,7 @@ private fun AgentShapeCell(
             )
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
-                contentDescription = "Shape: ${silhouette.label}"
+                contentDescription = shapeCd
                 this.selected = selected
             },
         contentAlignment = Alignment.Center,
@@ -382,13 +383,14 @@ private fun AgentSwatchDot(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val colorCd = stringResource(R.string.create_agent_color_cd, swatch.label)
     Box(
         modifier = Modifier
             .size(MinTouchTarget)
             .clip(CircleShape)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
-                contentDescription = "Color: ${swatch.label}"
+                contentDescription = colorCd
                 this.selected = selected
             },
         contentAlignment = Alignment.Center,
