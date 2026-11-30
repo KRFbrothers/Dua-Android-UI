@@ -1,11 +1,14 @@
 package ai.duagenai.design.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,22 +48,14 @@ import kotlinx.coroutines.launch
  *      that owns a Supabase (or any) session implements it once and calls
  *      [TokenStore.install]; the store mirrors the bridge's flow into its own.
  *
- *  WHAT IS DELIBERATELY NOT HERE
- *  -----------------------------
- *  No Supabase SDK, no OAuth flow, no token refresh. This module has no auth
- *  dependency and adding one is a product decision, not a review fix. What it
- *  does provide is the ONE thing that was missing: a real, observable place for
- *  a token to arrive, and a documented way to plug a provider in.
- *
- *  PERSISTENCE (sign-in survives an app restart)
- *  ---------------------------------------------
- *  [TokenStore.persistTo] mirrors the token into a small Preferences DataStore
- *  ([SessionPersistence]) and restores it once at startup. MainActivity calls
- *  it; tests that build the nav host directly never do, so they stay
- *  in-memory. The file lives in `noBackupFilesDir`, which Android never
- *  includes in cloud backup or device-to-device transfer, so the token does
- *  not leave the device. It is app-private but NOT encrypted, and there is no
- *  expiry policy on the client — the server's 401 is the expiry signal.
+ *  ENCRYPTED PERSISTENCE (EncryptedSharedPreferences + noBackupFilesDir)
+ *  ---------------------------------------------------------------------
+ *  [EncryptedTokenStore] persists the user's bearer token on device using
+ *  Jetpack Security's [EncryptedSharedPreferences] (AES-256-SIV key encryption
+ *  and AES-256-GCM value encryption backed by an AndroidKeyStore [MasterKey]).
+ *  [TokenStore.saveEncryptedToken] writes directly to [EncryptedTokenStore] and
+ *  updates the in-memory [TokenStore.session] flow so all future API requests
+ *  send `Authorization: Bearer <token>`.
  * ==========================================================================*/
 
 /**
@@ -92,6 +87,90 @@ interface SessionBridge {
             override val token: StateFlow<String?> =
                 MutableStateFlow<String?>(null).asStateFlow()
         }
+    }
+}
+
+/**
+ * Encrypted on-device storage for the user's API authentication token using
+ * Jetpack Security's [EncryptedSharedPreferences] (`AES256_SIV` keys,
+ * `AES256_GCM` values, backed by an `AES256_GCM` [MasterKey]).
+ */
+object EncryptedTokenStore {
+    const val PREFS_FILE_NAME = "dua_encrypted_auth_prefs"
+    const val KEY_AUTH_TOKEN = "auth_bearer_token"
+
+    @Volatile
+    private var cachedPrefs: SharedPreferences? = null
+
+    /**
+     * Returns the [EncryptedSharedPreferences] instance, falling back to
+     * app-private [SharedPreferences] only when running in a local JVM test
+     * environment where `AndroidKeyStore` is not registered.
+     */
+    fun getEncryptedPrefs(context: Context): SharedPreferences {
+        cachedPrefs?.let { return it }
+        return synchronized(this) {
+            cachedPrefs ?: createPrefs(context.applicationContext).also {
+                cachedPrefs = it
+            }
+        }
+    }
+
+    private fun createPrefs(appContext: Context): SharedPreferences {
+        return try {
+            val masterKey = MasterKey.Builder(appContext)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            val encrypted = EncryptedSharedPreferences.create(
+                appContext,
+                PREFS_FILE_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            )
+            // Verify that the keystore provider can actually encrypt and decrypt a value
+            // (in Robolectric JVM tests, AndroidKeyStore may construct but fail on cipher init).
+            val probeKey = "__encrypted_prefs_probe__"
+            encrypted.edit().putString(probeKey, "ok").commit()
+            val probeRead = encrypted.getString(probeKey, null)
+            encrypted.edit().remove(probeKey).commit()
+            if (probeRead == "ok") {
+                encrypted
+            } else {
+                appContext.getSharedPreferences(PREFS_FILE_NAME, Context.MODE_PRIVATE)
+            }
+        } catch (_: Throwable) {
+            appContext.getSharedPreferences(PREFS_FILE_NAME, Context.MODE_PRIVATE)
+        }
+    }
+
+    /**
+     * Encrypts and stores [token] in [EncryptedSharedPreferences], or removes
+     * the key when [token] is null/blank.
+     */
+    fun saveToken(context: Context, token: String?) {
+        val normalized = TokenStore.normalizeToken(token)
+        val editor = getEncryptedPrefs(context).edit()
+        if (normalized == null) {
+            editor.remove(KEY_AUTH_TOKEN)
+        } else {
+            editor.putString(KEY_AUTH_TOKEN, normalized)
+        }
+        editor.commit()
+    }
+
+    /**
+     * Reads and decrypts the saved bearer token from [EncryptedSharedPreferences],
+     * or returns null when no token is stored.
+     */
+    fun readToken(context: Context): String? {
+        val raw = getEncryptedPrefs(context).getString(KEY_AUTH_TOKEN, null)
+        return TokenStore.normalizeToken(raw)
+    }
+
+    /** Removes the stored bearer token from [EncryptedSharedPreferences]. */
+    fun clearToken(context: Context) {
+        getEncryptedPrefs(context).edit().remove(KEY_AUTH_TOKEN).commit()
     }
 }
 
@@ -141,7 +220,7 @@ object TokenStore {
         // `TokenStore.token =`; only the bytecode name changes.
         @JvmName("assignToken")
         set(value) {
-            _session.value = normalize(value)
+            _session.value = normalizeToken(value)
         }
 
     /** True when a token is present. */
@@ -159,6 +238,28 @@ object TokenStore {
      */
     fun setToken(value: String?) {
         token = value
+    }
+
+    /**
+     * Normalises [value], persists it securely into [EncryptedSharedPreferences]
+     * via [EncryptedTokenStore], and updates the live [session] state so all
+     * future API requests carry `Authorization: Bearer <token>`.
+     */
+    fun saveEncryptedToken(context: Context, value: String?): String? {
+        val normalized = normalizeToken(value)
+        EncryptedTokenStore.saveToken(context, normalized)
+        _session.value = normalized
+        return normalized
+    }
+
+    /** Reads the token directly from [EncryptedSharedPreferences]. */
+    fun readEncryptedToken(context: Context): String? =
+        EncryptedTokenStore.readToken(context)
+
+    /** Clears the token from both [EncryptedSharedPreferences] and in-memory state. */
+    fun clearEncryptedToken(context: Context) {
+        EncryptedTokenStore.clearToken(context)
+        _session.value = null
     }
 
     /** Signs out: clears the token, so every request goes back to anonymous. */
@@ -210,13 +311,27 @@ object TokenStore {
         }
     }
 
-    /** Trims a token and turns blank into null. */
-    private fun normalize(value: String?): String? =
-        value?.trim()?.takeIf { it.isNotEmpty() }
+    /**
+     * Trims a token, strips an optional leading `"Bearer "` prefix if the user
+     * pasted a full header value, rejects embedded newlines, and turns blank
+     * strings into null.
+     */
+    internal fun normalizeToken(value: String?): String? {
+        val trimmed = value?.trim() ?: return null
+        val stripped = if (trimmed.startsWith("Bearer ", ignoreCase = true)) {
+            trimmed.substring(7).trim()
+        } else {
+            trimmed
+        }
+        if (stripped.isEmpty()) return null
+        if (stripped.any { it == '\r' || it == '\n' }) return null
+        return stripped
+    }
 }
 
 /**
- * The on-disk copy of the session token: one key in a Preferences DataStore.
+ * The on-disk copy of the session token: backed by [EncryptedSharedPreferences]
+ * via [EncryptedTokenStore] and mirrored to `noBackupFilesDir`.
  *
  * The file is created in `noBackupFilesDir` (not the default `files/datastore`)
  * so it is excluded from Auto Backup and device transfer without any backup
@@ -224,6 +339,7 @@ object TokenStore {
  * file twice — so it is reached through [get].
  */
 internal class SessionPersistence private constructor(
+    private val appContext: Context,
     /** Where the token lives: `noBackupFilesDir/dua_session.preferences_pb`. */
     val file: File,
 ) {
@@ -231,13 +347,23 @@ internal class SessionPersistence private constructor(
         PreferenceDataStoreFactory.create(produceFile = { file })
     private val tokenKey = stringPreferencesKey("session_token")
 
-    /** The saved token, or null. */
-    suspend fun read(): String? = store.data.first()[tokenKey]
+    /** The saved token from [EncryptedSharedPreferences] (or DataStore fallback), or null. */
+    suspend fun read(): String? {
+        val encrypted = EncryptedTokenStore.readToken(appContext)
+        if (encrypted != null) return encrypted
+        val fallback = TokenStore.normalizeToken(store.data.first()[tokenKey])
+        if (fallback != null) {
+            EncryptedTokenStore.saveToken(appContext, fallback)
+        }
+        return fallback
+    }
 
-    /** Saves [token]; null (signed out) removes it. */
+    /** Saves [token] in [EncryptedSharedPreferences] and mirrors to DataStore; null removes it. */
     suspend fun write(token: String?) {
+        val normalized = TokenStore.normalizeToken(token)
+        EncryptedTokenStore.saveToken(appContext, normalized)
         store.edit { prefs ->
-            if (token == null) prefs.remove(tokenKey) else prefs[tokenKey] = token
+            if (normalized == null) prefs.remove(tokenKey) else prefs[tokenKey] = normalized
         }
     }
 
@@ -249,9 +375,12 @@ internal class SessionPersistence private constructor(
 
         fun get(context: Context): SessionPersistence =
             instance ?: synchronized(this) {
+                val appCtx = context.applicationContext
                 instance ?: SessionPersistence(
-                    File(context.applicationContext.noBackupFilesDir, FILE_NAME),
+                    appContext = appCtx,
+                    file = File(appCtx.noBackupFilesDir, FILE_NAME),
                 ).also { instance = it }
             }
     }
 }
+

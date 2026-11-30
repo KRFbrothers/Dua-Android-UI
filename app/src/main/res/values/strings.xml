@@ -217,7 +217,6 @@
     <string name="mcp_none_configured">None configured</string>
     <string name="mcp_builtin_tools">Built-in tools</string>
     <string name="chat_agent_always_on">Agent · always on</string>
-    <string name="chat_group_members">Group · members</string>
     <string name="artifacts_screen_title">Artifacts</string>
     <string name="artifacts_preview_label">PREVIEW</string>
     <string name="artifacts_filter_by_type">Filter by type</string>
@@ -337,4 +336,32 @@
     <string name="runtimes_node_subtitle">Builds, tooling, web apps</string>
     <string name="runtimes_chromium_title">Chromium</string>
     <string name="runtimes_chromium_subtitle">Browser automation, screenshots</string>
+    <!-- Token Login & EncryptedSharedPreferences UI -->
+    <string name="login_screen_title">Token Login</string>
+    <string name="login_screen_heading">Authenticate API Session</string>
+    <string name="login_screen_subtitle">Enter your user bearer token. It is encrypted with AES-256-GCM in EncryptedSharedPreferences and sent as the Authorization header on future API requests.</string>
+    <string name="login_section_token">API BEARER TOKEN</string>
+    <string name="login_token_label">User Token</string>
+    <string name="login_token_placeholder">Paste bearer token (e.g. eyJhbGci…)</string>
+    <string name="login_token_helper">A leading Bearer prefix is stripped automatically so headers are never duplicated.</string>
+    <string name="login_token_show_cd">Show token</string>
+    <string name="login_token_hide_cd">Hide token</string>
+    <string name="login_token_paste">Paste</string>
+    <string name="login_token_clear_field">Clear</string>
+    <string name="login_token_save_action">Save Token &amp; Sign In</string>
+    <string name="login_token_saved_toast">Token encrypted and saved for API requests</string>
+    <string name="login_token_cleared_toast">Stored token cleared</string>
+    <string name="login_token_error_empty">Please enter a valid non-empty user token.</string>
+    <string name="login_token_error_invalid">Token cannot contain line breaks.</string>
+    <string name="login_status_section">ENCRYPTED STORAGE STATUS</string>
+    <string name="login_status_active">Encrypted token active</string>
+    <string name="login_status_inactive">No token stored (anonymous mode)</string>
+    <string name="login_status_scheme">EncryptedSharedPreferences · AES-256-GCM</string>
+    <string name="login_status_header_preview">Authorization: Bearer %1$s</string>
+    <string name="login_clear_stored_token">Clear Stored Token</string>
+    <string name="login_email_divider">ACCOUNT CREDENTIALS</string>
+    <string name="login_email_action">Sign in with Email &amp; Password</string>
+    <string name="settings_token_login_title">Token Login</string>
+    <string name="settings_token_login_subtitle">Store a user bearer token in EncryptedSharedPreferences.</string>
+    <string name="settings_token_manage_subtitle">Update or clear the encrypted API bearer token.</string>
 </resources>

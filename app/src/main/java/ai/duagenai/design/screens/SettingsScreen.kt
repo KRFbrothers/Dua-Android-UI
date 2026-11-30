@@ -1,6 +1,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.EncryptedTokenStore
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
@@ -48,14 +49,21 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -96,7 +104,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +115,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -161,6 +172,7 @@ fun SettingsScreen(
     storageLabel: String = "3.2 GB of 15 GB",
     notificationsLabel: String = "5 of 7 on",
     onOpenProfile: () -> Unit = {},
+    onOpenLogin: (() -> Unit)? = null,
     onBack: () -> Unit = {},
     onOpenConnectors: () -> Unit = {},
     onOpenRuntimes: () -> Unit = {},
@@ -178,15 +190,26 @@ fun SettingsScreen(
      */
     onSignedOut: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
     val signedIn = sessionToken != null
     val scope = rememberCoroutineScope()
     var showSignIn by rememberSaveable { mutableStateOf(false) }
+    var showEmbeddedLogin by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
     val scroll = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    if (showEmbeddedLogin) {
+        LoginScreen(
+            accountDataSource = accountDataSource,
+            onBack = { showEmbeddedLogin = false },
+            onAuthenticated = { showEmbeddedLogin = false },
+        )
+        return
+    }
 
     val headerName = displayName.ifBlank { stringResource(R.string.profile_not_signed_in) }
     val openProfileLabel = stringResource(R.string.profile_open)
@@ -297,6 +320,13 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
+                            val openTokenLoginAction = {
+                                if (onOpenLogin != null) {
+                                    onOpenLogin()
+                                } else {
+                                    showEmbeddedLogin = true
+                                }
+                            }
                             if (!signedIn) {
                                 SettingsRow(
                                     title = SETTINGS_SIGN_IN_LABEL,
@@ -310,7 +340,15 @@ fun SettingsScreen(
                                     subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                     icon = Icons.Outlined.Person,
                                     onClick = onOpenProfile,
+                                    position = SegmentedItemPosition.Middle,
+                                )
+                                SettingsRow(
+                                    title = stringResource(R.string.settings_token_login_title),
+                                    subtitle = stringResource(R.string.settings_token_login_subtitle),
+                                    icon = Icons.Outlined.VpnKey,
+                                    onClick = openTokenLoginAction,
                                     position = SegmentedItemPosition.Last,
+                                    modifier = Modifier.testTag("settings_token_login_row"),
                                 )
                             } else {
                                 SettingsRow(
@@ -318,7 +356,15 @@ fun SettingsScreen(
                                     subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                     icon = Icons.Outlined.Person,
                                     onClick = onOpenProfile,
-                                    position = SegmentedItemPosition.Single,
+                                    position = SegmentedItemPosition.First,
+                                )
+                                SettingsRow(
+                                    title = stringResource(R.string.settings_token_login_title),
+                                    subtitle = stringResource(R.string.settings_token_manage_subtitle),
+                                    icon = Icons.Outlined.VpnKey,
+                                    onClick = openTokenLoginAction,
+                                    position = SegmentedItemPosition.Last,
+                                    modifier = Modifier.testTag("settings_token_login_row"),
                                 )
                             }
                         }
@@ -372,6 +418,7 @@ fun SettingsScreen(
                             onSignOut = {
                                 scope.launch {
                                     accountDataSource.logout()
+                                    TokenStore.clearEncryptedToken(context)
                                     onSignedOut()
                                 }
                             },
@@ -392,6 +439,417 @@ fun SettingsScreen(
 }
 
 /**
+ * Login screen UI that accepts a user bearer token, validates and normalises
+ * it, and stores it securely using [EncryptedSharedPreferences] via
+ * [TokenStore.saveEncryptedToken] so that all future [JsonHttpClient] API
+ * requests include `Authorization: Bearer <token>`.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LoginScreen(
+    modifier: Modifier = Modifier,
+    accountDataSource: RemoteAccountDataSource = RemoteAccountDataSource(),
+    onBack: () -> Unit = {},
+    onAuthenticated: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    val isDark = DuaGenAITheme.isDark
+    val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
+    val storedEncryptedToken = remember(sessionToken) {
+        EncryptedTokenStore.readToken(context) ?: sessionToken
+    }
+
+    var tokenInput by rememberSaveable { mutableStateOf("") }
+    var showTokenPlaintext by rememberSaveable { mutableStateOf(false) }
+    var validationError by rememberSaveable { mutableStateOf<String?>(null) }
+    var showEmailDialog by rememberSaveable { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val scroll = rememberScrollState()
+
+    val emptyErrorText = stringResource(R.string.login_token_error_empty)
+    val invalidErrorText = stringResource(R.string.login_token_error_invalid)
+    val savedToastText = stringResource(R.string.login_token_saved_toast)
+    val clearedToastText = stringResource(R.string.login_token_cleared_toast)
+
+    val cardColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val cardBorder = BorderStroke(
+        0.5.dp,
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+    )
+
+    Scaffold(
+        modifier = modifier.testTag("login_screen"),
+        containerColor = MaterialTheme.colorScheme.surface,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.login_screen_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("login_back_button"),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.atmosphereBase,
+                    scrolledContainerColor = palette.atmosphereBase,
+                ),
+            )
+        },
+    ) { inner ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxSize()
+                    .verticalScroll(scroll),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .teamilyCanvas(palette)
+                        .padding(horizontal = spacing.gutter, vertical = spacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
+                    PandaMark(
+                        size = 48.dp,
+                        contentDescription = stringResource(R.string.profile_avatar_cd),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.login_screen_heading),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Spacer(Modifier.height(spacing.xxs))
+                        Text(
+                            text = stringResource(R.string.login_screen_subtitle),
+                            style = DuaGenAITextStyles.snippet,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = spacing.gutter,
+                            vertical = spacing.md,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
+                    Text(
+                        text = stringResource(R.string.login_section_token),
+                        style = DuaGenAITextStyles.eyebrow,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    OutlinedTextField(
+                        value = tokenInput,
+                        onValueChange = {
+                            tokenInput = it
+                            validationError = null
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("login_token_input"),
+                        singleLine = true,
+                        isError = validationError != null,
+                        label = {
+                            Text(text = stringResource(R.string.login_token_label))
+                        },
+                        placeholder = {
+                            Text(text = stringResource(R.string.login_token_placeholder))
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.VpnKey,
+                                contentDescription = null,
+                            )
+                        },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { showTokenPlaintext = !showTokenPlaintext },
+                                modifier = Modifier
+                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("login_token_visibility_toggle"),
+                            ) {
+                                Icon(
+                                    imageVector = if (showTokenPlaintext) {
+                                        Icons.Outlined.VisibilityOff
+                                    } else {
+                                        Icons.Outlined.Visibility
+                                    },
+                                    contentDescription = if (showTokenPlaintext) {
+                                        stringResource(R.string.login_token_hide_cd)
+                                    } else {
+                                        stringResource(R.string.login_token_show_cd)
+                                    },
+                                )
+                            }
+                        },
+                    )
+
+                    val currentError = validationError
+                    if (currentError != null) {
+                        Text(
+                            text = currentError,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("login_error_text"),
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            val trimmed = tokenInput.trim()
+                            if (trimmed.isEmpty()) {
+                                validationError = emptyErrorText
+                                return@Button
+                            }
+                            if (trimmed.any { it == '\r' || it == '\n' }) {
+                                validationError = invalidErrorText
+                                return@Button
+                            }
+                            val saved = TokenStore.saveEncryptedToken(context, trimmed)
+                            if (saved == null) {
+                                validationError = emptyErrorText
+                                return@Button
+                            }
+                            tokenInput = ""
+                            validationError = null
+                            onAuthenticated()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("login_submit_button"),
+                        shape = DuaGenAITheme.shapes.pill,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(spacing.xs))
+                        Text(
+                            text = stringResource(R.string.login_token_save_action),
+                            style = DuaGenAITextStyles.button,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                val clipText = clipboard.getText()?.text.orEmpty()
+                                if (clipText.isNotEmpty()) {
+                                    tokenInput = clipText
+                                    validationError = null
+                                }
+                            },
+                            modifier = Modifier
+                                .sizeIn(minHeight = 48.dp)
+                                .testTag("login_paste_token_button"),
+                            shape = DuaGenAITheme.shapes.pill,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ContentPaste,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(spacing.xs))
+                            Text(
+                                text = stringResource(R.string.login_token_paste),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+
+                        if (tokenInput.isNotEmpty()) {
+                            TextButton(
+                                onClick = {
+                                    tokenInput = ""
+                                    validationError = null
+                                },
+                                modifier = Modifier
+                                    .sizeIn(minHeight = 48.dp)
+                                    .testTag("login_clear_field_button"),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.login_token_clear_field),
+                                    style = DuaGenAITextStyles.button,
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.login_token_helper),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Text(
+                        text = stringResource(R.string.login_status_section),
+                        style = DuaGenAITextStyles.eyebrow,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(cardColor, segmentedShape(SegmentedItemPosition.Single))
+                            .padding(spacing.md)
+                            .testTag("login_status_card"),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        ) {
+                            Icon(
+                                imageVector = if (storedEncryptedToken != null) {
+                                    Icons.Outlined.CheckCircle
+                                } else {
+                                    Icons.Outlined.Lock
+                                },
+                                contentDescription = null,
+                                tint = if (storedEncryptedToken != null) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = if (storedEncryptedToken != null) {
+                                        stringResource(R.string.login_status_active)
+                                    } else {
+                                        stringResource(R.string.login_status_inactive)
+                                    },
+                                    style = DuaGenAITextStyles.rowTitle,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(R.string.login_status_scheme),
+                                    style = DuaGenAITextStyles.snippet,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+
+                        if (storedEncryptedToken != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.login_status_header_preview,
+                                    maskBearerToken(storedEncryptedToken),
+                                ),
+                                style = DuaGenAITextStyles.meta,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.testTag("login_masked_header_preview"),
+                            )
+
+                            OutlinedButton(
+                                onClick = {
+                                    TokenStore.clearEncryptedToken(context)
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(clearedToastText)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .sizeIn(minHeight = 48.dp)
+                                    .testTag("login_clear_token_button"),
+                                shape = DuaGenAITheme.shapes.pill,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Delete,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(spacing.xs))
+                                Text(
+                                    text = stringResource(R.string.login_clear_stored_token),
+                                    style = DuaGenAITextStyles.button,
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.login_email_divider),
+                        style = DuaGenAITextStyles.eyebrow,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    SettingsRow(
+                        title = stringResource(R.string.login_email_action),
+                        subtitle = stringResource(R.string.settings_sign_in_subtitle),
+                        icon = Icons.AutoMirrored.Outlined.Login,
+                        onClick = { showEmailDialog = true },
+                        position = SegmentedItemPosition.Single,
+                        modifier = Modifier.testTag("login_email_row"),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showEmailDialog) {
+        AccountSignInDialog(
+            accountDataSource = accountDataSource,
+            onDismiss = {
+                showEmailDialog = false
+                if (TokenStore.isSignedIn) {
+                    onAuthenticated()
+                }
+            },
+        )
+    }
+}
+
+/** Masks a stored token for UI preview while keeping its prefix/suffix identifiable. */
+internal fun maskBearerToken(token: String): String {
+    val clean = token.trim()
+    if (clean.length <= 8) return "••••"
+    return "${clean.take(4)}••••${clean.takeLast(4)}"
+}
+
+/**
  * THE sign-in: email and password against [RemoteAccountDataSource.emailLogin].
  *
  * Settings → Sign in is the one sign-in path. It closes itself after a
@@ -402,13 +860,15 @@ internal fun AccountSignInDialog(
     accountDataSource: RemoteAccountDataSource,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     SignInDialog(
         onDismiss = onDismiss,
         onSubmit = { email, password, onResult ->
             scope.launch {
                 try {
-                    accountDataSource.emailLogin(email, password)
+                    val token = accountDataSource.emailLogin(email, password)
+                    TokenStore.saveEncryptedToken(context, token)
                     onDismiss()
                 } catch (e: CancellationException) {
                     throw e

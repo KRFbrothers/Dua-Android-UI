@@ -330,18 +330,14 @@ claim("1", "CLAUDE.md, .aider.conf.yml and .gemini/settings.json all point at AG
 // Section 2: Toolchain
 // ---------------------------------------------------------------------------
 
-claim("2", "AGP 9.2.0", () => has("build.gradle.kts", 'id("com.android.application") version "9.2.0"'));
+claim("2", "AGP 9.1.1", () => has("build.gradle.kts", 'id("com.android.application") version "9.1.1"'));
 claim("2", "Kotlin Compose plugin 2.2.21", () =>
   has("build.gradle.kts", 'id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"'),
 );
-claim("2", "Gradle wrapper 9.6.0", () =>
-  has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.6.0-bin.zip"),
+claim("2", "Gradle wrapper 9.3.1", () =>
+  has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.3.1-bin.zip"),
 );
-claim("2", "compileSdk 37 with minorApiLevel 1", () => {
-  const src = read("app/build.gradle.kts");
-  const ok = /compileSdk\s*\{[\s\S]*?version\s*=\s*release\(37\)[\s\S]*?minorApiLevel\s*=\s*1/.test(src);
-  return { ok, expected: "release(37) with minorApiLevel = 1", actual: ok ? "present" : "missing" };
-});
+claim("2", "compileSdk 36", () => has("app/build.gradle.kts", "compileSdk = 36"));
 claim("2", "targetSdk 36", () => has("app/build.gradle.kts", "targetSdk = 36"));
 claim("2", "minSdk 24", () => has("app/build.gradle.kts", "minSdk = 24"));
 claim("2", "versionCode 2", () => has("app/build.gradle.kts", "versionCode = 2"));

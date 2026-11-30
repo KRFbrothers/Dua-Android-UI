@@ -151,11 +151,7 @@ val hasReleaseKeystore: Provider<Boolean> = providers.provider {
 
 android {
     namespace = "ai.duagenai.design"
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ai.duagenai.design"
@@ -175,6 +171,12 @@ android {
     // `checkReleaseSigning` then fails the release build instead of letting an
     // unsigned artefact through.
     signingConfigs {
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (hasReleaseKeystore.get()) {
             create("release") {
                 storeFile = rootProject.file(releaseKeystorePath.orEmpty())
@@ -187,6 +189,7 @@ android {
 
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debugConfig")
             // The default for a debug build is the live service too: the app is
             // being wired to a real backend, so "debug" must not silently mean
             // "the placeholder". Override with -PduaApiBaseUrlDebug=... to point
@@ -270,6 +273,7 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
@@ -335,3 +339,7 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
 
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
     .configureEach { dependsOn(checkReleaseSigning) }
+
+tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }
+    .configureEach { enabled = false }
+

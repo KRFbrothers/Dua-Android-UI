@@ -5,7 +5,10 @@ import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.EncryptedTokenStore
+import ai.duagenai.design.data.HttpClientProvider
 import ai.duagenai.design.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
 
 import ai.duagenai.design.theme.DuaGenAITheme
@@ -15,12 +18,15 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +39,55 @@ class CreateDocumentWiringTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun loginScreenStoresTokenInEncryptedPrefsForApiHeaders() {
+        val context = compose.activity.applicationContext
+        TokenStore.clearEncryptedToken(context)
+        var authenticatedCount = 0
+
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    LoginScreen(
+                        onAuthenticated = { authenticatedCount++ },
+                    )
+                }
+            }
+
+            compose.onNodeWithTag("login_token_input")
+                .performScrollTo()
+                .performTextInput("Bearer   dua_secret_token_987654321  ")
+            compose.waitForIdle()
+            compose.onNodeWithTag("login_submit_button")
+                .performScrollTo()
+                .performClick()
+            compose.waitForIdle()
+
+            val rootBounds = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it.boundsInRoot }
+            val inputNode = compose.onNodeWithTag("login_token_input").fetchSemanticsNode()
+            val btnNode = compose.onNodeWithTag("login_submit_button").fetchSemanticsNode()
+            val errNodes = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("login_error_text")).fetchSemanticsNodes().size
+            assertEquals(
+                "token=${TokenStore.token} encrypted=${EncryptedTokenStore.readToken(context)} errNodes=$errNodes rootBounds=$rootBounds inputBounds=${inputNode.boundsInRoot} btnBounds=${btnNode.boundsInRoot} btnConfig=${btnNode.config}",
+                1,
+                authenticatedCount,
+            )
+            assertEquals("dua_secret_token_987654321", TokenStore.token)
+            assertEquals("dua_secret_token_987654321", EncryptedTokenStore.readToken(context))
+            assertEquals("dua_secret_token_987654321", HttpClientProvider.client.authToken())
+
+            compose.onNodeWithTag("login_clear_token_button")
+                .performScrollTo()
+                .performClick()
+
+            assertNull(TokenStore.token)
+            assertNull(EncryptedTokenStore.readToken(context))
+            assertNull(HttpClientProvider.client.authToken())
+        } finally {
+            TokenStore.clearEncryptedToken(context)
+        }
+    }
 
     @Test
     fun createDocumentSavesADocumentCardAndVersionOne() {

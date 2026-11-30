@@ -77,9 +77,6 @@ class SettingsStore(private val context: Context) {
      */
     private val bookmarkedArtifactsKey = stringSetPreferencesKey("artifact_bookmarked_ids")
 
-    /** Artifact ids the user has already seen on the Space tab (the unread source). */
-    private val seenArtifactsKey = stringSetPreferencesKey("artifact_seen_ids")
-
     /** The saved theme mode. Unknown / missing values fall back to System. */
     val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[themeKey]
@@ -251,29 +248,6 @@ class SettingsStore(private val context: Context) {
     /** Adds or removes one artifact's bookmark. */
     suspend fun setArtifactBookmarked(artifactId: String, on: Boolean) =
         setInSet(bookmarkedArtifactsKey, artifactId, on)
-
-    /**
-     * Artifact ids the user has already SEEN on the Space tab.
-     *
-     * This is the unread source the dock's Space dot was missing. The dot was
-     * fully drawn — 13dp, ring, "Space, New updates" label, two palette tokens
-     * — but `hasUnreadSpace` was never passed, so it could never appear. A flag
-     * that is always false is not a feature, it is a decoration.
-     *
-     * Persisted, not session state: an artifact the user has not opened is
-     * still unread after a restart, and one they have opened stays read.
-     */
-    val seenArtifacts: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
-        prefs[seenArtifactsKey].orEmpty()
-    }
-
-    /** Marks every one of [artifactIds] as seen (the Space tab was opened). */
-    suspend fun markArtifactsSeen(artifactIds: Collection<String>) {
-        if (artifactIds.isEmpty()) return
-        context.settingsDataStore.edit { prefs ->
-            prefs[seenArtifactsKey] = prefs[seenArtifactsKey].orEmpty() + artifactIds
-        }
-    }
 
     /** Drops every per-agent flag of [agentId] (the agent was deleted). */
     suspend fun forgetAgent(agentId: String) {

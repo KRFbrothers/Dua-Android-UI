@@ -1,0 +1,6 @@
+{
+  "name": "Dua Gen AI",
+  "description": "Android UI client for Dua Gen AI and Dua Work agent workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
