@@ -5122,14 +5122,14 @@ class DuaGenAINavHostTest {
     @Test
     fun theSpaceDotAppearsForUnseenArtifactsAndClearsWhenSpaceIsOpened() {
         launch()
-        compose.waitForIdle()
-
-        // Unseen artifacts are loaded, so the dock announces the update.
-        assertTrue(
-            "the Space dot must be fed by the loaded artifacts",
+        switchTo(HomeMode.Agent)
+        // The artifacts load is asynchronous (the in-memory source has a delay),
+        // so the dot cannot be asserted on the first frame: wait for the load to
+        // land, which is exactly when the flag becomes true.
+        compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasContentDescription("Space, New updates"))
-                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1,
-        )
+                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+        }
 
         // Opening Space is what marks them read.
         compose.onAllNodes(hasText(HomeTab.Space.label) and hasClickAction()).onLast().performClick()
@@ -5139,12 +5139,10 @@ class DuaGenAINavHostTest {
         // Back on Home the dot is gone: the user has now seen the list.
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(
-            "the dot must clear once Space has been opened",
-            0,
+        compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasContentDescription("Space, New updates"))
-                .fetchSemanticsNodes().count { isOnScreen(it) },
-        )
+                .fetchSemanticsNodes().count { isOnScreen(it) } == 0
+        }
     }
 
     /** A person's or group's thread keeps the plain header: no pill, no Invite. */
