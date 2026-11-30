@@ -390,6 +390,14 @@ fun DuaGenAINavHost(
     LaunchedEffect(conversationsRepository) { conversationsRepository.load() }
     LaunchedEffect(agentsRepository) { agentsRepository.load() }
     LaunchedEffect(skillsRepository) { skillsRepository.load() }
+    // The artifacts list is loaded HERE, not only inside ArtifactsScreen.
+    //
+    // WHY: the dock's Space dot is derived from the loaded list, and the dock is
+    // on every tab. Loading only when Space is opened meant the list was empty
+    // until the user was already looking at it — so the dot could never appear,
+    // which is the same defect as never passing the flag. ArtifactsScreen still
+    // calls load() itself; a second load is a refresh, not a duplicate.
+    LaunchedEffect(artifactsRepository) { artifactsRepository.load() }
 
     val conversationsState by conversationsRepository.state.collectAsStateWithLifecycle()
     val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
