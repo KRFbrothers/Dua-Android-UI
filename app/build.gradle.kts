@@ -171,12 +171,6 @@ android {
     // `checkReleaseSigning` then fails the release build instead of letting an
     // unsigned artefact through.
     signingConfigs {
-        create("debugConfig") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
         if (hasReleaseKeystore.get()) {
             create("release") {
                 storeFile = rootProject.file(releaseKeystorePath.orEmpty())
@@ -189,7 +183,6 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debugConfig")
             // The default for a debug build is the live service too: the app is
             // being wired to a real backend, so "debug" must not silently mean
             // "the placeholder". Override with -PduaApiBaseUrlDebug=... to point
