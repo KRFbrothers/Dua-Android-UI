@@ -261,10 +261,13 @@ private const val COMPOSER_PLACEHOLDER = "Type a message..."
 private const val AGENT_COMPOSER_HINT = "Ask Dua..."
 
 /**
- * The Agent-home hero card's title and subtitle (Dua Work — the single
- * official pinned agent).
+ * The Agent-home hero card's title and subtitle.
+ *
+ * The title is now "<user>'s Personal Agent" (1:1 with the Teamily AI
+ * reference). The test host passes no profile name, so the card renders the
+ * fallback string. The subtitle is the reference's "[Custom Message]".
  */
-private const val AGENT_ROLE_LINE = DUA_WORK_TITLE
+private const val AGENT_ROLE_LINE = "Your Personal Agent"
 private const val HERO_SUBTITLE = DUA_WORK_HERO_SUBTITLE
 
 /** Agent home's section headers and header brand. */
@@ -272,11 +275,12 @@ private const val PINNED_HEADER = "Pinned \u00b7 1"
 private const val CHATS_HEADER = "Chats \u00b7 0"
 
 /**
- * The screen-edge inset every Agent-home element shares: `DuaGenAISpacing.gutter`
- * (14dp). The top bar, the search row, the hero card, both section headers and
- * the empty state all start on this one vertical line.
+ * The screen-edge inset every Agent-home element shares: `DuaGenAISpacing.homeGutter`
+ * (10dp, measured from the Teamily AI reference). The top bar, the search row,
+ * the hero card, both section headers and the empty state all start on this one
+ * vertical line.
  */
-private const val GUTTER_DP = 14f
+private const val GUTTER_DP = 10f
 
 /** res/values/strings.xml demo_label. */
 private const val DEMO_LABEL = "Demo"
@@ -1237,12 +1241,13 @@ class DuaGenAINavHostTest {
         assertVisible(HERO_SUBTITLE)
         assertNotVisible(PINNED_HEADER)
         assertEquals(
-            "Dua Work must render once, on the hero card only",
+            "the hero title must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
+            compose.onAllNodesWithText(AGENT_ROLE_LINE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         compose.onNodeWithTag("home_hero_card").assertExists()
-        assertVisibleDescCount("Verified", 0)
+        // The hero avatar carries the reference's verified badge.
+        assertVisibleDescCount("Verified", 1)
         assertVisible(CHATS_HEADER)
         compose.onNodeWithTag("home_pull_to_refresh").assertExists()
         // No fake conversations: the section says so, and none of the old
@@ -5559,14 +5564,14 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        assertVisible(DUA_WORK_TITLE)
+        assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
-        // Dua Work appears exactly once: the hero card. The Pinned section
+        // The hero title appears exactly once: the hero card. The Pinned section
         // holds only real pinned chats, so its count is the real one.
         assertEquals(
-            "Dua Work must render once, on the hero card only",
+            "the hero title must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
+            compose.onAllNodesWithText(AGENT_ROLE_LINE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         assertVisible("Pinned \u00b7 1")
         assertVisible("Launch Checklist")
