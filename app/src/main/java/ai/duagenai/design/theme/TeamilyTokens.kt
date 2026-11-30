@@ -159,6 +159,16 @@ data class TeamilyPalette(
     /** `--nv-primary-shadow-hover` green glow. Null disables it. */
     val primaryGlowAmbient: Color?,
     val primaryGlowSpot: Color?,
+    /**
+     * Disc behind a third-party brand mark in a connector row.
+     *
+     * Fixed white in both themes on purpose: several brand marks (Notion's
+     * black-on-white, GitHub's near-black) are invisible on a dark disc, and a
+     * logo that cannot be seen is not doing its job. This is a token rather
+     * than `Color.White` at the call site because screens/ may not hold
+     * hardcoded colours (AGENTS.md 6.12).
+     */
+    val brandMarkDisc: Color,
 )
 
 val TeamilyDarkPalette = TeamilyPalette(
@@ -279,6 +289,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Subtle emerald ambient glow under the Send disc / primary CTAs.
     primaryGlowAmbient = Color(0x33087C45),
     primaryGlowSpot = Color(0x66087C45),
+    brandMarkDisc = Color(0xFFFFFFFF),
 )
 
 val TeamilyLightPalette = TeamilyPalette(
@@ -382,6 +393,7 @@ val TeamilyLightPalette = TeamilyPalette(
     // --nv-primary-shadow-hover: #06482a33 ambient, #087c4566 spot
     primaryGlowAmbient = Color(0x3306482A),
     primaryGlowSpot = Color(0x66087C45),
+    brandMarkDisc = Color(0xFFFFFFFF),
 )
 
 /** Corner radii — `--nv-radius-*`. */
