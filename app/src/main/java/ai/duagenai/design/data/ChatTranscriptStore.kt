@@ -220,9 +220,14 @@ class RemoteChatDataSource(
 
         val accumulated = StringBuilder()
         var sawAnyChunk = false
+        // The server's own `event: error` (always the LAST event of a failed
+        // reply). Kept here and thrown after the stream ends, so the partial
+        // text already shown stays and the UI gets the server's message.
+        var serverError: ApiError? = null
 
         try {
             client.stream("POST", url, payload.toString(), label = "Chat request") { line ->
+                if (serverError != null) return@stream
                 val trimmed = line.trim()
                 if (trimmed.startsWith("data:")) {
                     val rawData = trimmed.removePrefix("data:").trim()
@@ -247,6 +252,9 @@ class RemoteChatDataSource(
                                 "done" -> {
                                     onAgentDone(agentId, agentName)
                                 }
+                                "error" -> {
+                                    serverError = streamErrorOf(obj)
+                                }
                             }
                         }
                     }
@@ -258,10 +266,15 @@ class RemoteChatDataSource(
             // fire a second, non-streaming POST for a message the user already
             // abandoned — a duplicate send they never asked for.
             if (e is CancellationException) throw e
-            if (!sawAnyChunk) {
+            serverError?.let { throw it }
+            // Dua Work (engine) has no non-streaming mode: the engine answers
+            // 400 "Agent mode needs streaming" to `stream: false`. Falling back
+            // there only replaced the real error with that 400, so the engine
+            // path surfaces the original failure instead.
+            if (!sawAnyChunk && !isEngine) {
                 val nonStreamPayload = buildChatPayload(chatId, text, skills, stream = false)
                 val body = client.requestOrThrow("POST", url, nonStreamPayload.toString(), label = "Chat request")
-                val fallbackText = if (isEngine) parseAgentReply(body) else plainChatText(body)
+                val fallbackText = plainChatText(body)
                 accumulated.append(fallbackText)
                 onChunk(null, null, fallbackText)
                 onAgentDone(null, null)
@@ -270,6 +283,7 @@ class RemoteChatDataSource(
             }
         }
 
+        serverError?.let { throw it }
         accumulated.toString()
     }
 
@@ -342,14 +356,33 @@ internal fun parseAgentReply(body: String): String {
         val payload = line.removePrefix("data:").trim()
         if (payload.isEmpty() || payload == "[DONE]") continue
         val obj = runCatching { JSONObject(payload) }.getOrNull() ?: continue
-        if (obj.optString("type") == "text") {
+        when (obj.optString("type")) {
             // `delta` is what both servers send; `text` is the older key.
-            val piece = obj.optString("delta").ifEmpty { obj.optString("text") }
-            chunks.append(piece)
+            "text" -> chunks.append(obj.optString("delta").ifEmpty { obj.optString("text") })
+            "error" -> throw streamErrorOf(obj)
         }
     }
     if (!sawData) return plainChatText(body)
     return chunks.toString()
+}
+
+/**
+ * Turns a server `event: error` into an [ApiError] the chat screen can show.
+ *
+ * Both servers send `{"type":"error","message":"...","status":502}` (Node:
+ * `apps/api/src/core/sse.mjs`, `providers.mjs`; engine: `chat/routes.py`).
+ * `error` is accepted as a fallback key. An unsafe or missing message falls
+ * back to the curated sentence for the status.
+ */
+internal fun streamErrorOf(event: JSONObject): ApiError {
+    val message = listOf(event.optString("message"), event.optString("error"))
+        .firstOrNull { it.isNotBlank() && it != "null" }
+    val status = event.optInt("status", 0).takeIf { it in 400..599 }
+    return if (status != null) {
+        ApiError.forStatus(status, "Chat request", message)
+    } else {
+        ApiError.forMalformedResponse("Chat request", message)
+    }
 }
 
 /** Reads `{"text":"..."}`. A body that is not that object is a malformed reply. */

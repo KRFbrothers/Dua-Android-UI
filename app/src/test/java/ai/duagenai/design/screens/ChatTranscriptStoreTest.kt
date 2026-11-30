@@ -6,6 +6,7 @@ import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.parseAgentReply
+import ai.duagenai.design.data.streamErrorOf
 
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -13,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -193,5 +195,87 @@ class ChatTranscriptStoreTest {
 
         assertEquals("fallback answer", reply)
         assertEquals("stream POST plus one fallback POST", 2, posts)
+    }
+
+    /**
+     * The server's `event: error` must reach the UI.
+     *
+     * Both servers end a failed reply with
+     * `{"type":"error","message":"...","status":502}`. The parser used to skip
+     * it, so a failed reply showed as a blank or cut-off answer with no error.
+     */
+    @Test
+    fun `a streamed error event becomes an api error with the server message`() {
+        val body = buildString {
+            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Partial\"}\n\n")
+            append("event: error\ndata: {\"type\":\"error\",\"message\":\"Model stopped mid-reply. Partial reply kept; retry.\",\"status\":502}\n\n")
+        }
+        val error = runCatching { parseAgentReply(body) }.exceptionOrNull() as ApiError
+
+        assertEquals(502, error.status)
+        assertTrue(error.retryable)
+        assertEquals("Model stopped mid-reply. Partial reply kept; retry.", error.userMessage)
+    }
+
+    @Test
+    fun `an error event with the error key and no status still has a message`() {
+        val error = streamErrorOf(JSONObject("{\"type\":\"error\",\"error\":\"Engine busy.\"}"))
+        assertEquals(null, error.status)
+        assertEquals("Engine busy.", error.userMessage)
+
+        val bare = streamErrorOf(JSONObject("{\"type\":\"error\",\"status\":504}"))
+        assertEquals("Chat request: the server is unavailable.", bare.userMessage)
+    }
+
+    @Test
+    fun `a stream that ends in an error keeps the partial text and throws once`() {
+        var posts = 0
+        val transport = HttpTransport { _, _, _, _ ->
+            posts++
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"Half \"}\n\n" +
+                "event: error\ndata: {\"type\":\"error\",\"message\":\"Reply hit the server time limit.\",\"status\":504}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        val shown = StringBuilder()
+
+        val thrown = runCatching {
+            runBlocking {
+                source.streamMessage(
+                    chatId = "chat_1",
+                    text = "hello",
+                    skills = emptySet(),
+                    onChunk = { _, _, delta -> shown.append(delta) },
+                )
+            }
+        }.exceptionOrNull()
+
+        assertEquals("Half ", shown.toString())
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals("Reply hit the server time limit.", (thrown as ApiError).userMessage)
+        assertEquals("no fallback POST after a server error", 1, posts)
+    }
+
+    @Test
+    fun `dua work never falls back to the non-streaming post the engine rejects`() {
+        var posts = 0
+        val failing = HttpTransport { _, _, _, _ ->
+            posts++
+            throw java.io.IOException("stream broke")
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = failing, label = "Chat request"),
+        )
+
+        val thrown = runCatching {
+            runBlocking {
+                source.streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet())
+            }
+        }.exceptionOrNull()
+
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals("Chat request: no connection.", (thrown as ApiError).userMessage)
+        assertEquals("only the stream POST", 1, posts)
     }
 }

@@ -623,10 +623,11 @@ fun ChatScreen(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: ApiError) {
-                    if (!streamedAny) {
-                        errorText = if (e.timedOut) timeoutMessage else e.userMessage
-                        if (e.retryable) retryText = text
-                    }
+                    // Show the server's message even after a partial reply (the
+                    // partial text stays in the thread). Retry only when nothing
+                    // arrived, so a retry never doubles a half-written answer.
+                    errorText = if (e.timedOut) timeoutMessage else e.userMessage
+                    if (e.retryable && !streamedAny) retryText = text
                 } catch (e: Exception) {
                     if (!streamedAny) {
                         errorText = e.message?.takeIf { it.isNotBlank() } ?: offlineMessage
