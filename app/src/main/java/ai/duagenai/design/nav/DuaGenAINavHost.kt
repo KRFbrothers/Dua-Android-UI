@@ -284,8 +284,10 @@ internal fun homeTabFor(route: String?): HomeTab? = when (route) {
     DuaGenAIRoutes.HOME -> HomeTab.Chats
     DuaGenAIRoutes.AGENTS -> HomeTab.Managed
     DuaGenAIRoutes.DISCOVER -> HomeTab.Discover
-    DuaGenAIRoutes.MEMORY -> HomeTab.Memory
-    DuaGenAIRoutes.ARTIFACTS -> HomeTab.Artifacts
+    // The Space tab is the artifact library: same route, same screen, new name.
+    DuaGenAIRoutes.ARTIFACTS -> HomeTab.Space
+    // The Me tab is the existing profile screen.
+    DuaGenAIRoutes.PROFILE -> HomeTab.Me
     else -> null
 }
 
@@ -303,8 +305,8 @@ internal fun NavController.navigateToTab(tab: HomeTab) {
         }
         HomeTab.Managed -> DuaGenAIRoutes.AGENTS
         HomeTab.Discover -> DuaGenAIRoutes.DISCOVER
-        HomeTab.Memory -> DuaGenAIRoutes.MEMORY
-        HomeTab.Artifacts -> DuaGenAIRoutes.ARTIFACTS
+        HomeTab.Space -> DuaGenAIRoutes.ARTIFACTS
+        HomeTab.Me -> DuaGenAIRoutes.PROFILE
     }
     navigate(route) {
         popUpTo(DuaGenAIRoutes.HOME) { saveState = true }
@@ -456,6 +458,9 @@ fun DuaGenAINavHost(
         HomeBottomNav(
             selected = selectedTab,
             onSelect = { tab -> navController.navigateToTab(tab) },
+            // The Me tab shows the user's own photo, the same one the Profile
+            // screen shows. Null draws the panda mark.
+            userPhotoPath = profilePhotoPath,
         )
     }
 
@@ -582,6 +587,7 @@ fun DuaGenAINavHost(
                     // agents route. Home is the Chats tab.
                     onSelectTab = { tab -> navController.navigateToTab(tab) },
                     selectedTab = selectedTab,
+                    userPhotoPath = profilePhotoPath,
                     // Both the hero card and the pinned "Dua Work" row open the
                     // single official Dua Work engine thread ([AGENT_CHAT_ID]).
                     // The listed chats below use the same chat route as the drawer.
@@ -638,6 +644,9 @@ fun DuaGenAINavHost(
                     onOpenChats = { navController.navigate(DuaGenAIRoutes.PROFILE_CHATS) },
                     onOpenAgents = { navController.navigate(DuaGenAIRoutes.PROFILE_AGENTS) },
                     onOpenArtifacts = { navController.navigate(DuaGenAIRoutes.PROFILE_ARTIFACTS) },
+                    // Me is a dock tab, so the profile screen carries the same
+                    // dock as every other tab screen.
+                    bottomBar = tabDock,
                 )
             }
 
@@ -925,6 +934,11 @@ fun DuaGenAINavHost(
                     },
                 )
             }
+            // Memory is no longer a dock tab (the reference dock is Chats /
+            // Agents / Discover / Space / Me), but it is still a real
+            // destination: the Space screen's Artifact | Memory segmented
+            // control navigates here. It is registered as a plain route, so
+            // Back from it returns to Space.
             composable(DuaGenAIRoutes.MEMORY) {
                 // The screen reads from the repository, not a hardcoded list.
                 MemoryScreen(
@@ -955,8 +969,9 @@ fun DuaGenAINavHost(
                     },
                     // The segmented control's Memory cell is a real destination,
                     // so it navigates there instead of drawing a second copy of
-                    // the Memory list inside this screen.
-                    onOpenMemory = { navController.navigateToTab(HomeTab.Memory) },
+                    // the Memory list inside this screen. Memory no longer has a
+                    // dock tab, so it is reached from here.
+                    onOpenMemory = { navController.navigate(DuaGenAIRoutes.MEMORY) },
                 )
             }
             composable(DuaGenAIRoutes.SETTINGS) {
@@ -1050,7 +1065,7 @@ fun DuaGenAINavHost(
                     onBack = { navController.popBackStack() },
                     signedIn = sessionToken != null,
                     onBanao = { prompt -> artifactsRepository.createDocument(prompt) },
-                    onOpenLibrary = { navController.navigateToTab(HomeTab.Artifacts) },
+                    onOpenLibrary = { navController.navigateToTab(HomeTab.Space) },
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                 )
             }

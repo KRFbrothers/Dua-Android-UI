@@ -246,8 +246,14 @@ enum class HomeTab(val label: String) {
     Chats("Chats"),
     Managed("Agents"),
     Discover("Discover"),
-    Memory("Memory"),
-    Artifacts("Artifacts"),
+    /**
+     * The artifact library. Named "Space" to match the reference dock; the
+     * screen behind it is still [ArtifactsScreen] and its route is still
+     * `artifacts`, so nothing about the content moved.
+     */
+    Space("Space"),
+    /** The user's own profile. Opens the existing `profile` route. */
+    Me("Me"),
 }
 
 @Composable
@@ -318,7 +324,16 @@ fun HomeScreen(
      * that circle's top-right rim. The green app badge is [AppBadge].
      */
     userAvatar: Painter? = null,
-    hasUnreadMemory: Boolean = false,
+    /**
+     * Whether Space has unread updates. There is no real unread source yet, so
+     * it defaults to false: no dot, and TalkBack says just "Space".
+     */
+    hasUnreadSpace: Boolean = false,
+    /**
+     * The Me tab's avatar photo. Null draws the panda mark, exactly like the
+     * Profile screen's own avatar.
+     */
+    userPhotoPath: String? = null,
     conversations: List<ConversationItem> = emptyList(),
     /** Pull-to-refresh state and callback for refreshing the agent & conversation list. */
     isRefreshing: Boolean = false,
@@ -533,7 +548,8 @@ fun HomeScreen(
                     HomeBottomNav(
                         selected = selectedTab,
                         onSelect = onSelectTab,
-                        hasUnreadMemory = hasUnreadMemory,
+                        hasUnreadSpace = hasUnreadSpace,
+                        userPhotoPath = userPhotoPath,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
@@ -1657,11 +1673,13 @@ internal fun HomeBottomNav(
     onSelect: (HomeTab) -> Unit,
     modifier: Modifier = Modifier,
     /**
-     * Whether Memory has unread updates. There is no real unread-memory source
-     * yet, so it defaults to false: no dot, and TalkBack says just "Memory".
+     * Whether Space has unread updates. There is no real unread source yet, so
+     * it defaults to false: no dot, and TalkBack says just "Space".
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
-    hasUnreadMemory: Boolean = false,
+    hasUnreadSpace: Boolean = false,
+    /** The Me tab's avatar photo. Null draws the panda mark. */
+    userPhotoPath: String? = null,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1736,9 +1754,9 @@ internal fun HomeBottomNav(
                                 this.selected = active
                                 // Matches Teamily mobile app accessibility label.
                                 // "New updates" only with a real unread source.
-                                if (tab == HomeTab.Memory) {
+                                if (tab == HomeTab.Space) {
                                     contentDescription =
-                                        if (hasUnreadMemory) "${tab.label}, New updates" else tab.label
+                                        if (hasUnreadSpace) "${tab.label}, New updates" else tab.label
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -1759,8 +1777,13 @@ internal fun HomeBottomNav(
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Box {
-                                TabGlyph(tab = tab, tint = tint, strong = active)
-                                if (tab == HomeTab.Memory && hasUnreadMemory) {
+                                TabGlyph(
+                                    tab = tab,
+                                    tint = tint,
+                                    strong = active,
+                                    userPhotoPath = userPhotoPath,
+                                )
+                                if (tab == HomeTab.Space && hasUnreadSpace) {
                                     // The reference's unread dot: 13.dp pale-green dot (#A2E4B6 fill with 2.dp #141816 outline ring)
                                     Box(
                                         modifier = Modifier
@@ -1795,14 +1818,32 @@ internal fun HomeBottomNav(
 /**
  * One 24dp glyph per tab, drawn with [Canvas] (the kit ships
  * `material-icons-core` only). The preview page draws the same five shapes.
+ *
+ * The Me tab is the exception: it draws the user's own avatar photo in a
+ * circle, falling back to the panda mark when no photo is saved.
  */
 @Composable
-private fun TabGlyph(tab: HomeTab, tint: Color, strong: Boolean = false) {
+private fun TabGlyph(
+    tab: HomeTab,
+    tint: Color,
+    strong: Boolean = false,
+    userPhotoPath: String? = null,
+) {
     val sizes = LocalDuaGenAISizes.current
     // The chat list keeps Chats selected. That tab's glyph is the panda
     // mark, drawn untinted at 28dp.
     if (tab == HomeTab.Chats) {
         PandaMark(size = sizes.iconXxl)
+        return
+    }
+    // Me is the user's face, not a drawn glyph: the same avatar the Profile
+    // screen shows, at the dock's icon size.
+    if (tab == HomeTab.Me) {
+        ProfileOrCubeAvatar(
+            photoPath = userPhotoPath,
+            size = sizes.iconLg,
+            contentDescription = "",
+        )
         return
     }
     Canvas(Modifier.size(sizes.iconLg)) {
@@ -1851,47 +1892,27 @@ private fun TabGlyph(tab: HomeTab, tint: Color, strong: Boolean = false) {
                 drawPath(p, color = tint, style = stroke)
             }
 
-            // A brain: two lobes split down the middle.
-            HomeTab.Memory -> {
-                val brain = Path().apply {
-                    moveTo(w * 0.5f, h * 0.20f)
-                    cubicTo(w * 0.40f, h * 0.08f, w * 0.20f, h * 0.14f, w * 0.22f, h * 0.30f)
-                    cubicTo(w * 0.06f, h * 0.36f, w * 0.06f, h * 0.58f, w * 0.18f, h * 0.64f)
-                    cubicTo(w * 0.16f, h * 0.82f, w * 0.38f, h * 0.92f, w * 0.5f, h * 0.80f)
-                    cubicTo(w * 0.62f, h * 0.92f, w * 0.84f, h * 0.82f, w * 0.82f, h * 0.64f)
-                    cubicTo(w * 0.94f, h * 0.58f, w * 0.94f, h * 0.36f, w * 0.78f, h * 0.30f)
-                    cubicTo(w * 0.80f, h * 0.14f, w * 0.60f, h * 0.08f, w * 0.5f, h * 0.20f)
-                    close()
+            // Stacked layers: three rounded squares, each offset up and right
+            // of the one below, so the stack reads as depth. This is the
+            // reference's Space glyph.
+            HomeTab.Space -> {
+                val side = w * 0.50f
+                val radius = w * 0.11f
+                // Back to front: the lowest square is drawn first so the
+                // nearer ones overlap it.
+                for (i in 2 downTo 0) {
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = Offset(w * 0.10f + w * 0.07f * i, h * 0.10f + h * 0.11f * i),
+                        size = androidx.compose.ui.geometry.Size(side, side),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                        style = stroke,
+                    )
                 }
-                drawPath(brain, color = tint, style = stroke)
-                drawLine(tint, Offset(w * 0.5f, h * 0.20f), Offset(w * 0.5f, h * 0.80f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.30f, h * 0.46f), Offset(w * 0.40f, h * 0.52f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.70f, h * 0.46f), Offset(w * 0.60f, h * 0.52f), stroke.width, StrokeCap.Round)
             }
 
-            // Stacked layers: a diamond over two chevrons.
-            HomeTab.Artifacts -> {
-                val top = Path().apply {
-                    moveTo(w * 0.5f, h * 0.12f)
-                    lineTo(w * 0.90f, h * 0.32f)
-                    lineTo(w * 0.5f, h * 0.52f)
-                    lineTo(w * 0.10f, h * 0.32f)
-                    close()
-                }
-                drawPath(top, color = tint, style = stroke)
-                val mid = Path().apply {
-                    moveTo(w * 0.10f, h * 0.50f)
-                    lineTo(w * 0.5f, h * 0.70f)
-                    lineTo(w * 0.90f, h * 0.50f)
-                }
-                drawPath(mid, color = tint, style = stroke)
-                val low = Path().apply {
-                    moveTo(w * 0.10f, h * 0.68f)
-                    lineTo(w * 0.5f, h * 0.88f)
-                    lineTo(w * 0.90f, h * 0.68f)
-                }
-                drawPath(low, color = tint, style = stroke)
-            }
+            // Drawn above as the avatar. This branch is only for exhaustiveness.
+            HomeTab.Me -> Unit
         }
     }
 }
