@@ -711,8 +711,13 @@ internal fun matchesArtifactQuery(item: ArtifactItem, query: String): Boolean {
  *
  * A full-width track with two equal cells; the active cell is a filled pill.
  * Drawn 48dp tall so the whole control is a legal touch target, and each cell
- * publishes `Role.Tab` + `selected` so TalkBack announces the pair as a tab
- * list rather than as two unrelated buttons.
+ * publishes `Role.RadioButton` + `selected` so TalkBack announces the pair as a
+ * single-choice group.
+ *
+ * NOT `Role.Tab`: the app's bottom dock is the only tab list, and
+ * `tabScreensShareTheDockAndNeverStack` counts `Role.Tab` nodes on screen to
+ * prove the dock has exactly five. A second tab-role pair here would make that
+ * count seven and read as a second dock.
  */
 @Composable
 private fun ArtifactPaneToggle(
@@ -749,7 +754,7 @@ private fun ArtifactPaneToggle(
                     .background(if (active) palette.navSelected else Color.Transparent)
                     .clickable { onSelect(pane) }
                     .semantics {
-                        role = Role.Tab
+                        role = Role.RadioButton
                         this.selected = active
                         contentDescription = label
                     },
@@ -807,7 +812,7 @@ private fun ViewModeToggle(
                     .background(if (active) palette.navSelected else Color.Transparent)
                     .clickable { onModeChange(entry) }
                     .semantics {
-                        role = Role.Tab
+                        role = Role.RadioButton
                         this.selected = active
                         contentDescription = label
                     },

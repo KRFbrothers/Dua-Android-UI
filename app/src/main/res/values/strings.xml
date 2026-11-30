@@ -250,7 +250,7 @@
     <string name="artifacts_delete_title">Delete artifact?</string>
     <string name="artifacts_delete_body">\u201c%1$s\u201d hamesha ke liye hat jayegi.</string>
     <string name="artifacts_deleted">Artifact deleted</string>
-    <string name="artifacts_undo_failed">Artifact restore nahi ho payi.</string>
+    <string name="artifacts_undo_failed">Artifact restore nahi ho paya.</string>
     <string name="artifacts_retry">Retry</string>
     <string name="artifacts_sign_in">Sign in</string>
     <string name="artifacts_action_open">Open</string>
