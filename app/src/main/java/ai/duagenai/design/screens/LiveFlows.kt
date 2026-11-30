@@ -6,6 +6,8 @@ import ai.duagenai.design.R
 import ai.duagenai.design.data.McpDiscoveryResult
 import ai.duagenai.design.data.McpToolDiscovery
 import ai.duagenai.design.data.McpToolInfo
+import ai.duagenai.design.data.RuntimeProbe
+import ai.duagenai.design.data.RuntimeStatus
 import ai.duagenai.design.data.WriteResult
 
 import androidx.compose.foundation.background
@@ -80,6 +82,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1034,29 +1037,178 @@ private fun CatalogRow(app: CatalogApp, connected: Boolean, onAdd: () -> Unit) {
     )
 }
 
+/**
+ * Runtimes — what the sandbox image ships, and what the two backends say.
+ *
+ * WHY THIS SCREEN CHANGED
+ * -----------------------
+ * Every row used to end in `· Ready`, a literal in a string template. Nothing
+ * had asked. The screen therefore claimed a healthy environment on a plane, on
+ * a dead backend, and on a build pointed at a host that does not exist.
+ *
+ * The two halves are now kept apart on purpose:
+ *
+ *  - **Sandbox runtimes** (Python, Node.js, Chromium) are inside the agent's
+ *    execution environment. No endpoint reports them and the app cannot see
+ *    inside a sandbox, so they carry their documented version and NO status.
+ *    [RuntimeStatus.NotReported] is the honest answer, not `Ready`.
+ *  - **Backends** (Node API, Python engine) are services the app really calls,
+ *    so their status is asked for and shown as the answer that came back.
+ */
 @Composable
-internal fun RuntimesScreen(onBack: () -> Unit) {
+internal fun RuntimesScreen(
+    onBack: () -> Unit,
+    /** Injected by a test; the real probe by default. */
+    probe: RuntimeProbe = remember { RuntimeProbe() },
+) {
     val spacing = LocalDuaGenAISpacing.current
-    FlowPage(title = "Runtimes", onBack = onBack) {
+    val scope = rememberCoroutineScope()
+    var apiStatus by remember { mutableStateOf<RuntimeStatus?>(null) }
+    var engineStatus by remember { mutableStateOf<RuntimeStatus?>(null) }
+    var checking by remember { mutableStateOf(false) }
+
+    fun check() {
+        if (checking) return
+        checking = true
+        apiStatus = null
+        engineStatus = null
+        scope.launch {
+            // Sequential, not parallel: two cold Cloud Run services at once is
+            // the one case where the phone's radio is the bottleneck, and the
+            // screen shows both answers together anyway.
+            apiStatus = probe.probeApi()
+            engineStatus = probe.probeEngine()
+            checking = false
+        }
+    }
+
+    LaunchedEffect(Unit) { check() }
+
+    FlowPage(title = stringResource(R.string.runtimes_title), onBack = onBack) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Woh environments jahan tumhare agents ka code chalta hai.")
-            RuntimeRow("Python", "Scripts, data processing, ML", "3.11")
-            RuntimeRow("Node.js", "Builds, tooling, web apps", "20.x")
-            RuntimeRow("Chromium", "Browser automation, screenshots", "120+")
-            Note("Har run ko 1 CPU, 2 GB RAM aur 4 GB disk milta hai, 90 minute tak.")
+            Note(stringResource(R.string.runtimes_intro))
+
+            SectionLabel(stringResource(R.string.runtimes_backends_label))
+            Note(stringResource(R.string.runtimes_backends_note))
+            BackendRow(
+                title = stringResource(R.string.runtimes_api_title),
+                subtitle = stringResource(R.string.runtimes_api_subtitle),
+                status = apiStatus,
+                checking = checking,
+            )
+            BackendRow(
+                title = stringResource(R.string.runtimes_engine_title),
+                subtitle = stringResource(R.string.runtimes_engine_subtitle),
+                status = engineStatus,
+                checking = checking,
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = { check() }, enabled = !checking) {
+                    Text(stringResource(R.string.runtimes_recheck))
+                }
+            }
+
+            SectionLabel(stringResource(R.string.runtimes_sandbox_label))
+            SandboxRow(
+                stringResource(R.string.runtimes_python_title),
+                stringResource(R.string.runtimes_python_subtitle),
+                "3.11",
+            )
+            SandboxRow(
+                stringResource(R.string.runtimes_node_title),
+                stringResource(R.string.runtimes_node_subtitle),
+                "20.x",
+            )
+            SandboxRow(
+                stringResource(R.string.runtimes_chromium_title),
+                stringResource(R.string.runtimes_chromium_subtitle),
+                "120+",
+            )
+            Note(stringResource(R.string.runtimes_sandbox_versions_note))
+            Note(stringResource(R.string.runtimes_sandbox_note))
         }
     }
 }
 
+/**
+ * A backend row: its name, what it serves, and the status the probe returned.
+ *
+ * The status is a separate line rather than a suffix on the subtitle, because a
+ * failure sentence ("Ready nahi · supabase fail") is longer than a word and
+ * would be truncated inside a one-line subtitle.
+ */
 @Composable
-private fun RuntimeRow(title: String, subtitle: String, value: String) {
+private fun BackendRow(
+    title: String,
+    subtitle: String,
+    status: RuntimeStatus?,
+    checking: Boolean,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val (label, detail, tint) = when {
+        checking || status == null -> Triple(
+            stringResource(R.string.runtimes_checking),
+            null,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        status is RuntimeStatus.Ready -> Triple(
+            stringResource(R.string.runtimes_ready),
+            status.detail,
+            MaterialTheme.colorScheme.primary,
+        )
+        status is RuntimeStatus.NotReady -> Triple(
+            stringResource(R.string.runtimes_not_ready),
+            status.detail,
+            MaterialTheme.colorScheme.error,
+        )
+        status is RuntimeStatus.Unreachable -> Triple(
+            stringResource(R.string.runtimes_unreachable),
+            status.detail,
+            MaterialTheme.colorScheme.error,
+        )
+        else -> Triple(
+            stringResource(R.string.runtimes_not_reported),
+            null,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.sm)) {
+        Text(
+            text = title,
+            style = DuaGenAITextStyles.rowTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = subtitle,
+            style = DuaGenAITextStyles.snippet,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = if (detail.isNullOrBlank()) label else "$label · $detail",
+            style = DuaGenAITextStyles.meta,
+            color = tint,
+        )
+    }
+}
+
+/**
+ * A sandbox runtime row: name, what it is for, and the image's version.
+ *
+ * No status word. Nothing measures these, and a green `Ready` here was the
+ * defect this screen was fixed for.
+ */
+@Composable
+private fun SandboxRow(title: String, subtitle: String, version: String) {
     SettingsRow(
         title = title,
-        subtitle = "$subtitle · $value · Ready",
+        subtitle = "$subtitle · $version",
         icon = null,
         onClick = null,
         enabled = false,

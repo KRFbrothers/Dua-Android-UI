@@ -313,4 +313,27 @@
     <string name="discover_card_reconcile_subtitle">Match invoices against the ledger</string>
     <string name="discover_card_pdf_title">Summarise a long PDF</string>
     <string name="discover_card_pdf_subtitle">Cited, with the pages quoted</string>
+    <string name="runtimes_title">Runtimes</string>
+    <string name="runtimes_intro">Woh environments jahan tumhare agents ka code chalta hai.</string>
+    <string name="runtimes_sandbox_note">Har run ko 1 CPU, 2 GB RAM aur 4 GB disk milta hai, 90 minute tak.</string>
+    <string name="runtimes_sandbox_versions_note">Ye versions sandbox image ke hain. App unhe andar se nahi dekh sakta, isliye inke aage koi status nahi dikhaya jata.</string>
+    <string name="runtimes_backends_label">Backends</string>
+    <string name="runtimes_sandbox_label">Sandbox runtimes</string>
+    <string name="runtimes_backends_note">Ye do services app sach me call karta hai. Status unse poochha jata hai, isliye jo dikh raha hai wahi unka jawab hai.</string>
+    <string name="runtimes_checking">Poochh rahe hain…</string>
+    <string name="runtimes_ready">Ready</string>
+    <string name="runtimes_not_ready">Ready nahi</string>
+    <string name="runtimes_unreachable">Pahunch nahi paye</string>
+    <string name="runtimes_not_reported">Status report nahi hota</string>
+    <string name="runtimes_recheck">Dobara check karo</string>
+    <string name="runtimes_api_title">Node API</string>
+    <string name="runtimes_api_subtitle">Chats, agents, artifacts, memory</string>
+    <string name="runtimes_engine_title">Python engine</string>
+    <string name="runtimes_engine_subtitle">Dua Work agent chat</string>
+    <string name="runtimes_python_title">Python</string>
+    <string name="runtimes_python_subtitle">Scripts, data processing, ML</string>
+    <string name="runtimes_node_title">Node.js</string>
+    <string name="runtimes_node_subtitle">Builds, tooling, web apps</string>
+    <string name="runtimes_chromium_title">Chromium</string>
+    <string name="runtimes_chromium_subtitle">Browser automation, screenshots</string>
 </resources>
