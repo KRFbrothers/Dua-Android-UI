@@ -406,15 +406,17 @@ private const val ARTIFACTS_NO_MATCH_CLEAR = "Clear filter"
 private const val ARTIFACTS_IMAGE_ITEM = "Brand Hero Banner"
 
 /**
- * The preview caption's two states (audit fix #8).
+ * The row's own description (the reference's list anatomy).
  *
- * The caption is `"<title> · <type> · <size>"`, built from the artifact itself.
- * These are the distinctive halves of the first card's and the image card's
- * captions, so asserting one and then the other proves the caption FOLLOWS the
- * selection instead of being a fixed string.
+ * The reference draws each artifact as a ROW, not a card with a preview
+ * caption, so the caption these two constants used to assert is gone. The row
+ * publishes `"<title>, <type>"` as its content description, which is what the
+ * long-press and the tap are addressed by — so asserting the first row's and
+ * the image row's description proves the LIST rendered both, and that the
+ * description is built from the artifact rather than being a fixed string.
  */
-private const val ARTIFACTS_CAPTION_FIRST = "Q3 Launch Deck · Webpage"
-private const val ARTIFACTS_CAPTION_IMAGE = "Brand Hero Banner · Image"
+private const val ARTIFACTS_CAPTION_FIRST = "Q3 Launch Deck, Webpage"
+private const val ARTIFACTS_CAPTION_IMAGE = "Brand Hero Banner, Image"
 
 /**
  * The Memory filter's markers (the Artifacts pattern, applied to Memory).
@@ -444,9 +446,6 @@ private const val ARTIFACT_DELETE_CONFIRM = "Delete"
 private const val ARTIFACT_DELETE_CANCEL = "Cancel"
 private const val ARTIFACT_UNDO = "Undo"
 private const val ARTIFACT_DELETED_SNACK = "Artifact deleted"
-
-/** The pull-to-refresh indicator's description. */
-private const val ARTIFACTS_REFRESHING = "Refreshing artifacts"
 
 /**
  * The long-press context menu's three actions (this fix).
@@ -2098,11 +2097,17 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertVisible(ARTIFACTS_FIRST_ITEM)
-        assertVisible(ARTIFACTS_LAST_ITEM)
-        // A type chip and a timestamp from the first card.
+        // A type chip and a timestamp from the first row. The row renders the
+        // timestamp as "Created <when>", so the assertion is a substring.
         assertVisible("Webpage")
-        assertVisible("Aaj")
+        assertVisibleSubstring("Aaj")
         assertNotVisible(ARTIFACTS_EMPTY)
+
+        // The list is a LazyColumn, so the last row is reached by scrolling —
+        // asserting it proves the whole list is wired, not just the first screen.
+        compose.onNodeWithText(ARTIFACTS_LAST_ITEM).performScrollTo()
+        compose.waitForIdle()
+        assertVisible(ARTIFACTS_LAST_ITEM)
     }
 
     /**
@@ -2122,7 +2127,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
         compose.waitForIdle()
 
-        // The unfiltered grid: a document and an image are both on screen.
+        // The unfiltered list: a webpage and an image are both on screen.
         assertVisible(ARTIFACTS_FIRST_ITEM)          // Q3 Launch Deck (Webpage)
         assertVisible(ARTIFACTS_IMAGE_ITEM)          // Brand Hero Banner (Image)
 
@@ -2132,15 +2137,16 @@ class DuaGenAINavHostTest {
         assertVisible(ARTIFACTS_FILTER_SHEET_TITLE)
         assertVisible(ARTIFACTS_FILTER_CLEAR)
 
-        // Applying "Image" narrows the grid: the image stays, the webpage goes.
-        // The chip is addressed by its own description, because the cards also
+        // Applying "Image" narrows the list: the image stays, the webpage goes.
+        // The chip is addressed by its own description, because the rows also
         // carry their type as text.
         compose.onNodeWithContentDescription("Filter: $ARTIFACTS_FILTER_IMAGE").performClick()
         compose.waitForIdle()
         assertVisible(ARTIFACTS_IMAGE_ITEM)
         assertNotVisible(ARTIFACTS_FIRST_ITEM)
 
-        // Clear restores the full grid.
+        // Clear restores the full list. The sheet's Clear also closes it, so the
+        // list underneath is what the assertion sees.
         compose.onNodeWithText(ARTIFACTS_FILTER_CLEAR).performClick()
         compose.waitForIdle()
         assertVisible(ARTIFACTS_FIRST_ITEM)
@@ -2164,6 +2170,10 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Filter: Link").performClick()
         compose.waitForIdle()
+        // The sheet stays open so several types can be picked; Done closes it and
+        // reveals the list underneath.
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
 
         // The panel names the filter and offers the way out — never a blank area.
         assertVisibleSubstring("Koi Link artifact nahi mila")
@@ -2177,28 +2187,27 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Audit fix #8 — the preview caption describes the SELECTED artifact.
+     * The row's description is built from the artifact, not a fixed string.
      *
-     * The caption is built from the artifact's own name, type and size, so it
-     * must change when a different card is selected. Asserting the first card's
-     * caption, then a second card's, proves it follows the selection rather than
-     * being a fixed string.
+     * The reference draws artifacts as ROWS, so the old "preview caption" is
+     * gone. What replaces this assertion is the row's own content description:
+     * it must name the artifact AND its type, and it must differ per row. That
+     * is what the long-press and the tap are addressed by, so a description
+     * that was a constant would break both gestures.
      */
     @Test
-    fun thePreviewCaptionFollowsTheSelectedArtifact() {
+    fun theArtifactRowDescriptionIsBuiltFromTheArtifact() {
         launch()
         switchTo(HomeMode.Agent)
         compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
         compose.waitForIdle()
 
-        // The caption starts on the first card.
-        assertVisibleSubstring(ARTIFACTS_CAPTION_FIRST)
+        // The first row's description names its title and its type.
+        assertVisibleDescCount(ARTIFACTS_CAPTION_FIRST, 1)
 
-        // Selecting another card moves the caption to that card.
-        compose.onNodeWithText(ARTIFACTS_IMAGE_ITEM).performClick()
-        compose.waitForIdle()
-        assertVisibleSubstring(ARTIFACTS_CAPTION_IMAGE)
-        assertNotVisible(ARTIFACTS_CAPTION_FIRST)
+        // A different row carries a different description — so it is derived,
+        // not a constant.
+        assertVisibleDescCount(ARTIFACTS_CAPTION_IMAGE, 1)
     }
 
     /**
@@ -2432,25 +2441,21 @@ class DuaGenAINavHostTest {
     // ------------------------------------------- long-press context menu
 
     /**
-     * Long-pressing a card opens the CONTEXT MENU, and its Open action moves the
-     * preview caption to that card.
+     * Long-pressing a row opens the CONTEXT MENU with its actions.
      *
-     * The menu is the new surface: it used to be that a long-press opened the
-     * delete dialog directly. Now it opens a menu of three actions, and Open is
-     * the one that selects the card — which is what the caption follows. Both
-     * halves are asserted, so a menu that opened but did nothing would fail.
+     * The menu is the surface a long-press owns: Open, Open in new tab,
+     * Revisions, Share (disabled) and Delete. Asserting the three addressable
+     * ones proves the menu opened with its real items rather than an empty
+     * popup.
      */
     @Test
-    fun longPressOpensTheContextMenuAndOpenUpdatesTheCaption() {
+    fun longPressOpensTheContextMenu() {
         launch()
         switchTo(HomeMode.Agent)
         compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
         compose.waitForIdle()
 
-        // The caption starts on the first card.
-        assertVisibleSubstring(ARTIFACTS_CAPTION_FIRST)
-
-        // Long-press the image card: the menu opens with all three actions.
+        // Long-press the image row: the menu opens with its actions.
         compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
             .performTouchInput { longClick() }
         compose.waitForIdle()
@@ -2458,11 +2463,10 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(MENU_SHARE_IMAGE, 1)
         assertVisibleDescCount(MENU_DELETE_IMAGE, 1)
 
-        // Open selects the card, so the caption follows it.
+        // Open closes the menu — the row is already the subject.
         compose.onNodeWithContentDescription(MENU_OPEN_IMAGE).performClick()
         compose.waitForIdle()
-        assertVisibleSubstring(ARTIFACTS_CAPTION_IMAGE)
-        assertNotVisible(ARTIFACTS_CAPTION_FIRST)
+        assertVisibleDescCount(MENU_OPEN_IMAGE, 0)
     }
 
     /**

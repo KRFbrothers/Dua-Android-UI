@@ -420,6 +420,9 @@ fun DuaGenAINavHost(
     // Agent profile Mute / Pin, persisted per STABLE agent id.
     val mutedAgents by settings.mutedAgents.collectAsStateWithLifecycle(emptySet())
     val pinnedAgents by settings.pinnedAgents.collectAsStateWithLifecycle(emptySet())
+    // Artifact bookmarks, persisted per artifact id. Read here so the Artifacts
+    // tab's bookmark buttons reflect the saved set on every visit.
+    val bookmarkedArtifacts by settings.bookmarkedArtifacts.collectAsStateWithLifecycle(emptySet())
     val profileName by settings.profileName.collectAsStateWithLifecycle("")
     val profileAbout by settings.profileAbout.collectAsStateWithLifecycle("")
     val profileUsername by settings.profileUsername.collectAsStateWithLifecycle("")
@@ -938,6 +941,22 @@ fun DuaGenAINavHost(
                     repository = artifactsRepository,
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                     bottomBar = tabDock,
+                    // The drawer button in the screen's header. The host owns
+                    // the drawer state, so the screen only asks for it.
+                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                    // Bookmarks are PERSISTED, not session state: the flag is
+                    // read from SettingsStore and written back on every toggle,
+                    // so a bookmark survives a restart.
+                    bookmarkedIds = bookmarkedArtifacts,
+                    onToggleBookmark = { id ->
+                        scope.launch {
+                            settings.setArtifactBookmarked(id, id !in bookmarkedArtifacts)
+                        }
+                    },
+                    // The segmented control's Memory cell is a real destination,
+                    // so it navigates there instead of drawing a second copy of
+                    // the Memory list inside this screen.
+                    onOpenMemory = { navController.navigateToTab(HomeTab.Memory) },
                 )
             }
             composable(DuaGenAIRoutes.SETTINGS) {

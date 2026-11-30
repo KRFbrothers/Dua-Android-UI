@@ -234,6 +234,33 @@
     <string name="artifacts_no_revisions">No previous revisions recorded yet.</string>
     <string name="artifacts_version_label">Version %1$d</string>
     <string name="artifacts_instruction">Instruction: %1$s</string>
+    <!-- Artifacts tab, rebuilt to the reference: the segmented control, the
+         search row, the view toggle, the row's tag chips and the states. -->
+    <string name="artifacts_pane_artifact">Artifact</string>
+    <string name="artifacts_pane_memory">Memory</string>
+    <string name="artifacts_search_hint">Search artifacts</string>
+    <string name="artifacts_view_list">List view</string>
+    <string name="artifacts_view_grid">Grid view</string>
+    <string name="artifacts_filter_clear">Clear</string>
+    <string name="artifacts_filter_done">Done</string>
+    <string name="artifacts_tag_agent">Agent</string>
+    <string name="artifacts_created">Created %1$s</string>
+    <string name="artifacts_no_match_query">\u201c%1$s\u201d se kuch nahi mila</string>
+    <string name="artifacts_clear_filter_action">Clear filter</string>
+    <string name="artifacts_delete_title">Delete artifact?</string>
+    <string name="artifacts_delete_body">\u201c%1$s\u201d hamesha ke liye hat jayegi.</string>
+    <string name="artifacts_deleted">Artifact deleted</string>
+    <string name="artifacts_undo_failed">Artifact restore nahi ho payi.</string>
+    <string name="artifacts_retry">Retry</string>
+    <string name="artifacts_sign_in">Sign in</string>
+    <string name="artifacts_action_open">Open</string>
+    <string name="artifacts_action_share">Share</string>
+    <string name="artifacts_revisions_action">Revisions</string>
+    <string name="artifacts_revise_hint">Kaise badalna hai? (jaise \u201ctitle chhota karo\u201d)</string>
+    <string name="artifacts_revise_action">Revise</string>
+    <string name="artifacts_revisions_failed">Revisions load nahi ho paye.</string>
+    <string name="artifacts_revise_failed">Revision save nahi hui.</string>
+    <string name="action_cancel">Cancel</string>
     <string name="memory_screen_title">Memory</string>
     <string name="memory_no_match">Koi memory nahi mili</string>
     <string name="memory_no_match_hint">Search ya filter badal kar dekhein.</string>
