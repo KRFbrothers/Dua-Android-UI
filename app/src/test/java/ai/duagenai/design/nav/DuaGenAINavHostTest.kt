@@ -5108,6 +5108,44 @@ class DuaGenAINavHostTest {
     }
 
     /**
+     * The Space dot is FED, not just drawn.
+     *
+     * The defect this pins: `hasUnreadSpace` was fully implemented — 13dp dot,
+     * 2dp ring, "Space, New updates" label, two palette tokens, a test — but
+     * `DuaGenAINavHost` never passed it. The flag was permanently false, so the
+     * dot could never appear, and the existing test passed because it asserted
+     * the dot's ABSENCE.
+     *
+     * Here the host is launched with artifacts the user has not seen, so the
+     * dot must be there; opening Space marks them seen, so it must go away.
+     */
+    @Test
+    fun theSpaceDotAppearsForUnseenArtifactsAndClearsWhenSpaceIsOpened() {
+        launch()
+        switchTo(HomeMode.Agent)
+        // The artifacts load is asynchronous (the in-memory source has a delay),
+        // so the dot cannot be asserted on the first frame: wait for the load to
+        // land, which is exactly when the flag becomes true.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Space, New updates"))
+                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+        }
+
+        // Opening Space is what marks them read.
+        compose.onAllNodes(hasText(HomeTab.Space.label) and hasClickAction()).onLast().performClick()
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.ARTIFACTS, currentRoute())
+
+        // Back on Home the dot is gone: the user has now seen the list.
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Space, New updates"))
+                .fetchSemanticsNodes().count { isOnScreen(it) } == 0
+        }
+    }
+
+    /**
      * A group the user created shows the name they typed in the header.
      *
      * The defect this pins: New Group's `onCreate` passed the typed name into
