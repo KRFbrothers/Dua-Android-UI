@@ -67,6 +67,16 @@ class SettingsStore(private val context: Context) {
     private val mutedAgentsKey = stringSetPreferencesKey("agent_muted_ids")
     private val pinnedAgentsKey = stringSetPreferencesKey("agent_pinned_ids")
 
+    /**
+     * Artifact ids the user bookmarked on the Artifacts tab.
+     *
+     * Persisted, not session state: the bookmark button on a row is a real
+     * toggle, and a flag that reset on every launch would be a decoration. Same
+     * `stringSetPreferencesKey` shape as the agent flags above, so one store
+     * holds every per-item flag the app has.
+     */
+    private val bookmarkedArtifactsKey = stringSetPreferencesKey("artifact_bookmarked_ids")
+
     /** The saved theme mode. Unknown / missing values fall back to System. */
     val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[themeKey]
@@ -229,6 +239,15 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAgentMuted(agentId: String, on: Boolean) = setInSet(mutedAgentsKey, agentId, on)
     suspend fun setAgentPinned(agentId: String, on: Boolean) = setInSet(pinnedAgentsKey, agentId, on)
+
+    /** Artifact ids the user bookmarked. Empty until they bookmark one. */
+    val bookmarkedArtifacts: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
+        prefs[bookmarkedArtifactsKey].orEmpty()
+    }
+
+    /** Adds or removes one artifact's bookmark. */
+    suspend fun setArtifactBookmarked(artifactId: String, on: Boolean) =
+        setInSet(bookmarkedArtifactsKey, artifactId, on)
 
     /** Drops every per-agent flag of [agentId] (the agent was deleted). */
     suspend fun forgetAgent(agentId: String) {
