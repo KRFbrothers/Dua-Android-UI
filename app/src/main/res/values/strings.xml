@@ -481,4 +481,12 @@
     <string name="agent_new_group_owner_pays">Owner Pays</string>
     <string name="agent_new_group_payment_hint">Each member uses their own credits</string>
     <string name="agent_new_group_owner_hint">Group owner covers all member credits</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="conversations_loading_cd">Loading conversations</string>
+    <string name="conversations_retry_cd">Retry loading conversations</string>
+    <string name="conversations_sign_in_cd">Sign in to load conversations</string>
+    <string name="agents_loading_cd">Loading agents</string>
+    <string name="agents_retry_cd">Retry loading agents</string>
+    <string name="agents_sign_in_cd">Sign in to load agents</string>
 </resources>
