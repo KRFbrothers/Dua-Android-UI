@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +36,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -94,6 +98,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -1618,20 +1623,30 @@ private val GROUP_AGENTS = listOf(
 fun DuaAgentNewGroupScreen(
     modifier: Modifier = Modifier,
     onClose: () -> Unit = {},
-    onCreate: () -> Unit = {},
+    /**
+     * Called with the name the user typed, trimmed.
+     *
+     * WHY IT TAKES THE NAME: the field used to be a `Text` painted to look like
+     * an input, so there was nothing to pass and the caller hardcoded
+     * `title = "Agent Team"`. A group the user named "Q4 Planning" was created
+     * as "Agent Team" and the name they typed was thrown away.
+     */
+    onCreate: (String) -> Unit = {},
     /** The agent the group starts with ("Selected 1"). */
     agentId: String = AGENT_CHAT_ID,
     agentName: String = DUA_WORK_TITLE,
 ) {
     val c = rememberAgentColors()
     val selectedInk = if (c.isDark) c.ink else c.navSelectedInk
+    // Survives rotation and process death, like every other field on this screen.
+    var groupName by rememberSaveable { mutableStateOf("") }
     Box(modifier.fillMaxSize().agentAtmosphere(c.body, c)) {
         Column(Modifier.fillMaxSize()) {
             AgentTop(c, hairline = false) {
                 AgentAppBar("New Group", c, onClose, close = true) {
                     Box(
                         Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)
-                            .tap48(onCreate, Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(c.plusFill))
+                            .tap48({ onCreate(groupName.trim()) }, Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(c.plusFill))
                             .padding(horizontal = 18.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text("Create", style = t(16, 22, true), color = c.plusIcon) }
@@ -1652,9 +1667,36 @@ fun DuaAgentNewGroupScreen(
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(horizontal = 16.dp).height(36.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Group Name", style = t(13, 18, true), color = c.ink, modifier = Modifier.padding(top = 8.dp))
-                Box(Modifier.weight(1f).fillMaxSize().border(1.25.dp, c.border, RoundedCornerShape(10.dp))) {
-                    Text("Enter group name (Optional)", style = t(13, 18), color = c.ink2, modifier = Modifier.offset(12.dp, 7.dp))
-                }
+                // A REAL input, not a Text painted to look like one.
+                //
+                // The old version was a bordered Box holding the placeholder
+                // string: it could not be focused, typed into, or cleared, and
+                // the name the user thought they were entering never existed.
+                // BasicTextField is used rather than OutlinedTextField so the
+                // 1.25dp border and 10dp radius stay exactly as the SVG has them
+                // instead of being redrawn by Material's own container.
+                BasicTextField(
+                    value = groupName,
+                    onValueChange = { groupName = it },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .border(1.25.dp, c.border, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp),
+                    singleLine = true,
+                    textStyle = t(13, 18).copy(color = c.ink),
+                    cursorBrush = SolidColor(c.focusRing),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onCreate(groupName.trim()) }),
+                    decorationBox = { inner ->
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                            if (groupName.isEmpty()) {
+                                Text("Enter group name (Optional)", style = t(13, 18), color = c.ink2)
+                            }
+                            inner()
+                        }
+                    },
+                )
             }
             Spacer(Modifier.height(12.dp))
             Hairline(c)

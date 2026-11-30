@@ -892,19 +892,22 @@ fun DuaGenAINavHost(
                     agentId = entry.agentId(),
                     agentName = entry.agentName(),
                     onClose = { navController.popBackStack() },
-                    onCreate = {
+                    onCreate = { typedName ->
+                        // The name the user typed, or the old default when they
+                        // left the field empty (it is labelled Optional).
+                        val title = typedName.ifBlank { "Agent Team" }
                         val newGroupId = java.util.UUID.randomUUID().toString()
                         scope.launch {
                             conversationsRepository.add(
                                 ConversationItem(
                                     id = newGroupId,
-                                    title = "Agent Team",
+                                    title = title,
                                     isGroup = true,
                                 )
                             )
                         }
                         navController.popBackStack()
-                        navController.navigate(DuaGenAIRoutes.chat(newGroupId, "Agent Team"))
+                        navController.navigate(DuaGenAIRoutes.chat(newGroupId, title))
                     },
                 )
             }
