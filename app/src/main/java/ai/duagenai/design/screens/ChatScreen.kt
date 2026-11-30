@@ -9,6 +9,7 @@ import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.isOfficialAgentId
 
 import ai.duagenai.design.theme.PandaMark
@@ -577,6 +578,19 @@ fun ChatScreen(
     fun launchReply(text: String, recordUser: Boolean) {
         // Guarded twice over: blank text, or a reply still in flight.
         if (text.isEmpty() || agentTyping) return
+        // What the user saw before this turn, read BEFORE the new bubble is
+        // appended. Only the Dua Work engine thread sends it; a Retry drops its
+        // own failed bubble, and the offline canned reply is never sent.
+        val history = if (isOfficialAgent) {
+            chatHistoryBefore(
+                transcript = transcriptStore.threads.value[chatId].orEmpty(),
+                text = text,
+                alreadyRecorded = !recordUser,
+                skipAgentText = AGENT_REPLY,
+            )
+        } else {
+            emptyList()
+        }
         if (recordUser) {
             // The store is the single writer: the screen never holds a mutable copy
             // of the transcript, so a message cannot be lost by a stale local list.
@@ -606,6 +620,7 @@ fun ChatScreen(
                             chatId = chatId,
                             text = text,
                             skills = skillSnapshot,
+                            history = history,
                             onChunk = { agentId, agentName, delta ->
                                 streamedAny = true
                                 agentTyping = false

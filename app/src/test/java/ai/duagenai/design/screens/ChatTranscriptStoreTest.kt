@@ -1,10 +1,13 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CHAT_HISTORY_MAX_CHARS
+import ai.duagenai.design.data.CHAT_HISTORY_MAX_TURNS
 import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.parseAgentReply
 import ai.duagenai.design.data.streamErrorOf
 
@@ -277,5 +280,127 @@ class ChatTranscriptStoreTest {
         assertTrue("expected ApiError, got $thrown", thrown is ApiError)
         assertEquals("Chat request: no connection.", (thrown as ApiError).userMessage)
         assertEquals("only the stream POST", 1, posts)
+    }
+
+    // ---- Dua Work history (the engine thread used to get only 1 message) ----
+
+    /** Captures every request body; replies with one SSE text chunk. */
+    private fun recordingSource(bodies: MutableList<String?>): RemoteChatDataSource {
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        return RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+    }
+
+    @Test
+    fun `dua work sends prior turns in order as user and model with the new turn last`() {
+        val bodies = mutableListOf<String?>()
+        val history = listOf(
+            SavedMessage(SavedMessage.USER, "mera naam Fareed hai", "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, "Hi Fareed!", "9:00 PM", agentId = "dua-work"),
+            SavedMessage(SavedMessage.AGENT, "   ", "9:00 PM"),
+            SavedMessage("system", "not a chat turn", "9:00 PM"),
+        )
+
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "mera naam kya hai?",
+                skills = emptySet(),
+                history = history,
+            )
+        }
+
+        val messages = JSONObject(bodies.single()!!).getJSONArray("messages")
+        assertEquals(3, messages.length())
+        assertEquals("user", messages.getJSONObject(0).getString("role"))
+        assertEquals("mera naam Fareed hai", messages.getJSONObject(0).getString("text"))
+        assertEquals("model", messages.getJSONObject(1).getString("role"))
+        assertEquals("Hi Fareed!", messages.getJSONObject(1).getString("text"))
+        assertEquals("user", messages.getJSONObject(2).getString("role"))
+        assertEquals("mera naam kya hai?", messages.getJSONObject(2).getString("text"))
+    }
+
+    @Test
+    fun `dua work history keeps the newest 20 turns within the 24000 char cap`() {
+        val many = (1..30).map { i ->
+            SavedMessage(if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT, "turn $i", "9:00 PM")
+        }
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "new", skills = emptySet(), history = many,
+            )
+        }
+        val byCount = JSONObject(bodies.single()!!).getJSONArray("messages")
+        assertEquals(CHAT_HISTORY_MAX_TURNS + 1, byCount.length())
+        assertEquals("turn 11", byCount.getJSONObject(0).getString("text"))
+        assertEquals("turn 30", byCount.getJSONObject(CHAT_HISTORY_MAX_TURNS - 1).getString("text"))
+        assertEquals("new", byCount.getJSONObject(CHAT_HISTORY_MAX_TURNS).getString("text"))
+
+        val big = CHAT_HISTORY_MAX_CHARS / 2 - 100
+        val long = listOf(
+            SavedMessage(SavedMessage.USER, "a".repeat(big), "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, "b".repeat(big), "9:00 PM"),
+            SavedMessage(SavedMessage.USER, "c".repeat(big), "9:00 PM"),
+        )
+        bodies.clear()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "new", skills = emptySet(), history = long,
+            )
+        }
+        val byChars = JSONObject(bodies.single()!!).getJSONArray("messages")
+        assertEquals("oldest turn dropped to fit the cap", 3, byChars.length())
+        assertTrue(byChars.getJSONObject(0).getString("text").startsWith("b"))
+        assertTrue(byChars.getJSONObject(1).getString("text").startsWith("c"))
+        assertEquals("new", byChars.getJSONObject(2).getString("text"))
+    }
+
+    @Test
+    fun `a normal node thread payload is unchanged even when history is passed`() {
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = "chat_1",
+                text = "hello",
+                skills = setOf("code-reviewer"),
+                history = listOf(SavedMessage(SavedMessage.USER, "earlier", "9:00 PM")),
+            )
+        }
+        assertEquals(
+            "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
+                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]}",
+            bodies.single(),
+        )
+    }
+
+    @Test
+    fun `retry does not send the failed user turn twice and skips the offline reply`() {
+        val canned = "offline canned reply"
+        val transcript = listOf(
+            SavedMessage(SavedMessage.USER, "first", "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, canned, "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, "real answer", "9:00 PM"),
+            SavedMessage(SavedMessage.USER, "try again", "9:01 PM"),
+        )
+
+        val onRetry = chatHistoryBefore(transcript, "try again", alreadyRecorded = true, skipAgentText = canned)
+        assertEquals(listOf("first", "real answer"), onRetry.map { it.text })
+
+        // A normal send reads the store before its bubble is appended: nothing is dropped.
+        val onSend = chatHistoryBefore(transcript, "try again", alreadyRecorded = false, skipAgentText = canned)
+        assertEquals(listOf("first", "real answer", "try again"), onSend.map { it.text })
+
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "try again", skills = emptySet(), history = onRetry,
+            )
+        }
+        val messages = JSONObject(bodies.single()!!).getJSONArray("messages")
+        val texts = (0 until messages.length()).map { messages.getJSONObject(it).getString("text") }
+        assertEquals(listOf("first", "real answer", "try again"), texts)
     }
 }
