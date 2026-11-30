@@ -635,6 +635,11 @@ fun ArtifactsScreen(
     // The delete confirmation. Confirming calls the repository; the screen never
     // touches the list itself.
     val pendingDelete = all.firstOrNull { it.id == pendingDeleteId }
+    // Hoisted out of the dialog's lambdas: `stringResource` is @Composable, and
+    // the confirm button's onClick and the repository call are not. Reading them
+    // here keeps the strings out of a non-composable scope.
+    val deletedMessage = stringResource(R.string.artifacts_deleted)
+    val undoFailedMessage = stringResource(R.string.artifacts_undo_failed)
     pendingDelete?.let { artifact ->
         AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
@@ -657,8 +662,8 @@ fun ArtifactsScreen(
                             repository.deleteWithUndo(
                                 item = artifact,
                                 snackbarHostState = snackbarHostState,
-                                deletedMessage = stringResource(R.string.artifacts_deleted),
-                                undoFailedMessage = stringResource(R.string.artifacts_undo_failed),
+                                deletedMessage = deletedMessage,
+                                undoFailedMessage = undoFailedMessage,
                             )
                         }
                     },
@@ -1803,6 +1808,11 @@ private fun ArtifactRevisionSheet(
     // A failed fetch or revise used to escape the coroutine and take the app
     // down. Both now land here and are shown in the sheet instead.
     var errorText by remember { mutableStateOf<String?>(null) }
+    // Hoisted: `stringResource` is @Composable, but the LaunchedEffect body and
+    // the revise coroutine are not. Reading the two failure strings here keeps
+    // them out of those scopes.
+    val revisionsFailedText = stringResource(R.string.artifacts_revisions_failed)
+    val reviseFailedText = stringResource(R.string.artifacts_revise_failed)
 
     LaunchedEffect(artifact.id) {
         isLoading = true
@@ -1813,7 +1823,7 @@ private fun ArtifactRevisionSheet(
             throw e
         } catch (e: Exception) {
             errorText = e.message?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.artifacts_revisions_failed)
+                ?: revisionsFailedText
             emptyList()
         }
         isLoading = false
@@ -1936,7 +1946,7 @@ private fun ArtifactRevisionSheet(
                             try {
                                 val result = onRevise(instruction)
                                 if (result == null) {
-                                    errorText = stringResource(R.string.artifacts_revise_failed)
+                                    errorText = reviseFailedText
                                 } else {
                                     instructionText = ""
                                     versions = onFetchVersions()
@@ -1945,7 +1955,7 @@ private fun ArtifactRevisionSheet(
                                 throw e
                             } catch (e: Exception) {
                                 errorText = e.message?.takeIf { it.isNotBlank() }
-                                    ?: stringResource(R.string.artifacts_revise_failed)
+                                    ?: reviseFailedText
                             } finally {
                                 isSubmitting = false
                             }
