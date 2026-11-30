@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /* ============================================================================
  *  The session — where the bearer token actually comes from
@@ -346,24 +348,28 @@ internal class SessionPersistence private constructor(
     private val store: DataStore<Preferences> =
         PreferenceDataStoreFactory.create(produceFile = { file })
     private val tokenKey = stringPreferencesKey("session_token")
+    private val ioMutex = Mutex()
 
     /** The saved token from [EncryptedSharedPreferences] (or DataStore fallback), or null. */
-    suspend fun read(): String? {
+    suspend fun read(): String? = ioMutex.withLock {
         val encrypted = EncryptedTokenStore.readToken(appContext)
-        if (encrypted != null) return encrypted
+        if (encrypted != null) return@withLock encrypted
         val fallback = TokenStore.normalizeToken(store.data.first()[tokenKey])
         if (fallback != null) {
             EncryptedTokenStore.saveToken(appContext, fallback)
         }
-        return fallback
+        fallback
     }
 
     /** Saves [token] in [EncryptedSharedPreferences] and mirrors to DataStore; null removes it. */
-    suspend fun write(token: String?) {
+    suspend fun write(token: String?) = ioMutex.withLock {
         val normalized = TokenStore.normalizeToken(token)
-        EncryptedTokenStore.saveToken(appContext, normalized)
-        store.edit { prefs ->
-            if (normalized == null) prefs.remove(tokenKey) else prefs[tokenKey] = normalized
+        if (normalized == null) {
+            store.edit { prefs -> prefs.remove(tokenKey) }
+            EncryptedTokenStore.saveToken(appContext, null)
+        } else {
+            EncryptedTokenStore.saveToken(appContext, normalized)
+            store.edit { prefs -> prefs[tokenKey] = normalized }
         }
     }
 

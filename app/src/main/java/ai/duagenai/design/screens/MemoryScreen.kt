@@ -641,7 +641,7 @@ fun MemoryScreen(
                                 contentDescription = "Open source in browser"
                             },
                     ) {
-                        Text("Open source", style = DuaGenAITextStyles.button)
+                        Text(stringResource(R.string.memory_action_open_source), style = DuaGenAITextStyles.button)
                     }
                 }
             },
@@ -651,6 +651,7 @@ fun MemoryScreen(
                 // "Open source" and the text "Close". It copies the whole
                 // memory (title + summary) and confirms with the SAME snackbar
                 // the undo flow uses, so the two read alike.
+                val copiedText = stringResource(R.string.memory_copied_toast)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
@@ -661,7 +662,7 @@ fun MemoryScreen(
                             detailFor = null
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    message = "Copied",
+                                    message = copiedText,
                                     duration = SnackbarDuration.Short,
                                 )
                             }
@@ -673,7 +674,7 @@ fun MemoryScreen(
                                 contentDescription = "Copy memory text"
                             },
                     ) {
-                        Text("Copy text", style = DuaGenAITextStyles.button)
+                        Text(stringResource(R.string.memory_action_copy_text), style = DuaGenAITextStyles.button)
                     }
                     // "Share" — the platform's OWN share sheet (an ACTION_SEND
                     // intent), beside "Copy text". Tonal/outlined, the same
@@ -695,13 +696,13 @@ fun MemoryScreen(
                                 contentDescription = "Share memory"
                             },
                     ) {
-                        Text("Share", style = DuaGenAITextStyles.button)
+                        Text(stringResource(R.string.memory_action_share), style = DuaGenAITextStyles.button)
                     }
                     TextButton(
                         onClick = { detailFor = null },
                         modifier = Modifier.minTouchTarget(),
                     ) {
-                        Text("Close")
+                        Text(stringResource(R.string.memory_action_close))
                     }
                 }
             },

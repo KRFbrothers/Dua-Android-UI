@@ -9,6 +9,7 @@ import ai.duagenai.design.data.McpToolInfo
 import ai.duagenai.design.data.RuntimeProbe
 import ai.duagenai.design.data.RuntimeStatus
 import ai.duagenai.design.data.WriteResult
+import android.content.Intent
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,6 +102,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -498,16 +500,22 @@ internal fun PublicProfileScreen(
     username: String = "",
     agents: List<String> = emptyList(),
 ) {
+    val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
-    var tab by rememberSaveable { mutableStateOf("Posts") }
+    val tabPosts = stringResource(R.string.public_profile_tab_posts)
+    val tabFavorites = stringResource(R.string.public_profile_tab_favorites)
+    val tabLikes = stringResource(R.string.public_profile_tab_likes)
+    var tab by rememberSaveable { mutableStateOf(tabPosts) }
     var following by rememberSaveable { mutableStateOf(false) }
     var alertsOn by rememberSaveable { mutableStateOf(false) }
-    val tabs = listOf("Posts", "Favorites", "Likes")
+    val tabs = listOf(tabPosts, tabFavorites, tabLikes)
     val empty = when (tab) {
-        "Favorites" -> "No favorites yet."
-        "Likes" -> "No likes yet."
-        else -> "No posts yet."
+        tabFavorites -> stringResource(R.string.public_profile_empty_favorites)
+        tabLikes -> stringResource(R.string.public_profile_empty_likes)
+        else -> stringResource(R.string.public_profile_empty_posts)
     }
+    val profileHandle = displayName.ifBlank { username.ifBlank { stringResource(R.string.app_name) } }
+    val shareTitle = stringResource(R.string.public_profile_share)
     Column(
         modifier
             .fillMaxSize()
@@ -522,11 +530,11 @@ internal fun PublicProfileScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Settings")
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.settings_title))
             }
         }
         Column(
@@ -569,19 +577,29 @@ internal fun PublicProfileScreen(
                     onClick = { following = !following },
                     modifier = Modifier.minTouchTarget(),
                 ) {
-                    Text(if (following) "Following" else "Follow")
+                    Text(stringResource(if (following) R.string.public_profile_following else R.string.public_profile_follow))
                 }
                 TextButton(
                     onClick = { alertsOn = !alertsOn },
                     modifier = Modifier.minTouchTarget(),
                 ) {
-                    Text(if (alertsOn) "Alerts on" else "Notifications")
+                    Text(stringResource(if (alertsOn) R.string.public_profile_alerts_on else R.string.public_profile_notifications))
                 }
                 TextButton(
-                    onClick = { /* share stays on this screen */ },
+                    onClick = {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, profileHandle)
+                        }
+                        runCatching {
+                            context.startActivity(
+                                Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
                     modifier = Modifier.minTouchTarget(),
                 ) {
-                    Text("Share")
+                    Text(stringResource(R.string.public_profile_share))
                 }
             }
             Spacer(Modifier.height(spacing.md))
@@ -1955,7 +1973,7 @@ internal fun SkillConfigScreen(
                 }
             }
 
-            Note("Configured tools & MCP servers are automatically exposed to Dua Work in Agent Engine mode.")
+            Note(stringResource(R.string.mcp_configured_note))
         }
     }
 
@@ -1966,21 +1984,21 @@ internal fun SkillConfigScreen(
 
         AlertDialog(
             onDismissRequest = { showAddMcpDialog = false },
-            title = { Text("Add MCP Server") },
+            title = { Text(stringResource(R.string.mcp_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     OutlinedTextField(
                         value = serverName,
                         onValueChange = { serverName = it },
-                        label = { Text("Server Name") },
+                        label = { Text(stringResource(R.string.mcp_dialog_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = serverCommand,
                         onValueChange = { serverCommand = it },
-                        label = { Text("Command / URL") },
-                        placeholder = { Text("e.g. npx -y @modelcontextprotocol/server-postgres") },
+                        label = { Text(stringResource(R.string.mcp_dialog_command_label)) },
+                        placeholder = { Text(stringResource(R.string.mcp_dialog_command_placeholder)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -2007,12 +2025,12 @@ internal fun SkillConfigScreen(
                         probe(newServer)
                     },
                 ) {
-                    Text("Add Server")
+                    Text(stringResource(R.string.mcp_dialog_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddMcpDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -2078,9 +2096,10 @@ internal fun CreateKindScreen(
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp),
                     ) {
-                        Text("Sign in")
+                        Text(stringResource(R.string.sign_in_title))
                     }
                 } else {
+                    val banaoLabel = stringResource(R.string.create_document_banao)
                     Button(
                         onClick = {
                             val topic = draft.trim()
@@ -2100,12 +2119,12 @@ internal fun CreateKindScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp)
-                            .semantics { contentDescription = "Banao" },
+                            .semantics { contentDescription = banaoLabel },
                     ) {
-                        Text(if (busy) "Likh raha hai…" else "Banao")
+                        Text(stringResource(if (busy) R.string.create_document_writing else R.string.create_document_banao))
                     }
                     Text(
-                        text = error ?: "Banao dabane par yeh page Artifacts mein save hoga.",
+                        text = error ?: stringResource(R.string.create_document_save_hint),
                         style = DuaGenAITextStyles.meta,
                         color = if (error == null) {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -2146,7 +2165,7 @@ private fun FlowPage(
                 title = {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = if (centerTitle) TextAlign.Center else TextAlign.Start,
                         modifier = if (centerTitle) Modifier.fillMaxWidth() else Modifier,
@@ -2154,7 +2173,7 @@ private fun FlowPage(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

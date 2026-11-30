@@ -2432,7 +2432,7 @@ private fun AgentCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = agent.description.ifBlank { "Mode: ${agent.mode}" },
+                    text = agent.description.ifBlank { stringResource(R.string.agents_mode_label, agent.mode) },
                     style = DuaGenAITextStyles.cardBody,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,

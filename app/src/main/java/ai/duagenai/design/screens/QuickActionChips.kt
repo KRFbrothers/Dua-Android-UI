@@ -94,7 +94,7 @@ internal fun ActionChip(
     ) {
         Text(
             text = label,
-            // Lato ships 400 / 700 only; Medium (500) already resolved to 400.
+            // Lato ships 400/500/700/900; compact quick-action chips use Normal (400).
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Normal, fontSize = 11.sp),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

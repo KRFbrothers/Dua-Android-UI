@@ -862,6 +862,9 @@ internal fun AccountSignInDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val noConnectionText = stringResource(R.string.sign_in_no_connection)
+    val resetSentText = stringResource(R.string.sign_in_reset_sent)
+    val resetFailedText = stringResource(R.string.sign_in_reset_failed)
     SignInDialog(
         onDismiss = onDismiss,
         onSubmit = { email, password, onResult ->
@@ -875,7 +878,7 @@ internal fun AccountSignInDialog(
                 } catch (e: ApiError) {
                     onResult(e.userMessage)
                 } catch (e: Exception) {
-                    onResult(e.message?.takeIf { it.isNotBlank() } ?: "Sign in: no connection.")
+                    onResult(e.message?.takeIf { it.isNotBlank() } ?: noConnectionText)
                 }
             }
         },
@@ -883,9 +886,9 @@ internal fun AccountSignInDialog(
             scope.launch {
                 try {
                     accountDataSource.resetPassword(email)
-                    onResult("Password reset email sent.")
+                    onResult(resetSentText)
                 } catch (e: Exception) {
-                    onResult(e.message ?: "Password reset failed.")
+                    onResult(e.message ?: resetFailedText)
                 }
             }
         },
@@ -913,7 +916,7 @@ private fun SignInDialog(
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Sign in") },
+        title = { Text(stringResource(R.string.sign_in_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 OutlinedTextField(
@@ -926,7 +929,7 @@ private fun SignInDialog(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !busy,
                     singleLine = true,
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.sign_in_email_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
                 OutlinedTextField(
@@ -939,7 +942,7 @@ private fun SignInDialog(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !busy,
                     singleLine = true,
-                    label = { Text("Password") },
+                    label = { Text(stringResource(R.string.sign_in_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
@@ -957,7 +960,7 @@ private fun SignInDialog(
                         enabled = !busy,
                         modifier = Modifier.align(Alignment.End),
                     ) {
-                        Text("Forgot password?", style = DuaGenAITextStyles.meta)
+                        Text(stringResource(R.string.sign_in_forgot_password), style = DuaGenAITextStyles.meta)
                     }
                 }
                 val info = infoMessage
@@ -991,12 +994,12 @@ private fun SignInDialog(
                     }
                 },
             ) {
-                Text(if (busy) "Signing in\u2026" else "Sign in")
+                Text(stringResource(if (busy) R.string.sign_in_busy else R.string.sign_in_title))
             }
         },
         dismissButton = {
             TextButton(enabled = !busy, onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

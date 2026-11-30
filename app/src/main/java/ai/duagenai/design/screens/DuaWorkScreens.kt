@@ -879,18 +879,19 @@ fun DuaAgentProfileScreen(
                 ) {
                     Box(Modifier.fillMaxWidth().height(56.dp)) {
                         AgentIcon("search", 16.dp, c.ink2, Modifier.offset(28.dp, 14.dp))
-                        Text("Search chat history", style = t(14, 20), color = c.ink2, modifier = Modifier.offset(54.dp, 12.dp))
+                        Text(stringResource(R.string.agent_search_chat_history), style = t(14, 20), color = c.ink2, modifier = Modifier.offset(54.dp, 12.dp))
                     }
-                    ProfileRow(c, 73.dp, "phone", "Voice call", trail = Trail.ChevRight)
+                    ProfileRow(c, 73.dp, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight)
                     ProfileRow(
-                        c, 126.dp, "translate", "Auto-translation",
-                        subtitle = "Messages will be translated into English.", link = "Change language",
+                        c, 126.dp, "translate", stringResource(R.string.agent_auto_translation),
+                        subtitle = stringResource(R.string.agent_auto_translation_subtitle), link = stringResource(R.string.agent_change_language),
                         trail = Trail.Toggle, checked = on("translate"), onToggle = { toggles["translate"] = it },
                     )
-                    ProfileRow(c, 87.dp, "channels", "Channels", subtitle = "0 connected", trail = Trail.ChevDown)
+                    ProfileRow(c, 87.dp, "channels", stringResource(R.string.agent_channels), subtitle = stringResource(R.string.agent_channels_zero_connected), trail = Trail.ChevDown)
                     val skillCount = if (skillsList.isNotEmpty()) skillsList.size else 1
                     ProfileRow(
-                        c, if (skills) 47.dp else 95.dp, "puzzle", "Skills", subtitle = "$skillCount active skill${if (skillCount != 1) "s" else ""}",
+                        c, if (skills) 47.dp else 95.dp, "puzzle", stringResource(R.string.agent_skills),
+                        subtitle = stringResource(if (skillCount == 1) R.string.agent_skills_active_one else R.string.agent_skills_active_other, skillCount),
                         trail = if (skills) Trail.ChevUp else Trail.ChevDown, onClick = { skills = !skills },
                     )
                     if (skills) {
@@ -915,12 +916,12 @@ fun DuaAgentProfileScreen(
                                 )
                             }
                         }
-                        Box(Modifier.padding(top = 8.dp, bottom = 12.dp)) { PillButton("+  Add Skill", c, onAddSkill) }
+                        Box(Modifier.padding(top = 8.dp, bottom = 12.dp)) { PillButton(stringResource(R.string.agent_add_skill), c, onAddSkill) }
                         Spacer(Modifier.height(16.dp))
                     }
                     ProfileRow(
-                        c, if (connectors) 48.dp else 77.dp, "link", "Connectors", c.wellConnectors, c.wellConnectorsInk,
-                        subtitle = "2 apps connected", trail = if (connectors) Trail.ChevUp else Trail.ChevDown,
+                        c, if (connectors) 48.dp else 77.dp, "link", stringResource(R.string.agent_connectors), c.wellConnectors, c.wellConnectorsInk,
+                        subtitle = stringResource(R.string.agent_connectors_connected), trail = if (connectors) Trail.ChevUp else Trail.ChevDown,
                         onClick = { connectors = !connectors },
                     )
                     if (connectors) {
@@ -931,9 +932,9 @@ fun DuaAgentProfileScreen(
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        PillButton("+  Connect App", c, onOpenConnectApp)
+                        PillButton(stringResource(R.string.agent_connect_app_button), c, onOpenConnectApp)
                         Spacer(Modifier.height(10.dp))
-                        PillButton("+  Add MCP server", c)
+                        PillButton(stringResource(R.string.agent_add_mcp_server_button), c, onAddSkill)
                         Spacer(Modifier.height(40.dp))
                     }
                     ProfileRow(
@@ -1125,7 +1126,7 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
     Box(modifier.fillMaxSize().agentAtmosphere(c.topbar, c)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(84.dp)) {
-                Text("Connect App", style = t(20, 28, true), color = c.ink, modifier = Modifier.align(Alignment.Center))
+                Text(stringResource(R.string.agent_connect_app_title), style = t(20, 28, true), color = c.ink, modifier = Modifier.align(Alignment.Center))
                 Box(
                     Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp).clip(CircleShape).clickable(onClick = onClose)
                         .semantics { contentDescription = "Close"; role = Role.Button },
@@ -1137,7 +1138,7 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                     .background(c.recessed).border(1.75.dp, c.focusRing, RoundedCornerShape(22.dp)),
             ) {
                 AgentIcon("search", 20.dp, c.ink2, Modifier.offset(14.dp, 12.dp))
-                Text("Search apps…", style = t(15, 22), color = c.ink2, modifier = Modifier.offset(40.dp, 11.dp))
+                Text(stringResource(R.string.agent_connect_app_search), style = t(15, 22), color = c.ink2, modifier = Modifier.offset(40.dp, 11.dp))
             }
             Spacer(Modifier.height(16.dp))
             Column(
@@ -1157,7 +1158,7 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                                 {}, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
                             ).padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text("Connect", style = t(13, 18, true), color = c.ink) }
+                        ) { Text(stringResource(R.string.agent_connect_action), style = t(13, 18, true), color = c.ink) }
                     }
                 }
             }
@@ -1167,7 +1168,7 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             AgentIcon("check", 14.dp, c.ink2, Modifier.offset(y = 2.dp))
-            Text("Manage in Settings", style = t(13, 16), color = c.ink2)
+            Text(stringResource(R.string.agent_manage_in_settings), style = t(13, 16), color = c.ink2)
         }
     }
 }
@@ -1250,7 +1251,7 @@ fun DuaAgentWorkspaceScreen(
     val c = rememberAgentColors()
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c) { AgentAppBar("Agent workspace", c, onBack, center = true) }
+        AgentTop(c) { AgentAppBar(stringResource(R.string.agent_workspace_title), c, onBack, center = true) }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(10.dp))
             Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp)).background(c.body)) {
@@ -1264,12 +1265,12 @@ fun DuaAgentWorkspaceScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Agent home", style = t(12, 16), color = c.primaryInk)
+                    Text(stringResource(R.string.agent_workspace_home_link), style = t(12, 16), color = c.primaryInk)
                     AgentIcon("arrow_up_right", 12.dp, c.primaryInk, Modifier.offset(y = 1.dp))
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text("MANAGE", style = t(10, 14, true), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
+            Text(stringResource(R.string.agent_workspace_manage), style = t(10, 14, true), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
             Spacer(Modifier.height(5.dp))
             val tiles = listOf(
                 Triple("bars", "Overview", AgentWorkspaceDestination.Overview),
@@ -1303,19 +1304,20 @@ fun DuaAgentWorkspaceScreen(
             }
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("CHAT", style = t(10, 14, true), color = c.ink2)
+                Text(stringResource(R.string.agent_workspace_chat), style = t(10, 14, true), color = c.ink2)
                 Text(
                     conversations.size.toString(), style = t(11, 14), color = c.ink2,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
             }
             Spacer(Modifier.height(5.dp))
-            SearchField(c, "Search")
+            SearchField(c, stringResource(R.string.home_search_placeholder))
             Spacer(Modifier.height(6.dp))
             if (conversations.isEmpty()) {
                 Text(
                     stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                 )
             } else {
                 conversations.forEach { item ->
@@ -1358,8 +1360,8 @@ fun DuaAgentOverviewScreen(
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, subtitle = "Attention, recent work, and original conversations") {
-            AgentAppBar("Overview", c, onBack, center = true, icon = "bars")
+        AgentTop(c, subtitle = stringResource(R.string.agent_overview_subtitle)) {
+            AgentAppBar(stringResource(R.string.agent_overview_title), c, onBack, center = true, icon = "bars")
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(15.dp))
@@ -1368,7 +1370,7 @@ fun DuaAgentOverviewScreen(
                     .background(c.chrome).border(1.dp, c.border, RoundedCornerShape(20.dp)),
             ) {
                 AgentAvatar(agentId, agentName, 52.dp, Modifier.offset(16.dp, 16.dp))
-                Text("Agent ID: Not set", style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
+                Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
                 Text(
                     agentName, style = t(18, 26, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.offset(80.dp, 36.dp).padding(end = 96.dp),
@@ -1378,7 +1380,7 @@ fun DuaAgentOverviewScreen(
                     modifier = Modifier.offset(y = 80.dp).fillMaxWidth().padding(horizontal = 16.dp),
                 )
                 Row(Modifier.offset(16.dp, 116.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Public URL: Not set", style = t(12, 16), color = c.ink2)
+                    Text(stringResource(R.string.agent_overview_url_not_set), style = t(12, 16), color = c.ink2)
                     AgentIcon("copy", 14.dp, c.ink2, Modifier.offset(y = 1.dp))
                 }
                 Box(
@@ -1392,7 +1394,7 @@ fun DuaAgentOverviewScreen(
                     ),
                 ) {
                     AgentIcon("share", 20.dp, c.ink, Modifier.offset(14.dp, 8.dp))
-                    Text("Share", style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
+                    Text(stringResource(R.string.agent_share), style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
                 }
                 Row(
                     Modifier.offset(y = 152.dp).fillMaxWidth().padding(horizontal = 16.dp),
@@ -1408,7 +1410,7 @@ fun DuaAgentOverviewScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AgentIcon("pencil", 18.dp, c.buttonInk)
-                            Text("Edit profile", style = t(13, 18, true), color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.agent_overview_edit_profile), style = t(13, 18, true), color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Box(Modifier.weight(170.64f)) {
@@ -1421,7 +1423,7 @@ fun DuaAgentOverviewScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AgentIcon("arrow_up_right", 16.dp, c.ink)
-                            Text("View public profile", style = t(13, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.agent_overview_view_public_profile), style = t(13, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -1435,7 +1437,7 @@ fun DuaAgentOverviewScreen(
                 verticalAlignment = Alignment.Top,
             ) {
                 Text(
-                    "Pick up where $agentName left off", style = t(20, 26, true), color = c.ink,
+                    stringResource(R.string.agent_overview_pick_up, agentName), style = t(20, 26, true), color = c.ink,
                     modifier = Modifier.weight(1f),
                 )
                 Box(
@@ -1446,14 +1448,15 @@ fun DuaAgentOverviewScreen(
                     ),
                 ) {
                     AgentIcon("channels", 20.dp, c.wellInk, Modifier.offset(12.dp, 8.dp))
-                    Text("Channels", style = t(13, 20, true), color = c.ink, modifier = Modifier.offset(36.dp, 8.dp))
+                    Text(stringResource(R.string.agent_channels), style = t(13, 20, true), color = c.ink, modifier = Modifier.offset(36.dp, 8.dp))
                 }
             }
             Spacer(Modifier.height(8.dp))
             if (conversations.isEmpty()) {
                 Text(
                     stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                 )
             } else {
                 conversations.forEach { item ->
@@ -1480,11 +1483,11 @@ fun DuaAgentOverviewScreen(
 fun DuaAgentArtifactsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, subtitle = "Work created and shared by this Agent") {
-            AgentAppBar("Artifacts", c, onBack, center = true, icon = "layers")
+        AgentTop(c, subtitle = stringResource(R.string.agent_artifacts_subtitle)) {
+            AgentAppBar(stringResource(R.string.agent_artifacts_title), c, onBack, center = true, icon = "layers")
         }
         Spacer(Modifier.height(15.dp))
-        Text("0 published · 0 draft", style = t(14, 20), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
+        Text(stringResource(R.string.agent_artifacts_counts_zero), style = t(14, 20), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
         Spacer(Modifier.height(12.dp))
         Box(
             Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(88.dp).drawBehind {
@@ -1498,7 +1501,7 @@ fun DuaAgentArtifactsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = 
                 )
             },
             contentAlignment = Alignment.Center,
-        ) { Text("No artifacts yet.", style = t(15, 22), color = c.ink2) }
+        ) { Text(stringResource(R.string.agent_artifacts_empty), style = t(15, 22), color = c.ink2) }
     }
 }
 
@@ -1531,7 +1534,7 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(
             c,
-            subtitle = "How websites, programs and other agents reach $agentName, and what happened there",
+            subtitle = stringResource(R.string.agent_api_subtitle, agentName),
             below = {
                 Row(
                     Modifier
@@ -1548,7 +1551,7 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
                 }
             },
         ) {
-            AgentAppBar("Agent API", c, onBack, center = true, icon = "api") {
+            AgentAppBar(stringResource(R.string.agent_api_title), c, onBack, center = true, icon = "api") {
                 AgentIcon("book", 24.dp, c.ink, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
             }
         }
@@ -1682,16 +1685,18 @@ fun DuaAgentNewGroupScreen(
     val selectedInk = if (c.isDark) c.ink else c.navSelectedInk
     // Survives rotation and process death, like every other field on this screen.
     var groupName by rememberSaveable { mutableStateOf("") }
+    var isAiTeam by rememberSaveable { mutableStateOf(false) }
+    var ownerPays by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize().agentAtmosphere(c.body, c)) {
         Column(Modifier.fillMaxSize()) {
             AgentTop(c, hairline = false) {
-                AgentAppBar("New Group", c, onClose, close = true) {
+                AgentAppBar(stringResource(R.string.agent_new_group_title), c, onClose, close = true) {
                     Box(
                         Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)
                             .tap48({ onCreate(groupName.trim()) }, Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(c.plusFill))
                             .padding(horizontal = 18.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text("Create", style = t(16, 22, true), color = c.plusIcon) }
+                    ) { Text(stringResource(R.string.agent_new_group_create), style = t(16, 22, true), color = c.plusIcon) }
                 }
             }
             Column(
@@ -1708,19 +1713,36 @@ fun DuaAgentNewGroupScreen(
                                 .weight(1f)
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(c.navSelected),
+                                .then(if (!isAiTeam) Modifier.background(c.navSelected) else Modifier)
+                                .clickable(role = Role.Tab) { isAiTeam = false },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("Custom Group", style = t(13, 22, true), color = selectedInk)
+                            Text(
+                                stringResource(R.string.agent_new_group_custom),
+                                style = t(13, 22, !isAiTeam),
+                                color = if (!isAiTeam) selectedInk else c.ink2,
+                            )
                         }
-                        Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("AI Agent Team", style = t(13, 22), color = c.ink2)
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(18.dp))
+                                .then(if (isAiTeam) Modifier.background(c.navSelected) else Modifier)
+                                .clickable(role = Role.Tab) { isAiTeam = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.agent_new_group_ai_team),
+                                style = t(13, 22, isAiTeam),
+                                color = if (isAiTeam) selectedInk else c.ink2,
+                            )
                         }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.padding(horizontal = 16.dp).height(36.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Group Name", style = t(13, 18, true), color = c.ink, modifier = Modifier.padding(top = 8.dp))
+                    Text(stringResource(R.string.agent_new_group_name_label), style = t(13, 18, true), color = c.ink, modifier = Modifier.padding(top = 8.dp))
                     // A REAL input, not a Text painted to look like one.
                     //
                     // The old version was a bordered Box holding the placeholder
@@ -1745,7 +1767,7 @@ fun DuaAgentNewGroupScreen(
                         decorationBox = { inner ->
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                                 if (groupName.isEmpty()) {
-                                    Text("Enter group name (Optional)", style = t(13, 18), color = c.ink2)
+                                    Text(stringResource(R.string.agent_new_group_name_hint), style = t(13, 18), color = c.ink2)
                                 }
                                 inner()
                             }
@@ -1758,14 +1780,14 @@ fun DuaAgentNewGroupScreen(
                 // centred on it (6dp above the text top), so the row starts 6dp earlier.
                 Spacer(Modifier.height(5.dp))
                 Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Selected 1", style = t(13, 18), color = c.ink2, modifier = Modifier.padding(top = 6.dp))
+                    Text(stringResource(R.string.agent_new_group_selected_one), style = t(13, 18), color = c.ink2, modifier = Modifier.padding(top = 6.dp))
                     Box(Modifier.size(30.dp)) {
                         AgentAvatar(agentId, agentName, 28.dp)
                         AgentBadgeDot(9.dp, c, c.body, Modifier.align(Alignment.BottomEnd))
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                SearchField(c, "Search")
+                SearchField(c, stringResource(R.string.home_search_placeholder))
                 Spacer(Modifier.height(12.dp))
                 Row(
                     Modifier
@@ -1776,12 +1798,12 @@ fun DuaAgentNewGroupScreen(
                 ) {
                     UnderlinedTab({
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Agents", style = t(14, 20, true), color = c.ink)
+                            Text(stringResource(R.string.agent_new_group_tab_agents), style = t(14, 20, true), color = c.ink)
                             Text(GROUP_AGENTS.size.toString(), style = t(13, 20), color = c.ink2)
                         }
                     }, c, on = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Friends", style = t(14, 20), color = c.ink2)
+                        Text(stringResource(R.string.agent_new_group_tab_friends), style = t(14, 20), color = c.ink2)
                         Text("0", style = t(13, 20), color = c.ink2)
                     }
                 }
@@ -1806,29 +1828,54 @@ fun DuaAgentNewGroupScreen(
                 .height(96.dp),
         ) {
             Row(Modifier.offset(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Payment Mode", style = t(13, 18, true), color = c.ink)
+                Text(stringResource(R.string.agent_new_group_payment_mode), style = t(13, 18, true), color = c.ink)
                 Row(Modifier.offset(y = (-4).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(
                         Modifier
                             .minTouchTarget()
                             .height(28.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(c.navSelected)
+                            .then(
+                                if (!ownerPays) Modifier.background(c.navSelected)
+                                else Modifier.border(1.dp, c.border, RoundedCornerShape(14.dp)),
+                            )
+                            .clickable(role = Role.RadioButton) { ownerPays = false }
                             .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text("Members Pay", style = t(12, 16, true), color = selectedInk) }
+                    ) {
+                        Text(
+                            stringResource(R.string.agent_new_group_members_pay),
+                            style = t(12, 16, !ownerPays),
+                            color = if (!ownerPays) selectedInk else c.ink2,
+                        )
+                    }
                     Box(
                         Modifier
                             .minTouchTarget()
                             .height(28.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .border(1.dp, c.border, RoundedCornerShape(14.dp))
+                            .then(
+                                if (ownerPays) Modifier.background(c.navSelected)
+                                else Modifier.border(1.dp, c.border, RoundedCornerShape(14.dp)),
+                            )
+                            .clickable(role = Role.RadioButton) { ownerPays = true }
                             .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text("Owner Pays", style = t(12, 16), color = c.ink2) }
+                    ) {
+                        Text(
+                            stringResource(R.string.agent_new_group_owner_pays),
+                            style = t(12, 16, ownerPays),
+                            color = if (ownerPays) selectedInk else c.ink2,
+                        )
+                    }
                 }
             }
-            Text("Each member uses their own credits", style = t(12, 16), color = c.ink2, modifier = Modifier.offset(16.dp, 44.dp))
+            Text(
+                stringResource(if (ownerPays) R.string.agent_new_group_owner_hint else R.string.agent_new_group_payment_hint),
+                style = t(12, 16),
+                color = c.ink2,
+                modifier = Modifier.offset(16.dp, 44.dp),
+            )
         }
     }
 }
