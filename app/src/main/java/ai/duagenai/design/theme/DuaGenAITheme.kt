@@ -26,16 +26,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 
@@ -704,60 +696,4 @@ fun PandaMark(
     )
 }
 
-/**
- * The agent mark: a robot illustration, drawn with [Canvas] so it needs no
- * bitmap and scales to any size.
- *
- * The Teamily AI reference draws the official agent as a robot, not as the
- * panda. This is the same shape the dock's "Agents" tab already uses (antenna,
- * rounded head, two eyes, side ears), filled rather than stroked so it reads at
- * avatar sizes. Decorative unless [contentDescription] is set.
- */
-@Composable
-fun RobotMark(
-    size: Dp,
-    modifier: Modifier = Modifier,
-    contentDescription: String? = null,
-) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    Canvas(
-        modifier
-            .size(size)
-            .then(
-                if (contentDescription != null) {
-                    Modifier.semantics { this.contentDescription = contentDescription }
-                } else {
-                    Modifier
-                },
-            ),
-    ) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = Stroke(width = w * 0.075f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        // Antenna.
-        drawLine(ink, Offset(w * 0.5f, h * 0.10f), Offset(w * 0.5f, h * 0.26f), stroke.width, StrokeCap.Round)
-        drawCircle(ink, radius = w * 0.055f, center = Offset(w * 0.5f, h * 0.08f))
-        // Head.
-        val head = Path().apply {
-            moveTo(w * 0.30f, h * 0.26f)
-            lineTo(w * 0.70f, h * 0.26f)
-            quadraticTo(w * 0.82f, h * 0.26f, w * 0.82f, h * 0.38f)
-            lineTo(w * 0.82f, h * 0.70f)
-            quadraticTo(w * 0.82f, h * 0.82f, w * 0.70f, h * 0.82f)
-            lineTo(w * 0.30f, h * 0.82f)
-            quadraticTo(w * 0.18f, h * 0.82f, w * 0.18f, h * 0.70f)
-            lineTo(w * 0.18f, h * 0.38f)
-            quadraticTo(w * 0.18f, h * 0.26f, w * 0.30f, h * 0.26f)
-            close()
-        }
-        drawPath(head, color = ink, style = stroke)
-        // Eyes.
-        drawCircle(ink, radius = w * 0.055f, center = Offset(w * 0.38f, h * 0.50f))
-        drawCircle(ink, radius = w * 0.055f, center = Offset(w * 0.62f, h * 0.50f))
-        // Mouth.
-        drawLine(ink, Offset(w * 0.40f, h * 0.66f), Offset(w * 0.60f, h * 0.66f), stroke.width, StrokeCap.Round)
-        // Side ears.
-        drawLine(ink, Offset(w * 0.10f, h * 0.48f), Offset(w * 0.10f, h * 0.60f), stroke.width, StrokeCap.Round)
-        drawLine(ink, Offset(w * 0.90f, h * 0.48f), Offset(w * 0.90f, h * 0.60f), stroke.width, StrokeCap.Round)
-    }
-}
+

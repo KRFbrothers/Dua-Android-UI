@@ -30,7 +30,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.theme.DemoBadge
 import ai.duagenai.design.theme.PandaMark
-import ai.duagenai.design.theme.RobotMark
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -314,8 +313,9 @@ fun HomeScreen(
     /** Public profile's AGENTS list: the user's real agents, by name. */
     profileAgents: List<String> = emptyList(),
     /**
-     * Agent home's header avatar. Null draws the app's own robot mark in the
-     * 48.dp circle — never a photo of a real person.
+     * Agent home's header photo. Null draws `dua_user_avatar` in the 48.dp
+     * circle. A 10.dp `#42D982` online dot with a 2.dp `#1D2220` ring sits on
+     * that circle's top-right rim. The green app badge is [AppBadge].
      */
     userAvatar: Painter? = null,
     hasUnreadMemory: Boolean = false,
@@ -502,7 +502,6 @@ fun HomeScreen(
                 // Dua Work hero card is FIXED: remains pinned at top during scroll
                 DuaWorkHeroCard(
                     onClick = onOpenDuaWorkChat,
-                    profileName = profileName,
                     // Same screen-edge inset as the top bar and the search row
                     // above it, so the card's left edge lines up with them.
                     modifier = Modifier.padding(
@@ -787,9 +786,8 @@ private fun AgentHomeTopBar(
             .fillMaxWidth()
             .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.smd, bottom = spacing.sm),
     ) {
-        // LEFT — the app's own mark, not a photo of a person: the reference's
-        // top-bar avatar is a human photo, but shipping a real person's face as
-        // the default is wrong, so this uses the app's own robot mark.
+        // LEFT — the user's photo: 42.dp clean visual circle inside 48.dp touch target (no online dot, matching Teamily AI).
+        val photo = userAvatar ?: painterResource(R.drawable.dua_user_avatar)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -803,18 +801,13 @@ private fun AgentHomeTopBar(
                     .size(sizes.avatarTopBar)
                     .clip(CircleShape)
                     .background(palette.chromeFill),
-                contentAlignment = Alignment.Center,
             ) {
-                if (userAvatar != null) {
-                    Image(
-                        painter = userAvatar,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    RobotMark(size = sizes.iconXl)
-                }
+                Image(
+                    painter = photo,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
 
@@ -933,12 +926,12 @@ private fun DuaHomeWelcome(
 }
 
 /**
- * The app badge: the robot mark, at [size]. The reference draws the app's own
- * mark as a robot, not as the panda.
+ * The app badge: the panda mark, at [size]. The panda is already a circle
+ * with transparent corners, so this does not add a green tile behind it.
  */
 @Composable
 private fun AppBadge(size: Dp) {
-    RobotMark(size = size)
+    PandaMark(size = size)
 }
 
 /**
@@ -1054,8 +1047,6 @@ private fun SearchRow(
 internal fun DuaWorkHeroCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** The signed-in user's name, for "<name>'s Personal Agent". */
-    profileName: String = "",
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1064,11 +1055,7 @@ internal fun DuaWorkHeroCard(
     val haptic = LocalHapticFeedback.current
     val heroShape = TeamilyShapes.md
     val lightCard = palette.borderStrong != null
-    val heroTitle = if (profileName.isBlank()) {
-        stringResource(R.string.dua_work_hero_title_fallback)
-    } else {
-        stringResource(R.string.dua_work_hero_title_pattern, profileName)
-    }
+    val heroTitle = stringResource(R.string.dua_work_title)
     val heroSubtitle = stringResource(R.string.dua_work_hero_subtitle)
     val heroTimestamp = stringResource(R.string.dua_work_hero_timestamp)
     // Light: soft 4dp shadow. Colors stay the palette's low-alpha tokens.
@@ -1127,7 +1114,7 @@ internal fun DuaWorkHeroCard(
                 size = sizes.avatarRow,
                 mini = { VerifiedCheck() },
             ) {
-                RobotMark(size = sizes.avatarRow)
+                PandaMark(size = sizes.avatarRow)
             }
             Spacer(Modifier.width(spacing.md))
             Column(Modifier.weight(1f)) {
@@ -1389,9 +1376,6 @@ private fun SectionHeader(
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    // The reference draws the section glyphs in the bright brand green, while
-    // the label stays the muted ink. Two tokens, not one.
-    val glyph = teamilyPalette().sectionIcon
     val expandedState = stringResource(R.string.home_section_expanded)
     val collapsedState = stringResource(R.string.home_section_collapsed)
     val rotation by animateFloatAsState(
@@ -1441,13 +1425,13 @@ private fun SectionHeader(
                         lineTo(w * 0.52f, h * 0.22f)
                         close()
                     }
-                    drawPath(p, color = glyph, style = stroke)
-                    drawLine(glyph, Offset(w * 0.40f, h * 0.60f), Offset(w * 0.12f, h * 0.88f), stroke.width, StrokeCap.Round)
+                    drawPath(p, color = ink, style = stroke)
+                    drawLine(ink, Offset(w * 0.40f, h * 0.60f), Offset(w * 0.12f, h * 0.88f), stroke.width, StrokeCap.Round)
                 }
                 // A round speech bubble with a tail.
                 SectionIcon.Chat -> {
-                    drawCircle(glyph, radius = w * 0.40f, center = Offset(w * 0.52f, h * 0.48f), style = stroke)
-                    drawLine(glyph, Offset(w * 0.22f, h * 0.72f), Offset(w * 0.12f, h * 0.90f), stroke.width, StrokeCap.Round)
+                    drawCircle(ink, radius = w * 0.40f, center = Offset(w * 0.52f, h * 0.48f), style = stroke)
+                    drawLine(ink, Offset(w * 0.22f, h * 0.72f), Offset(w * 0.12f, h * 0.90f), stroke.width, StrokeCap.Round)
                 }
             }
         }
@@ -1564,7 +1548,7 @@ private fun AgentHomeList(
                                 miniBadge = false,
                                 size = sizes.avatarRow,
                             ) {
-                                RobotMark(
+                                PandaMark(
                                     size = sizes.avatarRow,
                                     contentDescription = item.title,
                                 )
@@ -1623,7 +1607,7 @@ private fun AgentHomeHeaderBlock(
                             miniBadge = false,
                             size = sizes.avatarRow,
                         ) {
-                            RobotMark(
+                            PandaMark(
                                 size = sizes.avatarRow,
                                 contentDescription = item.title,
                             )
