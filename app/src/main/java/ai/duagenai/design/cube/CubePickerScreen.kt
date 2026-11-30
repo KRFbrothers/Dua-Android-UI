@@ -212,7 +212,7 @@ fun CreateAgentScreen(
                 animationSpec = tween(TeamilyMotion.durationSmall),
                 label = "createAgentRingAlpha",
             )
-            val allSilhouettes = remember { AgentSilhouette.values().toList() }
+            val allSilhouettes = remember { AgentSilhouette.entries }
             val cycleSilhouette: () -> Unit = {
                 val nextIndex = (allSilhouettes.indexOf(silhouette) + 1) % allSilhouettes.size
                 silhouette = allSilhouettes[nextIndex]
@@ -297,7 +297,7 @@ fun CreateAgentScreen(
                 modifier = Modifier.selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                AgentSilhouette.values().toList().chunked(CreateAgentShapeColumns).forEach { row ->
+                AgentSilhouette.entries.chunked(CreateAgentShapeColumns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         row.forEach { s ->
                             AgentShapeCell(
@@ -320,7 +320,7 @@ fun CreateAgentScreen(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                AgentSwatch.values().forEach { entry ->
+                AgentSwatch.entries.forEach { entry ->
                     AgentSwatchDot(
                         swatch = entry,
                         color = entry.color(palette),
@@ -448,7 +448,7 @@ enum class AgentSilhouette(val label: String) {
 
         /** Parses a stored key, falling back to [DEFAULT]. */
         fun fromKey(key: String?): AgentSilhouette =
-            values().firstOrNull { it.name == key } ?: DEFAULT
+            entries.firstOrNull { it.name == key } ?: DEFAULT
     }
 }
 
@@ -487,7 +487,7 @@ enum class AgentSwatch(val label: String) {
 
         /** Parses a stored key, falling back to [DEFAULT]. */
         fun fromKey(key: String?): AgentSwatch =
-            values().firstOrNull { it.name == key } ?: DEFAULT
+            entries.firstOrNull { it.name == key } ?: DEFAULT
     }
 }
 

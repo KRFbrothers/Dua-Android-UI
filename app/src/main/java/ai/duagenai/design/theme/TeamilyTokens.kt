@@ -161,8 +161,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     bgCanvasGradient = Brush.verticalGradient(
         listOf(Color(0xFF1D2120), Color(0xFF1D2120), Color(0xFF1D2120)),
     ),
-    // AMOLED surface & dock.
-    bgSurface = Color(0xFF1A231E),
+    // Elevated dark surface (+1 M3 tonal step above #1D2120 bgCanvas, below #272E2B bgElevated).
+    bgSurface = Color(0xFF232B27),
     // --nv-glass-2-surface dark
     surfaceGradient = Brush.verticalGradient(
         0f to Color(0xBD2F3932),
@@ -197,8 +197,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     topbarBg = Color(0xFF1D2120),
     // Top of `--nv-glass-surface` dark (spec allows solid #323B36 only as an elevated fallback).
     composerBg = Color(0xFF222D27),
-    // Live measured dock fill: #1F2521 (R=31, G=37, B=33).
-    bottomnavBg = Color(0xFF1F2521),
+    // Floating dark dock fill: elevated above #1D2120 canvas, matching ChatBar surfaceContainerHigh.
+    bottomnavBg = DuagenAISurfaceDarkHigh,
     // Live measured primary text: #F7F9F7 (R=247, G=249, B=247)
     textPrimary = DuagenAIInkDark,
     // Section labels on the home list, sampled 8 Nov 2026: #B4BFB8

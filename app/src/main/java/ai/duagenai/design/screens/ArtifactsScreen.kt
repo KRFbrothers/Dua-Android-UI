@@ -412,8 +412,8 @@ fun ArtifactsScreen(
                                 }
                             },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = palette.border,
-                                unfocusedBorderColor = palette.border,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent,
                             ),
@@ -1195,7 +1195,7 @@ private fun ArtifactCard(
                 contentDescription = "${artifact.title}, ${artifact.type}"
             },
         shape = TeamilyShapes.card,
-        color = palette.bgCanvas,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, palette.borderGradient),
     ) {
         Column(Modifier.padding(spacing.sm)) {

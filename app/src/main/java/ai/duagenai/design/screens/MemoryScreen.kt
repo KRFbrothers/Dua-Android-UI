@@ -412,7 +412,7 @@ fun MemoryScreen(
                     contentPadding = PaddingValues(horizontal = spacing.gutter),
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
-                    items(MemoryCategory.values().toList()) { entry ->
+                    items(MemoryCategory.entries) { entry ->
                         FilterChip(
                             selected = entry == category,
                             onClick = { category = entry },
@@ -1027,7 +1027,7 @@ private fun MemoryCard(
         // 20dp corners. The Surface itself is the solid `bgCanvas` so the
         // translucent gradient never lets the swipe-to-delete red show through.
         shape = TeamilyShapes.card,
-        color = teamilyPalette().bgCanvas,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, teamilyPalette().borderGradient),
     ) {
         Row(

@@ -185,7 +185,7 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     thumbOn = if (dark) p.tileInk else p.accentContrast,
     scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
-    tabIdle = p.textSecondary, tabActive = p.textPrimary, tabUnderline = p.logoMint,
+    tabIdle = p.textSecondary, tabActive = p.textPrimary, tabUnderline = if (dark) p.logoMint else p.accent,
     focusRing = if (dark) p.accentHover else p.accent,
     dashed = if (dark) TeamilyMarks.dashedDark else (p.borderStrong ?: TeamilyMarks.dashedLight),
     emptyIconBg = p.chromeFill,
@@ -1154,7 +1154,7 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                         Text(name, style = t(16, 22), color = c.ink, modifier = Modifier.weight(1f))
                         Box(
                             Modifier.tap48(
-                                {}, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, c.border, RoundedCornerShape(16.dp)),
+                                {}, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
                             ).padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) { Text("Connect", style = t(13, 18, true), color = c.ink) }

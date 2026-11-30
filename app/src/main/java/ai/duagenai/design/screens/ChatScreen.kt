@@ -1160,7 +1160,7 @@ private fun ChatStarterChips(
         stringResource(R.string.chat_starter_brainstorm) to Icons.Outlined.Lightbulb,
     )
     val isDark = DuaGenAITheme.isDark
-    val chipColor = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val chipColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val chipBorder = if (isDark) {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     } else {

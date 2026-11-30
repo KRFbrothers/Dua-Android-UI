@@ -877,7 +877,7 @@ internal fun ConnectorsScreen(
                         .fillMaxWidth()
                         .padding(horizontal = spacing.gutter, vertical = spacing.xs),
                     shape = RoundedCornerShape(28.dp),
-                    color = palette.surfaceRecessed,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Row(
                         modifier = Modifier
@@ -932,7 +932,7 @@ internal fun ConnectorsScreen(
                                 .semantics { contentDescription = if (row.connected) "Connected" else "Connect" },
                             shape = DuaGenAITheme.shapes.pill,
                             color = if (row.connected) {
-                                palette.signalGreen.copy(alpha = 0.18f)
+                                palette.primarySoft
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant
                             },
@@ -945,13 +945,13 @@ internal fun ConnectorsScreen(
                                 Icon(
                                     if (row.connected) Icons.Outlined.LinkOff else Icons.Outlined.Language,
                                     contentDescription = null,
-                                    tint = if (row.connected) palette.signalGreen else MaterialTheme.colorScheme.onSurface,
+                                    tint = if (row.connected) palette.primaryInk else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
                                     text = if (row.connected) "Connected" else "Connect",
                                     style = DuaGenAITextStyles.button,
-                                    color = if (row.connected) palette.signalGreen else MaterialTheme.colorScheme.onSurface,
+                                    color = if (row.connected) palette.primaryInk else MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
@@ -1536,7 +1536,7 @@ internal fun SkillConfigScreen(
                             Icon(
                                 Icons.Outlined.Tune,
                                 contentDescription = null,
-                                tint = palette.signalGreen,
+                                tint = palette.primaryInk,
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
@@ -1547,12 +1547,12 @@ internal fun SkillConfigScreen(
                         }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = palette.signalGreen.copy(alpha = 0.15f),
+                            color = palette.primarySoft,
                         ) {
                             Text(
                                 text = stringResource(R.string.capability_active_count, enabledIds.size + activeTools.size),
                                 style = DuaGenAITextStyles.meta,
-                                color = palette.signalGreen,
+                                color = palette.primaryInk,
                                 modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
                             )
                         }
@@ -1609,10 +1609,10 @@ internal fun SkillConfigScreen(
                         label = { Text(label) },
                         modifier = Modifier.minTouchTarget(),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = palette.surfaceRecessed,
-                            selectedLabelColor = palette.signalGreen,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
-                        border = if (selectedCategory == index) BorderStroke(1.dp, palette.signalGreen) else null,
+                        border = if (selectedCategory == index) BorderStroke(1.dp, palette.primaryInk) else null,
                     )
                 }
             }
@@ -1643,8 +1643,8 @@ internal fun SkillConfigScreen(
                                     )
                                     .semantics { contentDescription = "${skill.title} persona" },
                                 shape = RoundedCornerShape(12.dp),
-                                color = palette.surfaceRecessed,
-                                border = BorderStroke(1.dp, if (on) palette.signalGreen.copy(alpha = 0.5f) else palette.border),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(1.dp, if (on) palette.primaryInk.copy(alpha = 0.5f) else palette.border),
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -1656,14 +1656,14 @@ internal fun SkillConfigScreen(
                                 ) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (on) palette.signalGreen.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
+                                        color = if (on) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 Icons.Outlined.SmartToy,
                                                 contentDescription = null,
-                                                tint = if (on) palette.signalGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = if (on) palette.primaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }
@@ -1681,12 +1681,12 @@ internal fun SkillConfigScreen(
                                             if (on) {
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
-                                                    color = palette.signalGreen.copy(alpha = 0.15f),
+                                                    color = palette.primarySoft,
                                                 ) {
                                                     Text(
                                                         text = stringResource(R.string.capability_active),
                                                         style = DuaGenAITextStyles.meta,
-                                                        color = palette.signalGreen,
+                                                        color = palette.primaryInk,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     )
                                                 }
@@ -1738,7 +1738,7 @@ internal fun SkillConfigScreen(
                                     )
                                     .semantics { contentDescription = "${tool.name} tool" },
                                 shape = RoundedCornerShape(12.dp),
-                                color = palette.surfaceRecessed,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, palette.border),
                             ) {
                                 Row(
@@ -1810,7 +1810,7 @@ internal fun SkillConfigScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(28.dp),
-                            color = palette.surfaceRecessed,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             Row(
                                 modifier = Modifier
@@ -1822,14 +1822,14 @@ internal fun SkillConfigScreen(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (server.enabled) palette.signalGreen.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
+                                    color = if (server.enabled) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.size(48.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             Icons.Outlined.Dns,
                                             contentDescription = null,
-                                            tint = if (server.enabled) palette.signalGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (server.enabled) palette.primaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(22.dp),
                                         )
                                     }
