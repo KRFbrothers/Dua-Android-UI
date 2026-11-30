@@ -44,6 +44,7 @@ import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.AgentsUiState
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
@@ -425,6 +426,15 @@ fun DuaGenAINavHost(
     // Artifact bookmarks, persisted per artifact id. Read here so the Artifacts
     // tab's bookmark buttons reflect the saved set on every visit.
     val bookmarkedArtifacts by settings.bookmarkedArtifacts.collectAsStateWithLifecycle(emptySet())
+    // Artifact ids the user has already seen on the Space tab. The dock's Space
+    // dot is DERIVED from this against the loaded list, so it is a real signal:
+    // an artifact that arrived and has not been looked at is unread.
+    val seenArtifacts by settings.seenArtifacts.collectAsStateWithLifecycle(emptySet())
+    val artifactsState by artifactsRepository.state.collectAsStateWithLifecycle()
+    val loadedArtifacts = (artifactsState as? ArtifactsUiState.Loaded)?.artifacts.orEmpty()
+    // Unread = something is there that the user has not seen. Empty list, or a
+    // list they have already looked at, means no dot — never a permanent one.
+    val hasUnreadSpace = loadedArtifacts.any { it.id !in seenArtifacts }
     val profileName by settings.profileName.collectAsStateWithLifecycle("")
     val profileAbout by settings.profileAbout.collectAsStateWithLifecycle("")
     val profileUsername by settings.profileUsername.collectAsStateWithLifecycle("")
@@ -461,6 +471,8 @@ fun DuaGenAINavHost(
             // The Me tab shows the user's own photo, the same one the Profile
             // screen shows. Null draws the panda mark.
             userPhotoPath = profilePhotoPath,
+            // The Space dot. It was drawn but never fed, so it could not appear.
+            hasUnreadSpace = hasUnreadSpace,
         )
     }
 
@@ -588,6 +600,9 @@ fun DuaGenAINavHost(
                     onSelectTab = { tab -> navController.navigateToTab(tab) },
                     selectedTab = selectedTab,
                     userPhotoPath = profilePhotoPath,
+                    // Home's own dock is a second HomeBottomNav, so it needs the
+                    // same flag or the dot would appear on four tabs and not here.
+                    hasUnreadSpace = hasUnreadSpace,
                     // Both the hero card and the pinned "Dua Work" row open the
                     // single official Dua Work engine thread ([AGENT_CHAT_ID]).
                     // The listed chats below use the same chat route as the drawer.
@@ -953,6 +968,14 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.ARTIFACTS) {
+                // Opening Space is what marks it read: the user is looking at the
+                // list, so every artifact in it has now been seen. Without this
+                // the dot would be permanent, which is the same lie as never
+                // showing it.
+                LaunchedEffect(loadedArtifacts) {
+                    val ids = loadedArtifacts.map { it.id }
+                    if (ids.isNotEmpty()) settings.markArtifactsSeen(ids)
+                }
                 // The screen reads from the repository, not a hardcoded list.
                 ArtifactsScreen(
                     repository = artifactsRepository,
