@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -1511,18 +1512,43 @@ fun DuaAgentArtifactsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = 
 
 @Composable
 private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
-    Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.chrome)) {
-        Well(icon, c.well, c.ink, Modifier.offset(16.dp, 12.dp))
-        Row(Modifier.offset(58.dp, 14.dp)) {
-            Text(title, style = t(15, 22, true), color = c.ink)
-            Spacer(Modifier.width(8.dp))
-            Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AgentIcon("copy", 14.dp, c.ink2)
-                Text("Off", style = t(12, 16), color = c.ink2)
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.chrome)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Well(icon, c.well, c.ink)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title,
+                    style = t(15, 22, true),
+                    color = c.ink,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AgentIcon("copy", 14.dp, c.ink2)
+                    Text(
+                        stringResource(if (checked) R.string.agent_api_status_on else R.string.agent_api_status_off),
+                        style = t(12, 16),
+                        color = if (checked) c.ink else c.ink2,
+                    )
+                }
             }
+            Text(body, style = t(13, 18), color = c.ink2)
         }
-        AgentToggle(checked, onToggle, c, title, Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp))
-        Text(body, style = t(13, 18), color = c.ink2, modifier = Modifier.padding(start = 58.dp, top = 40.dp, end = 72.dp, bottom = 22.dp))
+        AgentToggle(checked, onToggle, c, title)
     }
 }
 
@@ -1531,6 +1557,13 @@ private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, c
 fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_WORK_TITLE) {
     val c = rememberAgentColors()
     val toggles = remember { mutableStateMapOf<String, Boolean>() }
+    val apiTabs = listOf(
+        stringResource(R.string.agent_api_tab_setup),
+        stringResource(R.string.agent_api_tab_conversations),
+        stringResource(R.string.agent_api_tab_call_log),
+        stringResource(R.string.agent_api_tab_keys),
+        stringResource(R.string.agent_api_tab_site_access),
+    )
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(
             c,
@@ -1545,7 +1578,7 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
                         .height(28.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    listOf("Setup", "Conversations", "Call log", "Keys", "Site access").forEachIndexed { i, tab ->
+                    apiTabs.forEachIndexed { i, tab ->
                         UnderlinedTab({ Text(tab, style = t(14, 20, i == 0), color = if (i == 0) c.tabActive else c.tabIdle) }, c, on = i == 0)
                     }
                 }
@@ -1555,32 +1588,58 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
                 AgentIcon("book", 24.dp, c.ink, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
             }
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Spacer(Modifier.height(12.dp))
-            Text("On a website", style = t(18, 26, true), color = c.ink, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(
+                stringResource(R.string.agent_api_section_website_title),
+                style = t(18, 26, true),
+                color = c.ink,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             Spacer(Modifier.height(2.dp))
             Text(
-                "A chat bubble on your own site, answered by $agentName.", style = t(13, 18), color = c.ink2,
+                stringResource(R.string.agent_api_section_website_subtitle, agentName),
+                style = t(13, 18),
+                color = c.ink2,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             Spacer(Modifier.height(10.dp))
-            ApiCard(c, "bubble", "Website Widget", "Embed a chat bubble on any website", toggles["widget"] == true) { toggles["widget"] = it }
+            ApiCard(
+                c,
+                "bubble",
+                stringResource(R.string.agent_api_card_widget_title),
+                stringResource(R.string.agent_api_card_widget_body),
+                toggles["widget"] == true,
+            ) { toggles["widget"] = it }
             Spacer(Modifier.height(20.dp))
-            Text("From programs and other agents", style = t(18, 26, true), color = c.ink, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(
+                stringResource(R.string.agent_api_section_programs_title),
+                style = t(18, 26, true),
+                color = c.ink,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             Spacer(Modifier.height(2.dp))
             Text(
-                "Your backend over REST or the OpenAI SDK, and AI clients such as Claude Code over MCP.",
-                style = t(13, 18), color = c.ink2, modifier = Modifier.padding(horizontal = 16.dp),
+                stringResource(R.string.agent_api_section_programs_subtitle),
+                style = t(13, 18),
+                color = c.ink2,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
             Spacer(Modifier.height(10.dp))
             ApiCard(
-                c, "braces", "RESTful API for servers", "Call $agentName over HTTPS from your own backend.",
+                c,
+                "braces",
+                stringResource(R.string.agent_api_card_rest_title),
+                stringResource(R.string.agent_api_card_rest_body, agentName),
                 toggles["rest"] == true,
             ) { toggles["rest"] = it }
             Spacer(Modifier.height(10.dp))
             ApiCard(
-                c, "robot", "API for other Agents",
-                "Let Codex, Claude Code and other Agents discover and call $agentName over MCP.", toggles["mcp"] == true,
+                c,
+                "robot",
+                stringResource(R.string.agent_api_card_mcp_title),
+                stringResource(R.string.agent_api_card_mcp_body, agentName),
+                toggles["mcp"] == true,
             ) { toggles["mcp"] = it }
             Spacer(Modifier.height(24.dp))
         }
@@ -1596,19 +1655,36 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
 fun DuaAgentLiveSitesScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_WORK_TITLE) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, subtitle = "Built, connected, and operated by $agentName's Agent Team") {
-            AgentAppBar("Live Sites", c, onBack, center = true, icon = "window")
+        AgentTop(c, subtitle = stringResource(R.string.agent_live_sites_subtitle, agentName)) {
+            AgentAppBar(stringResource(R.string.agent_live_sites_title), c, onBack, center = true, icon = "window")
         }
-        Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 32.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Box(
-                Modifier.align(Alignment.TopCenter).offset(y = 216.dp).size(64.dp).clip(RoundedCornerShape(16.dp)).background(c.emptyIconBg),
+                Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(c.emptyIconBg),
                 contentAlignment = Alignment.Center,
             ) { AgentIcon("window", 28.dp, c.wellInk) }
-            Text("No live sites yet", style = t(18, 26, true), color = c.ink, modifier = Modifier.align(Alignment.TopCenter).offset(y = 296.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
-                "Sites $agentName builds and publishes appear here, each with its Web admin one click away.",
-                style = t(14, 20), color = c.ink2, textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.TopCenter).offset(y = 328.dp).width(300.dp),
+                stringResource(R.string.agent_live_sites_empty_title),
+                style = t(18, 26, true),
+                color = c.ink,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.agent_live_sites_empty_body, agentName),
+                style = t(14, 20),
+                color = c.ink2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 300.dp),
             )
         }
     }
@@ -1619,20 +1695,42 @@ fun DuaAgentLiveSitesScreen(modifier: Modifier = Modifier, onBack: () -> Unit = 
 fun DuaAgentMailScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, hairline = false) { AgentAppBar("Mail", c, onBack, center = true, icon = "mail") }
-        Box(Modifier.fillMaxSize()) {
+        AgentTop(c, hairline = false) {
+            AgentAppBar(stringResource(R.string.agent_mail_title), c, onBack, center = true, icon = "mail")
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 32.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Box(
-                Modifier.align(Alignment.TopCenter).offset(y = 235.dp).size(72.dp).clip(CircleShape).background(c.emptyIconBg),
+                Modifier.size(72.dp).clip(CircleShape).background(c.emptyIconBg),
                 contentAlignment = Alignment.Center,
             ) { AgentIcon("mail", 28.dp, c.wellInk) }
-            Text("Coming soon", style = t(20, 28, true), color = c.ink, modifier = Modifier.align(Alignment.TopCenter).offset(y = 327.dp))
+            Spacer(Modifier.height(20.dp))
             Text(
-                "Agent email, drafts, and replies", style = t(14, 20), color = c.ink2,
-                modifier = Modifier.align(Alignment.TopCenter).offset(y = 361.dp),
+                stringResource(R.string.agent_mail_coming_soon),
+                style = t(20, 28, true),
+                color = c.ink,
+                textAlign = TextAlign.Center,
             )
+            Spacer(Modifier.height(8.dp))
             Text(
-                "This section is coming soon on mobile.", style = t(13, 18), color = c.ink2,
-                modifier = Modifier.align(Alignment.TopCenter).offset(y = 387.dp),
+                stringResource(R.string.agent_mail_subtitle),
+                style = t(14, 20),
+                color = c.ink2,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.agent_mail_mobile_note),
+                style = t(13, 18),
+                color = c.ink2,
+                textAlign = TextAlign.Center,
             )
         }
     }
