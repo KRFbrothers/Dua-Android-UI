@@ -366,6 +366,19 @@ internal val BUILT_IN_AGENT_IDS: Set<String> = setOf(
 fun isAgentChatId(chatId: String): Boolean =
     chatId.startsWith(MADE_AGENT_PREFIX) || chatId in BUILT_IN_AGENT_IDS
 
+/**
+ * Prefix of a group the user created from New Group.
+ *
+ * EXPLICIT, not inferred. A group used to be a bare `UUID.randomUUID()`, which
+ * meant "is this a group?" could only be answered as "it is not an agent and
+ * not a person" — a proxy that silently mislabels the next id format someone
+ * introduces. The prefix makes the question answerable in one comparison.
+ */
+const val GROUP_CHAT_PREFIX = "group_"
+
+/** Whether [chatId] is a group the user created (New Group), not an agent. */
+fun isGroupChatId(chatId: String): Boolean = chatId.startsWith(GROUP_CHAT_PREFIX)
+
 /** Only agents the user made can be deleted; built-in agents cannot. */
 fun isUserMadeAgent(agentId: String): Boolean = agentId.startsWith(MADE_AGENT_PREFIX)
 

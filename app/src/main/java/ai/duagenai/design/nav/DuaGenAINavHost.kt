@@ -79,7 +79,9 @@ import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
 import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.isAgentChatId
+import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeScreen
@@ -769,6 +771,9 @@ fun DuaGenAINavHost(
                     chatId = chatId,
                     initialMessage = firstMessage.ifBlank { null },
                     chatTitle = shownTitle,
+                    // A group the user made is not an agent: its header must not
+                    // claim "Agent · always on".
+                    isGroup = isGroupChatId(chatId),
                     // Back returns to whatever opened the thread — Home, in the
                     // normal flow. popBackStack() is a no-op if the stack is
                     // empty, so a deep link into a chat cannot crash on back.
@@ -896,7 +901,9 @@ fun DuaGenAINavHost(
                         // The name the user typed, or the old default when they
                         // left the field empty (it is labelled Optional).
                         val title = typedName.ifBlank { "Agent Team" }
-                        val newGroupId = java.util.UUID.randomUUID().toString()
+                        // Prefixed, so the chat header can tell a group from an
+                        // agent without guessing from what the id is NOT.
+                        val newGroupId = GROUP_CHAT_PREFIX + java.util.UUID.randomUUID().toString()
                         scope.launch {
                             conversationsRepository.add(
                                 ConversationItem(
