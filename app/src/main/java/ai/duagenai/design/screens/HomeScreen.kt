@@ -1830,6 +1830,9 @@ private fun TabGlyph(
     userPhotoPath: String? = null,
 ) {
     val sizes = LocalDuaGenAISizes.current
+    // The Space glyph fills the front square with the dock colour so it
+    // occludes the two behind it, so it needs the same token the dock uses.
+    val palette = teamilyPalette()
     // The chat list keeps Chats selected. That tab's glyph is the panda
     // mark, drawn untinted at 28dp.
     if (tab == HomeTab.Chats) {
@@ -1892,22 +1895,51 @@ private fun TabGlyph(
                 drawPath(p, color = tint, style = stroke)
             }
 
-            // Stacked layers: three rounded squares, each offset up and right
-            // of the one below, so the stack reads as depth. This is the
-            // reference's Space glyph.
+            // Stacked layers: three rounded squares rotated 45 degrees, each
+            // offset up and right of the one in front, so the stack recedes
+            // into depth. This is the reference's Space glyph.
+            //
+            // Geometry is measured off the reference at 86px and expressed as
+            // fractions of the glyph box, so it scales with `sizes.iconLg`:
+            //   half-diagonal 35/86, corner radius 6/86, stroke 8/86,
+            //   step (8, -8)/86, front centre (35, 51)/86.
+            // The front square is drawn last and its interior is filled with
+            // the dock colour, so it occludes the two behind it — without that
+            // fill the three outlines cross and the stack reads as a mesh.
             HomeTab.Space -> {
-                val side = w * 0.50f
-                val radius = w * 0.11f
-                // Back to front: the lowest square is drawn first so the
-                // nearer ones overlap it.
+                val half = w * (35f / 86f)
+                val radius = w * (6f / 86f)
+                val step = w * (8f / 86f)
+                val frontX = w * (35f / 86f)
+                val frontY = h * (51f / 86f)
+                // Unit vectors along the four edges of the rotated square, so
+                // each corner can be rounded by stepping `radius` back along
+                // both edges and joining them with a quadratic through the
+                // vertex. A 90-degree corner needs exactly `radius` of setback.
+                val u = 0.70710678f
                 for (i in 2 downTo 0) {
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(w * 0.10f + w * 0.07f * i, h * 0.10f + h * 0.11f * i),
-                        size = androidx.compose.ui.geometry.Size(side, side),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-                        style = stroke,
-                    )
+                    val cx = frontX + step * i
+                    val cy = frontY - step * i
+                    // Vertices: top, right, bottom, left.
+                    val tx = cx; val ty = cy - half
+                    val rx = cx + half; val ry = cy
+                    val bx = cx; val by = cy + half
+                    val lx = cx - half; val ly = cy
+                    val path = Path().apply {
+                        moveTo(tx + radius * u, ty + radius * u)
+                        lineTo(rx - radius * u, ry - radius * u)
+                        quadraticBezierTo(rx, ry, rx - radius * u, ry + radius * u)
+                        lineTo(bx + radius * u, by - radius * u)
+                        quadraticBezierTo(bx, by, bx - radius * u, by - radius * u)
+                        lineTo(lx + radius * u, ly + radius * u)
+                        quadraticBezierTo(lx, ly, lx + radius * u, ly - radius * u)
+                        lineTo(tx - radius * u, ty + radius * u)
+                        quadraticBezierTo(tx, ty, tx + radius * u, ty + radius * u)
+                        close()
+                    }
+                    // Fill first (occludes what is behind), then the outline.
+                    drawPath(path, color = palette.bottomnavBg)
+                    drawPath(path, color = tint, style = stroke)
                 }
             }
 
