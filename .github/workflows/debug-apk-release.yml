@@ -68,6 +68,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # The exec bit on gradlew has been dropped by direct pushes twice
+      # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
       # Runs JVM unit tests before assembling the debug APK as a release gate.
       - name: Run unit tests and build the debug APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace

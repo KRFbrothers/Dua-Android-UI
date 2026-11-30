@@ -65,6 +65,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # The exec bit on gradlew has been dropped by direct pushes twice
+      # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
       # No upload-artifact step: this account's Actions artifact storage quota is
       # exhausted (see the header of debug-apk-release.yml), so it would fail the
       # job. The failing test names are printed in the log instead.
