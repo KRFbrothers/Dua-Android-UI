@@ -229,6 +229,7 @@ fun SidebarDrawer(
                     )
                     // Search had no behaviour before (a static pill), so the
                     // round button answers with the coming-soon snackbar.
+                    val searchCd = stringResource(R.string.drawer_search_cd)
                     Surface(
                         onClick = showComingSoon,
                         shape = CircleShape,
@@ -239,7 +240,7 @@ fun SidebarDrawer(
                         border = BorderStroke(1.dp, colors.hairline),
                         modifier = Modifier
                             .size(48.dp)
-                            .semantics { contentDescription = "Search" },
+                            .semantics { contentDescription = searchCd },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -373,6 +374,7 @@ fun SidebarDrawer(
                     .padding(horizontal = spacing.lg, vertical = spacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val newChatCd = stringResource(R.string.drawer_new_chat_cd)
                 Surface(
                     onClick = { onSelect(DrawerDestination.NewChat) },
                     shape = CircleShape,
@@ -381,7 +383,7 @@ fun SidebarDrawer(
                     shadowElevation = 4.dp,
                     modifier = Modifier
                         .sizeIn(minHeight = 52.dp)
-                        .semantics { contentDescription = "Start a new chat" },
+                        .semantics { contentDescription = newChatCd },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
