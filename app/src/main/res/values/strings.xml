@@ -143,6 +143,10 @@
     <string name="voice_live_captions_cd">Captions toggle</string>
     <string name="voice_live_speaker_cd">Speaker toggle</string>
     <string name="voice_live_more_cd">More options</string>
+    <string name="voice_live_mic_permission_needed">Microphone access needed</string>
+    <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
+    <string name="voice_live_mic_permission_allow">Allow mic</string>
+    <string name="voice_live_mic_permission_settings">Open settings</string>
     <!-- Quick Actions (ComposerPlusSheet) -->
     <string name="quick_actions_title">Quick Actions</string>
     <string name="quick_actions_close_cd">Close quick actions</string>

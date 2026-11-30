@@ -74,6 +74,7 @@ import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -105,6 +106,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -1244,10 +1246,14 @@ fun VoiceLiveScreen(
     val isDark = DuaGenAITheme.isDark
     val palette = teamilyPalette()
 
+    val audioPermission = rememberAudioPermission()
+    RequestAudioPermissionOnOpen(audioPermission)
+
     var isMicMuted by remember { mutableStateOf(false) }
     var isCameraOn by remember { mutableStateOf(false) }
     var isSpeakerMuted by remember { mutableStateOf(false) }
     var isCaptionsOn by remember { mutableStateOf(false) }
+    val micActive = audioPermission.granted && !isMicMuted
 
     val glowAlpha = if (isDark) 0.28f else 0.52f
     val backgroundBrush = Brush.verticalGradient(
@@ -1484,22 +1490,71 @@ fun VoiceLiveScreen(
                 Spacer(Modifier.height(8.dp))
 
                 // Status indication
-                val statusText = if (isMicMuted) {
-                    stringResource(R.string.voice_live_paused)
-                } else {
-                    stringResource(R.string.voice_live_listening)
+                val statusText = when {
+                    !audioPermission.granted -> stringResource(R.string.voice_live_mic_permission_needed)
+                    isMicMuted -> stringResource(R.string.voice_live_paused)
+                    else -> stringResource(R.string.voice_live_listening)
                 }
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = TeamilySansFontFamily,
                     ),
-                    color = if (isMicMuted) {
+                    color = if (!micActive) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
+
+                if (!audioPermission.granted) {
+                    Spacer(Modifier.height(16.dp))
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .widthIn(max = 360.dp)
+                            .fillMaxWidth()
+                            .testTag("voice_live_mic_permission_card"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.voice_live_mic_permission_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                FilledTonalButton(
+                                    onClick = audioPermission.request,
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("voice_live_allow_mic_button"),
+                                ) {
+                                    Text(stringResource(R.string.voice_live_mic_permission_allow))
+                                }
+                                if (audioPermission.denied) {
+                                    TextButton(
+                                        onClick = audioPermission.openSettings,
+                                        modifier = Modifier
+                                            .minTouchTarget()
+                                            .testTag("voice_live_mic_settings_button"),
+                                    ) {
+                                        Text(stringResource(R.string.voice_live_mic_permission_settings))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Bottom Control Dock (5 floating pill controls)
@@ -1562,7 +1617,13 @@ fun VoiceLiveScreen(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        // Subtle wave bars with breathing motion
+                        // Subtle wave bars with breathing motion (calm when muted or awaiting permission)
+                        val waveScale = if (micActive) pulseScale else 0.65f
+                        val waveColor = if (micActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1570,35 +1631,41 @@ fun VoiceLiveScreen(
                             Box(
                                 modifier = Modifier
                                     .width(3.dp)
-                                    .height(12.dp * pulseScale)
+                                    .height(12.dp * waveScale)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary),
+                                    .background(waveColor),
                             )
                             Box(
                                 modifier = Modifier
                                     .width(3.dp)
-                                    .height(20.dp * pulseScale)
+                                    .height(20.dp * waveScale)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary),
+                                    .background(waveColor),
                             )
                             Box(
                                 modifier = Modifier
                                     .width(3.dp)
-                                    .height(15.dp * pulseScale)
+                                    .height(15.dp * waveScale)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary),
+                                    .background(waveColor),
                             )
                         }
                     }
                 }
 
-                // 4. Mic mute toggle button
+                // 4. Mic mute / permission toggle button
                 VoiceLiveCircleButton(
-                    icon = if (isMicMuted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+                    icon = if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
                     contentDescription = stringResource(R.string.voice_live_mic_cd),
-                    onClick = { isMicMuted = !isMicMuted },
+                    onClick = {
+                        if (!audioPermission.granted) {
+                            audioPermission.request()
+                        } else {
+                            isMicMuted = !isMicMuted
+                        }
+                    },
                     isDark = isDark,
-                    tint = if (isMicMuted) {
+                    tint = if (!micActive) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurface

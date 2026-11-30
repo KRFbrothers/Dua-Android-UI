@@ -655,13 +655,22 @@ claim("9", "the SDK 34 Robolectric jar is a Gradle dependency", () =>
     "org.robolectric:android-all-instrumented:14-robolectric-10818077-i6",
   ),
 );
-claim("9", "RECORD_AUDIO is declared but never requested from Kotlin", () => {
-  const declared = read("app/src/main/AndroidManifest.xml").includes("android.permission.RECORD_AUDIO");
-  const used = grepLineCount(/RECORD_AUDIO/, ["app/src/main/java"]);
+// Fixed: RECORD_AUDIO is now declared and requested at runtime by VoiceLiveScreen.
+claim("9", "RECORD_AUDIO is declared in the manifest", () =>
+  has("app/src/main/AndroidManifest.xml", "android.permission.RECORD_AUDIO"),
+);
+claim("9", "RECORD_AUDIO is requested at runtime from Kotlin", () => {
+  const hook = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
+  const screen = read("app/src/main/java/ai/duagenai/design/screens/ChatScreen.kt");
+  const ok =
+    hook.includes("Manifest.permission.RECORD_AUDIO") &&
+    hook.includes("ActivityResultContracts.RequestPermission()") &&
+    screen.includes("rememberAudioPermission()") &&
+    screen.includes("RequestAudioPermissionOnOpen(");
   return {
-    ok: declared && used === 0,
-    expected: "declared in manifest, 0 Kotlin references",
-    actual: `declared=${declared}, kotlin refs=${used}`,
+    ok,
+    expected: "NotificationPermission.kt requests RECORD_AUDIO and ChatScreen.kt wires VoiceLiveScreen",
+    actual: ok ? "present" : "missing",
   };
 });
 

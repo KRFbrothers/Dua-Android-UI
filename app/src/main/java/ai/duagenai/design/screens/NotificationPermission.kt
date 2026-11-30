@@ -1,11 +1,16 @@
 package ai.duagenai.design.screens
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * The `POST_NOTIFICATIONS` runtime grant, as one reusable hook.
@@ -87,4 +95,94 @@ class NotificationPermissionState(
 @Composable
 fun RequestNotificationPermissionOnOpen(state: NotificationPermissionState) {
     LaunchedEffect(Unit) { state.request() }
+}
+
+/**
+ * The `RECORD_AUDIO` runtime grant, as one reusable hook for Voice Live.
+ *
+ * Keeps [AudioPermissionState.granted] in sync when the user returns from
+ * system Settings (`ON_RESUME`), exposes an explicit [AudioPermissionState.request]
+ * for button taps, and guards the initial arrival prompt with `rememberSaveable`
+ * so rotations do not nag the user.
+ */
+@Composable
+fun rememberAudioPermission(): AudioPermissionState {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var granted by remember {
+        mutableStateOf(
+            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    var askedOnOpen by rememberSaveable { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val nowGranted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+                granted = nowGranted
+                if (nowGranted) denied = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { result ->
+        granted = result
+        denied = !result
+    }
+
+    return AudioPermissionState(
+        granted = granted,
+        denied = denied,
+        request = {
+            if (!granted) {
+                askedOnOpen = true
+                launcher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        },
+        requestIfUnasked = {
+            if (!granted && !askedOnOpen) {
+                askedOnOpen = true
+                launcher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        },
+        openSettings = {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+                // No Settings activity available (e.g., stripped test/OEM environment).
+            }
+        },
+    )
+}
+
+/**
+ * What [rememberAudioPermission] returns.
+ */
+class AudioPermissionState(
+    val granted: Boolean,
+    val denied: Boolean,
+    val request: () -> Unit,
+    val requestIfUnasked: () -> Unit,
+    val openSettings: () -> Unit,
+)
+
+/**
+ * Requests `RECORD_AUDIO` once when Voice Live opens if not yet granted.
+ */
+@Composable
+fun RequestAudioPermissionOnOpen(state: AudioPermissionState) {
+    LaunchedEffect(Unit) { state.requestIfUnasked() }
 }
