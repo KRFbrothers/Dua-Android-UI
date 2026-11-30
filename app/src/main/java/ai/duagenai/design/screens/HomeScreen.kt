@@ -1376,9 +1376,6 @@ private fun SectionHeader(
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    // The reference draws the section glyphs in the bright brand green, while
-    // the label stays the muted ink. Two tokens, not one.
-    val glyph = teamilyPalette().sectionIcon
     val expandedState = stringResource(R.string.home_section_expanded)
     val collapsedState = stringResource(R.string.home_section_collapsed)
     val rotation by animateFloatAsState(
@@ -1428,13 +1425,13 @@ private fun SectionHeader(
                         lineTo(w * 0.52f, h * 0.22f)
                         close()
                     }
-                    drawPath(p, color = glyph, style = stroke)
-                    drawLine(glyph, Offset(w * 0.40f, h * 0.60f), Offset(w * 0.12f, h * 0.88f), stroke.width, StrokeCap.Round)
+                    drawPath(p, color = ink, style = stroke)
+                    drawLine(ink, Offset(w * 0.40f, h * 0.60f), Offset(w * 0.12f, h * 0.88f), stroke.width, StrokeCap.Round)
                 }
                 // A round speech bubble with a tail.
                 SectionIcon.Chat -> {
-                    drawCircle(glyph, radius = w * 0.40f, center = Offset(w * 0.52f, h * 0.48f), style = stroke)
-                    drawLine(glyph, Offset(w * 0.22f, h * 0.72f), Offset(w * 0.12f, h * 0.90f), stroke.width, StrokeCap.Round)
+                    drawCircle(ink, radius = w * 0.40f, center = Offset(w * 0.52f, h * 0.48f), style = stroke)
+                    drawLine(ink, Offset(w * 0.22f, h * 0.72f), Offset(w * 0.12f, h * 0.90f), stroke.width, StrokeCap.Round)
                 }
             }
         }

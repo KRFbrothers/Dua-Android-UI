@@ -47,11 +47,6 @@ val DuagenAIHeroCard      = Color(0xFFD2EDDD)
 // the hex and so light/dark can diverge without touching the composable.
 val DuagenAIHeroFill      = Color(0xFF253D30)
 
-// Bright brand green used for the section-header glyphs (#00FD6D), taken 1:1
-// from the reference. Distinct from `DuagenAIGreen` (#087C45), which is the
-// darker primary used for fills and text.
-val DuagenAIGreenBright   = Color(0xFF00FD6D)
-
 // Mint accent — sirf dots / indicators ke liye, TEXT ke liye nahi
 val DuagenAIMint           = Color(0xFF42D982)
 val DuagenAIMintInk        = Color(0xFF06301C)

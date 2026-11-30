@@ -84,14 +84,6 @@ data class TeamilyPalette(
     val plusIcon: Color,
     val navSelected: Color,
     val navSelectedContent: Color,
-    /**
-     * Section-header glyph colour on Agent home (the pin and the chat bubble).
-     *
-     * The reference draws these in the bright brand green (#00FD6D), not in the
-     * muted `onSurfaceVariant` ink the label uses. Its own token so the glyph
-     * and the label can differ without a literal in the screen.
-     */
-    val sectionIcon: Color,
     val iconIdle: Color,
     val accent: Color,
     val accentHover: Color,
@@ -222,7 +214,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Selected tab bubble #545A56, label #F7F9F7. Idle icons #EDF1ED.
     navSelected = Color(0xFF545A56),
     navSelectedContent = Color(0xFFF7F9F7),
-    sectionIcon = DuagenAIGreenBright,
     iconIdle = Color(0xFFEDF1ED),
     accent = DuagenAIGreen,
     // Dark --nv-green-600 / -800 / -50 (same ramp steps as the light values).
@@ -330,7 +321,6 @@ val TeamilyLightPalette = TeamilyPalette(
     plusIcon = DuagenAIGreenOn,
     navSelected = DuagenAIGreenSoft,
     navSelectedContent = DuagenAIGreenInk,
-    sectionIcon = DuagenAIGreenBright,
     iconIdle = Color(0xFF26372E),
     accent = DuagenAIGreen,
     accentHover = Color(0xFF118A51),
