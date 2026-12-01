@@ -2150,3 +2150,11 @@ private fun StorageLight() = DuaGenAITheme(darkTheme = false) { StorageScreen() 
 @Preview(name = "Storage — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun StorageDark() = DuaGenAITheme(darkTheme = true) { StorageScreen() }
+
+@Preview(name = "Login — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun LoginLight() = DuaGenAITheme(darkTheme = false) { LoginScreen() }
+
+@Preview(name = "Login — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun LoginDark() = DuaGenAITheme(darkTheme = true) { LoginScreen() }

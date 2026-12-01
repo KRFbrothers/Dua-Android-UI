@@ -1,8 +1,11 @@
 package ai.duagenai.design.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -423,6 +426,14 @@ object TeamilyMotion {
     const val springDampingRatio = 0.9238f
     fun <T> standardSpring(): SpringSpec<T> =
         spring(dampingRatio = springDampingRatio, stiffness = springStiffness)
+
+    /**
+     * A tween of [durationMillis], or a snap (zero duration) when the user
+     * asked the system to reduce motion. Same rule the voice pulse and the
+     * press-scale use: skip the animation entirely rather than shorten it.
+     */
+    fun <T> tweenOrSnap(reduceMotion: Boolean, durationMillis: Int): FiniteAnimationSpec<T> =
+        if (reduceMotion) snap() else tween(durationMillis)
 }
 
 /**

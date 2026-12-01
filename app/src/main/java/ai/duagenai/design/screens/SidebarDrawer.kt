@@ -78,7 +78,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /* ============================================================================
@@ -334,7 +333,7 @@ fun SidebarDrawer(
                         item {
                             Text(
                                 text = stringResource(R.string.agent_no_conversations),
-                                style = drawerRowText().copy(fontSize = 15.sp),
+                                style = DuaGenAITextStyles.tabLabel,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -351,7 +350,7 @@ fun SidebarDrawer(
                         item {
                             Text(
                                 text = stringResource(R.string.drawer_see_all),
-                                style = drawerRowText().copy(fontSize = 15.sp),
+                                style = DuaGenAITextStyles.tabLabel,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -397,7 +396,7 @@ fun SidebarDrawer(
                         Spacer(Modifier.width(spacing.sm))
                         Text(
                             text = stringResource(R.string.drawer_new_chat),
-                            style = drawerRowText().copy(fontWeight = FontWeight.Bold),
+                            style = DuaGenAITextStyles.drawerRow.copy(fontWeight = FontWeight.Bold),
                         )
                     }
                 }
@@ -430,12 +429,9 @@ fun SidebarDrawer(
     }
 }
 
-/** Drawer row text: regular weight, ~17sp, Lato via the theme. */
+/** Drawer row text: the theme's 17/26 [DuaGenAITextStyles.drawerRow] role. */
 @Composable
-private fun drawerRowText() = MaterialTheme.typography.bodyLarge.copy(
-    fontSize = 17.sp,
-    fontWeight = FontWeight.Normal,
-)
+private fun drawerRowText() = DuaGenAITextStyles.drawerRow
 
 /**
  * The Dua | Agent segmented control, under the drawer title.
@@ -519,6 +515,7 @@ private fun DrawerModeToggle(
                     color = if (active) MaterialTheme.colorScheme.onPrimary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -589,6 +586,24 @@ private fun DrawerHistoryRow(row: ChatRow, onClick: () -> Unit) {
     )
 }
 
+@Preview(name = "Drawer — light", showBackground = true, widthDp = 304, heightDp = 844)
+@Composable
+private fun DrawerLight() = DuaGenAITheme(darkTheme = false) {
+    SidebarDrawerPreview(
+        historyState = ConversationsUiState.Loaded(emptyList()),
+        history = PreviewDrawerHistory,
+    )
+}
+
+@Preview(name = "Drawer — dark", showBackground = true, widthDp = 304, heightDp = 844)
+@Composable
+private fun DrawerDark() = DuaGenAITheme(darkTheme = true) {
+    SidebarDrawerPreview(
+        historyState = ConversationsUiState.Loaded(emptyList()),
+        history = PreviewDrawerHistory,
+    )
+}
+
 @Preview(name = "Drawer — loading — light", showBackground = true, widthDp = 304, heightDp = 844)
 @Composable
 private fun DrawerHistoryLoadingLight() = DuaGenAITheme(darkTheme = false) {
@@ -617,12 +632,21 @@ private fun DrawerHistoryErrorDark() = DuaGenAITheme(darkTheme = true) {
     )
 }
 
+private val PreviewDrawerHistory = listOf(
+    ChatRow("preview_q3", "Q3 launch plan"),
+    ChatRow("preview_brief", "Competitor brief notes"),
+    ChatRow("preview_copy", "Website copy rewrite"),
+)
+
 @Composable
-private fun SidebarDrawerPreview(historyState: ConversationsUiState) {
+private fun SidebarDrawerPreview(
+    historyState: ConversationsUiState,
+    history: List<ChatRow> = emptyList(),
+) {
     SidebarDrawer(
         signedIn = false,
         mode = HomeMode.Dua,
-        history = emptyList(),
+        history = history,
         historyState = historyState,
         onSelect = {},
         onModeChange = {},

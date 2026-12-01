@@ -26,7 +26,6 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
@@ -150,6 +149,7 @@ import ai.duagenai.design.theme.TeamilyShapes
 import ai.duagenai.design.theme.TeamilyStroke
 import ai.duagenai.design.theme.teamilyCanvas
 import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.theme.rememberReduceMotion
 import ai.duagenai.design.theme.teamilyPressScale
 import ai.duagenai.design.theme.teamilyRestingShadow
 import androidx.compose.foundation.layout.widthIn
@@ -1198,6 +1198,7 @@ internal fun DuaWorkHeroCard(
                 style = DuaGenAITextStyles.chatRowTime,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("home_hero_timestamp"),
             )
         }
@@ -1380,6 +1381,7 @@ private fun EmptyChatsMessage(
                     ),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1434,9 +1436,10 @@ private fun SectionHeader(
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val expandedState = stringResource(R.string.home_section_expanded)
     val collapsedState = stringResource(R.string.home_section_collapsed)
+    val reduceMotion = rememberReduceMotion()
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 0f else -90f,
-        animationSpec = tween(TeamilyMotion.durationSmall),
+        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, TeamilyMotion.durationSmall),
         label = "chevron",
     )
     Row(
@@ -1876,6 +1879,7 @@ internal fun HomeBottomNav(
                                 ),
                                 color = tint,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2347,6 +2351,7 @@ private fun AgentsTabSwitcher(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(spacing.sm))
                 Box(
@@ -2410,6 +2415,7 @@ private fun AgentsSearchRow(
                             style = DuaGenAITextStyles.tabLabel,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     BasicTextField(
@@ -2500,6 +2506,7 @@ private fun AgentsSortChips(
                             MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2584,6 +2591,7 @@ private fun AgentCard(
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2645,6 +2653,7 @@ private fun AgentsEmptyState(
                         ),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
