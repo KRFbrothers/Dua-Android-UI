@@ -1640,8 +1640,6 @@ class RemoteInvitesDataSource(
     }
 }
 
-private fun encodePathSegment(value: String): String = java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
-
 private fun parseInvite(json: JSONObject): FriendInvite? {
     val id = json.optString("id").trim()
     if (id.isEmpty()) return null
