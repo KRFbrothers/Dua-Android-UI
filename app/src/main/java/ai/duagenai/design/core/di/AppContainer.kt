@@ -14,7 +14,11 @@ import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.chat.ChatViewModel
+import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.memory.MemoryViewModel
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -114,6 +118,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
             // from CreationExtras, see ChatViewModel.create.
             initializer { ChatTranscriptStore() }
             initializer { ChatViewModel.create(this) }
+            initializer { HomeViewModel.create(this) }
+            initializer { AgentsViewModel.create(this) }
+            initializer { MemoryViewModel.create(this) }
+            initializer { ArtifactsViewModel.create(this) }
         }
     }
 }

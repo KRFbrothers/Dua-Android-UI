@@ -86,6 +86,10 @@ Short version: branch off `main`, never commit to `main`, one branch one job, an
 | `app/src/main/java/ai/duagenai/design/nav/` | `MainActivity`, `DuaGenAINavHost`, routes |
 | `app/src/main/java/ai/duagenai/design/core/di/` | `AppContainer`, the manual DI container owned by `DuaGenAIApplication` |
 | `app/src/main/java/ai/duagenai/design/feature/chat/` | Chat thread MVVM: `ChatViewModel`, `ChatUiState`, `ChatRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/home/` | Home tab MVVM: `HomeViewModel`, `HomeUiState`, `HomeRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/agents/` | Agents tab MVVM: `AgentsViewModel`, `AgentsUiState`, `AgentsRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/memory/` | Memory tab MVVM: `MemoryViewModel`, `MemoryUiState`, `MemoryRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/artifacts/` | Artifacts tab MVVM: `ArtifactsViewModel`, `ArtifactsUiState`, `ArtifactsRoute` |
 | `app/src/main/res/values/strings.xml` | The one copy source |
 | `documents/M3-design_v01/` | Frozen design archive. Do not edit it |
 
