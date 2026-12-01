@@ -21,21 +21,26 @@ name: PR checks
 on:
   pull_request:
     branches: [main]
+    # `edited` covers a PR whose base was changed to main after it was opened
+    # (a stacked PR). Without it, #194 to #196 merged with no checks at all.
+    types: [opened, synchronize, reopened, edited]
 
 # Read-only: this job only checks out code and runs tests.
 permissions:
   contents: read
 
-# A new push to the same PR cancels the previous run.
-concurrency:
-  group: pr-checks-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   unit-tests:
     name: Unit tests
+    # A title or description edit is also `edited`; only a base change re-runs.
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A new push to the same PR cancels the previous run. Job-level, so a
+    # skipped title edit never cancels a run in progress.
+    concurrency:
+      group: pr-checks-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
 
     steps:
       - name: Check out the repository
@@ -59,8 +64,7 @@ jobs:
       - name: Accept Android SDK licenses & install SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" || \
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager "platforms;android-36" "build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
