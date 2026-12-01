@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -132,6 +133,8 @@ fun ChatBar(
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),
     onDismissChip: (String) -> Unit = {},
+    /** Non-null shows the skills icon next to `+`; it opens the Quick Skills sheet. */
+    onSkillsClick: (() -> Unit)? = null,
 ) {
     val palette = teamilyPalette()
     val isDark = DuaGenAITheme.isDark
@@ -142,6 +145,7 @@ fun ChatBar(
     val dictateCd = stringResource(R.string.chat_dictate_cd)
     val sendCd = stringResource(R.string.chat_send_cd)
     val stopCd = stringResource(R.string.chat_stop_cd)
+    val skillsCd = stringResource(R.string.skill_library_open_cd)
     val voiceCd = voiceContentDescription ?: stringResource(R.string.voice_note_cd)
 
     val hasText by remember(state) {
@@ -567,6 +571,30 @@ fun ChatBar(
                 }
             }
 
+            val skillsButton: @Composable () -> Unit = {
+                if (onSkillsClick != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onSkillsClick,
+                            )
+                            .semantics { contentDescription = skillsCd },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+
             val micButton: @Composable () -> Unit = {
                 Box(
                     modifier = Modifier
@@ -598,6 +626,7 @@ fun ChatBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     plusButton()
+                    skillsButton()
                     Spacer(Modifier.width(4.dp))
                     movableTextField(Modifier.weight(1f), resolvedPlaceholder)
                     if (!sending) {
@@ -623,6 +652,7 @@ fun ChatBar(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         plusButton()
+                        skillsButton()
                         Spacer(Modifier.weight(1f))
                         if (!sending) {
                             micButton()
@@ -655,6 +685,7 @@ fun ChatBar(
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),
     onDismissChip: (String) -> Unit = {},
+    onSkillsClick: (() -> Unit)? = null,
 ) {
     val state = rememberTextFieldState(initialText = value)
     val currentValue by rememberUpdatedState(value)
@@ -691,6 +722,7 @@ fun ChatBar(
         onStop = onStop,
         contextChips = contextChips,
         onDismissChip = onDismissChip,
+        onSkillsClick = onSkillsClick,
     )
 }
 

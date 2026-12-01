@@ -141,7 +141,7 @@ val ADK_BUILT_IN_TOOLS: List<String> = listOf(
 )
 
 /** Which composer sheet is open. Stored by name so `rememberSaveable` can keep it. */
-enum class ComposerSheet { None, Plus, Skills, Mcp }
+enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills }
 
 /**
  * The Quick Action sheet (`QuickActionSheet`). Matches the 5-section layout:

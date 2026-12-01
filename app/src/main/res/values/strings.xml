@@ -625,4 +625,73 @@
     <string name="settings_clear">Clear</string>
     <string name="chat_bubble_cd">%1$s bubble</string>
     <string name="chat_typing_cd">Agent is typing</string>
+    <!-- Skill Library: Quick Skills sheet, full library, details preview -->
+    <string name="skill_library_open_cd">Open skills</string>
+    <string name="quick_skills_title">Skills</string>
+    <string name="quick_skills_subtitle">%1$s · %2$s</string>
+    <plurals name="quick_skills_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="quick_skills_total">
+        <item quantity="one">%1$d total</item>
+        <item quantity="other">%1$d total</item>
+    </plurals>
+    <string name="quick_skills_browse_all">Browse all &gt;</string>
+    <string name="skill_library_search_hint">Search skills…</string>
+    <string name="skill_library_add">Add</string>
+    <string name="skill_library_added">✓ Added</string>
+    <string name="skill_library_add_skill">+ Add Skill</string>
+    <string name="skill_library_details">Details</string>
+    <string name="skill_library_add_cd">Add %1$s</string>
+    <string name="skill_library_remove_cd">Turn off %1$s</string>
+    <string name="skill_library_details_cd">Details for %1$s</string>
+    <string name="skill_library_title">Skill Library</string>
+    <string name="skill_library_subtitle">Browse, upload, or create skills to enhance Dua Work.</string>
+    <string name="skill_library_back_cd">Back</string>
+    <string name="skill_library_read_only_banner">This is a friend\'s agent. Skills are view-only.</string>
+    <string name="skill_library_tab_browse">Browse</string>
+    <string name="skill_library_tab_upload">Upload</string>
+    <string name="skill_library_tab_create">Create</string>
+    <string name="skill_library_tab_installed">Installed (%1$d)</string>
+    <string name="skill_category_all">All</string>
+    <string name="skill_category_productivity">Productivity</string>
+    <string name="skill_category_development">Development</string>
+    <string name="skill_category_creative">Creative</string>
+    <string name="skill_category_business">Business</string>
+    <string name="skill_category_document">Document</string>
+    <string name="skill_category_communication">Communication</string>
+    <string name="skill_category_research">Research</string>
+    <string name="skill_library_footer">%1$s · %2$s</string>
+    <plurals name="skill_library_available">
+        <item quantity="one">%1$d skill available</item>
+        <item quantity="other">%1$d skills available</item>
+    </plurals>
+    <plurals name="skill_library_installed_count">
+        <item quantity="one">%1$d installed</item>
+        <item quantity="other">%1$d installed</item>
+    </plurals>
+    <string name="skill_library_done">Done</string>
+    <string name="skill_library_empty">No skills found.</string>
+    <string name="skill_library_retry">Retry</string>
+    <string name="skill_library_load_failed">Skills load nahi ho paye.</string>
+    <string name="skill_library_upload_pick">Choose SKILL.md file</string>
+    <string name="skill_library_upload_hint">Pick a SKILL.md or .md file. Its name and description come from the frontmatter.</string>
+    <string name="skill_library_upload_read_failed">File read nahi ho payi.</string>
+    <string name="skill_library_upload_invalid">File mein skill name nahi mila. Frontmatter mein name: add karo.</string>
+    <string name="skill_library_preview_title">Preview</string>
+    <string name="skill_library_save">Save skill</string>
+    <string name="skill_library_saved">Skill save ho gaya.</string>
+    <string name="skill_library_create_hint">Describe what the skill should do…</string>
+    <string name="skill_library_create_title_hint">Title (optional)</string>
+    <string name="skill_library_generate">Generate Skill</string>
+    <string name="skill_library_generating">Generating…</string>
+    <string name="skill_library_generate_failed">Skill generate nahi ho paya.</string>
+    <string name="skill_library_installed_empty">No skills installed yet.</string>
+    <string name="skill_library_delete_cd">Delete %1$s</string>
+    <string name="skill_library_toggle_cd">%1$s enabled</string>
+    <string name="skill_library_starter">Starter</string>
+    <string name="skill_details_close_cd">Close</string>
+    <string name="skill_details_version">v%1$s</string>
+    <string name="skill_details_load_failed">Details load nahi ho paye.</string>
 </resources>
