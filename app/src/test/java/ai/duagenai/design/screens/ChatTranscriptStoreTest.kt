@@ -15,6 +15,7 @@ import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.parseAgentReply
 import ai.duagenai.design.data.safeChatErrorMessage
 import ai.duagenai.design.data.streamErrorOf
+import ai.duagenai.design.data.TokenStore
 
 import ai.duagenai.design.theme.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -884,5 +885,86 @@ class ChatTranscriptStoreTest {
         assertEquals(conversationUuid, sent(conversationUuid))
         assertEquals(conversationUuid, sent("chat_1", conversationId = conversationUuid))
         assertEquals(conversationUuid, sent("dua-$conversationUuid", conversationId = conversationUuid))
+    }
+
+    /**
+     * P2/P3: a thread the app made locally is saved on the server under the
+     * UUID after its prefix, and only a real conversation id is ever sent.
+     */
+    @Test
+    fun `server conversation id reads the uuid of a local thread`() {
+        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId(conversationUuid))
+        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("dua-$conversationUuid"))
+        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("group_$conversationUuid"))
+        for (none in listOf("chat_1", AGENT_CHAT_ID, "dua-work", "made_agent_x", "group_x", "dua-")) {
+            assertNull("no server id for $none", ai.duagenai.design.data.serverConversationId(none))
+        }
+    }
+
+    /** Creating a group used to send `group_<uuid>` and get 400 "Invalid id.". */
+    @Test
+    fun `creating a local thread on the server sends only its uuid`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "{\"conversation\":{\"id\":\"$conversationUuid\",\"title\":\"Team\"}}"
+        }
+        val source = ai.duagenai.design.data.RemoteConversationsDataSource(
+            client = JsonHttpClient(transport = transport, label = "Create conversation"),
+        )
+
+        val stored = runBlocking {
+            source.add(ai.duagenai.design.data.ConversationItem(id = "group_$conversationUuid", title = "Team"))
+        }
+        assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("id"))
+        assertEquals(conversationUuid, stored.id)
+
+        bodies.clear()
+        runBlocking { source.add(ai.duagenai.design.data.ConversationItem(id = "chat_1", title = "Local")) }
+        assertFalse("a chat_ id is never sent", JSONObject(bodies.single()!!).has("id"))
+    }
+
+    /**
+     * P2: a new Home chat (`dua-<uuid>`) of a signed-in user creates its server
+     * conversation before the first send, and that send carries the UUID, so
+     * the backend saves the messages and the chat survives an app restart.
+     */
+    @Test
+    fun `a new signed in home chat is saved on the server before its first send`() {
+        val chatId = "dua-$conversationUuid"
+        val created = mutableListOf<String>()
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                created += item.id
+                return item.copy(id = ai.duagenai.design.data.serverConversationId(item.id)!!)
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        var saved = 0
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = chatId,
+                        chatTitle = "Plan my week",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        onConversationSaved = { saved++ },
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            assertEquals(listOf(chatId), created)
+            assertEquals(1, saved)
+            assertEquals(conversationUuid, JSONObject(bodies.first()!!).getString("conversation_id"))
+        } finally {
+            TokenStore.token = null
+        }
     }
 }
