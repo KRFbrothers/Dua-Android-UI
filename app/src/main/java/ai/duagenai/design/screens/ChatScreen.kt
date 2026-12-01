@@ -713,7 +713,9 @@ fun ChatScreen(
                     RemoteConversationsDataSource().fetchMessages(chatId)
                 }
                 if (saved.isNotEmpty()) {
-                    transcriptStore.ensure(chatId, saved)
+                    // Not `ensure`: the thread was already seeded above, so
+                    // `ensure` would drop the fetched history.
+                    transcriptStore.replaceIfEmpty(chatId, saved)
                 }
             } catch (e: CancellationException) {
                 throw e

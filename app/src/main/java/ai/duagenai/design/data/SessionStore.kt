@@ -170,6 +170,14 @@ object EncryptedTokenStore {
         return TokenStore.normalizeToken(raw)
     }
 
+    /**
+     * True when the token really lands in [EncryptedSharedPreferences], false
+     * when [createPrefs] had to fall back to plain app-private preferences
+     * (no working `AndroidKeyStore`, e.g. a Robolectric JVM test).
+     */
+    fun isEncrypted(context: Context): Boolean =
+        getEncryptedPrefs(context) is EncryptedSharedPreferences
+
     /** Removes the stored bearer token from [EncryptedSharedPreferences]. */
     fun clearToken(context: Context) {
         getEncryptedPrefs(context).edit().remove(KEY_AUTH_TOKEN).commit()
@@ -333,7 +341,8 @@ object TokenStore {
 
 /**
  * The on-disk copy of the session token: backed by [EncryptedSharedPreferences]
- * via [EncryptedTokenStore] and mirrored to `noBackupFilesDir`.
+ * via [EncryptedTokenStore]. It is mirrored in plain text to `noBackupFilesDir`
+ * only when encryption is unavailable on the device.
  *
  * The file is created in `noBackupFilesDir` (not the default `files/datastore`)
  * so it is excluded from Auto Backup and device transfer without any backup
@@ -350,25 +359,41 @@ internal class SessionPersistence private constructor(
     private val tokenKey = stringPreferencesKey("session_token")
     private val ioMutex = Mutex()
 
-    /** The saved token from [EncryptedSharedPreferences] (or DataStore fallback), or null. */
+    /**
+     * The saved token from [EncryptedSharedPreferences] (or the DataStore
+     * fallback), or null.
+     *
+     * A token found only in the DataStore copy (written by an older build that
+     * always mirrored it in plain text) is moved into the encrypted store, and
+     * the plain-text copy is deleted once encryption is confirmed to work.
+     */
     suspend fun read(): String? = ioMutex.withLock {
         val encrypted = EncryptedTokenStore.readToken(appContext)
-        if (encrypted != null) return@withLock encrypted
         val fallback = TokenStore.normalizeToken(store.data.first()[tokenKey])
-        if (fallback != null) {
+        val token = encrypted ?: fallback
+        if (encrypted == null && fallback != null) {
             EncryptedTokenStore.saveToken(appContext, fallback)
         }
-        fallback
+        if (fallback != null && EncryptedTokenStore.isEncrypted(appContext)) {
+            store.edit { prefs -> prefs.remove(tokenKey) }
+        }
+        token
     }
 
-    /** Saves [token] in [EncryptedSharedPreferences] and mirrors to DataStore; null removes it. */
+    /**
+     * Saves [token] in [EncryptedSharedPreferences]; null removes it.
+     *
+     * The DataStore copy in `noBackupFilesDir` is plain text, so it is written
+     * ONLY when encryption is unavailable. When encryption works, any old
+     * plain-text copy is removed instead — keeping it would make the
+     * encryption pointless.
+     */
     suspend fun write(token: String?) = ioMutex.withLock {
         val normalized = TokenStore.normalizeToken(token)
-        if (normalized == null) {
+        EncryptedTokenStore.saveToken(appContext, normalized)
+        if (normalized == null || EncryptedTokenStore.isEncrypted(appContext)) {
             store.edit { prefs -> prefs.remove(tokenKey) }
-            EncryptedTokenStore.saveToken(appContext, null)
         } else {
-            EncryptedTokenStore.saveToken(appContext, normalized)
             store.edit { prefs -> prefs[tokenKey] = normalized }
         }
     }

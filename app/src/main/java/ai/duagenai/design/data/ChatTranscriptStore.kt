@@ -7,6 +7,7 @@ import ai.duagenai.design.screens.isOfficialAgentThread
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,6 +86,22 @@ class ChatTranscriptStore : ViewModel() {
     fun ensure(chatId: String, seed: List<SavedMessage>) {
         _threads.update { current ->
             if (current.containsKey(chatId)) current else current + (chatId to seed)
+        }
+    }
+
+    /**
+     * Sets [chatId] to [messages] only while its transcript is missing or
+     * still empty.
+     *
+     * Used for history fetched from the server: [ensure] cannot do this,
+     * because the screen has already seeded the thread (often with an empty
+     * list) by the time the fetch returns. A thread that already holds
+     * messages — the user sent one while the fetch was running — is left
+     * alone rather than overwritten.
+     */
+    fun replaceIfEmpty(chatId: String, messages: List<SavedMessage>) {
+        _threads.update { current ->
+            if (current[chatId].isNullOrEmpty()) current + (chatId to messages) else current
         }
     }
 
@@ -314,6 +331,11 @@ class RemoteChatDataSource(
 
         try {
             client.stream("POST", url, payload.toString(), label = "Chat request") { line ->
+                // The read loop is blocking and never checks for cancellation
+                // on its own. Check before every line, so Stop (or leaving the
+                // screen) ends the stream: no more deltas reach the UI, and the
+                // transport's `finally` disconnects so the server stops too.
+                ensureActive()
                 parser.accept(line)
             }
         } catch (e: CancellationException) {
