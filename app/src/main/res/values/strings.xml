@@ -694,4 +694,35 @@
     <string name="skill_details_close_cd">Close</string>
     <string name="skill_details_version">v%1$s</string>
     <string name="skill_details_load_failed">Details load nahi ho paye.</string>
+    <!-- Agent catalog (GET /api/agents/catalog) -->
+    <string name="agent_catalog_title">Agent catalog</string>
+    <string name="agent_catalog_subtitle">Ready-made agents. Tap Chat to start talking to one.</string>
+    <string name="agent_catalog_back_cd">Back</string>
+    <string name="agent_catalog_search_hint">Search agents</string>
+    <string name="agent_catalog_chat">Chat</string>
+    <string name="agent_catalog_chat_cd">Chat with %1$s</string>
+    <string name="agent_catalog_details_cd">Details for %1$s</string>
+    <string name="agent_catalog_load_more">Load more</string>
+    <string name="agent_catalog_retry">Retry</string>
+    <string name="agent_catalog_empty">No agents found. Try another search or category.</string>
+    <string name="agent_catalog_load_failed">Agent catalog load nahi ho paya.</string>
+    <string name="agent_catalog_details_failed">Agent details load nahi ho paye.</string>
+    <string name="agent_catalog_prompt_heading">What this agent is told</string>
+    <string name="agent_catalog_close_cd">Close</string>
+    <string name="agent_catalog_version">v%1$s</string>
+    <string name="agent_catalog_browse_title">Browse ready-made agents</string>
+    <string name="agent_catalog_browse_body">Pick an agent from the catalog and start a chat in one tap.</string>
+    <string name="agent_catalog_browse_cd">Open the agent catalog</string>
+    <string name="agent_category_all">All</string>
+    <string name="agent_category_productivity">Productivity</string>
+    <string name="agent_category_engineering">Engineering</string>
+    <string name="agent_category_design">Design</string>
+    <string name="agent_category_content">Content</string>
+    <string name="agent_category_marketing">Marketing</string>
+    <string name="agent_category_sales">Sales</string>
+    <string name="agent_category_finance">Finance</string>
+    <string name="agent_category_research">Research</string>
+    <string name="agent_category_education">Education</string>
+    <string name="agent_category_support">Support</string>
+    <string name="agent_category_life">Life</string>
 </resources>

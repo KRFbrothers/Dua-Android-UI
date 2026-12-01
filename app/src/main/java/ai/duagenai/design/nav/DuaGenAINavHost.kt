@@ -125,6 +125,7 @@ import ai.duagenai.design.screens.RuntimesScreen
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.screens.SkillConfigScreen
 import ai.duagenai.design.screens.SkillLibraryScreen
+import ai.duagenai.design.screens.AgentCatalogScreen
 import ai.duagenai.design.screens.VoiceLiveScreen
 import ai.duagenai.design.screens.decodeChannels
 import ai.duagenai.design.screens.decodeConnectors
@@ -227,6 +228,8 @@ object DuaGenAIRoutes {
     const val SETTINGS_SKILLS = "settings/skills"
     /** Skill Library: browse / upload / create / installed. `readOnly` is a friend's agent. */
     const val SKILL_LIBRARY = "skills/library?readOnly={readOnly}"
+    /** Agent catalog: ready-made agents with a Chat button (`/api/agents/catalog`). */
+    const val AGENT_CATALOG = "agents/catalog"
 
     fun skillLibrary(readOnly: Boolean = false): String = "skills/library?readOnly=$readOnly"
     const val VOICE_LIVE = "voice/live"
@@ -1061,6 +1064,18 @@ fun DuaGenAINavHost(
                     bottomBar = tabDock,
                     onOpenChat = { chatId, title ->
                         navController.navigate(DuaGenAIRoutes.chat(chatId, title))
+                    },
+                    onBrowseCatalog = { navController.navigate(DuaGenAIRoutes.AGENT_CATALOG) },
+                )
+            }
+            composable(DuaGenAIRoutes.AGENT_CATALOG) {
+                AgentCatalogScreen(
+                    repository = agentsRepository,
+                    onBack = { navController.popBackStack() },
+                    onOpenChat = { chatId, title ->
+                        navController.navigate(DuaGenAIRoutes.chat(chatId, title)) {
+                            popUpTo(DuaGenAIRoutes.AGENT_CATALOG) { inclusive = true }
+                        }
                     },
                 )
             }
