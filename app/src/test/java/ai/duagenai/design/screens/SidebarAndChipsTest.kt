@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -121,9 +122,15 @@ class SidebarAndChipsTest {
                 QuickActionChips(label = null, actions = listOf("Go"), onPick = {})
             }
         }
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .assertHeightIsAtLeast(48.dp)
-            .assertWidthIsAtLeast(48.dp)
+        // The 48dp rule is about the TAP area. minimumInteractiveComponentSize
+        // extends the touch bounds; the node's drawn bounds can stay smaller
+        // (a short label like "Go" is narrower than 48dp), so check touch bounds.
+        val node = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .fetchSemanticsNode()
+        val min = with(compose.density) { 48.dp.toPx() } - 0.5f
+        val touch = node.touchBoundsInRoot
+        assertTrue("touch width ${touch.width}px < 48dp", touch.width >= min)
+        assertTrue("touch height ${touch.height}px < 48dp", touch.height >= min)
     }
 
     @Test
