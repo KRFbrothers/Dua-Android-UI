@@ -1377,14 +1377,18 @@ class RemoteAccountDataSource(
     /**
      * Signs in with email and password and stores the session access token.
      *
+     * @param inviteCode a friend-circle invite code (`DUA-XXXX-XXXX`). Only a
+     *   first sign-in of a not-yet-joined account needs one; it is sent only when
+     *   not blank.
      * @return the access token that was stored. Blank and whitespace-only tokens
      *   are refused: [TokenStore] would normalise them to null, which is not a
      *   successful sign-in.
      */
-    suspend fun emailLogin(email: String, password: String): String = withContext(Dispatchers.IO) {
+    suspend fun emailLogin(email: String, password: String, inviteCode: String? = null): String = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("email", email.trim())
             .put("password", password)
+            .apply { inviteCode?.trim()?.takeIf { it.isNotEmpty() }?.let { put("inviteCode", it) } }
             .toString()
         val body = client.requestOrThrow(
             method = "POST",
@@ -1392,6 +1396,43 @@ class RemoteAccountDataSource(
             body = payload,
             label = "Sign in",
         )
+        storeSession(body, "Sign in")
+    }
+
+    /**
+     * Creates an account with a friend-circle invite code.
+     *
+     * The backend checks the code before it creates anything and makes the new
+     * account a member. Supabase usually asks the friend to confirm the email
+     * first, so the common answer is [SignupResult.ConfirmEmail]; the friend then
+     * signs in with [emailLogin] and no code.
+     */
+    suspend fun emailSignup(email: String, password: String, inviteCode: String): SignupResult = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("email", email.trim())
+            .put("password", password)
+            .put("inviteCode", inviteCode.trim())
+            .toString()
+        val body = client.requestOrThrow(
+            method = "POST",
+            url = ApiConfig.url("/api/account/email-signup"),
+            body = payload,
+            label = "Join",
+        )
+        val json = try {
+            JSONObject(body)
+        } catch (e: org.json.JSONException) {
+            throw ApiError.forMalformedResponse("Join")
+        }
+        if (json.optBoolean("confirmationRequired", false)) {
+            SignupResult.ConfirmEmail(json.optString("message").trim())
+        } else {
+            SignupResult.SignedIn(storeSession(body, "Join"))
+        }
+    }
+
+    /** Stores the access and refresh tokens of a `{ session: {...} }` body and returns the access token. */
+    private fun storeSession(body: String, label: String): String {
         val accessToken = try {
             JSONObject(body)
                 .optJSONObject("session")
@@ -1399,10 +1440,10 @@ class RemoteAccountDataSource(
                 ?.trim()
                 .orEmpty()
         } catch (e: org.json.JSONException) {
-            throw ApiError.forMalformedResponse("Sign in")
+            throw ApiError.forMalformedResponse(label)
         }
         if (accessToken.isEmpty()) {
-            throw ApiError.forMalformedResponse("Sign in")
+            throw ApiError.forMalformedResponse(label)
         }
         // Keep the refresh token so an expired session is renewed instead of
         // signing the user out after an hour (TokenStore.refreshSession).
@@ -1411,7 +1452,7 @@ class RemoteAccountDataSource(
         }.getOrNull()
         TokenStore.token = accessToken
         TokenStore.rememberRefreshToken(refreshToken)
-        TokenStore.token ?: accessToken
+        return TokenStore.token ?: accessToken
     }
 
     /**
@@ -1537,6 +1578,93 @@ class RemoteAccountDataSource(
             passwordResetEnabled = true,
         )
     }
+}
+
+/** What [RemoteAccountDataSource.emailSignup] ended with. */
+sealed interface SignupResult {
+    /** The server returned a session; the token is already stored. */
+    data class SignedIn(val token: String) : SignupResult
+
+    /** The account exists and joined the circle; the email must be confirmed before signing in. */
+    data class ConfirmEmail(val message: String) : SignupResult
+}
+
+/** An invite code the owner created. `status` is `active`, `used`, `expired` or `revoked`. */
+data class FriendInvite(val id: String, val createdAt: String, val expiresAt: String, val status: String)
+
+/** A friend who joined with an invite code. */
+data class FriendMember(val userId: String, val email: String, val joinedAt: String)
+
+/** The owner's friend circle: members, invites and the member limit. */
+data class FriendCircle(val limit: Int, val invites: List<FriendInvite>, val members: List<FriendMember>)
+
+/** A new invite; [code] is shown once and is not stored anywhere on the server. */
+data class CreatedInvite(val code: String, val invite: FriendInvite)
+
+/**
+ * The owner-only friend circle endpoints (`/api/invites`, `/api/members`).
+ *
+ * A friend's token gets `403` on every call; the screen shows that message.
+ */
+class RemoteInvitesDataSource(
+    private val client: JsonHttpClient = HttpClientProvider.client,
+) {
+    /** `GET /api/invites`. */
+    suspend fun load(): FriendCircle = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", ApiConfig.url("/api/invites"), label = "Friend circle")
+        parseFriendCircle(body) ?: throw ApiError.forMalformedResponse("Friend circle")
+    }
+
+    /** `POST /api/invites`: a new one-time code, valid for 7 days. */
+    suspend fun create(): CreatedInvite = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/invites"), body = "{}", label = "Invite")
+        val json = runCatching { JSONObject(body) }.getOrNull()
+        val code = json?.optString("code").orEmpty().trim()
+        val invite = json?.optJSONObject("invite")?.let(::parseInvite)
+        if (code.isEmpty() || invite == null) throw ApiError.forMalformedResponse("Invite")
+        CreatedInvite(code, invite)
+    }
+
+    /** `DELETE /api/invites/:id`: cancels an unused invite. */
+    suspend fun revoke(id: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow("DELETE", ApiConfig.url("/api/invites/" + encodePathSegment(id)), label = "Cancel invite")
+        }
+    }
+
+    /** `DELETE /api/members/:userId`: removes a friend. Their own data is not deleted. */
+    suspend fun removeMember(userId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow("DELETE", ApiConfig.url("/api/members/" + encodePathSegment(userId)), label = "Remove friend")
+        }
+    }
+}
+
+private fun parseInvite(json: JSONObject): FriendInvite? {
+    val id = json.optString("id").trim()
+    if (id.isEmpty()) return null
+    return FriendInvite(
+        id = id,
+        createdAt = json.optString("createdAt"),
+        expiresAt = json.optString("expiresAt"),
+        status = json.optString("status").ifBlank { "active" },
+    )
+}
+
+/** Parses `GET /api/invites`; null when the body is not that shape. */
+internal fun parseFriendCircle(body: String): FriendCircle? {
+    val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
+    val invites = json.optJSONArray("invites") ?: return null
+    val members = json.optJSONArray("members") ?: return null
+    return FriendCircle(
+        limit = json.optInt("limit", 20),
+        invites = (0 until invites.length()).mapNotNull { invites.optJSONObject(it)?.let(::parseInvite) },
+        members = (0 until members.length()).mapNotNull { index ->
+            val row = members.optJSONObject(index) ?: return@mapNotNull null
+            val userId = row.optString("userId").trim()
+            if (userId.isEmpty()) null else FriendMember(userId, row.optString("email"), row.optString("joinedAt"))
+        },
+    )
 }
 
 // ---------------------------------------------------------------------------
