@@ -51,6 +51,7 @@ import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.RemoteAgentsDataSource
@@ -824,6 +825,11 @@ fun DuaGenAINavHost(
                     initialMessage = firstMessage.ifBlank { null },
                     // A new thread saved on the server appears in History.
                     onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
+                    // A saved Dua Work conversation opened from History stays on the engine.
+                    isDuaWorkConversation = isOfficialAgentId(
+                        (conversationsState as? ConversationsUiState.Loaded)
+                            ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
+                    ),
                     chatTitle = shownTitle,
                     // A group the user made is not an agent: its header must not
                     // claim "Agent · always on".

@@ -446,6 +446,12 @@ fun ChatScreen(
     /** Called after a new thread was saved on the server, so the history list can refresh. */
     onConversationSaved: () -> Unit = {},
     /**
+     * True when [chatId] is a saved Dua Work conversation (a server UUID whose
+     * `agentId` is `dua-work`, opened from History). Such a thread is answered
+     * by the Dua Work engine like the home Dua Work thread, not by the Node chat.
+     */
+    isDuaWorkConversation: Boolean = false,
+    /**
      * The server conversation UUID of this thread, when it has one. Sent to
      * `/api/chat` as `conversation_id` when it is a UUID (see `chatConversationId`);
      * null for a new or unpersisted chat. Data only, nothing on screen uses it.
@@ -573,7 +579,7 @@ fun ChatScreen(
             }
         }
     }
-    val isOfficialAgent = isOfficialAgentThread(chatId)
+    val isOfficialAgent = isOfficialAgentThread(chatId) || isDuaWorkConversation
     val timeoutMessage = stringResource(R.string.chat_request_timeout)
     val emptyReplyMessage = stringResource(R.string.chat_reply_empty)
     val interruptedMessage = stringResource(R.string.chat_reply_interrupted)
@@ -611,7 +617,16 @@ fun ChatScreen(
      * `dua_messages` (dua-backend `save_conversation_message`). Null on any
      * failure: the chat still works, the turn is just not saved.
      */
-    suspend fun duaWorkConversation(create: Boolean): String? = try {
+    suspend fun duaWorkConversation(create: Boolean): String? {
+        // A Dua Work conversation opened from History already is its server row.
+        serverConversationId(chatId)?.takeIf { it == chatId }?.let {
+            savedConversationId = it
+            return it
+        }
+        return findOrCreateDuaWorkConversation(create)
+    }
+
+    suspend fun findOrCreateDuaWorkConversation(create: Boolean): String? = try {
         val found = withContext(Dispatchers.IO) {
             val conversations = conversationsSource ?: RemoteConversationsDataSource()
             conversations.fetch(null as String?)
@@ -719,7 +734,10 @@ fun ChatScreen(
                 try {
                     withContext(Dispatchers.IO) {
                         actualSource.streamMessage(
-                            chatId = chatId,
+                            // Routing: every Dua Work thread goes to the engine,
+                            // whose route id is the home thread's; the transcript
+                            // still lives under this screen's own chatId.
+                            chatId = if (isOfficialAgent) AGENT_CHAT_ID else chatId,
                             text = text,
                             skills = skillSnapshot,
                             history = history,

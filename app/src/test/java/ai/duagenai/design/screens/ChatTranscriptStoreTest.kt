@@ -1047,4 +1047,48 @@ class ChatTranscriptStoreTest {
             TokenStore.token = null
         }
     }
+
+    /**
+     * A saved Dua Work conversation opened from History (a UUID chat id with
+     * agentId dua-work) is answered by the engine with its own UUID, not by
+     * the Node chat, and no new conversation is created.
+     */
+    @Test
+    fun `a dua work conversation opened from history stays on the engine`() {
+        var adds = 0
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                adds++
+                return item
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = conversationUuid,
+                        chatTitle = "Dua Work",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        isDuaWorkConversation = true,
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            val sent = JSONObject(bodies.first()!!)
+            assertEquals("the engine payload", "agent", sent.getString("mode"))
+            assertEquals(conversationUuid, sent.getString("conversation_id"))
+            assertEquals(0, adds)
+            assertTrue("the reply lands in this thread", store.threads.value[conversationUuid].orEmpty().isNotEmpty())
+        } finally {
+            TokenStore.token = null
+        }
+    }
 }
