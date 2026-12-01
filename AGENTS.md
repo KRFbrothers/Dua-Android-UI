@@ -1,6 +1,8 @@
 # AGENTS.md
 
-Rules for any agent or human in `teamily-android-ui`. Read before touching a file. A rulebook, not a history.
+Rules for any agent or human in `Dua-Android-UI` (formerly `teamily-android-ui`). Read before touching a file. A rulebook, not a history.
+
+**Goal.** Dua Gen AI is a private app for the owner and a friend circle of at most 20 people, installed from the debug APK releases of this repository. It is not on the Play Store and has no billing. Build for that size: no store listing, payments or scale work unless the owner asks for it.
 
 **Citations.** Name the file plus a function, class, constant or heading, never a line number. Numbers rot in one or two commits: the previous revision of this file carried 94 of them, and the backend repo watched `API_CONTRACT.md` shift 15 to 25 lines under one new section at the top. A name survives that. Label each code claim `FACT` (read in the file), `ASSUMPTION` (your guess) or `Not found in code`. Never present an assumption as a fact. `CLAUDE.md`, `.aider.conf.yml` and `.gemini/settings.json` all point at this file, so every agent reads what you write here.
 
@@ -49,7 +51,7 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.1 Read-only by default.** Change nothing until the task asks, then the smallest safe change.
 
-**6.2 Ambiguous task: ask, do not guess.** 4 concrete options plus one marked `(Recommended)`, and one line on what the wrong pick costs. Never build the wrong thing and report it as done.
+**6.2 Ambiguous task: ask, do not guess.** One short question, 2 to 4 concrete options with one marked `(Recommended)`, and one line on what the wrong pick costs. Ask only when the answer changes the work. Never build the wrong thing and report it as done.
 
 **6.3 One phase, then stop.** Report it, stop for review, state what you did not do. If a command fails, retry with a fix at most 3 times, then stop with the exact command, the error and what changed.
 
@@ -77,13 +79,13 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.15 UI design freeze.** On a data or API task, do not change colors, typography, spacing, shapes or navigation unless the task asks.
 
-**6.16 No database here, so no migration rules apply.** `FACT:` no Room, no schema directory, no migration file, no SQL. The staging-only, never-edit-a-migration and mandatory-rollback rules live in the backend repo's `AGENTS.md`. If a future change adds a local database, add those rules to this file in the same PR, and ship a migration plus a rollback, never a schema by hand.
+**6.16 No database here, so no migration rules apply.** `FACT:` no Room, no schema directory, no migration file, no SQL. The test-locally-then-owner-applies, never-edit-a-migration and mandatory-rollback rules live in the backend repo's `AGENTS.md`. If a future change adds a local database, add those rules to this file in the same PR, and ship a migration plus a rollback, never a schema by hand.
 
 **6.17 One official agent, `Dua Work`; `personal-agent` is removed.** Never re-add it, never call it official, never add a second pinned agent without an owner decision recorded in the backend repo, and do not invent a skill list. `FACT:` `HomeScreen.kt` renders `DuaWorkHeroCard` for `Dua Work` using `strings.xml` (`dua_work_title`) and does not repeat Dua Work as a pinned row. `FACT:` `BaseRemoteRepository.kt` maps `isOfficialAgentId` (`dua-work`, fallback `dua-agent`) to `Dua Work` while blocking delete via `isOfficialAgentId`. `FACT:` skill state partially lags: `DuaAgentSkills` in `ComposerSheets.kt` still hardcodes five starter skills, and `InMemorySkillsDataSource` still seeds every skill with `isStarter = true` and refuses to delete a starter. 0 matches for the literal `personal-agent` id across `app/src`, and 0 for the display-name forms (`Personal Agent`, `PERSONAL_AGENT`).
 
 ## 7. Cross-repo
 
-`API_CONTRACT.md` lives in `KRFbrothers/dua-backend` and the app never names it. What the app does cite is the backend's SSE wire format, in comments in `ChatTranscriptStore.kt` and `ChatTranscriptStoreTest.kt` pointing at `sse.mjs`. Treat `API_CONTRACT.md` as the contract of record by convention and update it in the same coordinated change as any shape you touch.
+`API_CONTRACT.md` lives in `KRFbrothers/Dua-Backend` and the app never names it. What the app does cite is the backend's SSE wire format, in comments in `ChatTranscriptStore.kt` and `ChatTranscriptStoreTest.kt` pointing at `sse.mjs`. Treat `API_CONTRACT.md` as the contract of record by convention and update it in the same coordinated change as any shape you touch.
 
 Do not change these without a matching backend change: the `X-Dua-Native: 1` header sent on every call including anonymous ones, the no-redirect policy on authenticated requests (`instanceFollowRedirects` false, there to keep the bearer token from following a 3xx to another host), the auth header handling, the SSE `delta` field name, or `POST /api/chat` on either process. Personal chat goes to the Node API, agent chat to the Python engine; both are cross-repo surfaces.
 
@@ -97,10 +99,6 @@ The session token is stored through `EncryptedTokenStore`, encrypted with an AES
 
 **Fixed, do not regress.** Release signing: `signingConfigs` creates a `release` config from `keystore.properties` or the `DUA_KEYSTORE_*` / `DUA_KEY_*` environment variables, and `checkReleaseSigning` fails the release build when no key is present. `versionCode` is 2 and is bumped by hand on every release. `POST_NOTIFICATIONS` is declared in `AndroidManifest.xml` and requested at runtime by `MainActivity` through `rememberNotificationPermission` in `NotificationPermission.kt`, guarded by `Build.VERSION_CODES.TIRAMISU` so API 24 to 32 never prompt. It is asked at launch, not only on the Notifications screen, because `defaultNotificationState` has Push and TaskUpdates true, so a fresh install shows the switches on while the system drops every notification. `RECORD_AUDIO` is declared in `AndroidManifest.xml` and requested at runtime by `VoiceLiveScreen` in `ChatScreen.kt` through `rememberAudioPermission` and `RequestAudioPermissionOnOpen` in `NotificationPermission.kt`, with a fallback UI to retry or open system settings when denied. `README.md` is a real README, not a truncated one-liner.
 
-## 10. Why this file replaced the last two
-
-The first revision made eight false claims: Room, ViewModel, `app/schemas/`, `gradle/libs.versions.toml`, KSP and `MigrationTest.kt` as existing things, plus a non-existent `android/` root. The second fixed those but carried 94 exact line-number citations that break on the next edit, and repeated facts that belong only to the backend repo. Every agent reading either looked for files that do not exist. This revision keeps the verified facts and drops the fragile part.
-
-## 11. Open items
+## 10. Open items
 
 The five-skill starter set in `ComposerSheets.kt` remains against 6.17. Remove `androidx.security:security-crypto` and `readLegacyToken` in `SessionStore.kt` once one release with the migration has shipped. No Kotlin linter or formatter. `documents/M3-design_v01/` duplicates Kotlin sources already under `app/src/main/java` and will drift. No release keystore is committed, so `assembleRelease` fails until one is supplied; that is deliberate, not a defect.

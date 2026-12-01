@@ -1,4 +1,4 @@
-# teamily-android-ui
+# Dua-Android-UI
 
 The Android UI client for Teamily / DuaGenAI: Kotlin plus Jetpack Compose, one Gradle module `:app`, `applicationId` and `namespace` `ai.duagenai.design`.
 
