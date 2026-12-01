@@ -967,4 +967,84 @@ class ChatTranscriptStoreTest {
             TokenStore.token = null
         }
     }
+
+    /**
+     * P4: the Dua Work thread of a signed-in user gets a server conversation
+     * (agentId `dua-work`) before its first send, and the engine request
+     * carries its UUID, so the engine saves the turn in dua_messages.
+     */
+    @Test
+    fun `a signed in dua work thread sends its server conversation uuid to the engine`() {
+        val added = mutableListOf<ai.duagenai.design.data.ConversationItem>()
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                added += item
+                return item
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua Work",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            val created = added.single()
+            assertEquals(ai.duagenai.design.data.OFFICIAL_AGENT_ID, created.agentId)
+            assertEquals(created.id, JSONObject(bodies.first()!!).getString("conversation_id"))
+        } finally {
+            TokenStore.token = null
+        }
+    }
+
+    /** An existing dua-work conversation is reused, not created again. */
+    @Test
+    fun `a dua work thread reuses the owners existing dua work conversation`() {
+        val existing = ai.duagenai.design.data.ConversationItem(
+            id = conversationUuid, title = "Dua Work", agentId = ai.duagenai.design.data.OFFICIAL_AGENT_ID,
+        )
+        var adds = 0
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource(listOf(existing)) {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                adds++
+                return item
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua Work",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            assertEquals(0, adds)
+            assertEquals(conversationUuid, JSONObject(bodies.first()!!).getString("conversation_id"))
+        } finally {
+            TokenStore.token = null
+        }
+    }
 }

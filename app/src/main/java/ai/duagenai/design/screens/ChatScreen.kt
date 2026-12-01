@@ -604,7 +604,45 @@ fun ChatScreen(
      * null when the thread has no server id or the save failed. A failed save
      * only means this turn is not stored; the chat itself still works.
      */
+    /**
+     * The server conversation of the one Dua Work thread: the owner's existing
+     * `dua-work` conversation, or (when [create]) a new one. Its UUID goes to
+     * the engine as `conversation_id`, which makes the engine save the turn in
+     * `dua_messages` (dua-backend `save_conversation_message`). Null on any
+     * failure: the chat still works, the turn is just not saved.
+     */
+    suspend fun duaWorkConversation(create: Boolean): String? = try {
+        val found = withContext(Dispatchers.IO) {
+            val conversations = conversationsSource ?: RemoteConversationsDataSource()
+            conversations.fetch(null as String?)
+                .firstOrNull { isOfficialAgentId(it.agentId) && serverConversationId(it.id) == it.id }
+                ?.let { it to false }
+                ?: if (create) {
+                    conversations.add(
+                        ConversationItem(
+                            id = java.util.UUID.randomUUID().toString(),
+                            title = chatTitle.trim().take(200).ifBlank { defaultConversationTitle },
+                            agentId = OFFICIAL_AGENT_ID,
+                        ),
+                    ) to true
+                } else {
+                    null
+                }
+        }
+        found?.let { (item, created) ->
+            serverConversationId(item.id)?.also {
+                savedConversationId = it
+                if (created) onConversationSaved()
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     suspend fun ensureServerConversation(): String? {
+        if (isOfficialAgent) return duaWorkConversation(create = true)
         val localId = serverConversationId(chatId) ?: return null
         if (localId == chatId) return null
         return try {
@@ -664,7 +702,7 @@ fun ChatScreen(
             // message and the chat survives an app restart. Only for a
             // signed-in user on the real source (or an injected test source).
             val serverId = conversationId ?: savedConversationId
-                ?: if (useLive && !isOfficialAgent && TokenStore.token != null &&
+                ?: if (useLive && TokenStore.token != null &&
                     (source == null || conversationsSource != null)
                 ) {
                     ensureServerConversation()
@@ -760,6 +798,19 @@ fun ChatScreen(
         if (first.isNotEmpty() && transcriptStore.threads.value[chatId].isNullOrEmpty()) {
             draftState.edit { replace(0, length, first) }
             send()
+        } else if (TokenStore.token != null && isOfficialAgent &&
+            (chatDataSource == null || conversationsSource != null)
+        ) {
+            // Dua Work: reload the saved thread from its server conversation.
+            val serverId = duaWorkConversation(create = false) ?: return@LaunchedEffect
+            try {
+                val saved = withContext(Dispatchers.IO) {
+                    (conversationsSource ?: RemoteConversationsDataSource()).fetchMessages(serverId)
+                }
+                if (saved.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, saved)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {}
         } else if (TokenStore.token != null && !isOfficialAgent && serverConversationId(chatId) != null) {
             // Load persistent conversation history from GET /api/conversations/:id/messages.
             // A local `dua-<uuid>` / `group_<uuid>` thread reads its server UUID.
