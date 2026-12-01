@@ -72,8 +72,11 @@ class ArtifactsViewModel(
                 }.collect { (bookmarked, seen) ->
                     _uiState.update {
                         val artifacts = it.artifacts
+                        val all = bookmarkedIdsOf(artifacts, bookmarked)
                         it.copy(
-                            bookmarkedIds = bookmarked,
+                            bookmarkedIds = all,
+                            localBookmarkedIds = bookmarked,
+                            visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, all),
                             seenIds = seen,
                             hasUnreadSpace = artifacts.any { item -> item.id !in seen },
                         )
@@ -95,10 +98,12 @@ class ArtifactsViewModel(
             }.collect { (state, refreshing) ->
                 val artifacts = (state as? ArtifactsLoadState.Loaded)?.artifacts.orEmpty()
                 _uiState.update {
+                    val bookmarked = bookmarkedIdsOf(artifacts, it.localBookmarkedIds)
                     it.copy(
                         loadState = state,
                         artifacts = artifacts,
-                        visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter),
+                        bookmarkedIds = bookmarked,
+                        visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, bookmarked),
                         isRefreshing = refreshing,
                         hasUnreadSpace = artifacts.any { item -> item.id !in it.seenIds },
                     )
@@ -112,7 +117,7 @@ class ArtifactsViewModel(
         _uiState.update {
             it.copy(
                 searchQuery = query,
-                visibleArtifacts = visibleArtifacts(it.artifacts, query, it.filter),
+                visibleArtifacts = visibleArtifacts(it.artifacts, query, it.filter, it.bookmarkedIds),
             )
         }
     }
@@ -122,7 +127,7 @@ class ArtifactsViewModel(
         _uiState.update {
             it.copy(
                 filter = filter,
-                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, filter),
+                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, filter, it.bookmarkedIds),
             )
         }
     }
@@ -146,10 +151,49 @@ class ArtifactsViewModel(
         viewModelScope.launch { repo.load() }
     }
 
-    fun toggleBookmark(id: String) {
-        val store = settings ?: return
-        val bookmarked = id in _uiState.value.bookmarkedIds
-        viewModelScope.launch { store.setArtifactBookmarked(id, !bookmarked) }
+    /**
+     * Flips one artifact's bookmark. The server copy (`saved`, Artifacts v2) is
+     * the source of truth; the device copy in SettingsStore is kept in step so a
+     * bookmark made before v2 can also be removed. When the server refuses, the
+     * device bookmark is still flipped and a snackbar says the sync failed.
+     */
+    fun toggleBookmark(id: String, syncFailedMessage: String = "") {
+        val next = id !in _uiState.value.bookmarkedIds
+        val repo = bound
+        viewModelScope.launch {
+            settings?.setArtifactBookmarked(id, next)
+            if (repo == null) return@launch
+            val result = repo.update(id, saved = next)
+            if (result is WriteResult.Failure) {
+                // No server copy (old server, in-memory demo): the device bookmark
+                // is the whole feature, so update the visible set directly.
+                if (settings == null) {
+                    _uiState.update {
+                        val local = if (next) it.localBookmarkedIds + id else it.localBookmarkedIds - id
+                        val all = bookmarkedIdsOf(it.artifacts, local)
+                        it.copy(
+                            localBookmarkedIds = local,
+                            bookmarkedIds = all,
+                            visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, it.filter, all),
+                        )
+                    }
+                }
+                if (syncFailedMessage.isNotEmpty()) {
+                    _events.send(ArtifactsUiEvent.ShowSnackbar(syncFailedMessage))
+                }
+            }
+        }
+    }
+
+    /** Renames one artifact on the server. A refusal shows its message in a snackbar. */
+    fun rename(id: String, title: String) {
+        val repo = bound ?: return
+        viewModelScope.launch {
+            when (val result = repo.update(id, title = title)) {
+                is WriteResult.Success -> Unit
+                is WriteResult.Failure -> _events.send(ArtifactsUiEvent.ShowSnackbar(result.message, longDuration = true))
+            }
+        }
     }
 
     /** Marks every currently loaded artifact as seen (opening the Space tab). */
