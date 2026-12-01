@@ -137,6 +137,37 @@ class FriendInvitesTest {
     }
 
     @Test
+    fun `saving the name sends it for the signed-in account only`() {
+        val server = FakeServer { call ->
+            when (call.method) {
+                "GET" -> """{"configured":true,"user":{"id":"user-1","email":"friend@example.com","displayName":""}}"""
+                else -> """{"profileUpdated":true,"user":{"id":"user-1","displayName":"Ali Khan"}}"""
+            }
+        }
+
+        val saved = runBlocking { account(server).saveDisplayName("  Ali Khan ") }
+
+        assertEquals("Ali Khan", saved)
+        assertEquals(
+            listOf("GET https://api.example/api/account/session", "PUT https://api.example/api/account/profile"),
+            server.calls.map { "${it.method} ${it.url}" },
+        )
+        val sent = JSONObject(server.calls.last().body!!)
+        assertEquals("Ali Khan", sent.getString("displayName"))
+        assertEquals("user-1", sent.getString("expectedAccountId"))
+    }
+
+    @Test
+    fun `saving the name while signed out never sends a PUT`() {
+        val server = FakeServer { """{"configured":true,"user":null}""" }
+
+        val error = runCatching { runBlocking { account(server).saveDisplayName("Ali") } }.exceptionOrNull()
+
+        assertTrue("expected ApiError, got $error", error is ApiError)
+        assertEquals(listOf("GET"), server.calls.map { it.method })
+    }
+
+    @Test
     fun `a body without the lists is not shown as an empty circle`() {
         assertNull(parseFriendCircle("""{"ok":true}"""))
         assertNull(parseFriendCircle("not json"))

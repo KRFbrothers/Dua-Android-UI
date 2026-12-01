@@ -409,6 +409,7 @@
     <string name="friend_circle_cancel_invite">Cancel</string>
     <string name="friend_circle_retry">Retry</string>
     <string name="friend_circle_done">Done</string>
+    <string name="profile_name_sync_failed">Name saved on this phone. Your friends will see it after the next save.</string>
     <!-- Memory detail dialog actions -->
     <string name="memory_action_open_source">Open source</string>
     <string name="memory_action_copy_text">Copy text</string>
