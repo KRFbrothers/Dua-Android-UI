@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -250,7 +251,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * on purpose: a failed delete must NOT replace the list with an Error
      * screen — the list is still valid, only the write failed.
      */
-    private val _lastWriteError = MutableStateFlow<String?>(null)
+    protected val _lastWriteError = MutableStateFlow<String?>(null)
     val lastWriteError: StateFlow<String?> = _lastWriteError.asStateFlow()
 
     /** Clears [lastWriteError] once the screen has shown it. */
@@ -545,7 +546,7 @@ class RemoteConversationsDataSource(
             put("agentId", item.agentId)
         }.toString()
         val body = client.requestOrThrow("POST", ApiConfig.url("/api/conversations"), payload, label = "Create conversation")
-        parseSingleConversation(body) ?: item
+        parseSingleConversation(body, fallback = item) ?: item
     }
 
     override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
@@ -556,6 +557,8 @@ class RemoteConversationsDataSource(
     override suspend fun togglePin(id: String, pinned: Boolean): ConversationItem = withContext(Dispatchers.IO) {
         val payload = JSONObject().put("pinned", pinned).toString()
         val body = client.requestOrThrow("PUT", ApiConfig.url("/api/conversations/${encodePathSegment(id)}/pin"), payload, label = "Pin conversation")
+        // A bare `{"ok":true}` carries no row; the repository merges only the
+        // pinned flag into the row it already shows, so the title is unused.
         parseSingleConversation(body) ?: ConversationItem(id = id, title = "Chat", pinned = pinned)
     }
 
@@ -603,17 +606,30 @@ fun parseConversations(body: String): List<ConversationItem> {
     return list
 }
 
-fun parseSingleConversation(body: String): ConversationItem? = runCatching {
+/**
+ * One conversation from a create or pin response, or null when the body holds
+ * no conversation (no `id`, e.g. a bare `{"ok":true}`).
+ *
+ * Returning null is what lets callers use their `?:` fallback. Building a row
+ * with `id = ""` instead put a blank-id "New chat" row in the list, and a later
+ * tap or DELETE then used the id "".
+ *
+ * @param fallback the row the client sent, used for any field the server left
+ *   out, so a partial response keeps the user's title.
+ */
+fun parseSingleConversation(body: String, fallback: ConversationItem? = null): ConversationItem? = runCatching {
     val root = JSONObject(body)
     val obj = root.optJSONObject("conversation") ?: root
+    val id = obj.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: return@runCatching null
+    fun text(key: String): String? = obj.optString(key).takeIf { obj.has(key) && it.isNotBlank() && it != "null" }
     ConversationItem(
-        id = obj.optString("id"),
-        title = obj.optString("title", "New chat"),
-        agentId = obj.optString("agentId", OFFICIAL_AGENT_ID),
-        pinned = obj.optBoolean("pinned", false),
-        lastMessagePreview = obj.optString("lastMessagePreview", ""),
-        lastMessageAt = obj.optString("lastMessageAt", ""),
-        createdAt = obj.optString("createdAt", ""),
+        id = id,
+        title = text("title") ?: fallback?.title ?: "New chat",
+        agentId = text("agentId") ?: fallback?.agentId ?: OFFICIAL_AGENT_ID,
+        pinned = if (obj.has("pinned")) obj.optBoolean("pinned", false) else fallback?.pinned ?: false,
+        lastMessagePreview = text("lastMessagePreview") ?: fallback?.lastMessagePreview.orEmpty(),
+        lastMessageAt = text("lastMessageAt") ?: fallback?.lastMessageAt.orEmpty(),
+        createdAt = text("createdAt") ?: fallback?.createdAt.orEmpty(),
     )
 }.getOrNull()
 
@@ -704,24 +720,46 @@ class ConversationsRepository(
             agentId = agentId,
             createdAt = nowLabel(),
         )
-        conversationsSource.add(conv)
-        val current = (state.value as? ConversationsUiState.Loaded)?.conversations.orEmpty()
-        _state.value = ConversationsUiState.Loaded(listOf(conv) + current)
-        return conv
+        // Use the row the server stored: it may assign its own id, and a later
+        // messages fetch or DELETE must use that id, not the client's UUID.
+        val stored = conversationsSource.add(conv)
+        // Only a loaded list is updated. While it is Loading or in Error,
+        // writing Loaded([stored]) would hide the Retry screen and show a
+        // one-row list; the next load or refresh picks the new row up.
+        _state.update { current ->
+            val items = itemsOf(current) ?: return@update current
+            ConversationsUiState.Loaded(listOf(stored) + items.filter { it.id != stored.id })
+        }
+        return stored
     }
 
     suspend fun togglePin(id: String, pinned: Boolean): WriteResult {
+        // Same rule as [add]: no write while the list is Loading or in Error.
+        if (itemsOf(state.value) == null) return WriteResult.Failure(errorFallback)
         return try {
             val updated = conversationsSource.togglePin(id, pinned)
-            val current = (state.value as? ConversationsUiState.Loaded)?.conversations.orEmpty()
-            val next = current.map { if (it.id == id) updated else it }
-            _state.value = ConversationsUiState.Loaded(next)
+            // Merge only the pinned flag: the response may be a bare
+            // `{"ok":true}`, and replacing the row would lose its title.
+            _state.update { current ->
+                val items = itemsOf(current) ?: return@update current
+                ConversationsUiState.Loaded(items.map { if (it.id == id) it.copy(pinned = updated.pinned) else it })
+            }
+            _lastWriteError.value = null
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            WriteResult.Failure(e.message ?: "Failed to update pin.")
+            // Never e.message: it can carry the backend host name or a parser
+            // error. An ApiError has a curated sentence; anything else gets a
+            // fixed pin-specific one.
+            val message = if (e is ApiError) e.userMessage else PIN_FAILURE_FALLBACK
+            _lastWriteError.value = message
+            WriteResult.Failure(message)
         }
+    }
+
+    private companion object {
+        const val PIN_FAILURE_FALLBACK = "Pin update nahi ho paya. Dobara try karein."
     }
 
     suspend fun fetchMessages(id: String): List<SavedMessage> = conversationsSource.fetchMessages(id)
