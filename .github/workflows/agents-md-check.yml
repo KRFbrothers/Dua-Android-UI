@@ -23,6 +23,8 @@ name: AGENTS.md check
 on:
   pull_request:
     branches: [main]
+    # `edited` also catches a PR retargeted to main (see pr-checks.yml).
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 

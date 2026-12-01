@@ -22,7 +22,7 @@ backend repository's `AGENTS.md`.
 
 ## 2. Setup
 
-Requirements: JDK 21, Android SDK with `platforms;android-37.1` and `build-tools;37.0.0`.
+Requirements: JDK 21, Android SDK with `platforms;android-36` and `build-tools;37.0.0`.
 
 ```bash
 ./gradlew :app:testDebugUnitTest
