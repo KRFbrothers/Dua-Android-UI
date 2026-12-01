@@ -6,6 +6,7 @@ import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.screens.ChatScreen
 import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
 import ai.duagenai.design.screens.SavedMessage
@@ -71,6 +72,9 @@ fun ChatRoute(
     initialMessage: String? = null,
     seed: List<SavedMessage> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
+    /** With [onOpenSkillLibrary], shows the ChatBar skills icon and its Quick Skills sheet. */
+    skillsRepository: SkillsRepository? = null,
+    onOpenSkillLibrary: (() -> Unit)? = null,
 ) {
     val strings = ChatStrings(
         timeout = stringResource(R.string.chat_request_timeout),
@@ -183,5 +187,7 @@ fun ChatRoute(
         onOpenVoiceLive = onOpenVoiceLive,
         onInvite = onInvite,
         dynamicSkills = dynamicSkills,
+        skillsRepository = skillsRepository,
+        onOpenSkillLibrary = onOpenSkillLibrary,
     )
 }
