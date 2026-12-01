@@ -28,9 +28,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
+import ai.duagenai.design.feature.agents.AgentsRoute
+import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ArtifactsRoute
+import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
+import ai.duagenai.design.feature.home.HomeRoute
+import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.memory.MemoryRoute
+import ai.duagenai.design.feature.memory.MemoryViewModel
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -71,9 +83,7 @@ import ai.duagenai.design.screens.FriendGroupScreen
 import ai.duagenai.design.screens.FriendGroupsScreen
 import android.widget.Toast
 import kotlinx.coroutines.CancellationException
-import ai.duagenai.design.screens.AgentsScreen
 import ai.duagenai.design.screens.AppearanceScreen
-import ai.duagenai.design.screens.ArtifactsScreen
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_WORK_TITLE
 import ai.duagenai.design.screens.DiscoverScreen
@@ -95,10 +105,8 @@ import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.HomeBottomNav
-import ai.duagenai.design.screens.MemoryScreen
 import ai.duagenai.design.screens.NotificationsScreen
 import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.AddConnectorScreen
@@ -433,35 +441,60 @@ fun DuaGenAINavHost(
     }
     val skillsRepository = skillsRepositoryOverride ?: builtSkillsRepository
 
-    LaunchedEffect(conversationsRepository) { conversationsRepository.load() }
-    LaunchedEffect(agentsRepository) { agentsRepository.load() }
-    LaunchedEffect(skillsRepository) { skillsRepository.load() }
-    // The artifacts list is loaded HERE, not only inside ArtifactsScreen.
-    //
-    // WHY: the dock's Space dot is derived from the loaded list, and the dock is
-    // on every tab. Loading only when Space is opened meant the list was empty
-    // until the user was already looking at it — so the dot could never appear,
-    // which is the same defect as never passing the flag. ArtifactsScreen still
-    // calls load() itself; a second load is a refresh, not a duplicate.
-    LaunchedEffect(artifactsRepository) { artifactsRepository.load() }
+    // Phase 3: the four tab ViewModels are activity-scoped (same owner as this
+    // host and as ChatTranscriptStore) so the drawer, the dock's Space dot and
+    // the tab screens share one snapshot. [bind] is called whenever Phase 1
+    // hands us a new repository after a sign-in or sign-out.
+    val tabFactory = remember(context) {
+        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
+    }
+    val homeViewModel: HomeViewModel = viewModel(factory = tabFactory ?: HomeViewModel.Factory)
+    val agentsViewModel: AgentsViewModel = viewModel(factory = tabFactory ?: AgentsViewModel.Factory)
+    val memoryViewModel: MemoryViewModel = viewModel(factory = tabFactory ?: MemoryViewModel.Factory)
+    val tabOwner = checkNotNull(LocalViewModelStoreOwner.current)
+    val tabExtras = MutableCreationExtras(
+        if (tabOwner is HasDefaultViewModelProviderFactory) {
+            tabOwner.defaultViewModelCreationExtras
+        } else {
+            CreationExtras.Empty
+        },
+    ).apply { set(ArtifactsViewModel.SETTINGS_KEY, settings) }
+    val artifactsViewModel: ArtifactsViewModel = viewModel(
+        factory = tabFactory ?: ArtifactsViewModel.Factory,
+        extras = tabExtras,
+    )
+    LaunchedEffect(conversationsRepository) {
+        homeViewModel.bind(conversationsRepository)
+        conversationsRepository.load()
+    }
+    LaunchedEffect(agentsRepository) {
+        agentsViewModel.bindAgents(agentsRepository)
+        homeViewModel.bindAgents(agentsRepository)
+        agentsRepository.load()
+    }
+    LaunchedEffect(skillsRepository) {
+        agentsViewModel.bindSkills(skillsRepository)
+        skillsRepository.load()
+    }
+    LaunchedEffect(artifactsRepository) {
+        artifactsViewModel.bind(artifactsRepository)
+        artifactsRepository.load()
+    }
 
-    val conversationsState by conversationsRepository.state.collectAsStateWithLifecycle()
-    // Only the Loaded list is a real list. Loading and Error are passed through
-    // to Home, the drawer and Agents so they can show a spinner or Retry
-    // instead of the empty-state CTA.
-    val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
-    val conversationsRefreshing by conversationsRepository.isRefreshing.collectAsStateWithLifecycle()
+    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val conversationsState = homeState.conversationsState
+    val conversations = homeState.conversations
+    val mode = homeState.mode
 
-    val agentsState by agentsRepository.state.collectAsStateWithLifecycle()
-    val remoteAgents = (agentsState as? AgentsUiState.Loaded)?.agents.orEmpty()
-    val agentsRefreshing by agentsRepository.isRefreshing.collectAsStateWithLifecycle()
+    val agentsTabState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+    val remoteAgents = agentsTabState.agents
+    val remoteSkills = agentsTabState.skills
 
-    val skillsState by skillsRepository.state.collectAsStateWithLifecycle()
-    val remoteSkills = (skillsState as? SkillsUiState.Loaded)?.skills
+    val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+    val hasUnreadSpace = artifactsTabState.hasUnreadSpace
 
     val scope = rememberCoroutineScope()
-    val retryConversations: () -> Unit = { scope.launch { conversationsRepository.load() } }
-    val retryAgents: () -> Unit = { scope.launch { agentsRepository.load() } }
+    val retryConversations: () -> Unit = homeViewModel::retry
     val openSignIn: () -> Unit = { navController.navigate(DuaGenAIRoutes.SETTINGS) }
     // ONE transcript store for every thread, scoped to the host (not to a
     // chat's back-stack entry), so an agent profile's "Clear Chat History"
@@ -485,16 +518,6 @@ fun DuaGenAINavHost(
     val pinnedAgents by settings.pinnedAgents.collectAsStateWithLifecycle(emptySet())
     // Artifact bookmarks, persisted per artifact id. Read here so the Artifacts
     // tab's bookmark buttons reflect the saved set on every visit.
-    val bookmarkedArtifacts by settings.bookmarkedArtifacts.collectAsStateWithLifecycle(emptySet())
-    // Artifact ids the user has already seen on the Space tab. The dock's Space
-    // dot is DERIVED from this against the loaded list, so it is a real signal:
-    // an artifact that arrived and has not been looked at is unread.
-    val seenArtifacts by settings.seenArtifacts.collectAsStateWithLifecycle(emptySet())
-    val artifactsState by artifactsRepository.state.collectAsStateWithLifecycle()
-    val loadedArtifacts = (artifactsState as? ArtifactsUiState.Loaded)?.artifacts.orEmpty()
-    // Unread = something is there that the user has not seen. Empty list, or a
-    // list they have already looked at, means no dot — never a permanent one.
-    val hasUnreadSpace = loadedArtifacts.any { it.id !in seenArtifacts }
     val profileName by settings.profileName.collectAsStateWithLifecycle("")
     val profileAbout by settings.profileAbout.collectAsStateWithLifecycle("")
     val profileUsername by settings.profileUsername.collectAsStateWithLifecycle("")
@@ -509,7 +532,6 @@ fun DuaGenAINavHost(
     // The app launches into Dua home (greeting, starters, composer, pill).
     // Dua home's top bar has the Dua | Agent switch; from Agent home the
     // drawer's Dua | Agent toggle (TalkBack: "Switch to Dua mode") switches back.
-    var mode by rememberSaveable { mutableStateOf(HomeMode.Dua) }
 // The thread composer's agent tools — which Dua Agent skills are on and
     // whether MCP tools are enabled. Hoisted here (not per thread) so the choice
     // is one app-wide setting every thread's composer reads. Default: all five
@@ -536,8 +558,6 @@ fun DuaGenAINavHost(
         )
     }
 
-    // Agent-home filter. True covers Home with the public profile.
-    var publicProfileOpen by rememberSaveable { mutableStateOf(false) }
     // Agents the user made in Create Agent. Newline-separated so
     // rememberSaveable can keep them.
     var madeAgents by rememberSaveable { mutableStateOf("") }
@@ -611,7 +631,7 @@ fun DuaGenAINavHost(
                 // no pill, so this is its way back to Dua.
                 onModeChange = { target ->
                     scope.launch { drawerState.close() }
-                    mode = target
+                    homeViewModel.setMode(target)
                     navController.navigate(DuaGenAIRoutes.HOME) {
                         popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
                         launchSingleTop = true
@@ -634,10 +654,9 @@ fun DuaGenAINavHost(
     ) {
         val navGraph: NavGraphBuilder.() -> Unit = {
             composable(DuaGenAIRoutes.HOME) {
-                HomeScreen(
+                HomeRoute(
+                    viewModel = homeViewModel,
                     onOpenDrawer = { scope.launch { drawerState.open() } },
-                    mode = mode,
-                    onModeChange = { mode = it },
                     // Dua home's composer: every Send starts a NEW Dua thread
                     // (fresh chat id) carrying that first message.
                     onSendDuaMessage = { text ->
@@ -677,21 +696,9 @@ fun DuaGenAINavHost(
                     onOpenListedChat = { chatId, title ->
                         navController.navigate(DuaGenAIRoutes.chat(chatId, title))
                     },
-                    conversations = conversations,
-                    conversationsState = conversationsState,
-                    onRetryConversations = retryConversations,
                     onSignIn = openSignIn,
-                    isRefreshing = conversationsRefreshing || agentsRefreshing,
-                    onRefresh = {
-                        scope.launch {
-                            conversationsRepository.refresh()
-                            agentsRepository.refresh()
-                        }
-                    },
                     onCreateAgent = { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) },
                     onNewGroup = { navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_NEW_GROUP)) },
-                    filterActive = publicProfileOpen,
-                    onFilterActiveChange = { publicProfileOpen = it },
                     onPublicProfileSettings = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                     profileName = profileName,
                     profileUsername = profileUsername,
@@ -1053,13 +1060,9 @@ fun DuaGenAINavHost(
             // can always switch tabs; Back from any of them returns Home.
             // Agents: each card opens that agent's thread on the shared chat route.
             composable(DuaGenAIRoutes.AGENTS) {
-                AgentsScreen(
-                    agents = remoteAgents,
-                    agentsState = agentsState,
-                    onRetry = retryAgents,
+                AgentsRoute(
+                    viewModel = agentsViewModel,
                     onSignIn = openSignIn,
-                    isRefreshing = agentsRefreshing,
-                    onRefresh = { scope.launch { agentsRepository.refresh() } },
                     onCreateAgent = { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) },
                     bottomBar = tabDock,
                     onOpenChat = { chatId, title ->
@@ -1085,8 +1088,8 @@ fun DuaGenAINavHost(
             // control navigates here. It is registered as a plain route, so
             // Back from it returns to Space.
             composable(DuaGenAIRoutes.MEMORY) {
-                // The screen reads from the repository, not a hardcoded list.
-                MemoryScreen(
+                MemoryRoute(
+                    viewModel = memoryViewModel,
                     repository = memoryRepository,
                     // A 401 is not retryable: the honest action is to sign in,
                     // not to tap Retry forever. Sign in lives only in Settings.
@@ -1095,31 +1098,13 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.ARTIFACTS) {
-                // Opening Space is what marks it read: the user is looking at the
-                // list, so every artifact in it has now been seen. Without this
-                // the dot would be permanent, which is the same lie as never
-                // showing it.
-                LaunchedEffect(loadedArtifacts) {
-                    val ids = loadedArtifacts.map { it.id }
-                    if (ids.isNotEmpty()) settings.markArtifactsSeen(ids)
-                }
-                // The screen reads from the repository, not a hardcoded list.
-                ArtifactsScreen(
-                    repository = artifactsRepository,
+                ArtifactsRoute(
+                    viewModel = artifactsViewModel,
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                     bottomBar = tabDock,
                     // The drawer button in the screen's header. The host owns
                     // the drawer state, so the screen only asks for it.
                     onOpenDrawer = { scope.launch { drawerState.open() } },
-                    // Bookmarks are PERSISTED, not session state: the flag is
-                    // read from SettingsStore and written back on every toggle,
-                    // so a bookmark survives a restart.
-                    bookmarkedIds = bookmarkedArtifacts,
-                    onToggleBookmark = { id ->
-                        scope.launch {
-                            settings.setArtifactBookmarked(id, id !in bookmarkedArtifacts)
-                        }
-                    },
                     // The segmented control's Memory cell is a real destination,
                     // so it navigates there instead of drawing a second copy of
                     // the Memory list inside this screen. Memory no longer has a

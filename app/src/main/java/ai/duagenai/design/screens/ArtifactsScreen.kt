@@ -5,7 +5,9 @@ import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.artifactSizeLabel
-import ai.duagenai.design.data.deleteWithUndo
+import ai.duagenai.design.feature.artifacts.ArtifactsRoute
+import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.artifacts.ArtifactsUiState as ArtifactsTabState
 import ai.duagenai.design.R
 
 import androidx.compose.foundation.BorderStroke
@@ -85,6 +87,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -248,23 +252,63 @@ fun ArtifactsScreen(
      */
     onOpenMemory: () -> Unit = {},
 ) {
+    val viewModel: ArtifactsViewModel = viewModel(
+        key = "artifacts:${System.identityHashCode(repository)}",
+        factory = ArtifactsViewModel.Factory,
+        extras = MutableCreationExtras().apply {
+            set(ArtifactsViewModel.REPOSITORY_KEY, repository)
+        },
+    )
+    androidx.compose.runtime.LaunchedEffect(repository) {
+        viewModel.bind(repository)
+        repository.load()
+    }
+    ArtifactsRoute(
+        viewModel = viewModel,
+        modifier = modifier,
+        onOpenInNewTab = onOpenInNewTab,
+        onSignIn = onSignIn,
+        bottomBar = bottomBar,
+        onOpenDrawer = onOpenDrawer,
+        onOpenMemory = onOpenMemory,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ArtifactsScreen(
+    uiState: ArtifactsTabState,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    onQueryChange: (String) -> Unit = {},
+    onFilterChange: (ArtifactFilter) -> Unit = {},
+    onViewModeChange: (ArtifactViewMode) -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    onDelete: (ArtifactItem, String, String) -> Unit = { _, _, _ -> },
+    onToggleBookmark: (String) -> Unit = {},
+    onFetchVersions: suspend (String) -> List<ArtifactVersionItem> = { emptyList() },
+    onRevise: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
+    onSelectPane: (ArtifactPane) -> Unit = {},
+    onOpenInNewTab: ((String) -> Unit)? = null,
+    onSignIn: () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    onOpenDrawer: () -> Unit = {},
+) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     // The shared opener. The injected lambda (or the platform handler) is the
     // launcher; the null/blank guard and the "did it open?" answer live in
     // UrlOpener, not here.
     val urlOpener = rememberUrlOpener(onOpenInNewTab?.let { launcher -> UrlLauncher(launcher) })
-    val state by repository.state.collectAsStateWithLifecycle()
-    // Pull-to-refresh's in-flight flag. Separate from `state` on purpose: a
-    // refresh must not blank the list, so it cannot go through Loading.
-    val isRefreshing by repository.isRefreshing.collectAsStateWithLifecycle()
-    // The undo snackbar's host, and the scope its coroutine runs in.
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-
-    // Load once when the screen first appears. Re-running on Retry is the
-    // repository's own `load()`, called from the error state's button.
-    LaunchedEffect(repository) { repository.load() }
+    val state = uiState.loadState
+    val isRefreshing = uiState.isRefreshing
+    val all = uiState.artifacts
+    val visible = uiState.visibleArtifacts
+    val query = uiState.searchQuery
+    val filter = uiState.filter
+    val viewMode = uiState.viewMode
+    val bookmarkedIds = uiState.bookmarkedIds
 
     // Which artifact is awaiting delete confirmation, or null. The id is
     // rememberSaveable (ArtifactItem is not a saveable type); the item is
@@ -277,24 +321,12 @@ fun ArtifactsScreen(
     var menuFor by remember { mutableStateOf<ArtifactItem?>(null) }
     var revisionSubject by remember { mutableStateOf<ArtifactItem?>(null) }
 
-    // The type filter, the search text and the view mode. All
-    // `rememberSaveable`, so a rotation keeps what the user chose. None of them
-    // touches the repository: the filter and the query are VIEWS over its
-    // state, the view mode is presentation only.
-    var filter by rememberSaveable { mutableStateOf(ArtifactFilter.All) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var viewMode by rememberSaveable { mutableStateOf(ArtifactViewMode.List) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
 
-    val loaded = state as? ArtifactsUiState.Loaded
-    val all = loaded?.artifacts.orEmpty()
-    // The visible list: the repository's list through the active filter AND the
-    // search text. Derived, never stored, so it cannot go stale.
-    val visible = all.filter { filter.matches(it) && matchesArtifactQuery(it, query) }
 
     Scaffold(
         modifier = modifier,
@@ -354,10 +386,8 @@ fun ArtifactsScreen(
                 // tall, the active cell filled with the palette's selected
                 // colour — the reference's own shape.
                 ArtifactPaneToggle(
-                    selected = ArtifactPane.Artifact,
-                    onSelect = { pane ->
-                        if (pane == ArtifactPane.Memory) onOpenMemory()
-                    },
+                    selected = uiState.selectedPane,
+                    onSelect = onSelectPane,
                     modifier = Modifier.padding(horizontal = spacing.gutter),
                 )
 
@@ -377,7 +407,7 @@ fun ArtifactsScreen(
                     ) {
                         OutlinedTextField(
                             value = query,
-                            onValueChange = { query = it },
+                            onValueChange = { onQueryChange(it) },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = TeamilyShapes.capsule,
@@ -400,7 +430,7 @@ fun ArtifactsScreen(
                             trailingIcon = {
                                 if (query.isNotEmpty()) {
                                     IconButton(
-                                        onClick = { query = "" },
+                                        onClick = { onQueryChange("") },
                                         modifier = Modifier.minTouchTarget(),
                                     ) {
                                         Icon(
@@ -469,7 +499,7 @@ fun ArtifactsScreen(
                     ) {
                         ViewModeToggle(
                             mode = viewMode,
-                            onModeChange = { viewMode = it },
+                            onModeChange = onViewModeChange,
                         )
                     }
                 }
@@ -482,7 +512,7 @@ fun ArtifactsScreen(
                 // list stays visible while a refresh runs.
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
-                    onRefresh = { scope.launch { repository.refresh() } },
+                    onRefresh = onRefresh,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -496,7 +526,7 @@ fun ArtifactsScreen(
                             ScrollableCentered {
                                 ArtifactsError(
                                     message = s.message,
-                                    onRetry = { scope.launch { repository.load() } },
+                                    onRetry = onRetry,
                                     // A 401/403 is not retryable: the honest
                                     // action is to sign in, not to tap Retry
                                     // forever. The repository already decided
@@ -527,8 +557,8 @@ fun ArtifactsScreen(
                                         filter = filter,
                                         query = query,
                                         onClear = {
-                                            filter = ArtifactFilter.All
-                                            query = ""
+                                            onFilterChange(ArtifactFilter.All)
+                                            onQueryChange("")
                                         },
                                         modifier = Modifier.padding(horizontal = spacing.gutter),
                                     )
@@ -629,9 +659,9 @@ fun ArtifactsScreen(
         ) {
             FilterSheetContent(
                 filter = filter,
-                onFilterChange = { filter = it },
+                onFilterChange = onFilterChange,
                 onClear = {
-                    filter = ArtifactFilter.All
+                    onFilterChange(ArtifactFilter.All)
                     sheetOpen = false
                 },
                 onDone = { sheetOpen = false },
@@ -660,19 +690,10 @@ fun ArtifactsScreen(
                         // drift. The repository call is suspend (it goes through
                         // the data source), so it runs in the screen's scope.
                         pendingDeleteId = null
-                        scope.launch {
-                            // The ONE delete + undo + failure flow, shared with
-                            // Memory (see WriteFeedback.kt). The success snackbar
-                            // and its Undo appear ONLY when the source accepted
-                            // the delete; a refused delete says so and offers no
-                            // Undo, because there is nothing to undo.
-                            repository.deleteWithUndo(
-                                item = artifact,
-                                snackbarHostState = snackbarHostState,
-                                deletedMessage = deletedMessage,
-                                undoFailedMessage = undoFailedMessage,
-                            )
-                        }
+                        // The ONE delete + undo + failure flow, shared with
+                        // Memory: the ViewModel deletes and the route shows
+                        // the snackbar / Undo. Same contract as deleteWithUndo.
+                        onDelete(artifact, deletedMessage, undoFailedMessage)
                     },
                 ) {
                     Text(stringResource(R.string.action_delete))
@@ -691,9 +712,9 @@ fun ArtifactsScreen(
         ArtifactRevisionSheet(
             artifact = artifact,
             onDismiss = { revisionSubject = null },
-            onFetchVersions = { repository.fetchVersions(artifact.id) },
+            onFetchVersions = { onFetchVersions(artifact.id) },
             onRevise = { instruction ->
-                repository.reviseArtifact(artifact.id, instruction)
+                onRevise(artifact.id, instruction)
             },
         )
     }

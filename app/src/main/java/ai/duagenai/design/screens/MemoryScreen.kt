@@ -6,7 +6,9 @@ import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
-import ai.duagenai.design.data.deleteWithUndo
+import ai.duagenai.design.feature.memory.MemoryRoute
+import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.memory.MemoryUiState as MemoryTabState
 import ai.duagenai.design.R
 
 import android.content.Intent
@@ -69,6 +71,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -290,6 +294,45 @@ fun MemoryScreen(
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
 ) {
+    val viewModel: MemoryViewModel = viewModel(
+        key = "memory:${System.identityHashCode(repository)}",
+        factory = MemoryViewModel.Factory,
+        extras = MutableCreationExtras().apply {
+            set(MemoryViewModel.REPOSITORY_KEY, repository)
+        },
+    )
+    androidx.compose.runtime.LaunchedEffect(repository) {
+        viewModel.bind(repository)
+        repository.load()
+    }
+    MemoryRoute(
+        viewModel = viewModel,
+        modifier = modifier,
+        onOpenInNewTab = onOpenInNewTab,
+        onShare = onShare,
+        onSignIn = onSignIn,
+        bottomBar = bottomBar,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MemoryScreen(
+    uiState: MemoryTabState,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    onQueryChange: (String) -> Unit = {},
+    onCategoryChange: (MemoryCategory) -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    onDelete: (MemoryItem, String, String) -> Unit = { _, _, _ -> },
+    onToggleScope: (MemoryItem) -> Unit = {},
+    onShowSnackbar: (String) -> Unit = {},
+    onOpenInNewTab: ((String) -> Unit)? = null,
+    onShare: ((String, String?) -> Unit)? = null,
+    onSignIn: () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+) {
     val spacing = LocalDuaGenAISpacing.current
     // The shared opener. The null/blank guard and the "did it open?" answer live
     // in UrlOpener, not here.
@@ -297,14 +340,13 @@ fun MemoryScreen(
     // The share seam. The default is the platform share sheet; a test injects
     // its own to observe the payload.
     val memorySharer = rememberMemorySharer(onShare?.let { MemorySharer(it) })
-    val state by repository.state.collectAsStateWithLifecycle()
-    // Pull-to-refresh's in-flight flag. Separate from `state` on purpose: a
-    // refresh must not blank the list, so it cannot go through Loading.
-    val isRefreshing by repository.isRefreshing.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    // The undo snackbar's host. The detail dialog's "Copied" feedback shares
-    // this SAME host, so the two snackbars are one surface with one style.
-    val snackbarHostState = remember { SnackbarHostState() }
+    val state = uiState.loadState
+    val isRefreshing = uiState.isRefreshing
+    val all = uiState.memories
+    val visible = uiState.visibleMemories
+    val query = uiState.searchQuery
+    val category = uiState.category
+
     // The clipboard, for the detail dialog's "Copy text" action. The platform
     // service, not a new dependency.
     val clipboard = LocalClipboardManager.current
@@ -320,22 +362,6 @@ fun MemoryScreen(
     // menu's "Open" uses when the memory has no URL to hand to the platform.
     var detailFor by remember { mutableStateOf<MemoryItem?>(null) }
 
-    // Load once when the screen first appears. Re-running on Retry is the
-    // repository's own `load()`, called from the error state's button.
-    LaunchedEffect(repository) { repository.load() }
-
-    // The search text and the active category chip. Both rememberSaveable, the
-    // same pattern the picker's search uses, so a rotation keeps the user's
-    // search. They only affect WHICH memories are shown, and a refresh never
-    // resets them.
-    var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf(MemoryCategory.All) }
-
-    val loaded = state as? MemoryUiState.Loaded
-    val all = loaded?.memories.orEmpty()
-    // The visible memories: text AND chip, applied together. Derived, never
-    // stored, so it cannot go stale against the loaded list.
-    val visible = all.filter { category.matches(it) && matchesMemoryQuery(it, query) }
 
     Scaffold(
         modifier = modifier,
@@ -374,7 +400,7 @@ fun MemoryScreen(
             if (all.isNotEmpty()) {
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = it },
+                    onValueChange = { onQueryChange(it) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.gutter, vertical = spacing.sm),
@@ -391,7 +417,7 @@ fun MemoryScreen(
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(
-                                onClick = { query = "" },
+                                onClick = { onQueryChange("") },
                                 modifier = Modifier.minTouchTarget(),
                             ) {
                                 Icon(
@@ -416,7 +442,7 @@ fun MemoryScreen(
                         val filterCd = stringResource(R.string.memory_filter_cd, entry.label)
                         FilterChip(
                             selected = entry == category,
-                            onClick = { category = entry },
+                            onClick = { onCategoryChange(entry) },
                             // A distinct description per chip: the cards also
                             // carry their category as text ("Project"), so a bare
                             // text match would be ambiguous.
@@ -448,7 +474,7 @@ fun MemoryScreen(
             // stays visible while a refresh runs.
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
-                onRefresh = { scope.launch { repository.refresh() } },
+                onRefresh = onRefresh,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 when (val s = state) {
@@ -460,7 +486,7 @@ fun MemoryScreen(
                         ScrollableCentered {
                             MemoryError(
                                 message = s.message,
-                                onRetry = { scope.launch { repository.load() } },
+                                onRetry = onRetry,
                                 // A 401/403 is not retryable — see ArtifactsScreen.
                                 retryable = s.retryable,
                                 onSignIn = onSignIn,
@@ -484,8 +510,8 @@ fun MemoryScreen(
                             visible.isEmpty() -> ScrollableCentered {
                                 MemoryNoMatch(
                                     onClear = {
-                                        query = ""
-                                        category = MemoryCategory.All
+                                        onQueryChange("")
+                                        onCategoryChange(MemoryCategory.All)
                                     },
                                     modifier = Modifier.padding(horizontal = spacing.gutter),
                                 )
@@ -525,9 +551,7 @@ fun MemoryScreen(
                                         },
                                         onToggleScope = {
                                             menuFor = null
-                                            scope.launch {
-                                                repository.toggleScope(memory.id, memory.scope)
-                                            }
+                                            onToggleScope(memory)
                                         },
                                         // A plain tap opens the detail dialog,
                                         // which is where the "Open source" button
@@ -557,19 +581,10 @@ fun MemoryScreen(
                 TextButton(
                     onClick = {
                         pendingDeleteId = null
-                        scope.launch {
-                            // The ONE delete + undo + failure flow, shared with
-                            // Artifacts (see WriteFeedback.kt). The success
-                            // snackbar and its Undo appear ONLY when the source
-                            // accepted the delete; a refused delete says so and
-                            // offers no Undo, because there is nothing to undo.
-                            repository.deleteWithUndo(
-                                item = memory,
-                                snackbarHostState = snackbarHostState,
-                                deletedMessage = "Memory deleted",
-                                undoFailedMessage = "Memory restore nahi ho payi.",
-                            )
-                        }
+                        // The ONE delete + undo + failure flow, shared with
+                        // Artifacts: the ViewModel deletes and the route shows
+                        // the snackbar / Undo. Same contract as deleteWithUndo.
+                        onDelete(memory, "Memory deleted", "Memory restore nahi ho payi.")
                     },
                 ) {
                     Text(stringResource(R.string.action_delete))
@@ -664,12 +679,7 @@ fun MemoryScreen(
                         onClick = {
                             clipboard.setText(AnnotatedString(memory.title + "\n\n" + memory.summary))
                             detailFor = null
-                            scope.launch {
-                                snackbarHostState.showSnackbar(
-                                    message = copiedText,
-                                    duration = SnackbarDuration.Short,
-                                )
-                            }
+                            onShowSnackbar(copiedText)
                         },
                         shape = DuaGenAITheme.shapes.pill,
                         modifier = Modifier

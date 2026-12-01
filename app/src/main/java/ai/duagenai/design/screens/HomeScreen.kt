@@ -15,6 +15,8 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.feature.agents.AgentsSort
+import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.data.AgentsUiState
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
@@ -2073,6 +2075,17 @@ fun AgentsScreen(
     bottomBar: @Composable () -> Unit = {},
     /** Opens the agent's thread on the shared `chat/{chatId}?title=` route. */
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    /**
+     * Hoisted sub-tab / search / sort. Null keeps the local `rememberSaveable`
+     * copies, so previews and existing callers stay unchanged.
+     */
+    selectedTab: AgentsTab? = null,
+    onSelectTab: ((AgentsTab) -> Unit)? = null,
+    query: String? = null,
+    onQueryChange: ((String) -> Unit)? = null,
+    sort: AgentsSort? = null,
+    onSortChange: ((AgentsSort) -> Unit)? = null,
+    visibleAgents: List<AgentItem>? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -2081,13 +2094,19 @@ fun AgentsScreen(
     val effectiveAgentsState = agentsState ?: AgentsUiState.Loaded(agents)
     val agents = (effectiveAgentsState as? AgentsUiState.Loaded)?.agents.orEmpty()
 
-    var selectedTab by rememberSaveable { mutableStateOf(AgentsTab.Agents) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var sort by rememberSaveable { mutableStateOf(AgentsSort.Newest) }
+    var localTab by rememberSaveable { mutableStateOf(AgentsTab.Agents) }
+    var localQuery by rememberSaveable { mutableStateOf("") }
+    var localSort by rememberSaveable { mutableStateOf(AgentsSort.Newest) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
+    val selectedTabState = selectedTab ?: localTab
+    val selectTab: (AgentsTab) -> Unit = onSelectTab ?: { localTab = it }
+    val queryState = query ?: localQuery
+    val changeQuery: (String) -> Unit = onQueryChange ?: { localQuery = it }
+    val sortState = sort ?: localSort
+    val changeSort: (AgentsSort) -> Unit = onSortChange ?: { localSort = it }
 
-    val visible = remember(agents, query, sort) {
-        val needle = query.trim()
+    val computedVisible = remember(agents, queryState, sortState) {
+        val needle = queryState.trim()
         val matched = if (needle.isEmpty()) {
             agents
         } else {
@@ -2096,11 +2115,12 @@ fun AgentsScreen(
                     agent.description.contains(needle, ignoreCase = true)
             }
         }
-        when (sort) {
+        when (sortState) {
             AgentsSort.Newest -> matched
             AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
         }
     }
+    val visible = visibleAgents ?: computedVisible
 
     Scaffold(
         modifier = modifier,
@@ -2149,22 +2169,22 @@ fun AgentsScreen(
                 ) {
                 Column(Modifier.fillMaxSize()) {
                 AgentsTabSwitcher(
-                    selected = selectedTab,
+                    selected = selectedTabState,
                     isDark = isDark,
-                    onSelect = { selectedTab = it },
+                    onSelect = selectTab,
                 )
 
                 when (val load = effectiveAgentsState) {
-                    is AgentsUiState.Loading -> if (selectedTab == AgentsTab.Agents) {
+                    is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
                         ListLoadingState(
                             contentDescription = stringResource(R.string.agents_loading_cd),
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             testTag = "agents_loading",
                         )
                     } else {
-                        AgentsSecondaryTab(selectedTab, onCreateAgent)
+                        AgentsSecondaryTab(selectedTabState, onCreateAgent)
                     }
-                    is AgentsUiState.Error -> if (selectedTab == AgentsTab.Agents) {
+                    is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
                         ListErrorState(
                             message = load.message,
                             onRetry = onRetry,
@@ -2176,21 +2196,21 @@ fun AgentsScreen(
                             testTag = "agents_error",
                         )
                     } else {
-                        AgentsSecondaryTab(selectedTab, onCreateAgent)
+                        AgentsSecondaryTab(selectedTabState, onCreateAgent)
                     }
-                    is AgentsUiState.Loaded -> when (selectedTab) {
+                    is AgentsUiState.Loaded -> when (selectedTabState) {
                     AgentsTab.Agents -> {
                         AgentsSearchRow(
-                            query = query,
-                            onQueryChange = { query = it },
+                            query = queryState,
+                            onQueryChange = changeQuery,
                             filterOpen = filterOpen,
                             onToggleFilter = { filterOpen = !filterOpen },
                         )
                         if (filterOpen) {
                             AgentsSortChips(
-                                selected = sort,
+                                selected = sortState,
                                 onSelect = {
-                                    sort = it
+                                    changeSort(it)
                                     filterOpen = false
                                 },
                             )
@@ -2276,11 +2296,7 @@ internal fun agentsContentBottomPx(
 ): Int = maxOf(imeBottomPx, navigationBarBottomPx, scaffoldInnerBottomPx)
 
 /** The three segments of the Agents tab switcher. */
-private enum class AgentsTab { Agents, Teams, Automations }
-
 /** The order the agent list is shown in. */
-private enum class AgentsSort { Newest, Name }
-
 /**
  * Header: the "Agents" title and the soft tonal `+` that opens Create Agent.
  * The circle is 44dp inside a 48dp touch target.
