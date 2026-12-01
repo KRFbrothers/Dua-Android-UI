@@ -380,15 +380,15 @@ class RemoteChatDataSource(
             .put("stream", stream)
             .put("messages", messages)
 
-        if (!isEngine && !chatId.startsWith("chat_")) {
-            payload.put("conversation_id", chatId)
-        }
+        // Both processes accept `conversation_id` only as a UUID and answer
+        // anything else with 400 "Invalid conversation_id." (Node:
+        // `UUID` in apps/api/src/core/conversations.mjs; engine: API_CONTRACT.md).
+        // So only a real conversation UUID goes out, the caller's
+        // [conversationId] first. A new or local thread (`chat_…`, `dua-<uuid>`,
+        // `group_<uuid>`, `made_agent_…`) omits the key instead of failing.
+        chatConversationId(conversationId, chatId)?.let { payload.put("conversation_id", it) }
 
         if (isEngine) {
-            // Python engine: only a real conversation UUID goes out. A new or
-            // unpersisted Dua Work chat (null, blank, or a local id such as
-            // `chat_agent`) omits the key, so the payload is unchanged for it.
-            engineConversationId(conversationId, chatId)?.let { payload.put("conversation_id", it) }
             payload.put("skills", skillIds(skills))
         }
         return payload
@@ -399,15 +399,15 @@ private val CONVERSATION_UUID =
     Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 /**
- * The `conversation_id` for a Python engine `/api/chat` request, or null to
- * omit it.
+ * The `conversation_id` for a `/api/chat` request (Node API or Python engine),
+ * or null to omit it.
  *
  * [conversationId] (the caller's active thread UUID) wins; otherwise the
  * [chatId] is used when it is itself a UUID. Null, blank and non-UUID values
- * (the local `chat_agent` / `dua-work` route ids) give null, so a new or
- * unpersisted chat sends exactly the payload it sent before.
+ * (local route ids such as `chat_agent`, `dua-work`, `dua-<uuid>`,
+ * `group_<uuid>`, `made_agent_…`) give null, and the key is omitted.
  */
-internal fun engineConversationId(conversationId: String?, chatId: String): String? =
+internal fun chatConversationId(conversationId: String?, chatId: String): String? =
     listOfNotNull(conversationId?.trim(), chatId.trim())
         .firstOrNull { CONVERSATION_UUID.matches(it) }
 

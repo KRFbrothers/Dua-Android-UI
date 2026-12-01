@@ -437,7 +437,7 @@ fun ChatScreen(
     chatDataSource: ChatDataSource? = null,
     /**
      * The server conversation UUID of this thread, when it has one. Sent to
-     * the Python engine as `conversation_id` (see `engineConversationId`);
+     * `/api/chat` as `conversation_id` when it is a UUID (see `chatConversationId`);
      * null for a new or unpersisted chat. Data only, nothing on screen uses it.
      */
     conversationId: String? = null,

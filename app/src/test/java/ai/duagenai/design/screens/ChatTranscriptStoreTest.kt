@@ -843,4 +843,33 @@ class ChatTranscriptStoreTest {
             System.currentTimeMillis() - started < 5_000,
         )
     }
+
+    /**
+     * Node `/api/chat` answers a non-UUID `conversation_id` with 400
+     * "Invalid conversation_id." (`UUID` in dua-backend
+     * apps/api/src/core/conversations.mjs). A new Home chat (`dua-<uuid>`), a
+     * group (`group_<uuid>`) or a made agent must therefore omit the key, and a
+     * server conversation UUID must still be sent.
+     */
+    @Test
+    fun `node payload sends conversation_id only as a uuid`() {
+        val bodies = mutableListOf<String?>()
+        fun sent(chatId: String, conversationId: String? = null): String? {
+            bodies.clear()
+            runBlocking {
+                recordingSource(bodies).streamMessage(
+                    chatId = chatId, text = "hello", skills = emptySet(), conversationId = conversationId,
+                )
+            }
+            val body = JSONObject(bodies.single()!!)
+            return if (body.has("conversation_id")) body.getString("conversation_id") else null
+        }
+
+        for (local in listOf("dua-$conversationUuid", "group_$conversationUuid", "made_agent_x", "chat_1")) {
+            assertNull("no conversation_id for $local", sent(local))
+        }
+        assertEquals(conversationUuid, sent(conversationUuid))
+        assertEquals(conversationUuid, sent("chat_1", conversationId = conversationUuid))
+        assertEquals(conversationUuid, sent("dua-$conversationUuid", conversationId = conversationUuid))
+    }
 }
