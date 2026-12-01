@@ -62,7 +62,7 @@ When neither is present, `assembleRelease` and `bundleRelease` fail on the `chec
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest` and `:app:lintDebug`, `contents: read` |
+| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `:app:lintDebug` and `:app:minifyReleaseWithR8`, `contents: read` |
 | `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | `node scripts/check-agents-md.mjs`, checks the claims in `AGENTS.md` |
 | `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the debug APK and publishes a GitHub Release tagged `debug-apk-<run_number>` |
 
