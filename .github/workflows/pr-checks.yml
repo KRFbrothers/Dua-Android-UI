@@ -39,12 +39,12 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # JDK 21 matches debug-apk-release.yml: Gradle 9.3.1 + AGP 9.1.1 want 21,
       # while the Kotlin compiler targets Java 17 bytecode (jvmTarget = JVM_17).
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -63,7 +63,7 @@ jobs:
           sdkmanager "platforms;android-37" "build-tools;37.0.0"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # The exec bit on gradlew has been dropped by direct pushes twice
       # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.

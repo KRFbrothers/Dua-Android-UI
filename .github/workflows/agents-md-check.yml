@@ -43,14 +43,14 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      # Node 20 is the LTS the script is written against. It uses no syntax
-      # newer than that, so a bump here is safe but not required.
-      - name: Set up Node 20
-        uses: actions/setup-node@v4
+      # Node 24 is the current LTS (Node 20 reached end of life). The script
+      # uses only Node built-ins and no newer syntax, so it runs unchanged.
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
 
       # --verbose prints every passing claim too, so the log shows what was
       # actually checked, not only what failed.
