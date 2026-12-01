@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -699,5 +700,73 @@ class ChatTranscriptStoreTest {
         waitForText("Retry")
         assertEquals(listOf(SavedMessage.USER), store.threads.value[AGENT_CHAT_ID].orEmpty().map { it.who })
         assertEquals(1, transport.posts)
+    }
+
+    /**
+     * Server history fetched for a saved conversation must replace the empty
+     * seed the screen wrote first. `ensure` used to drop it, so a signed-in
+     * user opened a saved chat and saw an empty thread.
+     */
+    @Test
+    fun `fetched history replaces an empty seed but never a live thread`() {
+        val store = ChatTranscriptStore()
+        val history = listOf(
+            SavedMessage(who = SavedMessage.USER, text = "pehla sawaal", time = "10:00"),
+            SavedMessage(who = SavedMessage.AGENT, text = "pehla jawab", time = "10:01"),
+        )
+
+        store.ensure("conv-1", emptyList())
+        store.replaceIfEmpty("conv-1", history)
+        assertEquals(history, store.threads.value["conv-1"])
+
+        // The user already sent a message while the fetch ran: keep it.
+        val live = listOf(SavedMessage(who = SavedMessage.USER, text = "naya", time = "10:05"))
+        store.ensure("conv-2", live)
+        store.replaceIfEmpty("conv-2", history)
+        assertEquals(live, store.threads.value["conv-2"])
+    }
+
+    /**
+     * Stop cancels the reply job. The blocking SSE read loop must notice and
+     * end the stream, so no delta after the cancel reaches the thread.
+     */
+    @Test
+    fun `a cancelled stream stops delivering deltas`() {
+        val shown = StringBuilder()
+        var job: kotlinx.coroutines.Job? = null
+        val cancelled = java.util.concurrent.CountDownLatch(1)
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
+            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit) {
+                onLine("data: {\"type\":\"text\",\"delta\":\"Pehle \"}")
+                // The user taps Stop while the server is still sending.
+                job?.cancel()
+                cancelled.countDown()
+                onLine("data: {\"type\":\"text\",\"delta\":\"baad mein\"}")
+            }
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+
+        var thrown: Throwable? = null
+        runBlocking {
+            val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+            job = launch(kotlinx.coroutines.Dispatchers.IO) {
+                started.await()
+                thrown = runCatching {
+                    source.streamMessage(
+                        chatId = "chat_1", text = "hello", skills = emptySet(),
+                        onChunk = { _, _, delta -> synchronized(shown) { shown.append(delta) } },
+                    )
+                }.exceptionOrNull()
+            }
+            started.complete(Unit)
+            job!!.join()
+        }
+
+        assertEquals(0L, cancelled.count)
+        assertEquals("Pehle ", synchronized(shown) { shown.toString() })
+        assertTrue("expected CancellationException, got $thrown", thrown is CancellationException)
     }
 }
