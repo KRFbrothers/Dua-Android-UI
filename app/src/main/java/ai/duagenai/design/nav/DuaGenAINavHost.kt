@@ -64,6 +64,9 @@ import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.SkillsUiState
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.screens.FriendGroupScreen
+import ai.duagenai.design.screens.FriendGroupsScreen
 import android.widget.Toast
 import kotlinx.coroutines.CancellationException
 import ai.duagenai.design.screens.AgentsScreen
@@ -199,6 +202,8 @@ object DuaGenAIRoutes {
     const val ARTIFACTS = "artifacts"
     const val PROFILE = "profile"
     const val SETTINGS = "settings"
+    /** Settings → Friend groups (Phase 2). */
+    const val FRIEND_GROUPS = "friend_groups"
     const val LOGIN = "login"
     const val APPEARANCE = "appearance"
     const val STORAGE = "storage"
@@ -363,6 +368,7 @@ fun DuaGenAINavHost(
     val context = LocalContext.current
     val settings = remember(context) { SettingsStore(context.applicationContext) }
     val accountDataSource = remember(accountDataSourceOverride) { accountDataSourceOverride ?: RemoteAccountDataSource() }
+    val groupsDataSource = remember { RemoteGroupsDataSource() }
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
     // The Artifacts data source. Created once here and passed into the screen,
     // so the screen holds no data of its own.
@@ -842,7 +848,21 @@ fun DuaGenAINavHost(
                 val title = entry.arguments?.getString("title").orEmpty()
                 val firstMessage = entry.arguments?.getString("message").orEmpty()
                 val shownTitle = title.ifBlank { stringResource(R.string.chat_default_title) }
-                ChatScreen(
+                val friendGroup = (conversationsState as? ConversationsUiState.Loaded)
+                    ?.conversations?.firstOrNull { it.id == chatId }?.takeIf { it.isFriendGroup }
+                // A friend group (Phase 2) opens the group screen, not the AI chat.
+                if (friendGroup != null) {
+                    FriendGroupScreen(
+                        conversationId = chatId,
+                        title = friendGroup.title,
+                        dataSource = groupsDataSource,
+                        onBack = { navController.popBackStack() },
+                        onLeft = {
+                            scope.launch { conversationsRepository.refresh() }
+                            navController.popBackStack()
+                        },
+                    )
+                } else ChatScreen(
                     chatId = chatId,
                     initialMessage = firstMessage.ifBlank { null },
                     // A new thread saved on the server appears in History.
@@ -881,6 +901,21 @@ fun DuaGenAINavHost(
                         navController.navigate(DuaGenAIRoutes.create(kind))
                     },
                     onOpenVoiceLive = { navController.navigate(DuaGenAIRoutes.VOICE_LIVE) },
+                )
+            }
+
+            composable(DuaGenAIRoutes.FRIEND_GROUPS) {
+                FriendGroupsScreen(
+                    groups = (conversationsState as? ConversationsUiState.Loaded)
+                        ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenGroup = { group -> navController.navigate(DuaGenAIRoutes.chat(group.id, group.title)) },
+                    onCreateGroup = { name ->
+                        val group = groupsDataSource.create(name)
+                        // The chat route opens the group screen only once the list knows the row.
+                        conversationsRepository.refresh()
+                        group
+                    },
                 )
             }
 
@@ -1098,6 +1133,7 @@ fun DuaGenAINavHost(
                     onOpenLanguage = { navController.navigate(DuaGenAIRoutes.SETTINGS_LANGUAGE) },
                     onOpenChannels = { navController.navigate(DuaGenAIRoutes.SETTINGS_CHANNELS) },
                     onOpenAgentApi = { navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_API)) },
+                    onOpenFriendGroups = { navController.navigate(DuaGenAIRoutes.FRIEND_GROUPS) },
                     onOpenAppearance = { navController.navigate(DuaGenAIRoutes.APPEARANCE) },
                     onOpenStorage = { navController.navigate(DuaGenAIRoutes.STORAGE) },
                     onOpenNotifications = { navController.navigate(DuaGenAIRoutes.NOTIFICATIONS) },
