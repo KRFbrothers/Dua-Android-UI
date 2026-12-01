@@ -8,7 +8,7 @@ Rules for any agent or human in `teamily-android-ui`. Read before touching a fil
 
 Kotlin plus Jetpack Compose, one Gradle module `:app`, `rootProject.name = "DuaGenAI"` (`settings.gradle.kts`). The Gradle root is the repo root; there is no `android/` directory. `applicationId` and `namespace` are `ai.duagenai.design`. 34 Kotlin files sit under `app/src/main/java`, 15 in `screens/`, 10 in `data/`, 6 in `theme/`. The app is a UI client for two backends, the Node API and the Python engine; both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as a literal in a screen. `README.md` is a real README: what the repo is, requirements, build and test commands, how to point the app at another backend, release signing, what CI runs, and a layout table. `documents/M3-design_v01/` is a tracked design archive, not build input.
 
-**Not found in code:** no backend, no `gradle/libs.versions.toml`, no Room, no `app/schemas/`, no KSP or KAPT, no `MigrationTest`, no `supabase/`, no `webpages/`, no Dependabot config. `FACT:` a `pull_request` CI trigger does exist, in `.github/workflows/pr-checks.yml` under `on: pull_request: branches: [main]`; it runs `:app:testDebugUnitTest` only, not `assembleDebug` and not `lintDebug`. `FACT:` `CONTRIBUTING.md` exists at the repo root and covers branch, commit and PR conventions.
+**Not found in code:** no backend, no `gradle/libs.versions.toml`, no Room, no `app/schemas/`, no KSP or KAPT, no `MigrationTest`, no `supabase/`, no `webpages/`, no Dependabot config. `FACT:` a `pull_request` CI trigger does exist, in `.github/workflows/pr-checks.yml` under `on: pull_request: branches: [main]`; it runs `:app:testDebugUnitTest` and `:app:lintDebug` (against `app/lint-baseline.xml`), not `assembleDebug`. `FACT:` `CONTRIBUTING.md` exists at the repo root and covers branch, commit and PR conventions.
 
 ## 2. Toolchain
 
@@ -22,8 +22,8 @@ Run from the repo root.
 
 ```bash
 ./gradlew :app:assembleDebug              # debug APK
-./gradlew :app:testDebugUnitTest          # JVM unit tests, the only gate CI runs
-./gradlew :app:lintDebug                  # Android lint, CI does not run it
+./gradlew :app:testDebugUnitTest          # JVM unit tests, a CI gate on every PR
+./gradlew :app:lintDebug                  # Android lint, pr-checks.yml runs it against app/lint-baseline.xml
 ./gradlew :app:connectedDebugAndroidTest  # needs a device, CI does not run it
 ```
 
@@ -57,7 +57,7 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.5 Every PR carries a short Hinglish summary.** 3 to 6 lines: what changed, why, what you ran, what you could not run, and the risk. The owner decides from that, not from the diff.
 
-**6.6 Never weaken a test to make it pass,** and never claim a check passed that you did not run. No deleted assertion, no `@Ignore`, no loosened expected value, no changed `@Config`. Fix the code, or report the failure with the error. If a test is genuinely wrong, say why in the PR body and change it in its own commit. `FACT:` the JVM unit tests are a release gate ahead of `assembleDebug` in CI. `FACT:` no linter or formatter is configured beyond `kotlin.code.style=official`, so never write "lint passed" without running `lintDebug`.
+**6.6 Never weaken a test to make it pass,** and never claim a check passed that you did not run. No deleted assertion, no `@Ignore`, no loosened expected value, no changed `@Config`. Fix the code, or report the failure with the error. If a test is genuinely wrong, say why in the PR body and change it in its own commit. `FACT:` the JVM unit tests are a release gate ahead of `assembleDebug` in CI. `FACT:` no Kotlin linter or formatter is configured beyond `kotlin.code.style=official`; Android lint runs in `pr-checks.yml` against `app/lint-baseline.xml`. Never write "lint passed" without running `lintDebug`.
 
 **6.7 Every claim carries a file path** plus a function, class, constant or heading. Re-read the file at the commit you report on. No bare assertion, no inferred behaviour, no invented test result, no number carried over from the backend repo.
 

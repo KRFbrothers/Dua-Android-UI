@@ -12,9 +12,9 @@
 # the unit tests pass, so this job stops at the test task. The APK is still
 # built and published by debug-apk-release.yml after merge.
 #
-# No `lintDebug` here on purpose: the repo has no lint baseline, so adding it
-# would fail this check on pre-existing warnings and block every PR. Add it
-# once a baseline is committed.
+# `lintDebug` runs after the tests against `app/lint-baseline.xml`, which
+# records the warnings that existed when lint was turned on. A PR fails only on
+# a NEW lint issue.
 
 name: PR checks
 
@@ -75,3 +75,8 @@ jobs:
       # job. The failing test names are printed in the log instead.
       - name: Run JVM unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      # Blocking. A new lint warning or error fails the PR; the issues that
+      # existed when lint was turned on are recorded in app/lint-baseline.xml.
+      - name: Android lint
+        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
