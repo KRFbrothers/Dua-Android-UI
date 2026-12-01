@@ -4,6 +4,8 @@ import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
@@ -13,6 +15,7 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.safeChatErrorMessage
+import ai.duagenai.design.data.serverConversationId
 
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.theme.DemoBadge
@@ -436,6 +439,13 @@ fun ChatScreen(
     // test injects a fake; the default keeps every existing caller compiling.
     chatDataSource: ChatDataSource? = null,
     /**
+     * Where a new thread's server conversation is created and its history
+     * loaded. Null uses [RemoteConversationsDataSource]; tests inject a fake.
+     */
+    conversationsSource: ConversationsDataSource? = null,
+    /** Called after a new thread was saved on the server, so the history list can refresh. */
+    onConversationSaved: () -> Unit = {},
+    /**
      * The server conversation UUID of this thread, when it has one. Sent to
      * `/api/chat` as `conversation_id` when it is a UUID (see `chatConversationId`);
      * null for a new or unpersisted chat. Data only, nothing on screen uses it.
@@ -572,6 +582,9 @@ fun ChatScreen(
     // are enough to redraw the error bubble after rotation.
     var errorText by rememberSaveable(chatId) { mutableStateOf("") }
     var retryText by rememberSaveable(chatId) { mutableStateOf("") }
+    // The server UUID of a thread the app made, once its conversation row exists.
+    var savedConversationId by rememberSaveable(chatId) { mutableStateOf<String?>(null) }
+    val defaultConversationTitle = stringResource(R.string.chat_default_title)
 
     // The list is the conversation plus, while Agent is "typing", one extra row.
     val showError = errorText.isNotEmpty() && !agentTyping
@@ -583,6 +596,35 @@ fun ChatScreen(
     // message is added (and when the typing row or the error bubble appears).
     LaunchedEffect(rows, errorText) {
         if (rows > 0) listState.animateScrollToItem(rows - 1)
+    }
+
+    /**
+     * Creates this thread's server conversation (idempotent: the backend
+     * returns the existing row for a repeated id) and returns its UUID, or
+     * null when the thread has no server id or the save failed. A failed save
+     * only means this turn is not stored; the chat itself still works.
+     */
+    suspend fun ensureServerConversation(): String? {
+        val localId = serverConversationId(chatId) ?: return null
+        if (localId == chatId) return null
+        return try {
+            val stored = withContext(Dispatchers.IO) {
+                (conversationsSource ?: RemoteConversationsDataSource()).add(
+                    ConversationItem(
+                        id = chatId,
+                        title = chatTitle.trim().take(200).ifBlank { defaultConversationTitle },
+                    ),
+                )
+            }
+            serverConversationId(stored.id)?.also {
+                savedConversationId = it
+                onConversationSaved()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun launchReply(text: String, recordUser: Boolean) {
@@ -617,6 +659,18 @@ fun ChatScreen(
         val useLive = source != null || TokenStore.token != null
         val skillSnapshot = skills
         replyJob = scope.launch {
+            // A thread the app made (`dua-<uuid>`, `group_<uuid>`) is created
+            // on the server before its first send, so the backend saves every
+            // message and the chat survives an app restart. Only for a
+            // signed-in user on the real source (or an injected test source).
+            val serverId = conversationId ?: savedConversationId
+                ?: if (useLive && !isOfficialAgent && TokenStore.token != null &&
+                    (source == null || conversationsSource != null)
+                ) {
+                    ensureServerConversation()
+                } else {
+                    null
+                }
             if (!useLive) {
                 delay(AGENT_REPLY_DELAY_MS)
                 agentTyping = false
@@ -631,7 +685,7 @@ fun ChatScreen(
                             text = text,
                             skills = skillSnapshot,
                             history = history,
-                            conversationId = conversationId,
+                            conversationId = serverId,
                             onChunk = { agentId, agentName, delta ->
                                 streamedAny = true
                                 agentTyping = false
@@ -706,12 +760,16 @@ fun ChatScreen(
         if (first.isNotEmpty() && transcriptStore.threads.value[chatId].isNullOrEmpty()) {
             draftState.edit { replace(0, length, first) }
             send()
-        } else if (TokenStore.token != null && !isOfficialAgent && !chatId.startsWith("chat_")) {
-            // Load persistent conversation history from GET /api/conversations/:id/messages
+        } else if (TokenStore.token != null && !isOfficialAgent && serverConversationId(chatId) != null) {
+            // Load persistent conversation history from GET /api/conversations/:id/messages.
+            // A local `dua-<uuid>` / `group_<uuid>` thread reads its server UUID.
+            val serverId = serverConversationId(chatId) ?: return@LaunchedEffect
             try {
                 val saved = withContext(Dispatchers.IO) {
-                    RemoteConversationsDataSource().fetchMessages(chatId)
+                    (conversationsSource ?: RemoteConversationsDataSource()).fetchMessages(serverId)
                 }
+                // The row exists, so the next send can carry its id.
+                if (serverId != chatId) savedConversationId = serverId
                 if (saved.isNotEmpty()) {
                     // Not `ensure`: the thread was already seeded above, so
                     // `ensure` would drop the fetched history.

@@ -541,7 +541,10 @@ class RemoteConversationsDataSource(
 
     override suspend fun add(item: ConversationItem): ConversationItem = withContext(Dispatchers.IO) {
         val payload = JSONObject().apply {
-            if (item.id.isNotBlank() && !item.id.startsWith("chat_")) put("id", item.id)
+            // The backend accepts only a UUID id (conversations.mjs, conversationRow)
+            // and answers anything else with 400 "Invalid id.". A local
+            // `group_<uuid>` / `dua-<uuid>` thread is saved under its UUID.
+            serverConversationId(item.id)?.let { put("id", it) }
             put("title", item.title)
             put("agentId", item.agentId)
         }.toString()

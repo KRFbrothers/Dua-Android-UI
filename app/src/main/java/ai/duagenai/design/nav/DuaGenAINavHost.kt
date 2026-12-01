@@ -822,6 +822,8 @@ fun DuaGenAINavHost(
                 ChatScreen(
                     chatId = chatId,
                     initialMessage = firstMessage.ifBlank { null },
+                    // A new thread saved on the server appears in History.
+                    onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
                     chatTitle = shownTitle,
                     // A group the user made is not an agent: its header must not
                     // claim "Agent · always on".

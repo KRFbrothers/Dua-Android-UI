@@ -1,6 +1,7 @@
 package ai.duagenai.design.data
 
 import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.isOfficialAgentThread
 
@@ -407,6 +408,34 @@ private val CONVERSATION_UUID =
  * (local route ids such as `chat_agent`, `dua-work`, `dua-<uuid>`,
  * `group_<uuid>`, `made_agent_…`) give null, and the key is omitted.
  */
+/** Route-id prefixes the app gives a thread it creates locally, each followed by a UUID. */
+private val LOCAL_CONVERSATION_PREFIXES = listOf("dua-", GROUP_CHAT_PREFIX)
+
+/**
+ * The server conversation UUID that belongs to [chatId], or null when there is none.
+ *
+ * - a UUID [chatId] (a conversation from the server list) is its own id;
+ * - a thread the app made (`dua-<uuid>` from Home, `group_<uuid>` from New
+ *   Group) keeps the UUID after its prefix, so it is saved on the server under
+ *   that UUID while the route id keeps its prefix for the UI;
+ * - anything else (`chat_…`, `dua-work`, `made_agent_…`) has none.
+ *
+ * Only for creating or loading the server row. A request sends this id as
+ * `conversation_id` only once the row exists ([chatConversationId] never
+ * strips a prefix), because the backend rejects an unknown conversation.
+ */
+fun serverConversationId(chatId: String): String? {
+    val id = chatId.trim()
+    if (CONVERSATION_UUID.matches(id)) return id
+    for (prefix in LOCAL_CONVERSATION_PREFIXES) {
+        if (id.startsWith(prefix)) {
+            val rest = id.removePrefix(prefix)
+            if (CONVERSATION_UUID.matches(rest)) return rest
+        }
+    }
+    return null
+}
+
 internal fun chatConversationId(conversationId: String?, chatId: String): String? =
     listOfNotNull(conversationId?.trim(), chatId.trim())
         .firstOrNull { CONVERSATION_UUID.matches(it) }
