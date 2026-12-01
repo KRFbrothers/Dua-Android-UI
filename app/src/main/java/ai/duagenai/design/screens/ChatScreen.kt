@@ -2,6 +2,7 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteChatDataSource
@@ -11,6 +12,7 @@ import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.data.safeChatErrorMessage
 
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.theme.DemoBadge
@@ -434,6 +436,12 @@ fun ChatScreen(
     // test injects a fake; the default keeps every existing caller compiling.
     chatDataSource: ChatDataSource? = null,
     /**
+     * The server conversation UUID of this thread, when it has one. Sent to
+     * the Python engine as `conversation_id` (see `engineConversationId`);
+     * null for a new or unpersisted chat. Data only, nothing on screen uses it.
+     */
+    conversationId: String? = null,
+    /**
      * A NEW thread's first message (Dua home's composer Send). Non-null: the
      * thread starts empty (no seed) and this is sent once, as if typed, so the
      * reply lands here. Ignored once the thread has any message.
@@ -557,7 +565,9 @@ fun ChatScreen(
     }
     val isOfficialAgent = isOfficialAgentThread(chatId)
     val timeoutMessage = stringResource(R.string.chat_request_timeout)
-    val offlineMessage = stringResource(R.string.chat_request_offline)
+    val emptyReplyMessage = stringResource(R.string.chat_reply_empty)
+    val interruptedMessage = stringResource(R.string.chat_reply_interrupted)
+    val replyFailedMessage = stringResource(R.string.chat_reply_failed)
     // A failed live turn stays out of the transcript. These two short strings
     // are enough to redraw the error bubble after rotation.
     var errorText by rememberSaveable(chatId) { mutableStateOf("") }
@@ -621,6 +631,7 @@ fun ChatScreen(
                             text = text,
                             skills = skillSnapshot,
                             history = history,
+                            conversationId = conversationId,
                             onChunk = { agentId, agentName, delta ->
                                 streamedAny = true
                                 agentTyping = false
@@ -639,15 +650,33 @@ fun ChatScreen(
                     }
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: ChatReplyException) {
+                    // An empty or broken stream is a failed reply, never an
+                    // empty success. The sentence comes from strings.xml; the
+                    // manual Retry is offered only when nothing was shown.
+                    errorText = when (e.reason) {
+                        ChatReplyException.Reason.EMPTY_REPLY -> emptyReplyMessage
+                        ChatReplyException.Reason.INTERRUPTED -> interruptedMessage
+                    }
+                    if (!streamedAny) retryText = text
                 } catch (e: ApiError) {
                     // Show the server's message even after a partial reply (the
                     // partial text stays in the thread). Retry only when nothing
                     // arrived, so a retry never doubles a half-written answer.
-                    errorText = if (e.timedOut) timeoutMessage else e.userMessage
+                    // The message is checked again here (any source can throw
+                    // an ApiError): a trace- or token-like one becomes the
+                    // generic strings.xml sentence.
+                    errorText = if (e.timedOut) {
+                        timeoutMessage
+                    } else {
+                        safeChatErrorMessage(e.userMessage) ?: replyFailedMessage
+                    }
                     if (e.retryable && !streamedAny) retryText = text
                 } catch (e: Exception) {
+                    // A raw exception message can hold a trace or a token, so
+                    // it is never shown; the generic strings.xml sentence is.
                     if (!streamedAny) {
-                        errorText = e.message?.takeIf { it.isNotBlank() } ?: offlineMessage
+                        errorText = replyFailedMessage
                         retryText = text
                     }
                 } finally {

@@ -116,8 +116,10 @@
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
     <string name="chat_thinking">Thinking...</string>
     <string name="chat_request_timeout">The reply took too long. Tap Retry.</string>
-    <string name="chat_request_offline">Chat request: no connection.</string>
     <string name="chat_retry">Retry</string>
+    <string name="chat_reply_empty">Dua sent an empty reply. Tap Retry.</string>
+    <string name="chat_reply_interrupted">The reply stopped before it finished. Please try again.</string>
+    <string name="chat_reply_failed">Something went wrong with this reply. Tap Retry.</string>
     <!-- Voice Dictation & Voice Note Recording -->
     <string name="voice_dictate_prompt">Speak to type...</string>
     <string name="voice_dictate_unavailable">Speech recognition is not available on this device</string>
