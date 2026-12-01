@@ -670,7 +670,7 @@ claim("9", "Robolectric @Config(sdk = [34]) in every test file that uses @Config
 claim("9", "the SDK 34 Robolectric jar is a Gradle dependency", () =>
   has(
     "app/build.gradle.kts",
-    "org.robolectric:android-all-instrumented:14-robolectric-10818077-i6",
+    "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7",
   ),
 );
 // Fixed: RECORD_AUDIO is now declared and requested at runtime by VoiceLiveScreen.

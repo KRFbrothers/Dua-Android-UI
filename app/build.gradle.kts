@@ -293,9 +293,9 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.12.2")
-    // SDK 34 jar Robolectric 4.12.2 loads. Gradle fetches it so tests do not HTTP-download it.
-    add("robolectricAndroidAllDeps", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    // SDK 34 jar Robolectric 4.18.1 loads (DefaultSdkProvider: 10818077, instrumentation i7). Gradle fetches it so tests do not HTTP-download it.
+    add("robolectricAndroidAllDeps", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     testImplementation("androidx.test.ext:junit:1.3.0")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
@@ -303,14 +303,14 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// Robolectric 4.12.2 skips its own download only when this exact jar is already in ~/.m2.
+// Robolectric 4.18.1 skips its own download only when this exact jar is already in ~/.m2.
 val copyRobolectricAndroidAll = tasks.register<Copy>("copyRobolectricAndroidAll") {
     from(robolectricAndroidAll.get())
     into(
         providers.systemProperty("user.home").map { home ->
             File(
                 home,
-                ".m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i6",
+                ".m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7",
             )
         },
     )
