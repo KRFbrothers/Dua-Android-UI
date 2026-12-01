@@ -7,8 +7,6 @@ import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
