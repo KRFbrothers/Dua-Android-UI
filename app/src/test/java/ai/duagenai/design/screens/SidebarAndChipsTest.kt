@@ -1,7 +1,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,6 +28,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.ui.QuickActionChips
+import ai.duagenai.design.core.ui.SidebarDrawer
+import ai.duagenai.design.core.ui.touchTarget48
 
 /**
  * Screen files that had no test of their own (audit M7): the drawer history

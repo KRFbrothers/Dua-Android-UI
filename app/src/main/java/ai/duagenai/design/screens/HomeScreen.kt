@@ -31,8 +31,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
-import ai.duagenai.design.theme.DemoBadge
-import ai.duagenai.design.theme.PandaMark
+import ai.duagenai.design.core.designsystem.DemoBadge
+import ai.duagenai.design.core.designsystem.PandaMark
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -145,19 +145,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.TeamilyMarks
-import ai.duagenai.design.theme.TeamilyMotion
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.LocalDuaGenAISizes
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.TeamilyStroke
-import ai.duagenai.design.theme.teamilyCanvas
-import ai.duagenai.design.theme.teamilyPalette
-import ai.duagenai.design.theme.rememberReduceMotion
-import ai.duagenai.design.theme.teamilyPressScale
-import ai.duagenai.design.theme.teamilyRestingShadow
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.TeamilyMotion
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.designsystem.teamilyCanvas
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyPressScale
+import ai.duagenai.design.core.designsystem.teamilyRestingShadow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -167,7 +167,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
-import ai.duagenai.design.theme.MaxContentWidth
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.ComposerPlusSheet
+import ai.duagenai.design.core.ui.ComposerSheet
+import ai.duagenai.design.core.ui.QuickActionChips
+import ai.duagenai.design.core.ui.minTouchTarget
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model

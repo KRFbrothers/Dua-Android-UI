@@ -7,7 +7,7 @@ import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.screens.ChatScreen
-import ai.duagenai.design.screens.DEFAULT_DUA_SKILLS
+import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
 import ai.duagenai.design.screens.SavedMessage
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState

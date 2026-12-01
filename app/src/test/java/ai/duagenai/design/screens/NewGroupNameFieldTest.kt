@@ -1,6 +1,6 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
