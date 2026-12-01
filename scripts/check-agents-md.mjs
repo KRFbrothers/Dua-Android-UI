@@ -337,8 +337,8 @@ claim("2", "AGP 9.1.1", () => has("build.gradle.kts", 'id("com.android.applicati
 claim("2", "Kotlin Compose plugin 2.2.21", () =>
   has("build.gradle.kts", 'id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"'),
 );
-claim("2", "Gradle wrapper 9.3.1", () =>
-  has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.3.1-bin.zip"),
+claim("2", "Gradle wrapper 9.9.3", () =>
+  has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.9.3-bin.zip"),
 );
 claim("2", "compileSdk 36", () => has("app/build.gradle.kts", "compileSdk = 36"));
 claim("2", "targetSdk 36", () => has("app/build.gradle.kts", "targetSdk = 36"));
