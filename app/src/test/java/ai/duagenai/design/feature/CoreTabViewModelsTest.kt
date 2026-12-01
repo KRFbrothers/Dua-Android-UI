@@ -1,0 +1,234 @@
+package ai.duagenai.design.feature
+
+import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsRepository
+import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.InMemoryAgentsDataSource
+import ai.duagenai.design.data.InMemoryConversationsDataSource
+import ai.duagenai.design.data.InMemorySkillsDataSource
+import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.feature.agents.AgentsSort
+import ai.duagenai.design.feature.agents.AgentsTab
+import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
+import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.memory.MemoryUiEvent
+import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.screens.ArtifactFilter
+import ai.duagenai.design.screens.ArtifactViewMode
+import ai.duagenai.design.screens.HomeMode
+import ai.duagenai.design.screens.MemoryCategory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * Phase 3 tab ViewModels: search filtering, refresh, and mutations, using the
+ * in-memory repositories already on the classpath.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class CoreTabViewModelsTest {
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private val viewModelStore = ViewModelStore()
+    private var created = 0
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        Dispatchers.resetMain()
+    }
+
+    private inline fun <reified T : ViewModel> remember(crossinline create: () -> T): T {
+        val factory = viewModelFactory { initializer { create() } }
+        return ViewModelProvider(viewModelStore, factory)["vm-${created++}", T::class.java]
+    }
+
+    // ------------------------------------------------------------------ Home
+
+    @Test
+    fun `home loads conversations, refresh stays loaded, and mode changes`() = runTest(dispatcher) {
+        val repo = ConversationsRepository(
+            dataSource = InMemoryConversationsDataSource(
+                listOf(ConversationItem(id = "c1", title = "Sprint planning")),
+            ),
+        )
+        val vm = remember { HomeViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        val loaded = vm.uiState.value.conversationsState
+        assertTrue(loaded is ConversationsUiState.Loaded)
+        assertEquals(listOf("Sprint planning"), vm.uiState.value.conversations.map { it.title })
+
+        val loadsBefore = repo.loadCount
+        vm.refresh()
+        advanceUntilIdle()
+        assertTrue(repo.loadCount > loadsBefore)
+        assertTrue(vm.uiState.value.conversationsState is ConversationsUiState.Loaded)
+        assertFalse(vm.uiState.value.isRefreshing)
+
+        vm.setMode(HomeMode.Agent)
+        assertEquals(HomeMode.Agent, vm.uiState.value.mode)
+        vm.setPublicProfileOpen(true)
+        assertTrue(vm.uiState.value.publicProfileOpen)
+    }
+
+    // ------------------------------------------------------------------ Agents
+
+    @Test
+    fun `agents search and sort filter the visible list, refresh reloads`() = runTest(dispatcher) {
+        val repo = AgentsRepository(
+            dataSource = InMemoryAgentsDataSource(
+                listOf(
+                    AgentItem(id = "a1", name = "Researcher", description = "Finds sources"),
+                    AgentItem(id = "a2", name = "Writer", description = "Drafts posts"),
+                ),
+            ),
+        )
+        val skills = SkillsRepository(dataSource = InMemorySkillsDataSource())
+        val vm = remember { AgentsViewModel(initialAgents = repo, initialSkills = skills) }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(2, vm.uiState.value.agents.size)
+        assertEquals(2, vm.uiState.value.visibleAgents.size)
+        assertTrue(vm.uiState.value.skills != null || vm.uiState.value.skillsState != null)
+
+        vm.setQuery("write")
+        assertEquals(listOf("Writer"), vm.uiState.value.visibleAgents.map { it.name })
+        vm.setQuery("")
+        vm.setSort(AgentsSort.Name)
+        assertEquals(listOf("Researcher", "Writer"), vm.uiState.value.visibleAgents.map { it.name })
+        vm.selectTab(AgentsTab.Teams)
+        assertEquals(AgentsTab.Teams, vm.uiState.value.selectedTab)
+
+        val loadsBefore = repo.loadCount
+        vm.refresh()
+        advanceUntilIdle()
+        assertTrue(repo.loadCount > loadsBefore)
+        assertTrue(vm.uiState.value.loadState is AgentsLoadState.Loaded)
+    }
+
+    // ------------------------------------------------------------------ Memory
+
+    @Test
+    fun `memory search and category filter, add and delete-undo`() = runTest(dispatcher) {
+        val repo = MemoryRepository(
+            seed = listOf(
+                MemoryItem(id = "m1", title = "Dark mode", summary = "Prefers dark", timestamp = "1", category = "Preference"),
+                MemoryItem(id = "m2", title = "Q3 budget", summary = "Finance note", timestamp = "2", category = "Finance"),
+            ),
+            loadDelayMs = 0,
+        )
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(2, vm.uiState.value.memories.size)
+        vm.setQuery("budget")
+        assertEquals(listOf("Q3 budget"), vm.uiState.value.visibleMemories.map { it.title })
+        vm.setQuery("")
+        vm.setCategory(MemoryCategory.Preference)
+        assertEquals(listOf("Dark mode"), vm.uiState.value.visibleMemories.map { it.title })
+        vm.setCategory(MemoryCategory.All)
+
+        vm.add(MemoryItem(id = "m3", title = "New fact", summary = "Added", timestamp = "3", category = "Note"))
+        advanceUntilIdle()
+        assertEquals(3, vm.uiState.value.memories.size)
+
+        val toDelete = vm.uiState.value.memories.first { it.id == "m3" }
+        vm.delete(toDelete, deletedMessage = "Memory deleted", undoFailedMessage = "undo failed")
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.memories.size)
+        assertEquals(MemoryUiEvent.Deleted("Memory deleted"), vm.events.first())
+
+        vm.undoDelete()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.memories.any { it.title == "New fact" })
+
+        val loadsBefore = repo.loadCount
+        vm.refresh()
+        advanceUntilIdle()
+        assertTrue(repo.loadCount > loadsBefore)
+        assertTrue(vm.uiState.value.loadState is MemoryLoadState.Loaded)
+    }
+
+    // ------------------------------------------------------------------ Artifacts
+
+    @Test
+    fun `artifacts search and view mode, delete-undo, refresh`() = runTest(dispatcher) {
+        val repo = ArtifactsRepository(
+            seed = listOf(
+                ArtifactItem(id = "x1", title = "Brand hero", type = "Image", timestamp = "1", sizeBytes = 10),
+                ArtifactItem(id = "x2", title = "Meeting notes", type = "Document", timestamp = "2", sizeBytes = 20),
+            ),
+            loadDelayMs = 0,
+        )
+        val vm = remember { ArtifactsViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(2, vm.uiState.value.artifacts.size)
+        vm.setQuery("hero")
+        assertEquals(listOf("Brand hero"), vm.uiState.value.visibleArtifacts.map { it.title })
+        vm.setQuery("")
+        vm.setFilter(ArtifactFilter.Document)
+        assertEquals(listOf("Meeting notes"), vm.uiState.value.visibleArtifacts.map { it.title })
+        vm.setFilter(ArtifactFilter.All)
+        vm.setViewMode(ArtifactViewMode.Grid)
+        assertEquals(ArtifactViewMode.Grid, vm.uiState.value.viewMode)
+
+        val toDelete = vm.uiState.value.artifacts.first { it.id == "x2" }
+        vm.delete(toDelete, "Artifact deleted", "undo failed")
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.artifacts.size)
+        assertEquals(ArtifactsUiEvent.Deleted("Artifact deleted"), vm.events.first())
+        vm.undoDelete()
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.artifacts.size)
+
+        val loadsBefore = repo.loadCount
+        vm.refresh()
+        advanceUntilIdle()
+        assertTrue(repo.loadCount > loadsBefore)
+        assertTrue(vm.uiState.value.loadState is ArtifactsLoadState.Loaded)
+    }
+}
