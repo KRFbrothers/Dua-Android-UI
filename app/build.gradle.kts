@@ -266,9 +266,9 @@ val robolectricAndroidAll = configurations.resolvable("robolectricAndroidAll") {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.activity:activity-compose:1.9.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
 
     // Compose BOM pins every Compose artifact to one compatible set.
     // 2026.11.01 ships Material3 1.5.0.
@@ -286,9 +286,9 @@ dependencies {
     implementation("androidx.graphics:graphics-shapes:1.0.1")
 
     implementation("androidx.navigation:navigation-compose:2.10.2")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
@@ -296,8 +296,8 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.12.2")
     // SDK 34 jar Robolectric 4.12.2 loads. Gradle fetches it so tests do not HTTP-download it.
     add("robolectricAndroidAllDeps", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
-    testImplementation("androidx.test.ext:junit:1.1.5")
-    testImplementation("androidx.test:core:1.5.0")
+    testImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation("androidx.test:core:1.7.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.navigation:navigation-testing:2.10.2")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

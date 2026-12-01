@@ -360,9 +360,9 @@ claim("2", "the Kotlin Android plugin is not applied", () => {
 claim("2", "android.suppressUnsupportedCompileSdk=37.1 in gradle.properties", () =>
   has("gradle.properties", "android.suppressUnsupportedCompileSdk=37.1"),
 );
-claim("2", "core-ktx 1.13.1", () => has("app/build.gradle.kts", "androidx.core:core-ktx:1.13.1"));
-claim("2", "activity-compose 1.9.0", () =>
-  has("app/build.gradle.kts", "androidx.activity:activity-compose:1.9.0"),
+claim("2", "core-ktx 1.19.1", () => has("app/build.gradle.kts", "androidx.core:core-ktx:1.19.1"));
+claim("2", "activity-compose 1.13.0", () =>
+  has("app/build.gradle.kts", "androidx.activity:activity-compose:1.13.0"),
 );
 claim("2", "Compose BOM 2026.11.01", () =>
   has("app/build.gradle.kts", "androidx.compose:compose-bom:2026.11.01"),
