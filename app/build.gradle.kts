@@ -236,6 +236,13 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
         abortOnError = true
+        // A new WARNING fails too, not only a new error: the baseline already
+        // holds every warning that existed when lint was turned on.
+        warningsAsErrors = true
+        // Version-availability checks change on their own whenever a library
+        // ships a release, so they would fail CI with no code change.
+        // Upgrades are an owner decision anyway (AGENTS.md 6.10).
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 }
 

@@ -76,12 +76,7 @@ jobs:
       - name: Run JVM unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      # TEMPORARY (first run only): no baseline is committed yet, so lint
-      # creates app/lint-baseline.xml and fails. Print it so it can be
-      # committed; the next commit makes this step blocking.
+      # Blocking. A new lint warning or error fails the PR; the issues that
+      # existed when lint was turned on are recorded in app/lint-baseline.xml.
       - name: Android lint
-        run: |
-          ./gradlew :app:lintDebug --no-daemon --stacktrace || true
-          echo "===== BEGIN lint-baseline.xml ====="
-          cat app/lint-baseline.xml || echo "NO BASELINE FILE"
-          echo "===== END lint-baseline.xml ====="
+        run: ./gradlew :app:lintDebug --no-daemon --stacktrace

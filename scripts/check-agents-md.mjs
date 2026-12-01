@@ -299,6 +299,9 @@ claim("1", "pr-checks.yml has a pull_request trigger on main", () => {
   return { ok, expected: "on: pull_request: branches: [main]", actual: ok ? "present" : "missing" };
 });
 
+claim("1", "app/lint-baseline.xml exists for the lintDebug step", () =>
+  present("app/lint-baseline.xml"),
+);
 claim("1", "pr-checks.yml runs testDebugUnitTest and lintDebug, not assembleDebug", () => {
   // Only the step bodies count, not the header comments. A `run: |` block
   // spans several lines, so everything after the first `run:` is read.
