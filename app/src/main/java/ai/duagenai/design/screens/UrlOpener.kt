@@ -22,9 +22,9 @@ import androidx.compose.ui.platform.LocalUriHandler
  *  ------------
  *  [UrlOpener.open] takes a NULLABLE url and returns whether it opened anything:
  *
- *    • an http(s) url with a host -> the launcher is called, `true` is returned
+ *    • an https url with a host -> the launcher is called, `true` is returned
  *    • null / blank -> nothing happens, `false` is returned
- *    • any other scheme (`intent:`, `file:`, `javascript:`, `content:`…) or a
+ *    • any other scheme (`http:`, `intent:`, `file:`, `javascript:`, `content:`…) or a
  *      malformed url -> nothing happens, `false` is returned
  *    • the platform cannot open it (no app handles it) -> `false`, no crash
  *
@@ -33,7 +33,8 @@ import androidx.compose.ui.platform.LocalUriHandler
  *  Both URLs come from the server (`artifact.url`, `memory.url`). Handing an
  *  arbitrary scheme to ACTION_VIEW lets server data pick which app on the
  *  phone gets launched and with what. "Open in new tab" only ever means a web
- *  page, so only http and https go out. And `LocalUriHandler.openUri` throws
+ *  page, so only https goes out: plain http would send the user to an
+ *  unencrypted page the network can read or rewrite. And `LocalUriHandler.openUri` throws
  *  when no app can handle the uri, which used to crash the app on a tap.
  *
  *  That boolean is the whole point. A caller that gets `false` knows the tap
@@ -75,7 +76,7 @@ class UrlOpener(private val launcher: UrlLauncher) {
      * Opens [url] in a new tab / the external browser.
      *
      * @return `true` when the url was handed to the platform, `false` when it
-     *   was null, blank, not http(s), malformed, or the platform could not open
+     *   was null, blank, not https, malformed, or the platform could not open
      *   it. The caller uses the `false` to show a fallback or to keep the
      *   control disabled — never to swallow the tap.
      */
@@ -93,7 +94,7 @@ class UrlOpener(private val launcher: UrlLauncher) {
     }
 
     companion object {
-        /** True for an absolute `http` / `https` url with a host. */
+        /** True for an absolute `https` url with a host. */
         internal fun isWebUrl(url: String): Boolean {
             val uri = try {
                 java.net.URI(url)
@@ -101,7 +102,7 @@ class UrlOpener(private val launcher: UrlLauncher) {
                 return false
             }
             val scheme = uri.scheme?.lowercase() ?: return false
-            return (scheme == "https" || scheme == "http") && !uri.host.isNullOrBlank()
+            return scheme == "https" && !uri.host.isNullOrBlank()
         }
     }
 }

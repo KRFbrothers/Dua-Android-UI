@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Server-supplied URLs (`artifact.url`, `memory.url`): only http(s) with a host
+ * Server-supplied URLs (`artifact.url`, `memory.url`): only https with a host
  * reaches the platform, and a URL no app can open returns false instead of
  * crashing. Plain JVM: [UrlOpener] uses `java.net.URI`, no Android classes.
  */
@@ -24,6 +24,7 @@ class UrlOpenerTest {
             "content://contacts/people/1",
             "https://",
             "not a url",
+            "http://example.com/page",
         )) {
             assertFalse("must not open $bad", opener.open(bad))
         }
@@ -31,14 +32,14 @@ class UrlOpenerTest {
     }
 
     @Test
-    fun `an http or https url is trimmed and opened`() {
+    fun `an https url is trimmed and opened`() {
         val opened = mutableListOf<String>()
         val opener = UrlOpener(UrlLauncher { opened += it })
 
-        assertTrue(opener.open("  http://example.com/page  "))
+        assertTrue(opener.open("  https://example.com/page  "))
         assertTrue(opener.open("HTTPS://static.teamily.ai/sites/demo/brand-hero.png"))
         assertEquals(
-            listOf("http://example.com/page", "HTTPS://static.teamily.ai/sites/demo/brand-hero.png"),
+            listOf("https://example.com/page", "HTTPS://static.teamily.ai/sites/demo/brand-hero.png"),
             opened,
         )
     }
