@@ -171,6 +171,21 @@ android {
     // `checkReleaseSigning` then fails the release build instead of letting an
     // unsigned artefact through.
     signingConfigs {
+        // CI signs every debug APK with one fixed key (debug-apk-release.yml
+        // writes it from a secret and sets DUA_DEBUG_KEYSTORE_PATH), so a new
+        // build installs as an update over the previous one. Locally the
+        // variable is unset and AGP's own ~/.android/debug.keystore is used.
+        // The passwords and alias are the standard public debug values; the
+        // keystore file itself is what stays secret.
+        val fixedDebugKeystore = providers.environmentVariable("DUA_DEBUG_KEYSTORE_PATH").orNull
+        if (!fixedDebugKeystore.isNullOrBlank()) {
+            getByName("debug") {
+                storeFile = file(fixedDebugKeystore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (hasReleaseKeystore.get()) {
             create("release") {
                 storeFile = rootProject.file(releaseKeystorePath.orEmpty())

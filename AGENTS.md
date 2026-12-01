@@ -37,7 +37,7 @@ Point the app elsewhere without editing source: `-PduaApiBaseUrl`, `-PduaApiBase
 
 `.gitignore` blocks `.gradle/`, `build/`, `local.properties`, `*.iml`, `.idea/`, `.kotlin/`, `*.apk`, `*.aab`, `*.ap_`, `*.dex`, `*.class`, `*.jks`, `*.keystore`, `keystore.properties`, `signing.properties`, `google-services.json`, `.env`, `.env.*`, `*.log` and `node_modules/`.
 
-`FACT:` no keystore, `.env` or signing file appears anywhere in git history. Check with `git log --all --pretty=format: --name-only --diff-filter=A | sort -u | grep -icE 'keystore|\.jks|\.keystore|\.env$|\.env\.|signing|\.p12|\.pem'` and expect 0; use `--all`, not `HEAD`, or the number tells you nothing about the history. `FACT:` the CI debug APK is signed by the throwaway debug keystore AGP generates on the runner, so no signing secret is needed and none is stored.
+`FACT:` no keystore, `.env` or signing file appears anywhere in git history. Check with `git log --all --pretty=format: --name-only --diff-filter=A | sort -u | grep -icE 'keystore|\.jks|\.keystore|\.env$|\.env\.|signing|\.p12|\.pem'` and expect 0; use `--all`, not `HEAD`, or the number tells you nothing about the history. `FACT:` the CI debug APK is signed with one fixed debug keystore, written by `debug-apk-release.yml` from the repository secret `DUA_DEBUG_KEYSTORE_B64` and passed to the `debug` signing config through `DUA_DEBUG_KEYSTORE_PATH`; the keystore is never committed. Without the secret the run warns and uses a one-off key.
 
 Before any push read `git status --short` and `git diff --cached` line by line. A committed secret is reported and rotated, never quietly deleted in a later commit.
 
