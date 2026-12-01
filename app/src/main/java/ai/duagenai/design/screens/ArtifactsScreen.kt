@@ -2138,6 +2138,15 @@ private fun ArtifactRevisionSheet(
 }
 
 /**
+ * The title Rename would save, or null when Save must stay off: the trimmed
+ * input must be 1 to 200 characters and differ from the current title.
+ */
+internal fun artifactRenameTitle(input: String, current: String): String? {
+    val trimmed = input.trim()
+    return trimmed.takeIf { it.isNotEmpty() && it.length <= 200 && it != current }
+}
+
+/**
  * Rename one artifact. Save is enabled for 1 to 200 characters that differ from
  * the current title; the server trims and stores it (`PUT /api/artifacts/:id`).
  */
@@ -2148,8 +2157,7 @@ private fun ArtifactRenameDialog(
     onConfirm: (String) -> Unit,
 ) {
     var title by rememberSaveable(artifact.id) { mutableStateOf(artifact.title) }
-    val trimmed = title.trim()
-    val valid = trimmed.isNotEmpty() && trimmed.length <= 200 && trimmed != artifact.title
+    val next = artifactRenameTitle(title, artifact.title)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.artifacts_rename_title)) },
@@ -2167,8 +2175,8 @@ private fun ArtifactRenameDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { if (valid) onConfirm(trimmed) },
-                enabled = valid,
+                onClick = { next?.let(onConfirm) },
+                enabled = next != null,
                 modifier = Modifier
                     .minTouchTarget()
                     .testTag("artifact_rename_save"),
