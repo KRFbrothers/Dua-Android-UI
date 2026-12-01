@@ -769,4 +769,35 @@ class ChatTranscriptStoreTest {
         assertEquals("Pehle ", synchronized(shown) { shown.toString() })
         assertTrue("expected CancellationException, got $thrown", thrown is CancellationException)
     }
+
+    /**
+     * The non-stream Node path must treat a 200 `{"error":...}` as the
+     * server's error and a reply with no text as EMPTY_REPLY, the same way the
+     * stream path does. It used to return "" — an empty bubble, no Retry.
+     */
+    @Test
+    fun `node sendMessage never turns an error body or missing text into an empty reply`() {
+        fun send(reply: String): Throwable? = runCatching {
+            runBlocking {
+                RemoteChatDataSource(
+                    client = JsonHttpClient(transport = HttpTransport { _, _, _, _ -> reply }, label = "Chat request"),
+                ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+            }
+        }.exceptionOrNull()
+
+        val error = send("{\"error\":\"Sign in again.\"}")
+        assertTrue("expected ApiError, got $error", error is ApiError)
+        assertEquals("Sign in again.", (error as ApiError).userMessage)
+
+        val empty = send("{\"ok\":true}")
+        assertTrue("expected ChatReplyException, got $empty", empty is ChatReplyException)
+        assertEquals(ChatReplyException.Reason.EMPTY_REPLY, (empty as ChatReplyException).reason)
+
+        val ok = runBlocking {
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = HttpTransport { _, _, _, _ -> "{\"text\":\"jawab\"}" }, label = "Chat request"),
+            ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+        }
+        assertEquals("jawab", ok)
+    }
 }

@@ -721,13 +721,26 @@ internal fun ApiError.scrubbedForChat(): ApiError {
     return copy(userMessage = curated)
 }
 
-/** Reads `{"text":"..."}`. A body that is not that object is a malformed reply. */
+/**
+ * Reads `{"text":"..."}`. A body that is not that object is a malformed reply.
+ *
+ * Same rules as `ChatStreamParser.plainReply`: a 200 that carries
+ * `{"error":"..."}` is the server's error, not an empty answer, and a reply
+ * with no text is [ChatReplyException.Reason.EMPTY_REPLY]. Returning "" used
+ * to put an empty agent bubble in the thread with no error and no Retry.
+ */
 private fun plainChatText(body: String): String {
     val trimmed = body.trim()
     if (trimmed.isEmpty()) throw ApiError.forMalformedResponse("Chat request")
-    return try {
-        JSONObject(trimmed).optString("text")
+    val obj = try {
+        JSONObject(trimmed)
     } catch (e: org.json.JSONException) {
         throw ApiError.forMalformedResponse("Chat request")
     }
+    if (obj.optString("type") == "error" || (obj.has("error") && !obj.isNull("error"))) {
+        throw streamErrorOf(obj)
+    }
+    val reply = obj.optString("text")
+    if (reply.isBlank()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+    return reply
 }
