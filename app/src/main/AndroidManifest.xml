@@ -30,7 +30,6 @@
         <activity
             android:name=".nav.MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.DuaGenAI">
             <intent-filter>

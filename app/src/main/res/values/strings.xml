@@ -57,8 +57,6 @@
     <string name="back">Back</string>
     <!-- Agent thread header pill + composer (every agent's chat) -->
     <string name="agent_invite">Invite</string>
-    <string name="chat_agent_placeholder">Type a message...</string>
-    <string name="chat_thread_placeholder">Message %1$s…</string>
     <string name="chat_dua_placeholder">Ask Dua ...</string>
     <string name="chat_placeholder_empty">Ask Dua...</string>
     <string name="chat_placeholder_empty_focused">Ask Dua</string>
@@ -110,7 +108,6 @@
     <!-- Chat Screen Empty State Starters & Typing -->
     <string name="chat_empty_title">No messages yet</string>
     <string name="chat_empty_body">Say something below to start the conversation.</string>
-    <string name="chat_empty_try_asking">Try asking:</string>
     <string name="chat_starter_plan_day">Plan my day</string>
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
@@ -123,13 +120,6 @@
     <!-- Voice Dictation & Voice Note Recording -->
     <string name="voice_dictate_prompt">Speak to type...</string>
     <string name="voice_dictate_unavailable">Speech recognition is not available on this device</string>
-    <string name="voice_permission_denied">Microphone permission is needed for voice features</string>
-    <string name="voice_recording_discarded">Voice note discarded</string>
-    <string name="voice_recording_failed">Could not record audio</string>
-    <string name="voice_cancel_recording">Cancel recording</string>
-    <string name="voice_send_recording">Send voice note</string>
-    <string name="voice_recording_indicator">Recording...</string>
-    <string name="voice_dictate_cd">Voice dictate</string>
     <string name="voice_note_cd">Voice message</string>
     <!-- Voice Live Screen -->
     <string name="voice_live_greeting">Hi, what\'s the plan?</string>
@@ -193,7 +183,6 @@
     <string name="home_empty_chats_body">Chats you start will appear here.</string>
     <string name="home_empty_chats_action">Start a chat</string>
     <string name="agents_screen_title">Agents</string>
-    <string name="agents_section_managed">MANAGED</string>
     <string name="agents_empty_body">Agents you add will show up here.</string>
     <string name="agents_mode_label">Mode: %1$s</string>
     <!-- Agents tab redesign: switcher, search, cards, empty states -->
@@ -225,7 +214,6 @@
     <string name="chat_agent_always_on">Agent · always on</string>
     <string name="chat_group_members">Group · members</string>
     <string name="artifacts_screen_title">Artifacts</string>
-    <string name="artifacts_preview_label">PREVIEW</string>
     <string name="artifacts_filter_by_type">Filter by type</string>
     <string name="artifacts_open_in_new_tab">Open in new tab</string>
     <string name="artifacts_no_link">No link for this artifact</string>

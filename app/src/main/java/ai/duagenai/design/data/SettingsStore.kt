@@ -7,6 +7,7 @@ import ai.duagenai.design.screens.defaultNotificationState
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.core.graphics.scale
 import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -382,11 +383,9 @@ class SettingsStore(private val context: Context) : SettingsRepository {
             val longest = maxOf(bitmap.width, bitmap.height)
             if (longest <= maxSide) return bitmap
             val ratio = maxSide.toFloat() / longest
-            return Bitmap.createScaledBitmap(
-                bitmap,
+            return bitmap.scale(
                 (bitmap.width * ratio).toInt().coerceAtLeast(1),
                 (bitmap.height * ratio).toInt().coerceAtLeast(1),
-                true,
             )
         }
 
