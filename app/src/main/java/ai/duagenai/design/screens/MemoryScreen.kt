@@ -380,7 +380,7 @@ fun MemoryScreen(
                         .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                     singleLine = true,
                     shape = DuaGenAITheme.shapes.pill,
-                    placeholder = { Text("Search memories") },
+                    placeholder = { Text(stringResource(R.string.memory_search_placeholder)) },
                     leadingIcon = {
                         Icon(
                             Icons.Filled.Search,
@@ -551,7 +551,7 @@ fun MemoryScreen(
     pendingDelete?.let { memory ->
         AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
-            title = { Text("Delete memory?") },
+            title = { Text(stringResource(R.string.memory_delete_title)) },
             text = { Text("\"${memory.title}\" hamesha ke liye hat jayegi.") },
             confirmButton = {
                 TextButton(
@@ -572,12 +572,12 @@ fun MemoryScreen(
                         }
                     },
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeleteId = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )
@@ -927,7 +927,7 @@ private fun MemoryContextMenu(
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         DropdownMenuItem(
-            text = { Text("Open", style = DuaGenAITextStyles.rowTitle) },
+            text = { Text(stringResource(R.string.memory_open), style = DuaGenAITextStyles.rowTitle) },
             onClick = onOpen,
             modifier = Modifier
                 .minTouchTarget()
@@ -1142,7 +1142,7 @@ private fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
                 shape = DuaGenAITheme.shapes.pill,
                 modifier = Modifier.minTouchTarget(),
             ) {
-                Text("Clear filters", style = DuaGenAITextStyles.button)
+                Text(stringResource(R.string.memory_clear_filters), style = DuaGenAITextStyles.button)
             }
         }
     }

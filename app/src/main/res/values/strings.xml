@@ -560,4 +560,29 @@
     <string name="skills_personas_section">Specialized Personas</string>
     <string name="skills_persona_cd">%1$s persona</string>
     <string name="skills_tool_cd">%1$s tool</string>
+
+    <!-- Strings moved out of screens/ (AGENTS.md 6.14). English text unchanged. -->
+    <string name="cd_avatar">%1$s avatar</string>
+    <string name="agent_ai_badge">AI</string>
+    <string name="open_menu_cd">Open menu</string>
+    <string name="artifacts_clear_search_cd">Clear search</string>
+    <string name="artifacts_filter_chip_cd">Filter: %1$s</string>
+    <string name="artifacts_row_cd">%1$s, %2$s</string>
+    <string name="artifacts_open_cd">Open %1$s</string>
+    <string name="artifacts_open_new_tab_cd">Open %1$s in new tab</string>
+    <string name="artifacts_revisions_cd">View revisions for %1$s</string>
+    <string name="artifacts_share_cd">Share %1$s</string>
+    <string name="artifacts_delete_cd">Delete %1$s</string>
+    <string name="flows_reorder_cd">Reorder %1$s</string>
+    <string name="create_prompt_cd">%1$s prompt</string>
+    <string name="memory_search_placeholder">Search memories</string>
+    <string name="memory_delete_title">Delete memory?</string>
+    <string name="memory_open">Open</string>
+    <string name="memory_clear_filters">Clear filters</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_clear_cache_title">Clear cache?</string>
+    <string name="settings_clear_cache_body">This frees up temporary files. Your chats, memories and artifacts stay put.</string>
+    <string name="settings_clear">Clear</string>
+    <string name="chat_bubble_cd">%1$s bubble</string>
+    <string name="chat_typing_cd">Agent is typing</string>
 </resources>

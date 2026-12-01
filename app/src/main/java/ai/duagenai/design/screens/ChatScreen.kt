@@ -805,7 +805,7 @@ fun ChatScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -815,7 +815,7 @@ fun ChatScreen(
                         else -> {
                             PandaMark(
                                 size = 32.dp,
-                                contentDescription = "$chatTitle avatar",
+                                contentDescription = stringResource(R.string.cd_avatar, chatTitle),
                                 modifier = Modifier.padding(end = spacing.gutter),
                             )
                         }
@@ -1013,10 +1013,11 @@ fun ChatScreen(
 @Composable
 private fun TypingBubble(chatTitle: String) {
     val spacing = LocalDuaGenAISpacing.current
+    val typingCd = stringResource(R.string.chat_typing_cd)
     Row(verticalAlignment = Alignment.Bottom) {
         PandaMark(
             size = 28.dp,
-            contentDescription = "$chatTitle bubble",
+            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
         Spacer(Modifier.width(spacing.sm))
         Surface(
@@ -1024,7 +1025,7 @@ private fun TypingBubble(chatTitle: String) {
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
             modifier = Modifier.semantics {
-                contentDescription = "Agent is typing"
+                contentDescription = typingCd
                 liveRegion = LiveRegionMode.Polite
             },
         ) {
@@ -1066,7 +1067,7 @@ private fun ChatErrorBubble(
     Row(verticalAlignment = Alignment.Bottom) {
         PandaMark(
             size = 28.dp,
-            contentDescription = "$chatTitle bubble",
+            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
         Spacer(Modifier.width(spacing.sm))
         Surface(
@@ -1111,7 +1112,7 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
     Row(verticalAlignment = Alignment.Bottom) {
         PandaMark(
             size = 28.dp,
-            contentDescription = "$effectiveTitle bubble",
+            contentDescription = stringResource(R.string.chat_bubble_cd, effectiveTitle),
         )
         Spacer(Modifier.width(spacing.sm))
         Column {

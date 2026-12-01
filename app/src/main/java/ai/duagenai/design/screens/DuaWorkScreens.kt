@@ -396,7 +396,7 @@ fun isUserMadeAgent(agentId: String): Boolean = agentId.startsWith(MADE_AGENT_PR
 internal fun AgentAvatar(agentId: String, name: String, size: Dp, modifier: Modifier = Modifier) {
     PandaMark(
         size = size,
-        contentDescription = "$name avatar",
+        contentDescription = stringResource(R.string.cd_avatar, name),
         modifier = modifier,
     )
 }
@@ -864,7 +864,7 @@ fun DuaAgentProfileScreen(
                         Box(
                             Modifier.size(30.dp, 16.dp).clip(RoundedCornerShape(8.dp)).background(c.aiFill),
                             contentAlignment = Alignment.Center,
-                        ) { Text("AI", style = t(10, 12, true), color = c.aiInk) }
+                        ) { Text(stringResource(R.string.agent_ai_badge), style = t(10, 12, true), color = c.aiInk) }
                     }
                     Row(
                         Modifier.align(Alignment.TopCenter).offset(y = 152.dp).size(260.dp, 52.dp).clip(RoundedCornerShape(26.dp)).background(c.body),
@@ -1137,13 +1137,14 @@ private val CONNECT_APPS = listOf(
 @Composable
 fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit = {}) {
     val c = rememberAgentColors()
+    val closeCd = stringResource(R.string.close)
     Box(modifier.fillMaxSize().agentAtmosphere(c.topbar, c)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(84.dp)) {
                 Text(stringResource(R.string.agent_connect_app_title), style = t(20, 28, true), color = c.ink, modifier = Modifier.align(Alignment.Center))
                 Box(
                     Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp).clip(CircleShape).clickable(onClick = onClose)
-                        .semantics { contentDescription = "Close"; role = Role.Button },
+                        .semantics { contentDescription = closeCd; role = Role.Button },
                     contentAlignment = Alignment.Center,
                 ) { AgentIcon("close", 24.dp, c.ink) }
             }

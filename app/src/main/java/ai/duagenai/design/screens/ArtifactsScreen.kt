@@ -323,11 +323,12 @@ fun ArtifactsScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f),
                 )
+                val openMenuCd = stringResource(R.string.open_menu_cd)
                 IconButton(
                     onClick = onOpenDrawer,
                     modifier = Modifier
                         .minTouchTarget()
-                        .semantics { contentDescription = "Open menu" },
+                        .semantics { contentDescription = openMenuCd },
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Menu,
@@ -404,7 +405,7 @@ fun ArtifactsScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Close,
-                                            contentDescription = "Clear search",
+                                            contentDescription = stringResource(R.string.artifacts_clear_search_cd),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -436,11 +437,12 @@ fun ArtifactsScreen(
                                 }
                             },
                         ) {
+                            val filterCd = stringResource(R.string.filter)
                             IconButton(
                                 onClick = { sheetOpen = true },
                                 modifier = Modifier
                                     .minTouchTarget()
-                                    .semantics { contentDescription = "Filter" },
+                                    .semantics { contentDescription = filterCd },
                             ) {
                                 FilterGlyph(
                                     tint = if (activeCount > 0) {
@@ -884,6 +886,7 @@ private fun FilterSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 items(ArtifactFilter.entries.toList()) { entry ->
+                    val chipCd = stringResource(R.string.artifacts_filter_chip_cd, entry.label)
                     FilterChip(
                         selected = entry == filter,
                         onClick = { onFilterChange(entry) },
@@ -897,7 +900,7 @@ private fun FilterSheetContent(
                             // chip rows follow, so all three filter surfaces
                             // agree.
                             .minTouchTarget()
-                            .semantics { contentDescription = "Filter: ${entry.label}" },
+                            .semantics { contentDescription = chipCd },
                         label = { Text(entry.label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = DuaGenAITheme.colors.brandSoft,
@@ -973,6 +976,7 @@ private fun ArtifactRow(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
+    val rowCd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
 
     Row(
         modifier = modifier
@@ -980,7 +984,7 @@ private fun ArtifactRow(
             .clip(TeamilyShapes.lg)
             .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
             .semantics {
-                contentDescription = "${artifact.title}, ${artifact.type}"
+                contentDescription = rowCd
             }
             .padding(vertical = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
@@ -1185,6 +1189,7 @@ private fun ArtifactCard(
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val palette = teamilyPalette()
+    val cardCd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
 
     Surface(
         modifier = Modifier
@@ -1192,7 +1197,7 @@ private fun ArtifactCard(
             .clip(TeamilyShapes.card)
             .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
             .semantics {
-                contentDescription = "${artifact.title}, ${artifact.type}"
+                contentDescription = cardCd
             },
         shape = TeamilyShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -1355,6 +1360,11 @@ private fun ArtifactContextMenu(
 ) {
     // The URL is the item's own precondition: no URL, no enabled action.
     val hasUrl = !artifact.url.isNullOrBlank()
+    val openCd = stringResource(R.string.artifacts_open_cd, artifact.title)
+    val openNewTabCd = stringResource(R.string.artifacts_open_new_tab_cd, artifact.title)
+    val revisionsCd = stringResource(R.string.artifacts_revisions_cd, artifact.title)
+    val shareCd = stringResource(R.string.artifacts_share_cd, artifact.title)
+    val deleteCd = stringResource(R.string.artifacts_delete_cd, artifact.title)
 
     DropdownMenu(
         expanded = expanded,
@@ -1371,7 +1381,7 @@ private fun ArtifactContextMenu(
             onClick = onOpen,
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "Open ${artifact.title}" },
+                .semantics { contentDescription = openCd },
         )
         // Open in new tab. Enabled only when there is a URL to open — otherwise
         // it is a real disabled item with a helper line, not a tap that does
@@ -1402,7 +1412,7 @@ private fun ArtifactContextMenu(
             modifier = Modifier
                 .minTouchTarget()
                 .semantics {
-                    contentDescription = "Open ${artifact.title} in new tab"
+                    contentDescription = openNewTabCd
                     if (!hasUrl) disabled()
                 },
         )
@@ -1416,7 +1426,7 @@ private fun ArtifactContextMenu(
             onClick = onRevise,
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "View revisions for ${artifact.title}" },
+                .semantics { contentDescription = revisionsCd },
         )
         // Share is inert in this build: there is no share sheet wired to it, so
         // it is DISABLED with a helper line rather than a live-looking tap that
@@ -1441,7 +1451,7 @@ private fun ArtifactContextMenu(
             modifier = Modifier
                 .minTouchTarget()
                 .semantics {
-                    contentDescription = "Share ${artifact.title}"
+                    contentDescription = shareCd
                     disabled()
                 },
         )
@@ -1458,7 +1468,7 @@ private fun ArtifactContextMenu(
             onClick = onDelete,
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "Delete ${artifact.title}" },
+                .semantics { contentDescription = deleteCd },
         )
     }
 }
