@@ -481,8 +481,20 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `node payload ignores the new conversationId argument and stays byte identical`() {
+    fun `node payload is byte identical without a conversation and adds only a passed uuid`() {
         val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+        }
+        assertEquals(
+            "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
+                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]}",
+            bodies.single(),
+        )
+
+        // Code review #9: a persisted thread's UUID is no longer dropped on the
+        // Node path; it is the only extra key.
+        bodies.clear()
         runBlocking {
             recordingSource(bodies).streamMessage(
                 chatId = "chat_1", text = "hello", skills = emptySet(), conversationId = conversationUuid,
@@ -490,7 +502,8 @@ class ChatTranscriptStoreTest {
         }
         assertEquals(
             "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
-                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]}",
+                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]," +
+                "\"conversation_id\":\"$conversationUuid\"}",
             bodies.single(),
         )
     }
