@@ -52,7 +52,44 @@ private val Context.settingsDataStore: DataStore<Preferences> by
  * corrupt, so the UI can always render a value — the same contract
  * `CubeStore.selected` has.
  */
-class SettingsStore(private val context: Context) {
+
+/**
+ * The settings surface the Settings ViewModel reads and writes.
+ *
+ * [SettingsStore] is the production implementation; tests use an in-memory fake
+ * so they do not need a DataStore or a Context.
+ */
+interface SettingsRepository {
+    val themeMode: Flow<ThemeMode>
+    val storageUsedGb: Flow<Double>
+    val storageTotalGb: Flow<Double>
+    val notifications: Flow<Map<NotificationSetting, Boolean>>
+    val profilePhotoPath: Flow<String?>
+    val profilePhotoVersion: Flow<Long>
+    val profileName: Flow<String>
+    val profileAbout: Flow<String>
+    val profileUsername: Flow<String>
+    val profilePhone: Flow<String>
+    val profileLinks: Flow<String>
+    val mutedAgents: Flow<Set<String>>
+    val pinnedAgents: Flow<Set<String>>
+    suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setStorageUsedGb(value: Double)
+    suspend fun setNotification(setting: NotificationSetting, enabled: Boolean)
+    suspend fun setProfileName(value: String)
+    suspend fun setProfileAbout(value: String)
+    suspend fun setProfileUsername(value: String)
+    suspend fun setProfilePhone(value: String)
+    suspend fun setProfileLinks(value: String)
+    suspend fun saveProfilePhoto(bitmap: Bitmap): String
+    suspend fun saveProfilePhotoFromUri(uri: Uri): String?
+    suspend fun clearProfilePhoto()
+    suspend fun setAgentMuted(agentId: String, on: Boolean)
+    suspend fun setAgentPinned(agentId: String, on: Boolean)
+    suspend fun forgetAgent(agentId: String)
+}
+
+class SettingsStore(private val context: Context) : SettingsRepository {
 
     private val themeKey = stringPreferencesKey("theme_mode")
     private val storageUsedKey = doublePreferencesKey("storage_used_gb")
@@ -81,18 +118,18 @@ class SettingsStore(private val context: Context) {
     private val seenArtifactsKey = stringSetPreferencesKey("artifact_seen_ids")
 
     /** The saved theme mode. Unknown / missing values fall back to System. */
-    val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->
+    override val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[themeKey]
         ThemeMode.values().firstOrNull { it.name == raw } ?: ThemeMode.System
     }
 
     /** Used storage in GB. Defaults to the demo value the kit ships with. */
-    val storageUsedGb: Flow<Double> = context.settingsDataStore.data.map { prefs ->
+    override val storageUsedGb: Flow<Double> = context.settingsDataStore.data.map { prefs ->
         prefs[storageUsedKey] ?: DEFAULT_STORAGE_USED_GB
     }
 
     /** Total storage in GB. */
-    val storageTotalGb: Flow<Double> = context.settingsDataStore.data.map { prefs ->
+    override val storageTotalGb: Flow<Double> = context.settingsDataStore.data.map { prefs ->
         prefs[storageTotalKey] ?: DEFAULT_STORAGE_TOTAL_GB
     }
 
@@ -102,7 +139,7 @@ class SettingsStore(private val context: Context) {
      * A missing key falls back to [defaultNotificationState], so a fresh install
      * reads the same defaults the screen's own parameter defaults to.
      */
-    val notifications: Flow<Map<NotificationSetting, Boolean>> =
+    override val notifications: Flow<Map<NotificationSetting, Boolean>> =
         context.settingsDataStore.data.map { prefs ->
             NotificationSetting.values().associateWith { setting ->
                 prefs[booleanPreferencesKey("notif_${setting.id}")]
@@ -111,17 +148,17 @@ class SettingsStore(private val context: Context) {
         }
 
     /** Persists the theme mode. */
-    suspend fun setThemeMode(mode: ThemeMode) {
+    override suspend fun setThemeMode(mode: ThemeMode) {
         context.settingsDataStore.edit { prefs -> prefs[themeKey] = mode.name }
     }
 
     /** Persists the used-storage value (called after "Clear cache"). */
-    suspend fun setStorageUsedGb(value: Double) {
+    override suspend fun setStorageUsedGb(value: Double) {
         context.settingsDataStore.edit { prefs -> prefs[storageUsedKey] = value }
     }
 
     /** Persists one notification switch. */
-    suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) {
+    override suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) {
         context.settingsDataStore.edit { prefs ->
             prefs[booleanPreferencesKey("notif_${setting.id}")] = enabled
         }
@@ -132,36 +169,36 @@ class SettingsStore(private val context: Context) {
      * has not chosen one (or has deleted it). The file itself lives under
      * [Context.getFilesDir].
      */
-    val profilePhotoPath: Flow<String?> = context.settingsDataStore.data.map { prefs ->
+    override val profilePhotoPath: Flow<String?> = context.settingsDataStore.data.map { prefs ->
         prefs[photoPathKey]?.takeIf { it.isNotBlank() && File(it).isFile }
     }
 
     /** User-entered profile name. Empty when it has never been set. */
-    val profileName: Flow<String> = context.settingsDataStore.data.map { prefs ->
+    override val profileName: Flow<String> = context.settingsDataStore.data.map { prefs ->
         prefs[nameKey].orEmpty()
     }
 
-    val profileAbout: Flow<String> = context.settingsDataStore.data.map { prefs ->
+    override val profileAbout: Flow<String> = context.settingsDataStore.data.map { prefs ->
         prefs[aboutKey].orEmpty()
     }
 
-    val profileUsername: Flow<String> = context.settingsDataStore.data.map { prefs ->
+    override val profileUsername: Flow<String> = context.settingsDataStore.data.map { prefs ->
         prefs[usernameKey].orEmpty()
     }
 
-    val profilePhone: Flow<String> = context.settingsDataStore.data.map { prefs ->
+    override val profilePhone: Flow<String> = context.settingsDataStore.data.map { prefs ->
         prefs[phoneKey].orEmpty()
     }
 
-    val profileLinks: Flow<String> = context.settingsDataStore.data.map { prefs ->
+    override val profileLinks: Flow<String> = context.settingsDataStore.data.map { prefs ->
         prefs[linksKey].orEmpty()
     }
 
-    suspend fun setProfileName(value: String) = setProfileField(nameKey, value)
-    suspend fun setProfileAbout(value: String) = setProfileField(aboutKey, value)
-    suspend fun setProfileUsername(value: String) = setProfileField(usernameKey, value)
-    suspend fun setProfilePhone(value: String) = setProfileField(phoneKey, value)
-    suspend fun setProfileLinks(value: String) = setProfileField(linksKey, value)
+    override suspend fun setProfileName(value: String) = setProfileField(nameKey, value)
+    override suspend fun setProfileAbout(value: String) = setProfileField(aboutKey, value)
+    override suspend fun setProfileUsername(value: String) = setProfileField(usernameKey, value)
+    override suspend fun setProfilePhone(value: String) = setProfileField(phoneKey, value)
+    override suspend fun setProfileLinks(value: String) = setProfileField(linksKey, value)
 
     private suspend fun setProfileField(key: Preferences.Key<String>, value: String) {
         context.settingsDataStore.edit { prefs ->
@@ -176,7 +213,7 @@ class SettingsStore(private val context: Context) {
      * and the previous photo file is deleted. The bitmap is scaled down to at
      * most [PHOTO_MAX_SIDE_PX] on its longest side first.
      */
-    suspend fun saveProfilePhoto(bitmap: Bitmap): String = withContext(Dispatchers.IO) {
+    override suspend fun saveProfilePhoto(bitmap: Bitmap): String = withContext(Dispatchers.IO) {
         val version = nextPhotoVersion()
         val dir = File(context.filesDir, PHOTO_DIR)
         dir.mkdirs()
@@ -200,7 +237,7 @@ class SettingsStore(private val context: Context) {
      * to about [PHOTO_MAX_SIDE_PX], and stores it the same way as
      * [saveProfilePhoto]. Returns null if the image cannot be read.
      */
-    suspend fun saveProfilePhotoFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
+    override suspend fun saveProfilePhotoFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
         val bitmap = runCatching {
             decodeSampled(PHOTO_MAX_SIDE_PX) { context.contentResolver.openInputStream(uri) }
         }.getOrNull() ?: return@withContext null
@@ -208,11 +245,13 @@ class SettingsStore(private val context: Context) {
     }
 
     /** Deletes the saved photo file(s) and clears the stored path and version. */
-    suspend fun clearProfilePhoto() = withContext(Dispatchers.IO) {
-        deleteOldPhotos(keep = null)
-        context.settingsDataStore.edit { prefs ->
-            prefs.remove(photoPathKey)
-            prefs[photoVersionKey] = nextPhotoVersion()
+    override suspend fun clearProfilePhoto() {
+        withContext(Dispatchers.IO) {
+            deleteOldPhotos(keep = null)
+            context.settingsDataStore.edit { prefs ->
+                prefs.remove(photoPathKey)
+                prefs[photoVersionKey] = nextPhotoVersion()
+            }
         }
     }
 
@@ -220,7 +259,7 @@ class SettingsStore(private val context: Context) {
      * Bumped on every photo save or clear (the save time in ms; 0 when the
      * photo was never touched). The avatar loader is keyed on it.
      */
-    val profilePhotoVersion: Flow<Long> = context.settingsDataStore.data.map { prefs ->
+    override val profilePhotoVersion: Flow<Long> = context.settingsDataStore.data.map { prefs ->
         prefs[photoVersionKey] ?: 0L
     }
 
@@ -231,17 +270,17 @@ class SettingsStore(private val context: Context) {
     }
 
     /** Agent ids whose notifications are muted (agent profile "Mute"). */
-    val mutedAgents: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
+    override val mutedAgents: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
         prefs[mutedAgentsKey].orEmpty()
     }
 
     /** Agent ids pinned to top (agent profile "Pin"). */
-    val pinnedAgents: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
+    override val pinnedAgents: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
         prefs[pinnedAgentsKey].orEmpty()
     }
 
-    suspend fun setAgentMuted(agentId: String, on: Boolean) = setInSet(mutedAgentsKey, agentId, on)
-    suspend fun setAgentPinned(agentId: String, on: Boolean) = setInSet(pinnedAgentsKey, agentId, on)
+    override suspend fun setAgentMuted(agentId: String, on: Boolean) = setInSet(mutedAgentsKey, agentId, on)
+    override suspend fun setAgentPinned(agentId: String, on: Boolean) = setInSet(pinnedAgentsKey, agentId, on)
 
     /** Artifact ids the user bookmarked. Empty until they bookmark one. */
     val bookmarkedArtifacts: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
@@ -276,7 +315,7 @@ class SettingsStore(private val context: Context) {
     }
 
     /** Drops every per-agent flag of [agentId] (the agent was deleted). */
-    suspend fun forgetAgent(agentId: String) {
+    override suspend fun forgetAgent(agentId: String) {
         context.settingsDataStore.edit { prefs ->
             prefs[mutedAgentsKey] = prefs[mutedAgentsKey].orEmpty() - agentId
             prefs[pinnedAgentsKey] = prefs[pinnedAgentsKey].orEmpty() - agentId
