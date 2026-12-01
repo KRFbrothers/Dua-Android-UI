@@ -605,27 +605,12 @@ fun ChatScreen(
     }
 
     /**
-     * Creates this thread's server conversation (idempotent: the backend
-     * returns the existing row for a repeated id) and returns its UUID, or
-     * null when the thread has no server id or the save failed. A failed save
-     * only means this turn is not stored; the chat itself still works.
-     */
-    /**
      * The server conversation of the one Dua Work thread: the owner's existing
      * `dua-work` conversation, or (when [create]) a new one. Its UUID goes to
      * the engine as `conversation_id`, which makes the engine save the turn in
      * `dua_messages` (dua-backend `save_conversation_message`). Null on any
      * failure: the chat still works, the turn is just not saved.
      */
-    suspend fun duaWorkConversation(create: Boolean): String? {
-        // A Dua Work conversation opened from History already is its server row.
-        serverConversationId(chatId)?.takeIf { it == chatId }?.let {
-            savedConversationId = it
-            return it
-        }
-        return findOrCreateDuaWorkConversation(create)
-    }
-
     suspend fun findOrCreateDuaWorkConversation(create: Boolean): String? = try {
         val found = withContext(Dispatchers.IO) {
             val conversations = conversationsSource ?: RemoteConversationsDataSource()
@@ -656,6 +641,21 @@ fun ChatScreen(
         null
     }
 
+    suspend fun duaWorkConversation(create: Boolean): String? {
+        // A Dua Work conversation opened from History already is its server row.
+        serverConversationId(chatId)?.takeIf { it == chatId }?.let {
+            savedConversationId = it
+            return it
+        }
+        return findOrCreateDuaWorkConversation(create)
+    }
+
+    /**
+     * Creates this thread's server conversation (idempotent: the backend
+     * returns the existing row for a repeated id) and returns its UUID, or
+     * null when the thread has no server id or the save failed. A failed save
+     * only means this turn is not stored; the chat itself still works.
+     */
     suspend fun ensureServerConversation(): String? {
         if (isOfficialAgent) return duaWorkConversation(create = true)
         val localId = serverConversationId(chatId) ?: return null
