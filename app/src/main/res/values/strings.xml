@@ -380,6 +380,35 @@
     <string name="sign_in_no_connection">Sign in: no connection.</string>
     <string name="sign_in_reset_sent">Password reset email sent.</string>
     <string name="sign_in_reset_failed">Password reset failed.</string>
+    <!-- Friend circle: join with an invite code, and the owner's invite screen -->
+    <string name="join_title">Join with invite</string>
+    <string name="join_action">Join</string>
+    <string name="join_busy">Joining…</string>
+    <string name="join_code_label">Invite code</string>
+    <string name="join_code_placeholder">DUA-XXXX-XXXX</string>
+    <string name="join_switch_to_join">Have an invite code? Join</string>
+    <string name="join_switch_to_sign_in">Already joined? Sign in</string>
+    <string name="join_confirm_email">Check your email to confirm the account, then sign in here.</string>
+    <string name="friend_circle_title">Friend circle</string>
+    <string name="friend_circle_subtitle">Invite friends with a one-time code</string>
+    <string name="friend_circle_explainer">Create a code and send it to one friend. It works once and expires in 7 days. Friends get their own chats, agents and memories.</string>
+    <string name="friend_circle_create">Create invite code</string>
+    <string name="friend_circle_code_once">This code is shown only now. Share it before closing.</string>
+    <string name="friend_circle_copy">Copy</string>
+    <string name="friend_circle_copied">Invite code copied</string>
+    <string name="friend_circle_share">Share</string>
+    <string name="friend_circle_share_title">Dua invite code</string>
+    <string name="friend_circle_share_text">Join my Dua friend circle. Open the Dua app, tap Sign in, then \"Have an invite code? Join\" and enter: %1$s (valid for 7 days, works once).</string>
+    <string name="friend_circle_members">Members %1$d of %2$d</string>
+    <string name="friend_circle_no_members">No friends have joined yet.</string>
+    <string name="friend_circle_remove">Remove</string>
+    <string name="friend_circle_remove_title">Remove friend?</string>
+    <string name="friend_circle_remove_body">They lose access on their next request. Their own chats are not deleted.</string>
+    <string name="friend_circle_open_invites">Unused invites</string>
+    <string name="friend_circle_invite_expires">Invite, expires %1$s</string>
+    <string name="friend_circle_cancel_invite">Cancel</string>
+    <string name="friend_circle_retry">Retry</string>
+    <string name="friend_circle_done">Done</string>
     <!-- Memory detail dialog actions -->
     <string name="memory_action_open_source">Open source</string>
     <string name="memory_action_copy_text">Copy text</string>
