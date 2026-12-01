@@ -1414,7 +1414,7 @@ fun StorageScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = DuaGenAITheme.shapes.pill,
                 ) {
-                    Text("Clear cache", style = DuaGenAITextStyles.button)
+                    Text(stringResource(R.string.settings_clear_cache), style = DuaGenAITextStyles.button)
                 }
             }
             item {
@@ -1431,9 +1431,9 @@ fun StorageScreen(
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Clear cache?") },
+            title = { Text(stringResource(R.string.settings_clear_cache_title)) },
             text = {
-                Text("This frees up temporary files. Your chats, memories and artifacts stay put.")
+                Text(stringResource(R.string.settings_clear_cache_body))
             },
             confirmButton = {
                 TextButton(
@@ -1442,12 +1442,12 @@ fun StorageScreen(
                         onClearCache()
                     },
                 ) {
-                    Text("Clear")
+                    Text(stringResource(R.string.settings_clear))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirming = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

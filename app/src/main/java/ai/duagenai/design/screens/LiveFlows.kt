@@ -1328,7 +1328,7 @@ internal fun ChannelsScreen(
                 ) {
                     Icon(
                         Icons.Filled.DragHandle,
-                        contentDescription = "Reorder ${row.label}",
+                        contentDescription = stringResource(R.string.flows_reorder_cd, row.label),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .size(48.dp)
@@ -2061,6 +2061,7 @@ internal fun CreateKindScreen(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val tile = createTile(kind)
+    val promptCd = stringResource(R.string.create_prompt_cd, tile.headline)
     val ink = tile.color ?: MaterialTheme.colorScheme.onSurface
     var draft by rememberSaveable(kind) { mutableStateOf("") }
     var busy by remember(kind) { mutableStateOf(false) }
@@ -2080,7 +2081,7 @@ internal fun CreateKindScreen(
                 onValueChange = { draft = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "${tile.headline} prompt" },
+                    .semantics { contentDescription = promptCd },
                 placeholder = { Text(tile.placeholder) },
                 minLines = 4,
             )

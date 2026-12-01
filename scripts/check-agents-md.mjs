@@ -493,6 +493,20 @@ claim("6.14", "text literal count in screens/ matches AGENTS.md", () =>
   ),
 );
 
+// `text = "..."` alone missed `Text("...")` and `contentDescription = "..."`,
+// so 12 + 21 literals sat in screens/ while the claim said 0.
+claim("6.14", "Text(\"...\") literal count in screens/ matches AGENTS.md", () =>
+  numberClaim("the Text literal count", /(\d+) `Text\("\.\.\."\)` literals/, () =>
+    grepLineCount(/Text\("[A-Za-z]/, ["app/src/main/java/ai/duagenai/design/screens"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "contentDescription literal count in screens/ matches AGENTS.md", () =>
+  numberClaim("the contentDescription literal count", /(\d+) `contentDescription = "\.\.\."` literals/, () =>
+    // Non-empty only: `contentDescription = ""` is a deliberate decorative marker.
+    grepLineCount(/contentDescription = "[^"]/, ["app/src/main/java/ai/duagenai/design/screens"], { exts: [".kt"] }),
+  ),
+);
+
 claim("6.16", "no Room, no schema directory, no migration file, no SQL", () => {
   const sql = countFiles("app/src", ".sql");
   const room = grepLineCount(/androidx\.room/, ["app"], { exts: [".kt", ".kts"] });

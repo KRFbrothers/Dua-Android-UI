@@ -41,7 +41,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      # JDK 21 is required/recommended for Gradle 9.6.0 + AGP 9.2.0, while
+      # JDK 21 is required/recommended for Gradle 9.3.1 + AGP 9.1.1, while
       # Kotlin compiler targets Java 17 bytecode (jvmTarget = JVM_17).
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -55,16 +55,16 @@ jobs:
         with:
           packages: platform-tools
 
-      # Accepts licenses non-interactively and installs SDK Platform 37.1 / 37
-      # matching compileSdk in app/build.gradle.kts, allowing AGP to cleanly
-      # auto-resolve any dependencies.
+      # Accepts licenses non-interactively and installs SDK Platform 37.1 / 37.
+      # Note: compileSdk in app/build.gradle.kts is 36, so these platforms are
+      # a leftover; AGP resolves android-36 itself.
       - name: Accept Android SDK licenses & install SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-37.1" "build-tools;37.0.0" || \
           sdkmanager "platforms;android-37" "build-tools;37.0.0"
 
-      # Caches the Gradle 9.6.0 distribution and dependency jars between runs.
+      # Caches the Gradle 9.3.1 distribution and dependency jars between runs.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
