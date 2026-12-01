@@ -9,9 +9,14 @@
 # Existing releases and tags are never moved, overwritten or force-pushed: if
 # the tag already exists the job fails instead of clobbering it.
 #
-# No signing secret is needed. `assembleDebug` signs with the throwaway debug
-# keystore that AGP generates inside the runner, which is exactly what a debug
-# APK is. Nothing is committed and no keystore is stored in this repo.
+# Signing: every APK is signed with ONE fixed debug key, stored base64-encoded
+# in the repository secret `DUA_DEBUG_KEYSTORE_B64`. Without a fixed key each
+# runner generated its own throwaway debug keystore, so every release had a
+# different signature and a phone could not install it as an update ("App not
+# installed") without uninstalling first. The keystore is never committed.
+# If the secret is not set yet, the run warns and falls back to the throwaway
+# key. The release notes print the signing certificate's SHA-256 so you can
+# check that every release carries the same one.
 
 name: Debug APK Release
 
@@ -94,6 +99,21 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      # Writes the fixed debug keystore from the secret to a temp file and
+      # points app/build.gradle.kts at it (DUA_DEBUG_KEYSTORE_PATH).
+      - name: Restore the fixed debug signing key
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DUA_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEBUG_KEYSTORE_B64}" ]; then
+            echo "::warning::DUA_DEBUG_KEYSTORE_B64 is not set: this APK is signed with a one-off key and cannot update an installed copy."
+            exit 0
+          fi
+          KEYSTORE="${RUNNER_TEMP}/dua-debug.keystore"
+          printf '%s' "${DEBUG_KEYSTORE_B64}" | base64 -d > "${KEYSTORE}"
+          echo "DUA_DEBUG_KEYSTORE_PATH=${KEYSTORE}" >> "${GITHUB_ENV}"
+
       # Runs JVM unit tests before assembling the debug APK as a release gate.
       - name: Run unit tests and build the debug APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
@@ -115,6 +135,12 @@ jobs:
           cp "$APK" "$ASSET"
           echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
           echo "size=$(stat -c%s "$ASSET")" >> "$GITHUB_OUTPUT"
+          # The signing certificate's SHA-256, so every release shows which
+          # key signed it. Same value on every release = updates install.
+          APKSIGNER="$(ls "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -1)"
+          CERT_SHA256="$("${APKSIGNER}" verify --print-certs "$ASSET" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          echo "cert=${CERT_SHA256:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "Signing certificate SHA-256: ${CERT_SHA256:-unknown}"
           echo "Built $ASSET ($(du -h "$ASSET" | cut -f1))"
 
       - name: Publish the release
@@ -122,6 +148,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ASSET: ${{ steps.apk.outputs.asset }}
           APK_SIZE: ${{ steps.apk.outputs.size }}
+          CERT_SHA256: ${{ steps.apk.outputs.cert }}
         run: |
           set -euo pipefail
 
@@ -146,12 +173,13 @@ jobs:
           | Built at | ${BUILT_AT} |
           | Run | [#${GITHUB_RUN_NUMBER}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) |
           | APK size | ${APK_SIZE} bytes |
+          | Signing cert SHA-256 | \`${CERT_SHA256}\` |
 
           **Install:** \`adb install -r ${ASSET}\`
 
-          This is a **debug** build, signed with the throwaway debug keystore
-          generated on the runner. It is not a release build and must not be
-          distributed as one.
+          This is a **debug** build. When the signing cert SHA-256 above matches
+          the previous release, it installs as an update over it. It is not a
+          release build.
           EOF
 
           gh release create "$TAG" "$ASSET" \

@@ -412,6 +412,12 @@ claim("3", "debug-apk-release.yml runs on push to main and on workflow_dispatch"
   const ok = /push:/.test(src) && /branches:\s*\[main\]/.test(src) && /workflow_dispatch:/.test(src);
   return { ok, expected: "push to main plus workflow_dispatch", actual: ok ? "present" : "missing" };
 });
+claim("4", "the CI debug APK is signed with the fixed keystore from DUA_DEBUG_KEYSTORE_B64", () => {
+  const wf = read(".github/workflows/debug-apk-release.yml");
+  const gradle = read("app/build.gradle.kts");
+  const ok = wf.includes("secrets.DUA_DEBUG_KEYSTORE_B64") && wf.includes("DUA_DEBUG_KEYSTORE_PATH") && gradle.includes("DUA_DEBUG_KEYSTORE_PATH");
+  return { ok, expected: "secret restored in the workflow and read by the debug signing config", actual: ok ? "present" : "missing" };
+});
 claim("6.4", "debug-apk-release.yml publishes only commits merged through a PR", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const ok = src.includes("merge_commit_sha") && src.includes("pull-requests: read");
