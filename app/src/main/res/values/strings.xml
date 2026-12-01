@@ -139,6 +139,18 @@
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
     <string name="voice_live_mic_permission_allow">Allow mic</string>
     <string name="voice_live_mic_permission_settings">Open settings</string>
+    <string name="voice_live_sign_in">Sign in from Settings to use Live Voice</string>
+    <string name="voice_live_connecting">Connecting…</string>
+    <string name="voice_live_speaking">Dua is speaking…</string>
+    <string name="voice_live_ended">Call ended</string>
+    <string name="voice_live_error">Live Voice could not connect. Try again.</string>
+    <string name="voice_live_limit_reached">Camera calls stop at 2 minutes. Tap to continue.</string>
+    <string name="voice_live_reconnect">Reconnect</string>
+    <string name="voice_live_camera_permission_needed">Allow camera access to use camera vision.</string>
+    <string name="voice_live_camera_on_back">Back camera on</string>
+    <string name="voice_live_camera_on_front">Front camera on</string>
+    <string name="voice_live_camera_time_left">%1$s · %2$d:%3$02d left</string>
+    <string name="voice_live_switch_camera_cd">Switch front or back camera</string>
     <!-- Quick Actions (ComposerPlusSheet) -->
     <string name="quick_actions_title">Quick Actions</string>
     <string name="quick_actions_close_cd">Close quick actions</string>

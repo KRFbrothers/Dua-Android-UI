@@ -1,0 +1,404 @@
+package ai.duagenai.design.feature.voice
+
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.GeminiLiveEvent
+import ai.duagenai.design.data.GeminiLiveProtocol
+import ai.duagenai.design.data.LiveSocket
+import ai.duagenai.design.data.LiveSocketFactory
+import ai.duagenai.design.data.LiveSocketListener
+import ai.duagenai.design.data.RemoteVoiceLiveSessionApi
+import ai.duagenai.design.data.VoiceLiveMode
+import ai.duagenai.design.data.VoiceLiveSession
+import ai.duagenai.design.data.VoiceLiveSessionApi
+import android.content.Context
+import android.os.SystemClock
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Where a Live Voice call is. */
+enum class VoiceLivePhase { Idle, Connecting, Live, Ended, Failed }
+
+enum class VoiceLiveCameraFacing { Back, Front }
+
+/**
+ * Everything the Live Voice screen renders.
+ *
+ * [errorMessage] is either a server sentence that [ApiError] already judged
+ * safe to show, or null, in which case the screen shows its own string. It
+ * never holds an exception message from the socket, so it cannot carry the token.
+ */
+data class VoiceLiveUiState(
+    val phase: VoiceLivePhase = VoiceLivePhase.Idle,
+    val mode: VoiceLiveMode = VoiceLiveMode.Audio,
+    val micMuted: Boolean = false,
+    val speakerMuted: Boolean = false,
+    val cameraOn: Boolean = false,
+    val cameraFacing: VoiceLiveCameraFacing = VoiceLiveCameraFacing.Back,
+    val modelSpeaking: Boolean = false,
+    /** Seconds left before the vision guard ends the call; null in audio mode. */
+    val visionSecondsLeft: Int? = null,
+    /** True when the session time guard ended the call; the screen offers a 1-tap reconnect. */
+    val limitReached: Boolean = false,
+    val errorMessage: String? = null,
+)
+
+/** 16 kHz 16-bit mono PCM microphone. */
+interface VoiceLiveMic {
+    fun start(sampleRate: Int, onChunk: (ByteArray) -> Unit)
+    fun stop()
+}
+
+/** 24 kHz 16-bit mono PCM playback. */
+interface VoiceLiveSpeaker {
+    fun start(sampleRate: Int)
+    fun play(pcm: ByteArray)
+
+    /** Drops everything queued and stops sound at once (barge-in). */
+    fun flush()
+    fun setMuted(muted: Boolean)
+    fun stop()
+}
+
+/** JPEG frames, already scaled to [maxFrameDim] on the long side. Never written to disk. */
+interface VoiceLiveCamera {
+    fun start(facing: VoiceLiveCameraFacing, maxFrameDim: Int, onJpeg: (ByteArray) -> Unit)
+    fun stop()
+}
+
+/**
+ * Lets a frame through at most once per [intervalMs]. The camera already
+ * captures slowly; this is the hard 1 fps cap on what reaches the socket.
+ */
+class FrameThrottle(
+    private val intervalMs: Long,
+    private val clock: () -> Long,
+) {
+    private var last = Long.MIN_VALUE
+
+    @Synchronized
+    fun tryAcquire(): Boolean {
+        val now = clock()
+        if (last != Long.MIN_VALUE && now - last < intervalMs) return false
+        last = now
+        return true
+    }
+
+    @Synchronized
+    fun reset() {
+        last = Long.MIN_VALUE
+    }
+}
+
+/**
+ * Live Voice over Gemini Live.
+ *
+ * Flow: `POST /api/voice/session` → open `wsUrl?access_token=…` → send
+ * `setup` → wait for `setupComplete` → stream mic (and, in vision mode,
+ * camera) as `realtimeInput` → play `serverContent` audio, flushing on
+ * `interrupted`. Every way out (stop, back, socket close, socket failure,
+ * `goAway`, the time guard, the ViewModel being cleared) goes through
+ * [teardown], which releases the camera, mic and speaker, closes the socket
+ * and calls `POST /api/voice/session-end` exactly once so the reserved daily
+ * minutes are released.
+ */
+class VoiceLiveViewModel(
+    private val sessions: VoiceLiveSessionApi,
+    private val sockets: LiveSocketFactory,
+    private val mic: VoiceLiveMic,
+    private val speaker: VoiceLiveSpeaker,
+    private val camera: VoiceLiveCamera,
+    /** Outlives the ViewModel so session-end still runs after the screen is gone. */
+    private val endScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(VoiceLiveUiState())
+    val uiState: StateFlow<VoiceLiveUiState> = _uiState.asStateFlow()
+
+    /** One attempt: the session, its socket and its guard. Events from an older attempt are ignored. */
+    private inner class Connection(val mode: VoiceLiveMode) {
+        @Volatile var session: VoiceLiveSession? = null
+        @Volatile var socket: LiveSocket? = null
+        @Volatile var setupDone = false
+        val ended = AtomicBoolean(false)
+        var startJob: Job? = null
+        var guardJob: Job? = null
+        val throttle = FrameThrottle(1_000L, clock)
+    }
+
+    @Volatile private var current: Connection? = null
+
+    /** Starts a call in [mode]. Does nothing while a call is connecting or live. */
+    fun start(mode: VoiceLiveMode = VoiceLiveMode.Audio) {
+        val phase = _uiState.value.phase
+        if (phase == VoiceLivePhase.Connecting || phase == VoiceLivePhase.Live) return
+        val connection = Connection(mode)
+        current = connection
+        _uiState.update {
+            it.copy(
+                phase = VoiceLivePhase.Connecting,
+                mode = mode,
+                cameraOn = if (mode == VoiceLiveMode.Vision) it.cameraOn else false,
+                modelSpeaking = false,
+                visionSecondsLeft = null,
+                limitReached = false,
+                errorMessage = null,
+            )
+        }
+        connection.startJob = viewModelScope.launch {
+            val session = try {
+                sessions.start(mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                fail(connection, e.userMessage)
+                return@launch
+            } catch (_: Exception) {
+                fail(connection, null)
+                return@launch
+            }
+            connection.session = session
+            if (connection.ended.get()) {
+                // Stopped while the session was being minted: release it now.
+                releaseSession(session.sessionId)
+                return@launch
+            }
+            connection.socket = sockets.connect(session.connectUrl(), listenerFor(connection))
+        }
+    }
+
+    /** Ends the call and releases everything. Safe to call more than once. */
+    fun stop() {
+        current?.let { teardown(it, VoicePhaseAfter.Idle) }
+    }
+
+    /** After the time guard or a `goAway`: one tap starts a fresh session with the same camera state. */
+    fun reconnect() {
+        val wantVision = _uiState.value.cameraOn
+        current?.let { teardown(it, VoicePhaseAfter.Idle) }
+        start(if (wantVision) VoiceLiveMode.Vision else VoiceLiveMode.Audio)
+    }
+
+    fun setMicMuted(muted: Boolean) = _uiState.update { it.copy(micMuted = muted) }
+
+    fun setSpeakerMuted(muted: Boolean) {
+        _uiState.update { it.copy(speakerMuted = muted) }
+        speaker.setMuted(muted)
+    }
+
+    /**
+     * Camera on needs a `vision` session (the mode is fixed when the session is
+     * minted), so an audio call is ended and a vision call started. Camera off
+     * keeps the vision call; the guard still applies to it.
+     */
+    fun setCameraOn(on: Boolean) {
+        val state = _uiState.value
+        if (!on) {
+            _uiState.update { it.copy(cameraOn = false) }
+            camera.stop()
+            return
+        }
+        _uiState.update { it.copy(cameraOn = true) }
+        val connection = current
+        val live = state.phase == VoiceLivePhase.Live || state.phase == VoiceLivePhase.Connecting
+        if (live && connection?.mode == VoiceLiveMode.Vision) {
+            if (connection.setupDone) startCamera(connection)
+            return
+        }
+        connection?.let { teardown(it, VoicePhaseAfter.Idle, keepCamera = true) }
+        start(VoiceLiveMode.Vision)
+    }
+
+    fun switchCamera() {
+        val next = if (_uiState.value.cameraFacing == VoiceLiveCameraFacing.Back) {
+            VoiceLiveCameraFacing.Front
+        } else {
+            VoiceLiveCameraFacing.Back
+        }
+        _uiState.update { it.copy(cameraFacing = next) }
+        val connection = current ?: return
+        if (_uiState.value.cameraOn && connection.setupDone && !connection.ended.get()) {
+            camera.stop()
+            startCamera(connection)
+        }
+    }
+
+    private fun listenerFor(connection: Connection) = object : LiveSocketListener {
+        override fun onOpen(socket: LiveSocket) {
+            val session = connection.session ?: return
+            if (connection.ended.get()) return
+            connection.socket = socket
+            socket.send(GeminiLiveProtocol.setupFrame(session))
+        }
+
+        override fun onMessage(text: String) {
+            if (connection.ended.get()) return
+            for (event in GeminiLiveProtocol.parse(text)) handle(connection, event)
+        }
+
+        override fun onClosed(code: Int) {
+            if (connection.ended.get()) return
+            // A clean close before the guard is still the end of the call.
+            teardown(connection, if (connection.setupDone) VoicePhaseAfter.Ended else VoicePhaseAfter.Failed)
+        }
+
+        override fun onFailure(error: Throwable) {
+            // The error is not shown: the screen's own sentence is used instead.
+            fail(connection, null)
+        }
+    }
+
+    private fun handle(connection: Connection, event: GeminiLiveEvent) {
+        val session = connection.session ?: return
+        when (event) {
+            GeminiLiveEvent.SetupComplete -> {
+                if (connection.setupDone) return
+                connection.setupDone = true
+                _uiState.update { it.copy(phase = VoiceLivePhase.Live) }
+                speaker.start(session.audio.outputSampleRate)
+                speaker.setMuted(_uiState.value.speakerMuted)
+                mic.start(session.audio.inputSampleRate) { chunk -> onMicChunk(connection, chunk) }
+                if (connection.mode == VoiceLiveMode.Vision && _uiState.value.cameraOn) startCamera(connection)
+                startGuard(connection, session)
+            }
+            is GeminiLiveEvent.Audio -> {
+                _uiState.update { if (it.modelSpeaking) it else it.copy(modelSpeaking = true) }
+                speaker.play(event.pcm)
+            }
+            GeminiLiveEvent.Interrupted -> {
+                speaker.flush()
+                _uiState.update { it.copy(modelSpeaking = false) }
+            }
+            GeminiLiveEvent.TurnComplete -> _uiState.update { it.copy(modelSpeaking = false) }
+            GeminiLiveEvent.GoAway -> teardown(connection, VoicePhaseAfter.LimitReached)
+        }
+    }
+
+    private fun onMicChunk(connection: Connection, chunk: ByteArray) {
+        if (!connection.setupDone || connection.ended.get() || _uiState.value.micMuted) return
+        val rate = connection.session?.audio?.inputSampleRate ?: return
+        connection.socket?.send(GeminiLiveProtocol.audioFrame(chunk, rate))
+    }
+
+    private fun startCamera(connection: Connection) {
+        val video = connection.session?.video ?: return
+        connection.throttle.reset()
+        camera.start(_uiState.value.cameraFacing, video.maxFrameDim) { jpeg ->
+            if (!connection.setupDone || connection.ended.get() || !_uiState.value.cameraOn) return@start
+            if (!connection.throttle.tryAcquire()) return@start
+            connection.socket?.send(GeminiLiveProtocol.videoFrame(jpeg, video.mimeType))
+        }
+    }
+
+    /**
+     * Ends the call before Google does. Vision: [VISION_GUARD_SECONDS] (115 s,
+     * under the 2-minute audio+video cap). Audio: the seconds dua-api reserved.
+     */
+    private fun startGuard(connection: Connection, session: VoiceLiveSession) {
+        val limit = guardSecondsFor(session)
+        if (limit <= 0) return
+        val showCountdown = connection.mode == VoiceLiveMode.Vision
+        connection.guardJob = viewModelScope.launch {
+            for (elapsed in 0 until limit) {
+                if (showCountdown) _uiState.update { it.copy(visionSecondsLeft = limit - elapsed) }
+                delay(1_000L)
+            }
+            teardown(connection, VoicePhaseAfter.LimitReached)
+        }
+    }
+
+    private fun fail(connection: Connection, message: String?) {
+        if (teardown(connection, VoicePhaseAfter.Failed) && current === connection) {
+            _uiState.update { it.copy(errorMessage = message) }
+        }
+    }
+
+    private enum class VoicePhaseAfter { Idle, Ended, Failed, LimitReached }
+
+    /** Releases everything for [connection] once. Returns false when it was already torn down. */
+    private fun teardown(
+        connection: Connection,
+        after: VoicePhaseAfter,
+        keepCamera: Boolean = false,
+    ): Boolean {
+        if (!connection.ended.compareAndSet(false, true)) return false
+        connection.guardJob?.cancel()
+        // startJob is left to finish: if the server already minted a session,
+        // the `ended` check in start() releases it.
+        camera.stop()
+        mic.stop()
+        speaker.stop()
+        connection.socket?.close()
+        connection.session?.let { releaseSession(it.sessionId) }
+        if (current === connection) {
+            _uiState.update {
+                it.copy(
+                    phase = when (after) {
+                        VoicePhaseAfter.Idle -> VoiceLivePhase.Idle
+                        VoicePhaseAfter.Ended, VoicePhaseAfter.LimitReached -> VoiceLivePhase.Ended
+                        VoicePhaseAfter.Failed -> VoiceLivePhase.Failed
+                    },
+                    cameraOn = if (keepCamera || after == VoicePhaseAfter.LimitReached) it.cameraOn else false,
+                    modelSpeaking = false,
+                    visionSecondsLeft = null,
+                    limitReached = after == VoicePhaseAfter.LimitReached,
+                )
+            }
+        }
+        return true
+    }
+
+    private fun releaseSession(sessionId: String) {
+        endScope.launch {
+            withContext(NonCancellable) {
+                // Best effort: an unreleased reservation expires on the server anyway.
+                runCatching { sessions.end(sessionId) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        stop()
+        super.onCleared()
+    }
+
+    companion object {
+        /** Google ends audio+video sessions at 2 minutes; stop 5 s before. */
+        const val VISION_GUARD_SECONDS = 115
+
+        fun guardSecondsFor(session: VoiceLiveSession): Int {
+            val reserved = session.maxSeconds
+            return if (session.mode == VoiceLiveMode.Vision) {
+                if (reserved > 0) minOf(reserved, VISION_GUARD_SECONDS) else VISION_GUARD_SECONDS
+            } else {
+                reserved
+            }
+        }
+
+        /** The production wiring: dua-api, the RFC 6455 socket and the device mic, speaker and camera. */
+        fun create(context: Context): VoiceLiveViewModel {
+            val appContext = context.applicationContext ?: context
+            return VoiceLiveViewModel(
+                sessions = RemoteVoiceLiveSessionApi(),
+                sockets = LiveSocketFactory.Default,
+                mic = AudioRecordMic(),
+                speaker = AudioTrackSpeaker(),
+                camera = Camera2FrameSource(appContext),
+            )
+        }
+    }
+}

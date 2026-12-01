@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
 import androidx.compose.material.icons.outlined.EditNote
@@ -123,6 +124,9 @@ import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
+import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
+import ai.duagenai.design.feature.voice.VoiceLivePhase
+import ai.duagenai.design.feature.voice.VoiceLiveUiState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -1128,24 +1132,40 @@ private fun ChatStarterChips(
 /**
  * Full-screen Voice Live Screen inspired by Gemini Live, styled in
  * Dua Gen AI's Material 3 1.5 green palette.
+ *
+ * Stateless about the call: [uiState] comes from `VoiceLiveViewModel`
+ * (feature/voice) through `VoiceLiveRoute`, which also owns the mic and
+ * camera grants. Called without them (previews) it renders an idle call.
  */
 @Composable
 fun VoiceLiveScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     userName: String = "",
+    uiState: VoiceLiveUiState = VoiceLiveUiState(),
+    signedIn: Boolean = true,
+    audioPermission: AudioPermissionState? = null,
+    cameraPermissionDenied: Boolean = false,
+    onMicMutedChange: (Boolean) -> Unit = {},
+    onSpeakerMutedChange: (Boolean) -> Unit = {},
+    onCameraToggle: () -> Unit = {},
+    onSwitchCamera: () -> Unit = {},
+    onReconnect: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {},
 ) {
     val isDark = DuaGenAITheme.isDark
     val palette = teamilyPalette()
 
-    val audioPermission = rememberAudioPermission()
-    RequestAudioPermissionOnOpen(audioPermission)
+    val micPermission = audioPermission ?: rememberAudioPermission().also {
+        RequestAudioPermissionOnOpen(it)
+    }
 
-    var isMicMuted by remember { mutableStateOf(false) }
-    var isCameraOn by remember { mutableStateOf(false) }
-    var isSpeakerMuted by remember { mutableStateOf(false) }
+    val isMicMuted = uiState.micMuted
+    val isCameraOn = uiState.cameraOn
+    val isSpeakerMuted = uiState.speakerMuted
     var isCaptionsOn by remember { mutableStateOf(false) }
-    val micActive = audioPermission.granted && !isMicMuted
+    val micActive = micPermission.granted && !isMicMuted
+    val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
 
     val glowAlpha = if (isDark) 0.28f else 0.52f
     val backgroundBrush = Brush.verticalGradient(
@@ -1257,7 +1277,7 @@ fun VoiceLiveScreen(
                     }
 
                     IconButton(
-                        onClick = { isSpeakerMuted = !isSpeakerMuted },
+                        onClick = { onSpeakerMutedChange(!isSpeakerMuted) },
                         modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
@@ -1286,6 +1306,16 @@ fun VoiceLiveScreen(
                         )
                     }
                 }
+            }
+
+            // Active-camera indicator: shown while frames are going to Gemini,
+            // with the front/back switch and the vision time guard.
+            if (cameraLive) {
+                VoiceLiveCameraIndicator(
+                    facing = uiState.cameraFacing,
+                    secondsLeft = uiState.visionSecondsLeft,
+                    onSwitchCamera = onSwitchCamera,
+                )
             }
 
             Spacer(Modifier.height(8.dp))
@@ -1382,9 +1412,17 @@ fun VoiceLiveScreen(
                 Spacer(Modifier.height(8.dp))
 
                 // Status indication
+                val callProblem = uiState.phase == VoiceLivePhase.Failed || uiState.limitReached
                 val statusText = when {
-                    !audioPermission.granted -> stringResource(R.string.voice_live_mic_permission_needed)
+                    !micPermission.granted -> stringResource(R.string.voice_live_mic_permission_needed)
+                    !signedIn -> stringResource(R.string.voice_live_sign_in)
+                    uiState.limitReached -> stringResource(R.string.voice_live_limit_reached)
+                    uiState.phase == VoiceLivePhase.Failed ->
+                        uiState.errorMessage ?: stringResource(R.string.voice_live_error)
+                    uiState.phase == VoiceLivePhase.Connecting -> stringResource(R.string.voice_live_connecting)
+                    uiState.phase == VoiceLivePhase.Ended -> stringResource(R.string.voice_live_ended)
                     isMicMuted -> stringResource(R.string.voice_live_paused)
+                    uiState.modelSpeaking -> stringResource(R.string.voice_live_speaking)
                     else -> stringResource(R.string.voice_live_listening)
                 }
                 Text(
@@ -1392,14 +1430,52 @@ fun VoiceLiveScreen(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = TeamilySansFontFamily,
                     ),
-                    color = if (!micActive) {
+                    color = if (!micActive || callProblem) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("voice_live_status"),
                 )
 
-                if (!audioPermission.granted) {
+                // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
+                val canReconnect = micPermission.granted && signedIn && (
+                    uiState.limitReached ||
+                        uiState.phase == VoiceLivePhase.Failed ||
+                        uiState.phase == VoiceLivePhase.Ended
+                    )
+                if (canReconnect) {
+                    Spacer(Modifier.height(16.dp))
+                    FilledTonalButton(
+                        onClick = onReconnect,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_reconnect_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_reconnect))
+                    }
+                }
+
+                if (cameraPermissionDenied) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.voice_live_camera_permission_needed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(
+                        onClick = onOpenAppSettings,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_camera_settings_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_mic_permission_settings))
+                    }
+                }
+
+                if (!micPermission.granted) {
                     Spacer(Modifier.height(16.dp))
                     Surface(
                         shape = RoundedCornerShape(20.dp),
@@ -1426,16 +1502,16 @@ fun VoiceLiveScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 FilledTonalButton(
-                                    onClick = audioPermission.request,
+                                    onClick = micPermission.request,
                                     modifier = Modifier
                                         .minTouchTarget()
                                         .testTag("voice_live_allow_mic_button"),
                                 ) {
                                     Text(stringResource(R.string.voice_live_mic_permission_allow))
                                 }
-                                if (audioPermission.denied) {
+                                if (micPermission.denied) {
                                     TextButton(
-                                        onClick = audioPermission.openSettings,
+                                        onClick = micPermission.openSettings,
                                         modifier = Modifier
                                             .minTouchTarget()
                                             .testTag("voice_live_mic_settings_button"),
@@ -1470,7 +1546,7 @@ fun VoiceLiveScreen(
                 VoiceLiveCircleButton(
                     icon = if (isCameraOn) Icons.Outlined.Videocam else Icons.Outlined.VideocamOff,
                     contentDescription = stringResource(R.string.voice_live_camera_cd),
-                    onClick = { isCameraOn = !isCameraOn },
+                    onClick = onCameraToggle,
                     isDark = isDark,
                     tint = if (isCameraOn) {
                         MaterialTheme.colorScheme.primary
@@ -1550,10 +1626,10 @@ fun VoiceLiveScreen(
                     icon = if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
                     contentDescription = stringResource(R.string.voice_live_mic_cd),
                     onClick = {
-                        if (!audioPermission.granted) {
-                            audioPermission.request()
+                        if (!micPermission.granted) {
+                            micPermission.request()
                         } else {
-                            isMicMuted = !isMicMuted
+                            onMicMutedChange(!isMicMuted)
                         }
                     },
                     isDark = isDark,
@@ -1571,6 +1647,75 @@ fun VoiceLiveScreen(
                     onClick = onBack,
                     isDark = isDark,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * "Camera on" pill with the front/back switch. The dot and the label make the
+ * camera's state visible at all times while frames leave the phone.
+ */
+@Composable
+private fun VoiceLiveCameraIndicator(
+    facing: VoiceLiveCameraFacing,
+    secondsLeft: Int?,
+    onSwitchCamera: () -> Unit,
+) {
+    val label = if (facing == VoiceLiveCameraFacing.Front) {
+        stringResource(R.string.voice_live_camera_on_front)
+    } else {
+        stringResource(R.string.voice_live_camera_on_back)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .testTag("voice_live_camera_indicator"),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.errorContainer,
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.error),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (secondsLeft != null) {
+                        stringResource(
+                            R.string.voice_live_camera_time_left,
+                            label,
+                            secondsLeft / 60,
+                            secondsLeft % 60,
+                        )
+                    } else {
+                        label
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                IconButton(
+                    onClick = onSwitchCamera,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("voice_live_switch_camera_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Cameraswitch,
+                        contentDescription = stringResource(R.string.voice_live_switch_camera_cd),
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
             }
         }
     }
