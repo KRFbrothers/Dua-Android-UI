@@ -250,6 +250,20 @@ claim("1", "theme/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
+claim("1", "core/di/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the core/di/ count", /(\d+) in `core\/di\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/core/di", ".kt"),
+  ),
+);
+
+claim("1", "AndroidManifest.xml registers DuaGenAIApplication", () =>
+  has("app/src/main/AndroidManifest.xml", 'android:name=".DuaGenAIApplication"'),
+);
+
+claim("1", "DefaultAppContainer exists in core/di/AppContainer.kt", () =>
+  has("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt", "class DefaultAppContainer"),
+);
+
 claim("1", "README.md is a real README, not a one-liner", () => {
   const src = read("README.md");
   const lines = src.replace(/\n$/, "").split("\n").length;

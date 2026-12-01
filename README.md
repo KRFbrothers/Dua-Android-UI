@@ -84,6 +84,7 @@ Short version: branch off `main`, never commit to `main`, one branch one job, an
 | `app/src/main/java/ai/duagenai/design/data/` | Repositories, HTTP client, stores |
 | `app/src/main/java/ai/duagenai/design/theme/` | Palette, typography, spacing, shapes |
 | `app/src/main/java/ai/duagenai/design/nav/` | `MainActivity`, `DuaGenAINavHost`, routes |
+| `app/src/main/java/ai/duagenai/design/core/di/` | `AppContainer`, the manual DI container owned by `DuaGenAIApplication` |
 | `app/src/main/res/values/strings.xml` | The one copy source |
 | `documents/M3-design_v01/` | Frozen design archive. Do not edit it |
 

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -366,8 +367,16 @@ fun DuaGenAINavHost(
     skillsRepositoryOverride: SkillsRepository? = null,
 ) {
     val context = LocalContext.current
-    val settings = remember(context) { SettingsStore(context.applicationContext) }
-    val accountDataSource = remember(accountDataSourceOverride) { accountDataSourceOverride ?: RemoteAccountDataSource() }
+    // The app-scoped dependencies (Phase 1 DI). Null under `@Preview` and any
+    // host whose Application is not DuaGenAIApplication; every use below then
+    // falls back to building the dependency here, exactly as before.
+    val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
+    val settings = remember(context, container) {
+        container?.settingsStore ?: SettingsStore(context.applicationContext)
+    }
+    val accountDataSource = remember(accountDataSourceOverride, container) {
+        accountDataSourceOverride ?: container?.accountDataSource ?: RemoteAccountDataSource()
+    }
     val groupsDataSource = remember { RemoteGroupsDataSource() }
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
     // The Artifacts data source. Created once here and passed into the screen,
@@ -385,8 +394,12 @@ fun DuaGenAINavHost(
     // next process start. `TokenStore.session` is a StateFlow, collected here,
     // so a sign-in rebuilds both repositories immediately.
     val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-    val artifactsRepository = remember(sessionToken, signedOutArtifacts) {
-        ArtifactsRepository(
+    //
+    // The container owns the production repositories and rebuilds them when the
+    // token changes, the same contract as `remember(sessionToken)`. A non-empty
+    // signed-out seed (tests, previews) still gets its own repository here.
+    val artifactsRepository = remember(sessionToken, signedOutArtifacts, container) {
+        container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
             dataSource = if (sessionToken != null) RemoteArtifactsDataSource() else null,
             // Signed out: no fake rows. The empty state is the truth.
             seed = signedOutArtifacts,
@@ -395,26 +408,26 @@ fun DuaGenAINavHost(
     // The Memory data source, the same shape as the Artifacts one: created once
     // here and passed down, so the screen holds no data of its own and
     // pull-to-refresh has a `load()` to re-run.
-    val memoryRepository = remember(sessionToken, signedOutMemories) {
-        MemoryRepository(
+    val memoryRepository = remember(sessionToken, signedOutMemories, container) {
+        container?.takeIf { signedOutMemories.isEmpty() }?.memoryRepository ?: MemoryRepository(
             dataSource = if (sessionToken != null) RemoteMemoryDataSource() else null,
             seed = signedOutMemories,
         )
     }
-    val builtConversationsRepository = remember(sessionToken) {
-        ConversationsRepository(
+    val builtConversationsRepository = remember(sessionToken, container) {
+        container?.conversationsRepository ?: ConversationsRepository(
             dataSource = if (sessionToken != null) RemoteConversationsDataSource() else null,
         )
     }
     val conversationsRepository = conversationsRepositoryOverride ?: builtConversationsRepository
-    val builtAgentsRepository = remember(sessionToken) {
-        AgentsRepository(
+    val builtAgentsRepository = remember(sessionToken, container) {
+        container?.agentsRepository ?: AgentsRepository(
             dataSource = if (sessionToken != null) RemoteAgentsDataSource() else null,
         )
     }
     val agentsRepository = agentsRepositoryOverride ?: builtAgentsRepository
-    val builtSkillsRepository = remember(sessionToken) {
-        SkillsRepository(
+    val builtSkillsRepository = remember(sessionToken, container) {
+        container?.skillsRepository ?: SkillsRepository(
             dataSource = if (sessionToken != null) RemoteSkillsDataSource() else null,
         )
     }
