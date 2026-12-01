@@ -1,16 +1,25 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CHAT_ERROR_MESSAGE_MAX_CHARS
 import ai.duagenai.design.data.CHAT_HISTORY_MAX_CHARS
 import ai.duagenai.design.data.CHAT_HISTORY_MAX_TURNS
 import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
+import ai.duagenai.design.data.ChatReplyException
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.HttpStatusException
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.parseAgentReply
+import ai.duagenai.design.data.safeChatErrorMessage
 import ai.duagenai.design.data.streamErrorOf
 
+import ai.duagenai.design.theme.DuaGenAITheme
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,7 +29,9 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -39,6 +50,10 @@ import org.robolectric.annotation.Config
 // targetSdk (36) and fail. Same pin as DuaGenAINavHostTest.
 @Config(sdk = [34])
 class ChatTranscriptStoreTest {
+
+    /** Drives the real ChatScreen for the error-bubble tests below. */
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun `reads delta from a streamed text event`() {
@@ -402,5 +417,276 @@ class ChatTranscriptStoreTest {
         val messages = JSONObject(bodies.single()!!).getJSONArray("messages")
         val texts = (0 until messages.length()).map { messages.getJSONObject(it).getString("text") }
         assertEquals(listOf("first", "real answer", "try again"), texts)
+    }
+
+    // ---- conversation_id, SSE errors, no blind re-post ----
+
+    private val conversationUuid = "3f2b8c1e-9a4d-4e7f-b1c2-5d6e7f8a9b0c"
+
+    @Test
+    fun `python engine payload carries conversation_id only when a thread uuid is active`() {
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = conversationUuid,
+            )
+        }
+        assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("conversation_id"))
+
+        // New / unpersisted chats: null, blank, or a local route id → key omitted.
+        for (absent in listOf(null, "", "   ", AGENT_CHAT_ID, "not-a-uuid")) {
+            bodies.clear()
+            runBlocking {
+                recordingSource(bodies).streamMessage(
+                    chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = absent,
+                )
+            }
+            assertFalse(
+                "conversation_id must be omitted for '$absent'",
+                JSONObject(bodies.single()!!).has("conversation_id"),
+            )
+        }
+
+        // The overload without an id (what older callers use) omits it too.
+        bodies.clear()
+        runBlocking { recordingSource(bodies).streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet()) }
+        assertFalse(JSONObject(bodies.single()!!).has("conversation_id"))
+
+        // sendMessage builds the same engine payload.
+        bodies.clear()
+        runBlocking {
+            recordingSource(bodies).sendMessage(
+                chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = conversationUuid,
+            )
+        }
+        assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("conversation_id"))
+    }
+
+    @Test
+    fun `node payload ignores the new conversationId argument and stays byte identical`() {
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = "chat_1", text = "hello", skills = emptySet(), conversationId = conversationUuid,
+            )
+        }
+        assertEquals(
+            "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
+                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]}",
+            bodies.single(),
+        )
+    }
+
+    /** Streams [body] once for every POST and counts the POSTs. */
+    private class CountingTransport(private val reply: () -> String) : HttpTransport {
+        var posts = 0
+        override fun execute(method: String, url: String, body: String?, token: String?): String {
+            if (method == "POST") posts++
+            return reply()
+        }
+    }
+
+    private fun failureOf(transport: HttpTransport, chatId: String, shown: StringBuilder = StringBuilder()): Throwable? =
+        runCatching {
+            runBlocking {
+                RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+                    .streamMessage(
+                        chatId = chatId,
+                        text = "hello",
+                        skills = emptySet(),
+                        onChunk = { _, _, delta -> shown.append(delta) },
+                    )
+            }
+        }.exceptionOrNull()
+
+    @Test
+    fun `an sse error event with no text is an error and never an empty success`() {
+        for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
+            val bodies = listOf(
+                // engine / Node: `event: error` + typed payload
+                "event: error\ndata: {\"type\":\"error\",\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                // `event: error` whose JSON has no type
+                "event: error\ndata: {\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                // no event line, payload with only an `error` field
+                "data: {\"error\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                // `error` as an object with its own message
+                "data: {\"type\":\"error\",\"error\":{\"message\":\"Engine busy, try again.\"},\"status\":503}\n\n",
+            )
+            for (body in bodies) {
+                val transport = CountingTransport { body }
+                val shown = StringBuilder()
+                val thrown = failureOf(transport, chatId, shown)
+                assertTrue("expected ApiError for $body, got $thrown", thrown is ApiError)
+                assertEquals("Engine busy, try again.", (thrown as ApiError).userMessage)
+                assertEquals(503, thrown.status)
+                assertTrue(thrown.retryable)
+                assertEquals("nothing rendered as a reply", "", shown.toString())
+                assertEquals("one POST only", 1, transport.posts)
+            }
+        }
+    }
+
+    @Test
+    fun `a stream that ends with no text surfaces an empty reply error`() {
+        for (body in listOf(
+            "event: done\ndata: {\"type\":\"done\"}\n\n",
+            ": heartbeat\n\nevent: thinking\ndata: {\"type\":\"thinking\",\"delta\":\"hmm\"}\n\n",
+            "",
+        )) {
+            val transport = CountingTransport { body }
+            val thrown = failureOf(transport, AGENT_CHAT_ID)
+            assertTrue("expected ChatReplyException for '$body', got $thrown", thrown is ChatReplyException)
+            assertEquals(ChatReplyException.Reason.EMPTY_REPLY, (thrown as ChatReplyException).reason)
+            assertEquals(1, transport.posts)
+        }
+        val empty = runCatching { parseAgentReply("event: done\ndata: {\"type\":\"done\"}\n\n") }.exceptionOrNull()
+        assertTrue("parseAgentReply must not return an empty success, got $empty", empty is ChatReplyException)
+    }
+
+    @Test
+    fun `server error text that looks like a stack trace or a token never reaches the ui`() {
+        val unsafe = listOf(
+            "Traceback (most recent call last) in handler",
+            "java.lang.IllegalStateException: boom",
+            "ValueError: bad input",
+            "at ai.duagenai.Engine.run(Engine.kt:42)",
+            "File \"app.py\", line 12, in api_chat",
+            "Upstream rejected Bearer abc.def.ghi",
+            "key AIzaSyA1234567890abcdefghijklmnopqrs leaked",
+            "token=dua_secret_token_987654321",
+            "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig",
+            "sk-live_abcdefghijklmnop",
+            "two\nlines",
+        )
+        for (message in unsafe) {
+            assertNull("must reject: $message", safeChatErrorMessage(message))
+            val error = streamErrorOf(JSONObject().put("type", "error").put("message", message).put("status", 502))
+            assertEquals("Chat request: the server is unavailable.", error.userMessage)
+        }
+
+        val long = "Reply failed. " + "x ".repeat(200)
+        val capped = safeChatErrorMessage(long)!!
+        assertEquals(CHAT_ERROR_MESSAGE_MAX_CHARS, capped.length)
+        assertTrue(capped.endsWith("\u2026"))
+
+        // An unsafe HTTP error body is replaced by the curated sentence too.
+        val transport = HttpTransport { _, _, _, _ ->
+            throw HttpStatusException(500, "{\"error\":\"psycopg2.OperationalError: password=hunter2\"}")
+        }
+        val thrown = failureOf(transport, AGENT_CHAT_ID) as ApiError
+        assertEquals("Chat request: the server is unavailable.", thrown.userMessage)
+    }
+
+    @Test
+    fun `a read timeout, socket drop or server error never triggers a second post`() {
+        val failures: List<Pair<String, () -> Nothing>> = listOf(
+            "read timeout" to { throw SocketTimeoutException("Read timed out") },
+            "socket drop" to { throw java.net.SocketException("Connection reset") },
+            "server 502" to { throw HttpStatusException(502, "{\"error\":\"Bad gateway\"}") },
+            "server 500 no body" to { throw HttpStatusException(500, null) },
+        )
+        for (chatId in listOf("chat_1", "dua-3f2b8c1e", AGENT_CHAT_ID)) {
+            for ((name, fail) in failures) {
+                val transport = CountingTransport { fail() }
+                val thrown = failureOf(transport, chatId)
+                assertTrue("$name on $chatId: expected ApiError, got $thrown", thrown is ApiError)
+                assertEquals("$name on $chatId: exactly one POST /api/chat", 1, transport.posts)
+            }
+        }
+        val timedOut = failureOf(CountingTransport { throw SocketTimeoutException("t") }, "chat_1") as ApiError
+        assertTrue(timedOut.timedOut)
+    }
+
+    @Test
+    fun `a socket drop after partial text keeps the text and does not re-post`() {
+        var posts = 0
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
+            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit) {
+                posts++
+                onLine("event: text")
+                onLine("data: {\"type\":\"text\",\"delta\":\"Half \"}")
+                onLine("")
+                throw java.io.IOException("unexpected end of stream")
+            }
+        }
+        val shown = StringBuilder()
+        val thrown = failureOf(transport, "chat_1", shown)
+        assertEquals("Half ", shown.toString())
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals(1, posts)
+    }
+
+    @Test
+    fun `an explicit non sse json reply is parsed from the same response without a second post`() {
+        val ok = CountingTransport { "{\"text\":\"plain answer\"}" }
+        val shown = StringBuilder()
+        val reply = runBlocking {
+            RemoteChatDataSource(client = JsonHttpClient(transport = ok, label = "Chat request"))
+                .streamMessage(
+                    chatId = "chat_1", text = "hello", skills = emptySet(),
+                    onChunk = { _, _, delta -> shown.append(delta) },
+                )
+        }
+        assertEquals("plain answer", reply)
+        assertEquals("plain answer", shown.toString())
+        assertEquals(1, ok.posts)
+
+        val failed = CountingTransport { "{\"error\":\"Sign in again.\"}" }
+        val thrown = failureOf(failed, "chat_1") as ApiError
+        assertEquals("Sign in again.", thrown.userMessage)
+        assertEquals(1, failed.posts)
+
+        val garbage = CountingTransport { "<html>oops</html>" }
+        val malformed = failureOf(garbage, "chat_1") as ApiError
+        assertEquals("Chat request: unexpected response.", malformed.userMessage)
+        assertEquals(1, garbage.posts)
+    }
+
+    /** Opens a Dua Work thread whose first send gets [body] from the "server". */
+    private fun showThreadReplying(body: String): Pair<ChatTranscriptStore, CountingTransport> {
+        val store = ChatTranscriptStore()
+        val transport = CountingTransport { body }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    chatId = AGENT_CHAT_ID,
+                    chatTitle = "Dua Work",
+                    transcriptStore = store,
+                    chatDataSource = source,
+                    conversationId = conversationUuid,
+                    initialMessage = "hello",
+                )
+            }
+        }
+        return store to transport
+    }
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `an sse error event shows the error bubble with retry and no empty reply`() {
+        val (store, transport) = showThreadReplying(
+            "event: error\ndata: {\"type\":\"error\",\"message\":\"The Dua AI engine could not answer right now. Please try again.\",\"status\":502}\n\n",
+        )
+        waitForText("The Dua AI engine could not answer right now. Please try again.")
+        waitForText("Retry")
+        val thread = store.threads.value[AGENT_CHAT_ID].orEmpty()
+        assertEquals(listOf(SavedMessage.USER), thread.map { it.who })
+        assertEquals(1, transport.posts)
+    }
+
+    @Test
+    fun `an empty stream shows the strings xml empty reply error with retry`() {
+        val (store, transport) = showThreadReplying("event: done\ndata: {\"type\":\"done\"}\n\n")
+        waitForText("Dua sent an empty reply. Tap Retry.")
+        waitForText("Retry")
+        assertEquals(listOf(SavedMessage.USER), store.threads.value[AGENT_CHAT_ID].orEmpty().map { it.who })
+        assertEquals(1, transport.posts)
     }
 }
