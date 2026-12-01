@@ -191,7 +191,13 @@ android {
             buildConfigField("String", "ENGINE_BASE_URL", "\"${engineBaseUrlFor("Debug")}\"")
         }
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and obfuscates the release build, and drops unused
+            // resources. pr-checks.yml runs `minifyReleaseWithR8` on every PR
+            // so a missing keep rule fails CI, not a release. Keep the
+            // mapping file of every shipped build (build/outputs/mapping/release/)
+            // to read its crash stack traces.
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Null when no keystore is configured; `checkReleaseSigning` fails
             // assembleRelease / bundleRelease in that case, so an unsigned
             // artefact is never produced silently.

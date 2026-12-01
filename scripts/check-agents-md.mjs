@@ -367,7 +367,8 @@ claim("2", "activity-compose 1.9.0", () =>
 claim("2", "Compose BOM 2026.11.01", () =>
   has("app/build.gradle.kts", "androidx.compose:compose-bom:2026.11.01"),
 );
-claim("2", "isMinifyEnabled is false", () => has("app/build.gradle.kts", "isMinifyEnabled = false"));
+claim("2", "isMinifyEnabled is true", () => has("app/build.gradle.kts", "isMinifyEnabled = true"));
+claim("2", "pr-checks.yml runs minifyReleaseWithR8", () => has(".github/workflows/pr-checks.yml", ":app:minifyReleaseWithR8"));
 claim("2", "a release signingConfig is declared", () => {
   const src = read("app/build.gradle.kts");
   const ok = /signingConfigs\s*\{/.test(src) && /create\("release"\)/.test(src);

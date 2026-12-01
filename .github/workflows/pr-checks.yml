@@ -80,3 +80,9 @@ jobs:
       # existed when lint was turned on are recorded in app/lint-baseline.xml.
       - name: Android lint
         run: ./gradlew :app:lintDebug --no-daemon --stacktrace
+
+      # The release build is minified with R8. Running R8 here (no signing,
+      # no APK) catches a missing keep rule or a missing class on the PR
+      # instead of on release day.
+      - name: R8 release minify check
+        run: ./gradlew :app:minifyReleaseWithR8 --no-daemon --stacktrace
