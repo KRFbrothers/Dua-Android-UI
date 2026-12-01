@@ -256,6 +256,29 @@ claim("1", "core/di/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
+claim("1", "feature/chat/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/chat/ count", /(\d+) in `feature\/chat\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/chat", ".kt"),
+  ),
+);
+
+claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed event flow", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ChatViewModel.kt");
+  const ok = src.includes("class ChatViewModel(") &&
+    src.includes("StateFlow<ChatUiState>") &&
+    src.includes("Channel<ChatUiEvent>(Channel.BUFFERED)") &&
+    src.includes("receiveAsFlow()");
+  return { ok, expected: "ChatViewModel with StateFlow<ChatUiState> and Channel<ChatUiEvent>", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "ChatRoute collects uiState with collectAsStateWithLifecycle", () =>
+  has("app/src/main/java/ai/duagenai/design/feature/chat/ChatRoute.kt", "collectAsStateWithLifecycle()"),
+);
+
+claim("1", "the CHAT destination renders ChatRoute", () =>
+  has("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt", "} else ChatRoute("),
+);
+
 claim("1", "AndroidManifest.xml registers DuaGenAIApplication", () =>
   has("app/src/main/AndroidManifest.xml", 'android:name=".DuaGenAIApplication"'),
 );

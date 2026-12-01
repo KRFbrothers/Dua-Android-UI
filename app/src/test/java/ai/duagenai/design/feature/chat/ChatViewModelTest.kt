@@ -1,0 +1,305 @@
+package ai.duagenai.design.feature.chat
+
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.screens.AGENT_REPLY
+import ai.duagenai.design.screens.SavedMessage
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * [ChatViewModel], the chat thread's logic moved out of `ChatScreen` (Phase 2).
+ *
+ * Pure ViewModel tests: fake [ChatDataSource]s, a real [ChatTranscriptStore],
+ * and a [StandardTestDispatcher] for both Main and IO, so every coroutine runs
+ * on virtual time. `kotlinx-coroutines-test` comes onto the unit-test
+ * classpath through `androidx.compose.ui:ui-test-junit4`; no dependency added.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class ChatViewModelTest {
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private val strings = ChatStrings(
+        timeout = "timeout sentence",
+        emptyReply = "empty sentence",
+        interrupted = "interrupted sentence",
+        replyFailed = "failed sentence",
+        defaultConversationTitle = "New chat",
+    )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    /** Owns every ViewModel a test makes, so [tearDown] can cancel their scopes. */
+    private val viewModelStore = ViewModelStore()
+    private var created = 0
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        Dispatchers.resetMain()
+    }
+
+    /** A reply source that answers from [reply] and counts every request. */
+    private class FakeSource(private val reply: suspend (call: Int) -> String) : ChatDataSource {
+        var calls = 0
+        var cancelled = 0
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+        ): String {
+            calls++
+            try {
+                return reply(calls)
+            } catch (e: CancellationException) {
+                cancelled++
+                throw e
+            }
+        }
+    }
+
+    private fun viewModel(
+        store: ChatTranscriptStore = ChatTranscriptStore(),
+        source: ChatDataSource? = null,
+        chatId: String = "chat_1",
+        initialMessage: String? = null,
+    ): ChatViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = chatId, chatTitle = "Planner", initialMessage = initialMessage),
+                    transcriptStore = store,
+                    strings = strings,
+                    chatDataSource = source,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { null },
+                    fetchRemoteSkills = { error("signed out: never fetched") },
+                )
+            }
+        }
+        return ViewModelProvider(viewModelStore, factory)["vm-${created++}", ChatViewModel::class.java]
+    }
+
+    @Test
+    fun `sending appends the user message and the assistant reply`() = runTest(dispatcher) {
+        val source = FakeSource { "Here is the plan." }
+        val store = ChatTranscriptStore()
+        val vm = viewModel(store = store, source = source)
+
+        assertTrue(vm.send("  Plan my week  ", emptySet()))
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals(listOf("Plan my week"), vm.uiState.value.messages.map { it.text })
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(listOf(SavedMessage.USER, SavedMessage.AGENT), state.messages.map { it.who })
+        assertEquals(listOf("Plan my week", "Here is the plan."), state.messages.map { it.text })
+        assertFalse(state.isStreaming)
+        assertNull(state.errorMessage)
+        assertEquals(1, source.calls)
+        // The store stays the single writer of the transcript.
+        assertEquals(state.messages, store.threads.value["chat_1"])
+    }
+
+    @Test
+    fun `blank text or a pending reply sends nothing`() = runTest(dispatcher) {
+        val source = FakeSource { awaitCancellation() }
+        val vm = viewModel(source = source)
+
+        assertFalse(vm.send("   ", emptySet()))
+        assertTrue(vm.send("first", emptySet()))
+        runCurrent()
+        assertFalse(vm.send("second", emptySet()))
+        runCurrent()
+
+        assertEquals(1, source.calls)
+        assertEquals(listOf("first"), vm.uiState.value.messages.map { it.text })
+        vm.onStop()
+    }
+
+    @Test
+    fun `stop cancels the live stream without a second request`() = runTest(dispatcher) {
+        val source = FakeSource { awaitCancellation() }
+        val vm = viewModel(source = source)
+
+        vm.send("Cancel this one", emptySet())
+        runCurrent()
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals(1, source.calls)
+
+        vm.onStop()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isStreaming)
+        assertEquals(1, source.cancelled)
+        assertEquals("exactly one request, never re-posted", 1, source.calls)
+        assertEquals(listOf("Cancel this one"), state.messages.map { it.text })
+        assertNull(state.errorMessage)
+        assertNull(state.failedPrompt)
+    }
+
+    @Test
+    fun `stop cancels the offline canned reply`() = runTest(dispatcher) {
+        val vm = viewModel(source = null)
+
+        vm.send("Cancel this one", emptySet())
+        advanceTimeBy(AGENT_REPLY_DELAY_MS / 2)
+        vm.onStop()
+        advanceTimeBy(5_000)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Cancel this one"), vm.uiState.value.messages.map { it.text })
+        assertFalse(vm.uiState.value.isStreaming)
+    }
+
+    @Test
+    fun `offline the canned reply lands after the typing beat`() = runTest(dispatcher) {
+        val vm = viewModel(source = null)
+
+        vm.send("Book the venue", emptySet())
+        advanceTimeBy(AGENT_REPLY_DELAY_MS - 1)
+        assertTrue(vm.uiState.value.isStreaming)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Book the venue", AGENT_REPLY), vm.uiState.value.messages.map { it.text })
+        assertFalse(vm.uiState.value.isStreaming)
+    }
+
+    @Test
+    fun `a failed reply sets failedPrompt and retry recovers without a duplicate bubble`() = runTest(dispatcher) {
+        val source = FakeSource { call ->
+            if (call == 1) throw ApiError(status = 502, retryable = true, userMessage = "Bad gateway")
+            "Recovered answer"
+        }
+        val vm = viewModel(source = source)
+
+        vm.send("hello", emptySet())
+        advanceUntilIdle()
+
+        var state = vm.uiState.value
+        assertEquals("Bad gateway", state.errorMessage)
+        assertEquals("hello", state.failedPrompt)
+        assertTrue(state.showError)
+        assertEquals(listOf("hello"), state.messages.map { it.text })
+
+        vm.retryLastFailed(emptySet())
+        advanceUntilIdle()
+
+        state = vm.uiState.value
+        assertNull(state.errorMessage)
+        assertNull(state.failedPrompt)
+        assertFalse(state.showError)
+        assertEquals(listOf("hello", "Recovered answer"), state.messages.map { it.text })
+        assertEquals(2, source.calls)
+    }
+
+    @Test
+    fun `a non retryable or timed out failure picks the right sentence`() = runTest(dispatcher) {
+        val rejected = viewModel(source = FakeSource { throw ApiError(401, false, "Sign in again.") })
+        rejected.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("Sign in again.", rejected.uiState.value.errorMessage)
+        assertNull("a 4xx offers no Retry", rejected.uiState.value.failedPrompt)
+
+        val timedOut = viewModel(source = FakeSource { throw ApiError(null, true, "t", timedOut = true) })
+        timedOut.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(strings.timeout, timedOut.uiState.value.errorMessage)
+        assertEquals("hi", timedOut.uiState.value.failedPrompt)
+
+        val broken = viewModel(source = FakeSource { throw IllegalStateException("trace token=abc") })
+        broken.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("a raw exception is never shown", strings.replyFailed, broken.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `mode and context chip updates change the ui state`() = runTest(dispatcher) {
+        val vm = viewModel(source = FakeSource { "ok" })
+        assertEquals(ChatModes.AUTO, vm.uiState.value.selectedMode)
+
+        vm.selectMode(ChatModes.AGENTIC)
+        assertEquals(ChatModes.AGENTIC, vm.uiState.value.selectedMode)
+        vm.selectMode("Turbo")
+        assertEquals("an unknown mode is ignored", ChatModes.AGENTIC, vm.uiState.value.selectedMode)
+
+        vm.addContextChip("Memory")
+        vm.addContextChip("Memory")
+        vm.addContextChip("Recall")
+        assertEquals(listOf("Memory", "Recall"), vm.uiState.value.contextChips)
+        vm.removeContextChip("Memory")
+        assertEquals(listOf("Recall"), vm.uiState.value.contextChips)
+
+        // Sending a turn consumes the chips, as the composer always did.
+        vm.send("use my notes", emptySet())
+        assertEquals(emptyList<String>(), vm.uiState.value.contextChips)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `an initial message is sent exactly once`() = runTest(dispatcher) {
+        val source = FakeSource { "Welcome" }
+        val vm = viewModel(source = source, initialMessage = " hello ")
+
+        vm.start(emptySet())
+        vm.start(emptySet())
+        advanceUntilIdle()
+
+        assertEquals(1, source.calls)
+        assertEquals(listOf("hello", "Welcome"), vm.uiState.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `a cleared transcript reaches the open thread`() = runTest(dispatcher) {
+        val store = ChatTranscriptStore()
+        val vm = viewModel(store = store, source = FakeSource { "reply" })
+        vm.start(emptySet())
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.messages.size)
+
+        store.clear("chat_1")
+        advanceUntilIdle()
+        assertEquals(emptyList<SavedMessage>(), vm.uiState.value.messages)
+    }
+
+    @Test
+    fun `a snackbar event is delivered once`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.showSnackbar("Coming soon")
+        assertEquals(ChatUiEvent.ShowSnackbar("Coming soon"), vm.events.first())
+    }
+}

@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
+import ai.duagenai.design.feature.chat.ChatRoute
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,7 +74,6 @@ import kotlinx.coroutines.CancellationException
 import ai.duagenai.design.screens.AgentsScreen
 import ai.duagenai.design.screens.AppearanceScreen
 import ai.duagenai.design.screens.ArtifactsScreen
-import ai.duagenai.design.screens.ChatScreen
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_WORK_TITLE
 import ai.duagenai.design.screens.DiscoverScreen
@@ -875,7 +875,7 @@ fun DuaGenAINavHost(
                             navController.popBackStack()
                         },
                     )
-                } else ChatScreen(
+                } else ChatRoute(
                     chatId = chatId,
                     initialMessage = firstMessage.ifBlank { null },
                     // A new thread saved on the server appears in History.
