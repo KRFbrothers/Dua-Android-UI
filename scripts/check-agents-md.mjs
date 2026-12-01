@@ -262,6 +262,85 @@ claim("1", "feature/chat/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
+claim("1", "feature/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/ count", /(\d+) in `feature\/` \(/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature", ".kt"),
+  ),
+);
+
+claim("1", "feature/home/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/home/ count", /(\d+) in `feature\/home\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/home", ".kt"),
+  ),
+);
+
+claim("1", "feature/agents/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/agents/ count", /(\d+) in `feature\/agents\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/agents", ".kt"),
+  ),
+);
+
+claim("1", "feature/memory/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/memory/ count", /(\d+) in `feature\/memory\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/memory", ".kt"),
+  ),
+);
+
+claim("1", "feature/artifacts/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/artifacts/ count", /(\d+) in `feature\/artifacts\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/artifacts", ".kt"),
+  ),
+);
+
+claim("1", "TabViewModelSupport.kt exists under feature/", () =>
+  present("app/src/main/java/ai/duagenai/design/feature/TabViewModelSupport.kt"),
+);
+
+claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiState with collectAsStateWithLifecycle", () => {
+  const files = [
+    "app/src/main/java/ai/duagenai/design/feature/home/HomeRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsRoute.kt",
+  ];
+  const missing = files.filter((f) => !read(f).includes("collectAsStateWithLifecycle()"));
+  return {
+    ok: missing.length === 0,
+    expected: "all four tab Routes call collectAsStateWithLifecycle()",
+    actual: missing.length === 0 ? "present" : "missing in " + missing.join(", "),
+  };
+});
+
+claim("1", "the HOME, AGENTS, MEMORY and ARTIFACTS destinations render their Route composables", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const ok = src.includes("HomeRoute(") && src.includes("AgentsRoute(") && src.includes("MemoryRoute(") && src.includes("ArtifactsRoute(");
+  return { ok, expected: "DuaGenAINavHost delegates the four tabs to *Route", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "AppContainer registers the four tab ViewModels", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt");
+  const ok = src.includes("initializer { HomeViewModel.create(this) }") &&
+    src.includes("initializer { AgentsViewModel.create(this) }") &&
+    src.includes("initializer { MemoryViewModel.create(this) }") &&
+    src.includes("initializer { ArtifactsViewModel.create(this) }");
+  return { ok, expected: "Home, Agents, Memory, Artifacts ViewModels in viewModelFactory", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "tab ViewModels bind the current repository instead of holding a stale one", () => {
+  const files = [
+    "app/src/main/java/ai/duagenai/design/feature/home/HomeViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsViewModel.kt",
+  ];
+  const missing = files.filter((f) => !read(f).includes("fun bind"));
+  return {
+    ok: missing.length === 0,
+    expected: "bind() on all four tab ViewModels",
+    actual: missing.length === 0 ? "present" : "missing in " + missing.join(", "),
+  };
+});
+
 claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed event flow", () => {
   const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ChatViewModel.kt");
   const ok = src.includes("class ChatViewModel(") &&
