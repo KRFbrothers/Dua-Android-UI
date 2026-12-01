@@ -9,8 +9,8 @@ import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.isOfficialAgentId
 
-import ai.duagenai.design.theme.PandaMark
-import ai.duagenai.design.theme.DemoBadge
+import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.core.designsystem.DemoBadge
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -125,14 +125,21 @@ import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.TeamilySansFontFamily
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.rememberReduceMotion
-import ai.duagenai.design.theme.teamilyCanvas
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyCanvas
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.ComposerMcpSheet
+import ai.duagenai.design.core.ui.ComposerPlusSheet
+import ai.duagenai.design.core.ui.ComposerSheet
+import ai.duagenai.design.core.ui.ComposerSkillsSheet
+import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
+import ai.duagenai.design.core.ui.minTouchTarget
 
 /* ============================================================================
  *  Chat — M3 components used:

@@ -116,14 +116,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.MaxContentWidth
-import ai.duagenai.design.theme.TeamilyPalette
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.TeamilyStroke
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyPalette
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.UrlLauncher
+import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberUrlOpener
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.

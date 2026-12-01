@@ -1,4 +1,4 @@
-package ai.duagenai.design.theme
+package ai.duagenai.design.core.designsystem
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color

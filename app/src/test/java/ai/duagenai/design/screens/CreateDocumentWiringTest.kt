@@ -11,7 +11,7 @@ import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
 
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled

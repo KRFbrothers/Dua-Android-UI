@@ -1,4 +1,4 @@
-package ai.duagenai.design.theme
+package ai.duagenai.design.core.designsystem
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec

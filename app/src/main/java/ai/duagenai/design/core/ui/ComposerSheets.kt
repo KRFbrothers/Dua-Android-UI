@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.data.SkillItem
 
@@ -77,12 +77,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.TeamilyMarks
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.MaxContentWidth
-import ai.duagenai.design.theme.TeamilyShapes
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 
 /* ============================================================================
  *  Composer sheets — Attach (+), Skills and MCP Tools
@@ -141,7 +141,7 @@ val ADK_BUILT_IN_TOOLS: List<String> = listOf(
 )
 
 /** Which composer sheet is open. Stored by name so `rememberSaveable` can keep it. */
-internal enum class ComposerSheet { None, Plus, Skills, Mcp }
+enum class ComposerSheet { None, Plus, Skills, Mcp }
 
 /**
  * The Quick Action sheet (`QuickActionSheet`). Matches the 5-section layout:
@@ -155,7 +155,7 @@ internal enum class ComposerSheet { None, Plus, Skills, Mcp }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun QuickActionSheet(
+fun QuickActionSheet(
     onOpenSkills: () -> Unit,
     onOpenMcp: () -> Unit,
     onDismiss: () -> Unit,
@@ -200,7 +200,7 @@ internal fun QuickActionSheet(
  * Backward compatibility alias for [QuickActionSheet].
  */
 @Composable
-internal fun ComposerPlusSheet(
+fun ComposerPlusSheet(
     onOpenSkills: () -> Unit,
     onOpenMcp: () -> Unit,
     onDismiss: () -> Unit,
@@ -232,7 +232,7 @@ internal fun ComposerPlusSheet(
 
 /** Alias for plural naming [QuickActionsSheet] */
 @Composable
-internal fun QuickActionsSheet(
+fun QuickActionsSheet(
     onOpenSkills: () -> Unit,
     onOpenMcp: () -> Unit,
     onDismiss: () -> Unit,
@@ -263,7 +263,7 @@ internal fun QuickActionsSheet(
 )
 
 @Composable
-internal fun QuickActionSheetContent(
+fun QuickActionSheetContent(
     onOpenSkills: () -> Unit,
     onOpenMcp: () -> Unit,
     onDismiss: () -> Unit,
@@ -762,7 +762,7 @@ private fun QuickActionCreateTile(
 }
 
 @Composable
-internal fun ComposerPlusSheetContent(
+fun ComposerPlusSheetContent(
     onOpenSkills: () -> Unit,
     onOpenMcp: () -> Unit,
     onDismiss: () -> Unit,
@@ -816,7 +816,7 @@ private fun QuickActionSheetPreview() {
 /** The Skills sheet: one 48dp+ switch row per Dua Agent skill. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ComposerSkillsSheet(
+fun ComposerSkillsSheet(
     enabledSkillIds: Set<String>,
     onToggleSkill: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -861,7 +861,7 @@ internal fun ComposerSkillsSheet(
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun ComposerMcpSheet(
+fun ComposerMcpSheet(
     mcpEnabled: Boolean,
     onToggleMcp: (Boolean) -> Unit,
     onDismiss: () -> Unit,
