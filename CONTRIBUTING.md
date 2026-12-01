@@ -51,14 +51,15 @@ passed" unless you actually ran `lintDebug`, and note that CI does not run it.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `contents: read` |
+| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `:app:lintDebug`, `:app:minifyReleaseWithR8`, `contents: read` |
 | `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the APK and publishes a GitHub Release with a `debug-apk-<run_number>` tag |
 
-So a pull request is tested before merge, but the APK build and the release happen only after a push
-to `main`. That is why a direct push to `main` publishes a release from unreviewed code.
+So a pull request is tested before merge, and the APK build and the release happen only after a push
+to `main`. A release is published only for a commit that is the merge of a pull request (the release
+guard in `debug-apk-release.yml`); a direct push to `main` fails the workflow and publishes nothing.
 
-`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half) and does not run
-`lintDebug` (the repo has no lint baseline, so it would fail on pre-existing warnings).
+`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half). It runs `lintDebug`
+against `app/lint-baseline.xml` and `minifyReleaseWithR8`.
 
 ---
 
