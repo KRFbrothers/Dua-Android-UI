@@ -21,9 +21,11 @@ on:
   workflow_dispatch:
 
 # Release assets are written with the run's own token, so the job needs write
-# access to repository contents. Nothing else is required.
+# access to repository contents. `pull-requests: read` lets the guard below
+# look up which PR (if any) produced the commit.
 permissions:
   contents: write
+  pull-requests: read
 
 # One release per push. Do not cancel a run that is already publishing, or a
 # half-created release could be left behind.
@@ -38,6 +40,25 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      # RELEASE GUARD. `main` has no branch protection (it needs a paid plan for
+      # a private repo), so a direct push still lands. This step makes sure it
+      # never becomes a release: the commit must be the merge commit of a
+      # merged PR into main, i.e. code that went through pr-checks.yml.
+      # A direct push fails here, before any build, and GitHub emails the
+      # failure to the repo owner.
+      - name: Release guard - commit must come from a merged PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          MERGED=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" \
+            --jq "[.[] | select(.merged_at != null and .merge_commit_sha == \"${GITHUB_SHA}\") | .number] | first // empty")
+          if [ -z "$MERGED" ]; then
+            echo "::error::Commit ${GITHUB_SHA} did not come from a merged pull request into main. No release is published for a direct push. Open a PR instead."
+            exit 1
+          fi
+          echo "Commit ${GITHUB_SHA} is the merge of PR #${MERGED}; release allowed."
+
       - name: Check out the repository
         uses: actions/checkout@v4
 

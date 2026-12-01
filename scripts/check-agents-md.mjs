@@ -412,6 +412,11 @@ claim("3", "debug-apk-release.yml runs on push to main and on workflow_dispatch"
   const ok = /push:/.test(src) && /branches:\s*\[main\]/.test(src) && /workflow_dispatch:/.test(src);
   return { ok, expected: "push to main plus workflow_dispatch", actual: ok ? "present" : "missing" };
 });
+claim("6.4", "debug-apk-release.yml publishes only commits merged through a PR", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok = src.includes("merge_commit_sha") && src.includes("pull-requests: read");
+  return { ok, expected: "release guard step and pull-requests: read", actual: ok ? "present" : "missing" };
+});
 claim("3", "debug-apk-release.yml has contents: write", () =>
   has(".github/workflows/debug-apk-release.yml", "contents: write"),
 );
