@@ -5,6 +5,7 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -440,7 +441,7 @@ class JsonHttpClient(
      * [ApiError.retryable] to decide whether to offer a Retry action, and can
      * show [ApiError.userMessage] without leaking internals.
      */
-    fun requestOrThrow(
+    suspend fun requestOrThrow(
         method: String,
         url: String,
         body: String? = null,
@@ -478,7 +479,7 @@ class JsonHttpClient(
     /**
      * Performs a streaming request (SSE) delivering lines to [onLine].
      */
-    fun stream(
+    suspend fun stream(
         method: String,
         url: String,
         body: String? = null,
@@ -573,14 +574,16 @@ class RetryPolicy(
     /**
      * Waits before the next attempt.
      *
-     * A plain [Thread.sleep] is correct here: every caller runs inside
-     * `withContext(Dispatchers.IO)`, so blocking this thread does not block the
-     * UI. Exponential backoff (400ms, 800ms) keeps a burst of retries from
+     * A suspending [delay], not `Thread.sleep`: when the caller's scope is
+     * cancelled (the user left the screen) the wait ends at once with a
+     * [CancellationException], and no further attempt is sent. A sleeping
+     * thread could not see the cancel and still fired the next request.
+     * Exponential backoff (400ms, 800ms) keeps a burst of retries from
      * hammering a service that is already struggling.
      */
-    fun backoffBeforeRetry(attempt: Int) {
-        val delay = baseDelayMs shl (attempt - 1).coerceIn(0, 4)
-        if (delay > 0) Thread.sleep(delay)
+    suspend fun backoffBeforeRetry(attempt: Int) {
+        val wait = baseDelayMs shl (attempt - 1).coerceIn(0, 4)
+        if (wait > 0) delay(wait)
     }
 
     companion object {

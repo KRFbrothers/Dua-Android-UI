@@ -126,8 +126,10 @@ class ChatTranscriptStoreTest {
     fun `a read timeout is not an offline failure`() {
         val timeout = HttpTransport { _, _, _, _ -> throw SocketTimeoutException("Read timed out") }
         val timedOut = runCatching {
-            JsonHttpClient(transport = timeout, label = "Chat request")
-                .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            runBlocking {
+                JsonHttpClient(transport = timeout, label = "Chat request")
+                    .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            }
         }.exceptionOrNull() as ApiError
 
         assertTrue(timedOut.timedOut)
@@ -138,8 +140,10 @@ class ChatTranscriptStoreTest {
 
         val offline = HttpTransport { _, _, _, _ -> throw java.io.IOException("no route to host") }
         val disconnected = runCatching {
-            JsonHttpClient(transport = offline, label = "Chat request")
-                .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            runBlocking {
+                JsonHttpClient(transport = offline, label = "Chat request")
+                    .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            }
         }.exceptionOrNull() as ApiError
 
         assertFalse(disconnected.timedOut)
@@ -151,8 +155,10 @@ class ChatTranscriptStoreTest {
     fun `a streamed read timeout uses the same timeout error`() {
         val timeout = HttpTransport { _, _, _, _ -> throw SocketTimeoutException("timeout") }
         val error = runCatching {
-            JsonHttpClient(transport = timeout, label = "Chat request")
-                .stream("POST", "https://api.example/api/chat", "{}") { }
+            runBlocking {
+                JsonHttpClient(transport = timeout, label = "Chat request")
+                    .stream("POST", "https://api.example/api/chat", "{}") { }
+            }
         }.exceptionOrNull() as ApiError
 
         assertTrue(error.timedOut)
@@ -799,5 +805,42 @@ class ChatTranscriptStoreTest {
             ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
         }
         assertEquals("jawab", ok)
+    }
+
+    /**
+     * A GET that fails with a retryable 503 waits before the next attempt.
+     * Cancelling the caller during that wait must end it at once and send no
+     * further request; `Thread.sleep` used to finish the wait and fire again.
+     */
+    @Test
+    fun `a cancelled caller sends no retry after the backoff`() {
+        val calls = java.util.concurrent.atomic.AtomicInteger(0)
+        val firstFailed = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val failing = HttpTransport { _, _, _, _ ->
+            calls.incrementAndGet()
+            firstFailed.complete(Unit)
+            throw HttpStatusException(503, null)
+        }
+        val client = JsonHttpClient(
+            transport = failing,
+            label = "Artifacts request",
+            retryPolicy = ai.duagenai.design.data.RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
+        )
+
+        val started = System.currentTimeMillis()
+        runBlocking {
+            val job = launch(kotlinx.coroutines.Dispatchers.IO) {
+                client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+            }
+            firstFailed.await()
+            job.cancel()
+            job.join()
+        }
+
+        assertEquals("no retry after cancel", 1, calls.get())
+        assertTrue(
+            "the 10s backoff must end on cancel",
+            System.currentTimeMillis() - started < 5_000,
+        )
     }
 }

@@ -4163,7 +4163,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(failWith = 500)
         val client = JsonHttpClient(transport = transport, label = "Memory request")
 
-        val error = runCatching { client.requestOrThrow("GET", "https://api.example/v1/memories") }
+        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/memories") } }
             .exceptionOrNull()
 
         assertTrue("a non-2xx must throw an ApiError", error is ApiError)
@@ -4192,7 +4192,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(failWith = 401)
         val client = JsonHttpClient(transport = transport, label = "Artifacts request")
 
-        val error = runCatching { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
+        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
             .exceptionOrNull() as ApiError
 
         assertEquals(401, error.status)
@@ -4215,7 +4215,7 @@ class DuaGenAINavHostTest {
         val transport = HttpTransport { _, _, _, _ -> throw java.io.IOException("no route to host") }
         val client = JsonHttpClient(transport = transport, label = "Artifacts request")
 
-        val error = runCatching { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
+        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
             .exceptionOrNull() as ApiError
 
         assertEquals("a network failure has no status", null, error.status)
@@ -4250,7 +4250,7 @@ class DuaGenAINavHostTest {
             tokenProvider = TokenProvider { "tok-123" },
         )
 
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
         assertEquals("one call must reach the transport", 1, transport.tokens.size)
         assertEquals(
@@ -4272,7 +4272,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(response = "[]")
         val client = JsonHttpClient(transport = transport, label = "Request")
 
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
         assertEquals("the default must be anonymous", null, transport.tokens[0])
     }
@@ -4294,9 +4294,9 @@ class DuaGenAINavHostTest {
             tokenProvider = TokenProvider { current },
         )
 
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
         current = "second"
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
         assertEquals(
             "each request must read the provider again",
