@@ -1,11 +1,11 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.TeamilySansFontFamily
-import ai.duagenai.design.theme.rememberReduceMotion
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.CapturedAnimatedVisibility

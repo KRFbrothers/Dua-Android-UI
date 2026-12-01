@@ -66,7 +66,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import kotlinx.coroutines.launch
-import ai.duagenai.design.theme.PandaMark
+import ai.duagenai.design.core.designsystem.PandaMark
 import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,11 +111,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.TeamilyLightPalette
-import ai.duagenai.design.theme.TeamilyMarks
-import ai.duagenai.design.theme.TeamilyPalette
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyLightPalette
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.TeamilyPalette
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.touchTarget48
 
 /* ============================================================================
  *  Dua Agent — profile & workspace (approved SVG set dua-agent-01 … 13)

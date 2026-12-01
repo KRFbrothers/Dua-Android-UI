@@ -8,15 +8,15 @@
  */
 @file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.theme.PandaMark
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -79,6 +79,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import ai.duagenai.design.screens.ChatRow
+import ai.duagenai.design.screens.HomeMode
+import ai.duagenai.design.screens.ListErrorState
+import ai.duagenai.design.screens.ListLoadingState
 
 /* ============================================================================
  *  Dua Gen AI — Sidebar drawer
@@ -123,10 +127,10 @@ enum class DrawerDestination(val label: String, val comingSoon: Boolean = false)
 }
 
 /** The drawer's one width cap (ChatGPT-like; leaves a home strip beside it). */
-internal val DRAWER_MAX_WIDTH = 280.dp
+val DRAWER_MAX_WIDTH = 280.dp
 
 /** Test tag on the footer avatar. */
-internal const val DRAWER_AVATAR_TAG = "drawerAvatar"
+const val DRAWER_AVATAR_TAG = "drawerAvatar"
 
 /**
  * The drawer sheet, laid out like the ChatGPT Android drawer in Dua colours:

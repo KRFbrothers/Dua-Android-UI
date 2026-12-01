@@ -244,9 +244,15 @@ claim("1", "data/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
-claim("1", "theme/ Kotlin file count matches AGENTS.md", () =>
-  numberClaim("the theme/ count", /(\d+) in `theme\/`/, () =>
-    countFiles("app/src/main/java/ai/duagenai/design/theme", ".kt"),
+claim("1", "core/designsystem/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the core/designsystem/ count", /(\d+) in `core\/designsystem\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/core/designsystem", ".kt"),
+  ),
+);
+
+claim("1", "core/ui/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the core/ui/ count", /(\d+) in `core\/ui\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/core/ui", ".kt"),
   ),
 );
 
@@ -289,6 +295,12 @@ claim("1", "feature/memory/ Kotlin file count matches AGENTS.md", () =>
 claim("1", "feature/artifacts/ Kotlin file count matches AGENTS.md", () =>
   numberClaim("the feature/artifacts/ count", /(\d+) in `feature\/artifacts\/`/, () =>
     countFiles("app/src/main/java/ai/duagenai/design/feature/artifacts", ".kt"),
+  ),
+);
+
+claim("1", "feature/settings/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/settings/ count", /(\d+) in `feature\/settings\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/settings", ".kt"),
   ),
 );
 
@@ -340,6 +352,47 @@ claim("1", "tab ViewModels bind the current repository instead of holding a stal
     actual: missing.length === 0 ? "present" : "missing in " + missing.join(", "),
   };
 });
+
+claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and StorageRoute collect uiState with collectAsStateWithLifecycle", () => {
+  const files = [
+    "app/src/main/java/ai/duagenai/design/feature/settings/SettingsRoute.kt",
+  ];
+  const src = read(files[0]);
+  const ok = src.includes("fun SettingsRoute(") &&
+    src.includes("fun ProfileRoute(") &&
+    src.includes("fun AppearanceRoute(") &&
+    src.includes("fun NotificationsRoute(") &&
+    src.includes("fun StorageRoute(") &&
+    (src.match(/collectAsStateWithLifecycle\(\)/g) || []).length >= 5;
+  return {
+    ok,
+    expected: "all five settings Routes call collectAsStateWithLifecycle()",
+    actual: ok ? "present" : "missing",
+  };
+});
+
+claim("1", "the SETTINGS, PROFILE, APPEARANCE, NOTIFICATIONS and STORAGE destinations render their Route composables", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const ok = src.includes("SettingsRoute(") && src.includes("ProfileRoute(") &&
+    src.includes("AppearanceRoute(") && src.includes("NotificationsRoute(") &&
+    src.includes("StorageRoute(");
+  return { ok, expected: "DuaGenAINavHost delegates the five settings destinations to *Route", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "AppContainer registers SettingsViewModel", () =>
+  has("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt", "initializer { SettingsViewModel.create(this) }"),
+);
+
+claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-backed event flow", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/feature/settings/SettingsViewModel.kt");
+  const ok = src.includes("class SettingsViewModel(") &&
+    src.includes("StateFlow<SettingsUiState>") &&
+    src.includes("Channel<SettingsUiEvent>(Channel.BUFFERED)") &&
+    src.includes("receiveAsFlow()") &&
+    src.includes("CancellationException");
+  return { ok, expected: "SettingsViewModel with StateFlow, Channel events, CancellationException rethrow", actual: ok ? "present" : "missing" };
+});
+
 
 claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed event flow", () => {
   const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ChatViewModel.kt");
@@ -602,16 +655,21 @@ claim("6.4", "the workflow count matches AGENTS.md", () =>
   ),
 );
 
-claim("6.12", "0 hardcoded colors under screens/", () => {
-  const n = grepLineCount(
-    /Color\(0x|Color\.White|Color\.Black|Color\.Gray/,
-    ["app/src/main/java/ai/duagenai/design/screens"],
-  );
+claim("6.12", "0 hardcoded colors outside designsystem/ and theme/", () => {
+  const re = /Color\(0x|Color\.White|Color\.Black|Color\.Gray/;
+  const files = walkFiles("app/src/main/java/ai/duagenai/design", { exts: [".kt"] })
+    .filter((f) => !f.includes("/core/designsystem/") && !f.includes("/theme/"));
+  let n = 0;
+  for (const f of files) {
+    for (const line of read(f).split("\n")) {
+      if (re.test(line)) n += 1;
+    }
+  }
   return eq(0, n);
 });
 
 claim("6.13", "TouchTargets.kt exists", () =>
-  present("app/src/main/java/ai/duagenai/design/screens/TouchTargets.kt"),
+  present("app/src/main/java/ai/duagenai/design/core/ui/TouchTargets.kt"),
 );
 
 claim("6.14", "strings.xml is the one copy source", () =>
@@ -650,7 +708,7 @@ claim("6.16", "no Room, no schema directory, no migration file, no SQL", () => {
 
 claim("6.17", "DuaAgentSkills hardcodes the number of starter skills AGENTS.md claims", () =>
   numberClaim("the starter skill count", /hardcodes (\w+) starter skills/, () => {
-    const src = read("app/src/main/java/ai/duagenai/design/screens/ComposerSheets.kt");
+    const src = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
     const block = src.slice(src.indexOf("object DuaAgentSkills"));
     const body = block.slice(0, block.indexOf("val ids"));
     return (body.match(/DuaAgentSkill\(/g) || []).length;

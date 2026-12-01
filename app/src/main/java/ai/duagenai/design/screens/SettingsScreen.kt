@@ -132,14 +132,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ai.duagenai.design.theme.DemoBadge
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.MaxContentWidth
-import ai.duagenai.design.theme.PandaMark
-import ai.duagenai.design.theme.teamilyCanvas
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.DemoBadge
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.core.designsystem.teamilyCanvas
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -200,6 +200,12 @@ fun SettingsScreen(
      * even if the server call fails). The nav host sends the user Home.
      */
     onSignedOut: () -> Unit = {},
+    /**
+     * When set, the confirmed Sign out control calls this instead of running
+     * logout + token clear inline. [SettingsRoute] passes [SettingsViewModel.signOut].
+     * Previews and direct tests keep the original inline path via the default.
+     */
+    onPerformSignOut: (() -> Unit)? = null,
     /** Owner-only friend circle calls; a test passes a fake. */
     invitesDataSource: RemoteInvitesDataSource? = null,
     /** Settings → Friend groups (signed in only). */
@@ -449,10 +455,14 @@ fun SettingsScreen(
                             onOpenNotifications = onOpenNotifications,
                             signedIn = signedIn,
                             onSignOut = {
-                                scope.launch {
-                                    accountDataSource.logout()
-                                    TokenStore.clearEncryptedToken(context)
-                                    onSignedOut()
+                                if (onPerformSignOut != null) {
+                                    onPerformSignOut()
+                                } else {
+                                    scope.launch {
+                                        accountDataSource.logout()
+                                        TokenStore.clearEncryptedToken(context)
+                                        onSignedOut()
+                                    }
                                 }
                             },
                             searchFocusRequester = searchFocus,

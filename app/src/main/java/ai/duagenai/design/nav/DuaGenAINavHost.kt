@@ -37,6 +37,13 @@ import ai.duagenai.design.feature.home.HomeRoute
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.settings.AppearanceRoute
+import ai.duagenai.design.feature.settings.NotificationsRoute
+import ai.duagenai.design.feature.settings.ProfileRoute
+import ai.duagenai.design.feature.settings.SettingsRoute
+import ai.duagenai.design.feature.settings.SettingsUiEvent
+import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.settings.StorageRoute
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -82,12 +89,10 @@ import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.screens.FriendGroupScreen
 import ai.duagenai.design.screens.FriendGroupsScreen
 import android.widget.Toast
-import kotlinx.coroutines.CancellationException
-import ai.duagenai.design.screens.AppearanceScreen
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_WORK_TITLE
 import ai.duagenai.design.screens.DiscoverScreen
-import ai.duagenai.design.screens.DrawerDestination
+import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.screens.AgentWorkspaceDestination
 import ai.duagenai.design.screens.DuaAgentApiScreen
 import ai.duagenai.design.screens.DuaAgentArtifactsScreen
@@ -99,7 +104,7 @@ import ai.duagenai.design.screens.DuaAgentOverviewScreen
 import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
 import ai.duagenai.design.screens.ChatRow
-import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
@@ -107,8 +112,6 @@ import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.HomeBottomNav
-import ai.duagenai.design.screens.NotificationsScreen
-import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.AddConnectorScreen
 import ai.duagenai.design.screens.ChannelsScreen
 import ai.duagenai.design.screens.ConnectorsScreen
@@ -119,10 +122,8 @@ import ai.duagenai.design.screens.LanguageScreen
 import ai.duagenai.design.screens.LoginScreen
 import ai.duagenai.design.screens.ProfileListScreen
 import ai.duagenai.design.screens.RuntimesScreen
-import ai.duagenai.design.screens.SettingsScreen
-import ai.duagenai.design.screens.SidebarDrawer
+import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.screens.SkillConfigScreen
-import ai.duagenai.design.screens.StorageScreen
 import ai.duagenai.design.screens.VoiceLiveScreen
 import ai.duagenai.design.screens.decodeChannels
 import ai.duagenai.design.screens.decodeConnectors
@@ -140,13 +141,10 @@ import ai.duagenai.design.screens.APP_LANGUAGES
 import ai.duagenai.design.screens.CatalogApp
 import ai.duagenai.design.screens.ConnectorRow
 import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.defaultNotificationState
-import ai.duagenai.design.screens.notificationSummary
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.rememberReduceMotion
-import kotlin.math.round
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import kotlinx.coroutines.launch
 
 /* ============================================================================
@@ -463,6 +461,17 @@ fun DuaGenAINavHost(
         factory = tabFactory ?: ArtifactsViewModel.Factory,
         extras = tabExtras,
     )
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = tabFactory ?: SettingsViewModel.Factory,
+    )
+    LaunchedEffect(settings, accountDataSource) {
+        settingsViewModel.bind(
+            settings = settings,
+            account = accountDataSource,
+            clearSession = { TokenStore.clearEncryptedToken(context.applicationContext) },
+            isSignedIn = { TokenStore.isSignedIn },
+        )
+    }
     LaunchedEffect(conversationsRepository) {
         homeViewModel.bind(conversationsRepository)
         conversationsRepository.load()
@@ -501,28 +510,34 @@ fun DuaGenAINavHost(
     // clears the same transcript the thread shows.
     val transcriptStore: ChatTranscriptStore = viewModel()
 
-    // The Profile settings, collected once here. Each has an explicit initial
-    // value because the `Flow<T>` overload of `collectAsStateWithLifecycle` has
-    // no default — the same reason `savedCubeId` passes one above.
-    val themeMode by settings.themeMode.collectAsStateWithLifecycle(ThemeMode.System)
-    val storageUsedGb by settings.storageUsedGb
-        .collectAsStateWithLifecycle(SettingsStore.DEFAULT_STORAGE_USED_GB)
-    val storageTotalGb by settings.storageTotalGb
-        .collectAsStateWithLifecycle(SettingsStore.DEFAULT_STORAGE_TOTAL_GB)
-    val notifications by settings.notifications
-        .collectAsStateWithLifecycle(defaultNotificationState)
-    val profilePhotoPath by settings.profilePhotoPath.collectAsStateWithLifecycle(null)
-    val profilePhotoVersion by settings.profilePhotoVersion.collectAsStateWithLifecycle(0L)
-    // Agent profile Mute / Pin, persisted per STABLE agent id.
-    val mutedAgents by settings.mutedAgents.collectAsStateWithLifecycle(emptySet())
-    val pinnedAgents by settings.pinnedAgents.collectAsStateWithLifecycle(emptySet())
-    // Artifact bookmarks, persisted per artifact id. Read here so the Artifacts
-    // tab's bookmark buttons reflect the saved set on every visit.
-    val profileName by settings.profileName.collectAsStateWithLifecycle("")
-    val profileAbout by settings.profileAbout.collectAsStateWithLifecycle("")
-    val profileUsername by settings.profileUsername.collectAsStateWithLifecycle("")
-    val profilePhone by settings.profilePhone.collectAsStateWithLifecycle("")
-    val profileLinks by settings.profileLinks.collectAsStateWithLifecycle("")
+    // Settings / Profile / Appearance / Notifications / Storage, collected once
+    // from the activity-scoped ViewModel so the drawer, the theme wrapper and
+    // every settings destination share one snapshot.
+    val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val themeMode = settingsState.themeMode
+    val profilePhotoPath = settingsState.profilePhotoPath
+    val profilePhotoVersion = settingsState.profilePhotoVersion
+    val mutedAgents = settingsState.mutedAgents
+    val pinnedAgents = settingsState.pinnedAgents
+    val profileName = settingsState.profileName
+    val profileAbout = settingsState.profileAbout
+    val profileUsername = settingsState.profileUsername
+    val profilePhone = settingsState.profilePhone
+    val profileLinks = settingsState.profileLinks
+
+    LaunchedEffect(settingsViewModel) {
+        settingsViewModel.events.collect { event ->
+            when (event) {
+                is SettingsUiEvent.ShowMessage ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                SettingsUiEvent.SignedOut ->
+                    navController.navigate(DuaGenAIRoutes.HOME) {
+                        popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
+                        launchSingleTop = true
+                    }
+            }
+        }
+    }
 
     // Drawer state — hoisted so the drawer can cover the whole app surface and
     // survive a Home recomposition. `rememberDrawerState` is M3's own holder; it
@@ -707,40 +722,10 @@ fun DuaGenAINavHost(
             }
 
             composable(DuaGenAIRoutes.PROFILE) {
-                ProfileScreen(
-                    photoPath = profilePhotoPath,
-                    photoVersion = profilePhotoVersion,
-                    displayName = profileName,
-                    about = profileAbout,
-                    username = profileUsername,
-                    phone = profilePhone,
-                    links = profileLinks,
+                ProfileRoute(
+                    viewModel = settingsViewModel,
+                    nameSyncFailedMessage = nameSyncFailedText,
                     onBack = { navController.popBackStack() },
-                    onPhotoChosen = { bitmap -> scope.launch { settings.saveProfilePhoto(bitmap) } },
-                    // Decoded + downsampled on IO inside the store.
-                    onPhotoUriChosen = { uri -> settings.saveProfilePhotoFromUri(uri) != null },
-                    onClearPhoto = { scope.launch { settings.clearProfilePhoto() } },
-                    onSaveName = { value ->
-                        scope.launch {
-                            settings.setProfileName(value)
-                            // Signed in: the friend circle sees this name too (PUT /api/account/profile).
-                            // The phone copy above is kept even when the server call fails.
-                            if (TokenStore.isSignedIn && value.isNotBlank()) {
-                                try {
-                                    accountDataSource.saveDisplayName(value)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, nameSyncFailedText, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    },
-                    onSaveAbout = { value -> scope.launch { settings.setProfileAbout(value) } },
-                    onSaveUsername = { value -> scope.launch { settings.setProfileUsername(value) } },
-                    onSavePhone = { value -> scope.launch { settings.setProfilePhone(value) } },
-                    onSaveLinks = { value -> scope.launch { settings.setProfileLinks(value) } },
-                    signedIn = sessionToken != null,
                     chatCount = profileChatRows().size,
                     agentCount = profileAgentRows(linesOf(madeAgents)).size,
                     artifactCount = profileArtifactRows().size,
@@ -787,36 +772,22 @@ fun DuaGenAINavHost(
             }
 
             composable(DuaGenAIRoutes.APPEARANCE) {
-                AppearanceScreen(
-                    selected = themeMode,
-                    // Persist through the existing store; the Flow re-emits and
-                    // the Profile row's subtitle updates on its own.
-                    onSelect = { mode -> scope.launch { settings.setThemeMode(mode) } },
+                AppearanceRoute(
+                    viewModel = settingsViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }
 
             composable(DuaGenAIRoutes.STORAGE) {
-                StorageScreen(
-                    usedGb = storageUsedGb,
-                    totalGb = storageTotalGb,
-                    // "Clear cache" writes the post-clear value; the Flow
-                    // re-emits and both this screen and the Profile row update.
-                    onClearCache = {
-                        scope.launch {
-                            settings.setStorageUsedGb(SettingsStore.CLEARED_STORAGE_USED_GB)
-                        }
-                    },
+                StorageRoute(
+                    viewModel = settingsViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }
 
             composable(DuaGenAIRoutes.NOTIFICATIONS) {
-                NotificationsScreen(
-                    enabled = notifications,
-                    onToggle = { setting, enabled ->
-                        scope.launch { settings.setNotification(setting, enabled) }
-                    },
+                NotificationsRoute(
+                    viewModel = settingsViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }
@@ -955,9 +926,9 @@ fun DuaGenAINavHost(
                     onOpenNewGroup = { go(DuaGenAIRoutes.AGENT_NEW_GROUP) },
                     onOpenConnectApp = { go(DuaGenAIRoutes.AGENT_CONNECT_APP) },
                     muted = id in mutedAgents,
-                    onMutedChange = { on -> scope.launch { settings.setAgentMuted(id, on) } },
+                    onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
                     pinned = id in pinnedAgents,
-                    onPinnedChange = { on -> scope.launch { settings.setAgentPinned(id, on) } },
+                    onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
                     skillsList = remoteSkills.orEmpty(),
                     onAddSkill = { navController.navigate(DuaGenAIRoutes.SETTINGS_SKILLS) },
                     onClearHistory = { transcriptStore.clear(id) },
@@ -969,7 +940,7 @@ fun DuaGenAINavHost(
                         scope.launch { agentsRepository.delete(id) }
                         madeAgents = withoutMadeAgent(madeAgents, id)
                         transcriptStore.clear(id)
-                        scope.launch { settings.forgetAgent(id) }
+                        settingsViewModel.forgetAgent(id)
                         navController.popBackStack(DuaGenAIRoutes.HOME, inclusive = false)
                     },
                 )
@@ -1113,15 +1084,11 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.SETTINGS) {
-                SettingsScreen(
-                    photoPath = profilePhotoPath,
-                    photoVersion = profilePhotoVersion,
-                    displayName = profileName,
+                SettingsRoute(
+                    viewModel = settingsViewModel,
+                    accountDataSource = accountDataSource,
                     connectorSummary = "${connectors.count { it.connected }}/${connectors.size}",
                     languageLabel = languageLabel,
-                    themeModeLabel = themeMode.label,
-                    storageLabel = storageLabel(storageUsedGb, storageTotalGb),
-                    notificationsLabel = notificationSummary(notifications),
                     onOpenProfile = { navController.navigate(DuaGenAIRoutes.PROFILE) },
                     onOpenLogin = { navController.navigate(DuaGenAIRoutes.LOGIN) },
                     onBack = { navController.popBackStack() },
@@ -1135,13 +1102,6 @@ fun DuaGenAINavHost(
                     onOpenAppearance = { navController.navigate(DuaGenAIRoutes.APPEARANCE) },
                     onOpenStorage = { navController.navigate(DuaGenAIRoutes.STORAGE) },
                     onOpenNotifications = { navController.navigate(DuaGenAIRoutes.NOTIFICATIONS) },
-                    // The one Sign out: confirm -> server logout -> Home.
-                    onSignedOut = {
-                        navController.navigate(DuaGenAIRoutes.HOME) {
-                            popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
                 )
             }
             composable(DuaGenAIRoutes.LOGIN) {
@@ -1288,19 +1248,6 @@ fun DuaGenAINavHost(
     }
 }
 
-/**
- * `3.2` / `15.0` -> `"3.2 GB of 15 GB"` — the Profile row's Storage subtitle.
- *
- * Kept here (not in the screen) because the ROW shows it, and the row is drawn
- * by ProfileScreen from a value the host passes in.
- */
-private fun storageLabel(usedGb: Double, totalGb: Double): String {
-    fun fmt(v: Double): String {
-        val r = round(v * 10) / 10.0
-        return if (r % 1.0 == 0.0) "${r.toInt()} GB" else "$r GB"
-    }
-    return "${fmt(usedGb)} of ${fmt(totalGb)}"
-}
 
 @Preview(name = "DuaGenAI nav host — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable

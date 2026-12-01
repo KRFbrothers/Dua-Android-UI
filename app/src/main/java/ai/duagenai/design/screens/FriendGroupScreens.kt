@@ -7,8 +7,8 @@ import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.GroupMembers
 import ai.duagenai.design.data.GroupMessage
 import ai.duagenai.design.data.RemoteGroupsDataSource
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

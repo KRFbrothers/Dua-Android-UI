@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.Modifier
@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
  * ==========================================================================*/
 
 /** The M3 minimum touch target, as one constant instead of a literal per site. */
-internal val MinTouchTarget = 48.dp
+val MinTouchTarget = 48.dp
 
 /**
  * Raises this element's interactive box to the M3 48dp minimum without changing
@@ -35,7 +35,7 @@ internal val MinTouchTarget = 48.dp
  * Modifier.minTouchTarget().size(36.dp)   // 36dp drawn, 48dp tappable
  * ```
  */
-internal fun Modifier.minTouchTarget(): Modifier = minimumInteractiveComponentSize()
+fun Modifier.minTouchTarget(): Modifier = minimumInteractiveComponentSize()
 
 /**
  * A 48dp touch box that takes NO extra layout space (review fix, audit rows 7–24).
@@ -60,7 +60,7 @@ internal fun Modifier.minTouchTarget(): Modifier = minimumInteractiveComponentSi
  *     .size(78.dp, 32.dp).clip(shape).indication(src, LocalIndication.current)
  * ```
  */
-internal fun Modifier.touchTarget48(interaction: Modifier, shiftUp: Dp = 0.dp): Modifier {
+fun Modifier.touchTarget48(interaction: Modifier, shiftUp: Dp = 0.dp): Modifier {
     // The drawn size and its offset inside the touch box, written by the inner
     // layout and read by the outer one in the same measure pass (the outer
     // measures the inner first).
