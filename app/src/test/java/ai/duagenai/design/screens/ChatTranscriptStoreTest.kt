@@ -17,7 +17,7 @@ import ai.duagenai.design.data.safeChatErrorMessage
 import ai.duagenai.design.data.streamErrorOf
 import ai.duagenai.design.data.TokenStore
 
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText

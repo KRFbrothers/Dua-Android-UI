@@ -92,7 +92,7 @@ import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MemoryScreen
 import ai.duagenai.design.screens.MemorySharer
 import ai.duagenai.design.screens.sampleMemories
-import ai.duagenai.design.screens.UrlLauncher
+import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.screens.linesOf
 import ai.duagenai.design.screens.madeAgentColorKey
 import ai.duagenai.design.screens.madeAgentLine
@@ -102,8 +102,8 @@ import ai.duagenai.design.screens.plusLine
 import ai.duagenai.design.screens.profileAgentRows
 import ai.duagenai.design.cube.AgentSilhouette
 import ai.duagenai.design.cube.AgentSwatch
-import ai.duagenai.design.screens.UrlOpener
-import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.SETTINGS_EDIT_PROFILE_LABEL
 import ai.duagenai.design.screens.SETTINGS_SIGN_IN_LABEL
@@ -115,7 +115,7 @@ import ai.duagenai.design.screens.DUA_WORK_HERO_SUBTITLE
 import ai.duagenai.design.screens.DUA_WORK_TITLE
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.isOfficialAgentThread
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch as coroutineLaunch
 import kotlinx.coroutines.flow.first
@@ -129,6 +129,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG
 
 /* ============================================================================
  *  The chat route, driven through the REAL navigation graph.
@@ -1088,14 +1090,14 @@ class DuaGenAINavHostTest {
 
     @Test
     fun colorSchemes_mapSurfaceRolesFromPalette_primaryUnchanged() {
-        val light = ai.duagenai.design.theme.DuaGenAITheme.lightScheme(
-            ai.duagenai.design.theme.TeamilyLightPalette,
+        val light = ai.duagenai.design.core.designsystem.DuaGenAITheme.lightScheme(
+            ai.duagenai.design.core.designsystem.TeamilyLightPalette,
         )
-        val dark = ai.duagenai.design.theme.DuaGenAITheme.darkScheme(
-            ai.duagenai.design.theme.TeamilyDarkPalette,
+        val dark = ai.duagenai.design.core.designsystem.DuaGenAITheme.darkScheme(
+            ai.duagenai.design.core.designsystem.TeamilyDarkPalette,
         )
-        val lp = ai.duagenai.design.theme.TeamilyLightPalette
-        val dp = ai.duagenai.design.theme.TeamilyDarkPalette
+        val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
+        val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
         // Freeze primary stays #087C45 in both schemes.
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), light.primary)
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), dark.primary)
@@ -3558,7 +3560,7 @@ class DuaGenAINavHostTest {
         launch()
         openDrawer()
 
-        compose.onNodeWithTag(ai.duagenai.design.screens.DRAWER_AVATAR_TAG).assertExists()
+        compose.onNodeWithTag(ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG).assertExists()
     }
 
     // ------------------------------------------------- drawer avatar -> Settings

@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.TeamilyPalette
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyPalette
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 
 /**
  * A caption plus prompt chips in rows of two.
@@ -34,7 +34,7 @@ import ai.duagenai.design.theme.teamilyPalette
  * the demo.
  */
 @Composable
-internal fun QuickActionChips(
+fun QuickActionChips(
     label: String?,
     actions: List<String>,
     onPick: (String) -> Unit,
@@ -74,7 +74,7 @@ internal fun QuickActionChips(
  * 48dp minimum ([minTouchTarget]) and it is announced as a button.
  */
 @Composable
-internal fun ActionChip(
+fun ActionChip(
     label: String,
     onClick: () -> Unit,
     palette: TeamilyPalette,

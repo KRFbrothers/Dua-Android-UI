@@ -2,7 +2,7 @@ package ai.duagenai.design.data
 
 import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.DUA_WORK_TITLE
-import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.nowLabel
 

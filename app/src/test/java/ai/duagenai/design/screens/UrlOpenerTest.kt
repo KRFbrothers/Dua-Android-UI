@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ai.duagenai.design.core.ui.UrlLauncher
+import ai.duagenai.design.core.ui.UrlOpener
 
 /**
  * Server-supplied URLs (`artifact.url`, `memory.url`): only https with a host

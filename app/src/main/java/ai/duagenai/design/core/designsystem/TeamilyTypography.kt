@@ -1,4 +1,4 @@
-package ai.duagenai.design.theme
+package ai.duagenai.design.core.designsystem
 
 import ai.duagenai.design.R
 import androidx.compose.material3.Typography

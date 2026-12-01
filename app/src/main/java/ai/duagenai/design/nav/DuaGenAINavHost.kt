@@ -87,7 +87,7 @@ import ai.duagenai.design.screens.AppearanceScreen
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_WORK_TITLE
 import ai.duagenai.design.screens.DiscoverScreen
-import ai.duagenai.design.screens.DrawerDestination
+import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.screens.AgentWorkspaceDestination
 import ai.duagenai.design.screens.DuaAgentApiScreen
 import ai.duagenai.design.screens.DuaAgentArtifactsScreen
@@ -99,7 +99,7 @@ import ai.duagenai.design.screens.DuaAgentOverviewScreen
 import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
 import ai.duagenai.design.screens.ChatRow
-import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
@@ -120,7 +120,7 @@ import ai.duagenai.design.screens.LoginScreen
 import ai.duagenai.design.screens.ProfileListScreen
 import ai.duagenai.design.screens.RuntimesScreen
 import ai.duagenai.design.screens.SettingsScreen
-import ai.duagenai.design.screens.SidebarDrawer
+import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.screens.SkillConfigScreen
 import ai.duagenai.design.screens.StorageScreen
 import ai.duagenai.design.screens.VoiceLiveScreen
@@ -144,8 +144,8 @@ import ai.duagenai.design.screens.defaultNotificationState
 import ai.duagenai.design.screens.notificationSummary
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import kotlin.math.round
 import kotlinx.coroutines.launch
 

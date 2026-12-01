@@ -1,4 +1,4 @@
-package ai.duagenai.design.theme
+package ai.duagenai.design.core.designsystem
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp

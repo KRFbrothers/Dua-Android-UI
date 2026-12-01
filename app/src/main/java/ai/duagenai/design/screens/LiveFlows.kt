@@ -114,12 +114,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.TeamilyMarks
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.ui.DuaAgentSkills
+import ai.duagenai.design.core.ui.minTouchTarget
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:

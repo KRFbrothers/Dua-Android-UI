@@ -14,7 +14,7 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.screens.RequestNotificationPermissionOnOpen
 import ai.duagenai.design.screens.ThemeMode
 import ai.duagenai.design.screens.rememberNotificationPermission
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 
 /**
  * The app's single launcher activity.

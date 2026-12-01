@@ -82,9 +82,10 @@ Short version: branch off `main`, never commit to `main`, one branch one job, an
 |---|---|
 | `app/src/main/java/ai/duagenai/design/screens/` | Compose screens |
 | `app/src/main/java/ai/duagenai/design/data/` | Repositories, HTTP client, stores |
-| `app/src/main/java/ai/duagenai/design/theme/` | Palette, typography, spacing, shapes |
+| `app/src/main/java/ai/duagenai/design/core/designsystem/` | Palette, typography, spacing, shapes (moved from `theme/`) |
 | `app/src/main/java/ai/duagenai/design/nav/` | `MainActivity`, `DuaGenAINavHost`, routes |
 | `app/src/main/java/ai/duagenai/design/core/di/` | `AppContainer`, the manual DI container owned by `DuaGenAIApplication` |
+| `app/src/main/java/ai/duagenai/design/core/ui/` | Shared UI used across features: `ChatBar`, composer sheets, drawer, chips, touch targets, URL opener |
 | `app/src/main/java/ai/duagenai/design/feature/chat/` | Chat thread MVVM: `ChatViewModel`, `ChatUiState`, `ChatRoute` |
 | `app/src/main/java/ai/duagenai/design/feature/home/` | Home tab MVVM: `HomeViewModel`, `HomeUiState`, `HomeRoute` |
 | `app/src/main/java/ai/duagenai/design/feature/agents/` | Agents tab MVVM: `AgentsViewModel`, `AgentsUiState`, `AgentsRoute` |
