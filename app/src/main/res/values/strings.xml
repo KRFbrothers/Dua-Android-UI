@@ -410,6 +410,28 @@
     <string name="friend_circle_retry">Retry</string>
     <string name="friend_circle_done">Done</string>
     <string name="profile_name_sync_failed">Name saved on this phone. Your friends will see it after the next save.</string>
+    <!-- Friend groups (Phase 2) -->
+    <string name="friend_groups_title">Friend groups</string>
+    <string name="friend_groups_subtitle">Chat with your friend circle</string>
+    <string name="friend_groups_back">Back</string>
+    <string name="friend_groups_new">New group</string>
+    <string name="friend_groups_name_label">Group name</string>
+    <string name="friend_groups_create">Create</string>
+    <string name="friend_groups_create_failed">The group could not be created. Retry.</string>
+    <string name="friend_groups_empty">No groups yet. Tap + to start one, then add friends from the members button.</string>
+    <string name="friend_groups_yours">Your group</string>
+    <string name="friend_groups_shared">Shared with you</string>
+    <string name="friend_group_members">Members</string>
+    <string name="friend_group_owner_badge">Owner</string>
+    <string name="friend_group_add_title">Add from your friend circle</string>
+    <string name="friend_group_add">Add</string>
+    <string name="friend_group_leave">Leave group</string>
+    <string name="friend_group_you">You</string>
+    <string name="friend_group_someone">Friend</string>
+    <string name="friend_group_ai">Dua</string>
+    <string name="friend_group_empty">No messages yet. Say hello!</string>
+    <string name="friend_group_placeholder">Message the group</string>
+    <string name="friend_group_send">Send</string>
     <!-- Memory detail dialog actions -->
     <string name="memory_action_open_source">Open source</string>
     <string name="memory_action_copy_text">Copy text</string>

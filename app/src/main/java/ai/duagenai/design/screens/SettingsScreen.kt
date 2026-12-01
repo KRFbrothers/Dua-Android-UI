@@ -14,6 +14,7 @@ import ai.duagenai.design.data.SignupResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
 import ai.duagenai.design.R
@@ -201,6 +202,8 @@ fun SettingsScreen(
     onSignedOut: () -> Unit = {},
     /** Owner-only friend circle calls; a test passes a fake. */
     invitesDataSource: RemoteInvitesDataSource? = null,
+    /** Settings → Friend groups (signed in only). */
+    onOpenFriendGroups: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -379,6 +382,14 @@ fun SettingsScreen(
                                     onClick = { showFriendCircle = true },
                                     position = SegmentedItemPosition.Middle,
                                     modifier = Modifier.testTag("settings_friend_circle_row"),
+                                )
+                                SettingsRow(
+                                    title = stringResource(R.string.friend_groups_title),
+                                    subtitle = stringResource(R.string.friend_groups_subtitle),
+                                    icon = Icons.Outlined.Forum,
+                                    onClick = onOpenFriendGroups,
+                                    position = SegmentedItemPosition.Middle,
+                                    modifier = Modifier.testTag("settings_friend_groups_row"),
                                 )
                                 SettingsRow(
                                     title = stringResource(R.string.settings_token_login_title),

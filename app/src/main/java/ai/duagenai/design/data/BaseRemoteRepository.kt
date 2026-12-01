@@ -447,9 +447,19 @@ data class ConversationItem(
     val lastMessageAt: String = "",
     val createdAt: String = "",
     val updatedAt: String = "",
+    /** Who created it; blank for rows the server did not describe (older backends). */
+    val ownerId: String = "",
+    /** False for a friend group someone else shared with this account. */
+    val mine: Boolean = true,
 ) : Identifiable {
     fun toChatRow(): ChatRow = ChatRow(chatId = id, name = title)
+
+    /** A friend group (Phase 2): made as one, or shared with this account by someone else. */
+    val isFriendGroup: Boolean get() = agentId == FRIEND_GROUP_AGENT_ID || !mine
 }
+
+/** The `agentId` a friend group is created with, so its owner can tell it from an AI chat. */
+const val FRIEND_GROUP_AGENT_ID = "friend-group"
 
 data class ConversationAgentItem(
     val conversationId: String,
@@ -604,6 +614,8 @@ fun parseConversations(body: String): List<ConversationItem> {
             lastMessagePreview = obj.optString("lastMessagePreview", ""),
             lastMessageAt = obj.optString("lastMessageAt", ""),
             createdAt = obj.optString("createdAt", ""),
+            ownerId = obj.optString("ownerId").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+            mine = obj.optBoolean("mine", true),
         )
     }
     return list
@@ -633,6 +645,8 @@ fun parseSingleConversation(body: String, fallback: ConversationItem? = null): C
         lastMessagePreview = text("lastMessagePreview") ?: fallback?.lastMessagePreview.orEmpty(),
         lastMessageAt = text("lastMessageAt") ?: fallback?.lastMessageAt.orEmpty(),
         createdAt = text("createdAt") ?: fallback?.createdAt.orEmpty(),
+        ownerId = text("ownerId") ?: fallback?.ownerId.orEmpty(),
+        mine = if (obj.has("mine")) obj.optBoolean("mine", true) else fallback?.mine ?: true,
     )
 }.getOrNull()
 
@@ -1746,4 +1760,129 @@ suspend fun <T : Identifiable, S> BaseRemoteRepository<T, S>.deleteWithUndo(
             clearWriteError()
         }
     }
+}
+
+/** One message in a friend group. [senderId] is null on messages saved before groups existed. */
+data class GroupMessage(
+    val id: String,
+    val senderId: String?,
+    val role: String,
+    val content: String,
+    val createdAt: String,
+)
+
+/** Who is in a friend group: its owner plus the people they added. */
+data class GroupMembers(val ownerId: String, val memberIds: List<String>)
+
+/** A person in the friend circle, from `GET /api/profiles`. */
+data class CircleProfile(val userId: String, val displayName: String, val avatarUrl: String, val role: String)
+
+/**
+ * Friend groups (backend Phase 2): create, read and post messages, and manage
+ * members. Messages and members go through `/api/conversations/:id/...`; the
+ * names come from `/api/profiles`.
+ */
+class RemoteGroupsDataSource(
+    private val client: JsonHttpClient = HttpClientProvider.client,
+) {
+    /** `POST /api/conversations` with the friend-group marker. */
+    suspend fun create(title: String): ConversationItem = withContext(Dispatchers.IO) {
+        val sent = ConversationItem(id = "", title = title.trim(), agentId = FRIEND_GROUP_AGENT_ID)
+        val payload = JSONObject().put("title", sent.title).put("agentId", FRIEND_GROUP_AGENT_ID).toString()
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/conversations"), body = payload, label = "New group")
+        parseSingleConversation(body, fallback = sent)?.takeIf { it.id.isNotBlank() }
+            ?: throw ApiError.forMalformedResponse("New group")
+    }
+
+    /** `GET /api/conversations/:id/messages`, oldest first. */
+    suspend fun messages(conversationId: String): List<GroupMessage> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages?limit=200"),
+            label = "Group",
+        )
+        val list = runCatching { JSONObject(body).optJSONArray("messages") }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("Group")
+        (0 until list.length()).mapNotNull { index -> list.optJSONObject(index)?.let(::parseGroupMessage) }
+    }
+
+    /** `POST /api/conversations/:id/messages`: a message from this account. */
+    suspend fun send(conversationId: String, content: String): GroupMessage = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "POST",
+            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages"),
+            body = JSONObject().put("content", content.trim()).toString(),
+            label = "Send",
+        )
+        runCatching { JSONObject(body).optJSONObject("message") }.getOrNull()?.let(::parseGroupMessage)
+            ?: throw ApiError.forMalformedResponse("Send")
+    }
+
+    /** `GET /api/conversations/:id/members`. */
+    suspend fun members(conversationId: String): GroupMembers = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/members"),
+            label = "Members",
+        )
+        val json = runCatching { JSONObject(body) }.getOrNull() ?: throw ApiError.forMalformedResponse("Members")
+        val rows = json.optJSONArray("members") ?: throw ApiError.forMalformedResponse("Members")
+        GroupMembers(
+            ownerId = json.optString("ownerId"),
+            memberIds = (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.optString("userId")?.takeIf(String::isNotBlank) },
+        )
+    }
+
+    /** `POST /api/conversations/:id/members`: the group owner adds someone from the circle. */
+    suspend fun addMember(conversationId: String, userId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "POST",
+                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/members"),
+                body = JSONObject().put("userId", userId).toString(),
+                label = "Add member",
+            )
+        }
+    }
+
+    /** `DELETE /api/conversations/:id/members/:userId`: the owner removes someone, or a member leaves. */
+    suspend fun removeMember(conversationId: String, userId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "DELETE",
+                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/members/${encodePathSegment(userId)}"),
+                label = "Remove member",
+            )
+        }
+    }
+
+    /** `GET /api/profiles`: the owner and friends with their names. */
+    suspend fun circle(): List<CircleProfile> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", ApiConfig.url("/api/profiles"), label = "Friend circle")
+        val rows = runCatching { JSONObject(body).optJSONArray("profiles") }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("Friend circle")
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val userId = row.optString("userId").trim()
+            if (userId.isEmpty()) null else CircleProfile(userId, row.optString("displayName"), row.optString("avatarUrl"), row.optString("role"))
+        }
+    }
+
+    /** The signed-in account id (`GET /api/account/session`), or null when signed out. */
+    suspend fun accountId(): String? = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Group")
+        runCatching { JSONObject(body).optJSONObject("user")?.optString("id") }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+    }
+}
+
+private fun parseGroupMessage(json: JSONObject): GroupMessage? {
+    val id = json.optString("id").trim()
+    if (id.isEmpty()) return null
+    return GroupMessage(
+        id = id,
+        senderId = json.optString("senderId").takeIf { it.isNotBlank() && it != "null" },
+        role = json.optString("role", "user"),
+        content = json.optString("content"),
+        createdAt = json.optString("createdAt"),
+    )
 }
