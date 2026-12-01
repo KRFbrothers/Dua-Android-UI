@@ -229,6 +229,14 @@ android {
             isIncludeAndroidResources = true
         }
     }
+
+    // Android lint runs in pr-checks.yml. The baseline records the warnings
+    // that existed when lint was turned on, so CI fails only on NEW issues.
+    // Fix an old one and regenerate the baseline; never add to it by hand.
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+    }
 }
 
 kotlin {

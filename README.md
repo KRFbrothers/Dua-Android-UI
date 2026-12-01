@@ -15,9 +15,9 @@ This repository is the **client only**. There is no backend, no database, no Roo
 Run from the repository root.
 
 ```bash
-./gradlew :app:testDebugUnitTest          # JVM unit tests, the only gate CI runs
+./gradlew :app:testDebugUnitTest          # JVM unit tests, a CI gate on every PR
 ./gradlew :app:assembleDebug              # debug APK
-./gradlew :app:lintDebug                  # Android lint, CI does not run it
+./gradlew :app:lintDebug                  # Android lint, pr-checks.yml runs it against app/lint-baseline.xml
 ./gradlew :app:connectedDebugAndroidTest  # needs a device, CI does not run it
 ```
 
@@ -62,13 +62,13 @@ When neither is present, `assembleRelease` and `bundleRelease` fail on the `chec
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `contents: read` |
+| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest` and `:app:lintDebug`, `contents: read` |
 | `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | `node scripts/check-agents-md.mjs`, checks the claims in `AGENTS.md` |
 | `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the debug APK and publishes a GitHub Release tagged `debug-apk-<run_number>` |
 
 A pull request is tested before merge, but the APK build and the release happen only after a push to `main`. That is why a direct push to `main` publishes a release from unreviewed code.
 
-`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half) and does not run `lintDebug` (the repository has no lint baseline, so it would fail on pre-existing warnings).
+`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half). It runs `lintDebug` against `app/lint-baseline.xml`, which records the warnings that existed when lint was turned on, so a PR fails only on a new lint issue.
 
 ## Contributing
 

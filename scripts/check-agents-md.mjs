@@ -299,18 +299,18 @@ claim("1", "pr-checks.yml has a pull_request trigger on main", () => {
   return { ok, expected: "on: pull_request: branches: [main]", actual: ok ? "present" : "missing" };
 });
 
-claim("1", "pr-checks.yml runs testDebugUnitTest only, not assembleDebug or lintDebug", () => {
-  // Only the `run:` bodies count. The file's header comments mention
-  // assembleDebug and lintDebug on purpose, explaining why they are absent.
+claim("1", "pr-checks.yml runs testDebugUnitTest and lintDebug, not assembleDebug", () => {
+  // Only the step bodies count, not the header comments. A `run: |` block
+  // spans several lines, so everything after the first `run:` is read.
   const src = read(".github/workflows/pr-checks.yml");
-  const runBodies = [...src.matchAll(/^\s+run:\s*(.*)$/gm)].map((m) => m[1]).join("\n");
+  const runBodies = src.slice(src.search(/^\s+run:/m)).split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
   const runs = /testDebugUnitTest/.test(runBodies);
   const noAssemble = !/assembleDebug/.test(runBodies);
-  const noLint = !/lintDebug/.test(runBodies);
+  const lint = /lintDebug/.test(runBodies);
   return {
-    ok: runs && noAssemble && noLint,
-    expected: "testDebugUnitTest yes, assembleDebug no, lintDebug no",
-    actual: `testDebugUnitTest=${runs} assembleDebug=${!noAssemble} lintDebug=${!noLint}`,
+    ok: runs && noAssemble && lint,
+    expected: "testDebugUnitTest yes, assembleDebug no, lintDebug yes",
+    actual: `testDebugUnitTest=${runs} assembleDebug=${!noAssemble} lintDebug=${lint}`,
   };
 });
 
