@@ -198,6 +198,15 @@ data class ApiError(
  * touch the transport. Returning null means "send the request anonymously",
  * which is the correct behaviour for a public endpoint.
  */
+/**
+ * Gets a fresh access token after a `401`. [refresh] receives the token the
+ * failed request carried and returns a new one, or null when none can be had.
+ * The app wires [TokenStore.refreshSession]; tests pass a fake.
+ */
+fun interface SessionRefresher {
+    fun refresh(failedToken: String?): String?
+}
+
 fun interface TokenProvider {
     /** The current token, or null for an anonymous request. */
     fun token(): String?
@@ -402,7 +411,30 @@ class JsonHttpClient(
      * duplicate it or be rejected as a duplicate id.
      */
     private val retryPolicy: RetryPolicy = RetryPolicy.Default,
+    /**
+     * Called once after a `401` to get a fresh access token; the request is
+     * then sent again with it. Null (the default) means no refresh: the 401 is
+     * reported as before. [HttpClientProvider.client] wires the app's session.
+     */
+    private val sessionRefresher: SessionRefresher? = null,
 ) {
+
+    /**
+     * Runs [call] with the current token. On a `401` it asks [sessionRefresher]
+     * for a new token and, if it gets a different one, runs [call] once more.
+     * A 401 is a refusal before any work, so the second send is safe even for
+     * a POST.
+     */
+    private inline fun <T> withSessionRetry(call: (String?) -> T): T {
+        val token = authToken()
+        return try {
+            call(token)
+        } catch (e: HttpStatusException) {
+            if (e.code != 401) throw e
+            val fresh = sessionRefresher?.refresh(token)?.takeIf { it != token } ?: throw e
+            call(fresh)
+        }
+    }
 
     /**
      * Performs one request and returns the response body.
@@ -426,7 +458,7 @@ class JsonHttpClient(
         label: String? = null,
     ): String =
         try {
-            transport.execute(method, url, body, authToken())
+            withSessionRetry { token -> transport.execute(method, url, body, token) }
         } catch (e: CancellationException) {
             // Never convert cancellation into a failure. Rethrow as-is.
             throw e
@@ -453,7 +485,7 @@ class JsonHttpClient(
 
         for (attempt in 1..attempts) {
             try {
-                return transport.execute(method, url, body, authToken())
+                return withSessionRetry { token -> transport.execute(method, url, body, token) }
             } catch (e: CancellationException) {
                 // A cancelled coroutine is not a failed request. Never retry it.
                 throw e
@@ -492,7 +524,7 @@ class JsonHttpClient(
 
         for (attempt in 1..attempts) {
             try {
-                transport.stream(method, url, body, authToken(), onLine)
+                withSessionRetry { token -> transport.stream(method, url, body, token, onLine) }
                 return
             } catch (e: CancellationException) {
                 throw e
@@ -725,6 +757,8 @@ object HttpClientProvider {
     val client: JsonHttpClient = JsonHttpClient(
         label = "Request",
         tokenProvider = TokenStore.provider,
+        // An expired access token is refreshed once and the request resent.
+        sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
     )
 }
 

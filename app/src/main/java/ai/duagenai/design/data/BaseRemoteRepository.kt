@@ -1401,7 +1401,13 @@ class RemoteAccountDataSource(
         if (accessToken.isEmpty()) {
             throw ApiError.forMalformedResponse("Sign in")
         }
+        // Keep the refresh token so an expired session is renewed instead of
+        // signing the user out after an hour (TokenStore.refreshSession).
+        val refreshToken = runCatching {
+            JSONObject(body).optJSONObject("session")?.optString("refreshToken")
+        }.getOrNull()
         TokenStore.token = accessToken
+        TokenStore.rememberRefreshToken(refreshToken)
         TokenStore.token ?: accessToken
     }
 
