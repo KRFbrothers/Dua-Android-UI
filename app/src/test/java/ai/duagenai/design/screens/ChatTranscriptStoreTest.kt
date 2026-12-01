@@ -161,11 +161,12 @@ class ChatTranscriptStoreTest {
     /**
      * Cancelling a stream must not send the message a second time.
      *
-     * `streamMessage` falls back to a non-streaming POST when the stream fails
-     * before any chunk arrives. A `CancellationException` is not a failure — it
-     * means the caller went away (screen left, scope cleared) — so it has to be
-     * rethrown before that fallback. Without the guard the user's abandoned
-     * message was posted again, and the thread showed a duplicate reply.
+     * `streamMessage` used to fall back to a non-streaming POST when the stream
+     * failed before any chunk arrived (that fallback is now gone entirely). A
+     * `CancellationException` is not a failure — it means the caller went away
+     * (screen left, scope cleared) — so it is rethrown untouched. Without the
+     * guard the user's abandoned message was posted again, and the thread
+     * showed a duplicate reply.
      */
     @Test
     fun `a cancelled stream is rethrown and never falls back to a second post`() {
@@ -193,10 +194,16 @@ class ChatTranscriptStoreTest {
 
     /**
      * The same guard on the non-cancellation path: a real failure before any
-     * chunk still falls back, so the fix above did not disable the fallback.
+     * chunk is surfaced as the error and is NOT re-posted.
+     *
+     * This test used to assert the opposite (a second, non-streaming POST
+     * after the stream broke). That fallback was removed on purpose: the
+     * server may already have started the model and tools for the first
+     * POST, so a blind re-post could double the cost and the actions. The
+     * user retries by hand from the error bubble instead.
      */
     @Test
-    fun `a genuine stream failure still falls back to one non-streaming post`() {
+    fun `a genuine stream failure is surfaced and never re-posted`() {
         var posts = 0
         val failing = HttpTransport { _, _, _, _ ->
             posts++
@@ -207,12 +214,16 @@ class ChatTranscriptStoreTest {
             client = JsonHttpClient(transport = failing, label = "Chat request"),
         )
 
-        val reply = runBlocking {
-            source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
-        }
+        val thrown = runCatching {
+            runBlocking {
+                source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+            }
+        }.exceptionOrNull()
 
-        assertEquals("fallback answer", reply)
-        assertEquals("stream POST plus one fallback POST", 2, posts)
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals("Chat request: no connection.", (thrown as ApiError).userMessage)
+        assertTrue((thrown as ApiError).retryable)
+        assertEquals("only the stream POST, no fallback POST", 1, posts)
     }
 
     /**
