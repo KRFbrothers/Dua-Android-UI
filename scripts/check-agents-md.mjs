@@ -257,13 +257,13 @@ claim("1", "README.md is a real README, not a one-liner", () => {
   // heading, a build command and a signing section, and more than 20 lines.
   const ok =
     lines > 20 &&
-    src.includes("# teamily-android-ui") &&
+    src.includes("# Dua-Android-UI") &&
     src.includes("./gradlew :app:testDebugUnitTest") &&
     src.includes("## Release signing");
   return {
     ok,
     expected: "README.md has a heading, a build command, a signing section, >20 lines",
-    actual: `${lines} lines, heading=${src.includes("# teamily-android-ui")}, build=${src.includes("./gradlew :app:testDebugUnitTest")}, signing=${src.includes("## Release signing")}`,
+    actual: `${lines} lines, heading=${src.includes("# Dua-Android-UI")}, build=${src.includes("./gradlew :app:testDebugUnitTest")}, signing=${src.includes("## Release signing")}`,
   };
 });
 

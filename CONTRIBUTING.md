@@ -1,4 +1,4 @@
-# Contributing to teamily-android-ui
+# Contributing to Dua-Android-UI
 
 How a human works in this repository. The rules for an AI agent are in [`AGENTS.md`](AGENTS.md);
 this file is the human workflow around them. Where the two overlap, `AGENTS.md` wins.
@@ -11,7 +11,7 @@ Read [`AGENTS.md`](AGENTS.md) first. It is the rulebook, and `CLAUDE.md`, `.aide
 ## 1. What this repository is
 
 A Kotlin plus Jetpack Compose Android app, one Gradle module `:app`, `applicationId` and `namespace`
-`ai.duagenai.design`. It is a UI client for two backends that live in `KRFbrothers/dua-backend`: the
+`ai.duagenai.design`. It is a UI client for two backends that live in `KRFbrothers/Dua-Backend`: the
 Node API and the Python engine. Both hosts arrive as generated `BuildConfig` fields resolved by
 `ApiConfig`, never as a literal in a screen.
 
@@ -108,9 +108,9 @@ Merging to `main` needs an explicit owner yes in the pull request thread, every 
 | Fact | Home |
 |---|---|
 | AI and human rules | `AGENTS.md` |
-| HTTP shapes | `KRFbrothers/dua-backend` `API_CONTRACT.md` |
-| Architecture | `KRFbrothers/dua-backend` `docs/ARCHITECTURE.md` |
-| Approved roadmap | `KRFbrothers/dua-backend` `docs/MASTER_PLAN.md` |
+| HTTP shapes | `KRFbrothers/Dua-Backend` `API_CONTRACT.md` |
+| Architecture | `KRFbrothers/Dua-Backend` `docs/ARCHITECTURE.md` |
+| Approved roadmap | `KRFbrothers/Dua-Backend` `docs/MASTER_PLAN.md` |
 
 Do not restate a backend shape in a comment here. Link it.
 
