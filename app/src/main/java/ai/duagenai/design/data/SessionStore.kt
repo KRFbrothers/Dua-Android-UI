@@ -1,5 +1,6 @@
 package ai.duagenai.design.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.datastore.core.DataStore
@@ -50,11 +51,11 @@ import kotlinx.coroutines.sync.withLock
  *      that owns a Supabase (or any) session implements it once and calls
  *      [TokenStore.install]; the store mirrors the bridge's flow into its own.
  *
- *  ENCRYPTED PERSISTENCE (EncryptedSharedPreferences + noBackupFilesDir)
- *  ---------------------------------------------------------------------
- *  [EncryptedTokenStore] persists the user's bearer token on device using
- *  Jetpack Security's [EncryptedSharedPreferences] (AES-256-SIV key encryption
- *  and AES-256-GCM value encryption backed by an AndroidKeyStore [MasterKey]).
+ *  ENCRYPTED PERSISTENCE (AndroidKeyStore AES-GCM + noBackupFilesDir)
+ *  -----------------------------------------------------------------
+ *  [EncryptedTokenStore] persists the user's bearer token on device, encrypted
+ *  with an AES-256-GCM key held in the AndroidKeyStore. Tokens saved by older
+ *  builds with EncryptedSharedPreferences are migrated on first read.
  *  [TokenStore.saveEncryptedToken] writes directly to [EncryptedTokenStore] and
  *  updates the in-memory [TokenStore.session] flow so all future API requests
  *  send `Authorization: Bearer <token>`.
@@ -93,94 +94,198 @@ interface SessionBridge {
 }
 
 /**
- * Encrypted on-device storage for the user's API authentication token using
- * Jetpack Security's [EncryptedSharedPreferences] (`AES256_SIV` keys,
- * `AES256_GCM` values, backed by an `AES256_GCM` [MasterKey]).
+ * Encrypted on-device storage for the user's API authentication token.
+ *
+ * WHY NOT EncryptedSharedPreferences ANY MORE
+ * -------------------------------------------
+ * `androidx.security:security-crypto` is deprecated upstream and gets no
+ * further releases. Its replacement is the platform itself: an AES-256-GCM key
+ * that lives in the AndroidKeyStore (never exportable, never in app memory as
+ * bytes) encrypts the token, and the ciphertext sits in ordinary app-private
+ * [SharedPreferences] ([PREFS_FILE_NAME]). Stored form: `v1:` + Base64(IV ‖
+ * ciphertext+tag).
+ *
+ * MIGRATION (one release)
+ * -----------------------
+ * Builds before this one kept the token in an [EncryptedSharedPreferences] file
+ * ([LEGACY_PREFS_FILE_NAME]). The first [readToken] that finds no token in the
+ * new store reads the legacy file ONCE (only if it holds anything), re-saves the
+ * token in the new format, and deletes the legacy file, so nobody is signed
+ * out by the update. security-crypto stays a dependency only for this read; a
+ * later release removes it together with [readLegacyToken].
+ *
+ * FALLBACK
+ * --------
+ * When the AndroidKeyStore is unusable (a Robolectric JVM test, a broken OEM
+ * keystore) the token is stored as plain app-private text and [isEncrypted]
+ * reports false, exactly as the old fallback did. `allowBackup="false"` keeps
+ * either form out of backups.
  */
+// commit(), not apply(): the token must be on disk before saveToken returns,
+// or a process kill right after sign-in loses it.
+@SuppressLint("ApplySharedPref")
 object EncryptedTokenStore {
-    const val PREFS_FILE_NAME = "dua_encrypted_auth_prefs"
+    /** The new store: ciphertext only, in app-private SharedPreferences. */
+    const val PREFS_FILE_NAME = "dua_token_store"
+    /** The pre-migration EncryptedSharedPreferences file. */
+    const val LEGACY_PREFS_FILE_NAME = "dua_encrypted_auth_prefs"
     const val KEY_AUTH_TOKEN = "auth_bearer_token"
 
+    private const val KEY_ALIAS = "dua_auth_token_key"
+    private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+    private const val TRANSFORMATION = "AES/GCM/NoPadding"
+    private const val GCM_TAG_BITS = 128
+    private const val GCM_IV_BYTES = 12
+    private const val CIPHERTEXT_PREFIX = "v1:"
+
     @Volatile
-    private var cachedPrefs: SharedPreferences? = null
+    private var keystoreUsable: Boolean? = null
+
+    private fun prefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS_FILE_NAME, Context.MODE_PRIVATE)
 
     /**
-     * Returns the [EncryptedSharedPreferences] instance, falling back to
-     * app-private [SharedPreferences] only when running in a local JVM test
-     * environment where `AndroidKeyStore` is not registered.
+     * The AES key in the AndroidKeyStore, created on first use, or null when
+     * the keystore cannot be used on this device / in this environment.
      */
-    fun getEncryptedPrefs(context: Context): SharedPreferences {
-        cachedPrefs?.let { return it }
-        return synchronized(this) {
-            cachedPrefs ?: createPrefs(context.applicationContext).also {
-                cachedPrefs = it
-            }
+    private fun secretKey(): javax.crypto.SecretKey? = try {
+        val keyStore = java.security.KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        (keyStore.getKey(KEY_ALIAS, null) as? javax.crypto.SecretKey) ?: run {
+            val generator = javax.crypto.KeyGenerator.getInstance(
+                android.security.keystore.KeyProperties.KEY_ALGORITHM_AES,
+                ANDROID_KEYSTORE,
+            )
+            generator.init(
+                android.security.keystore.KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                        android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+                )
+                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build(),
+            )
+            generator.generateKey()
         }
+    } catch (_: Exception) {
+        null
     }
 
-    private fun createPrefs(appContext: Context): SharedPreferences {
-        return try {
+    private fun encrypt(key: javax.crypto.SecretKey, plain: String): String {
+        val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key)
+        val iv = cipher.iv
+        val sealed = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+        return CIPHERTEXT_PREFIX +
+            android.util.Base64.encodeToString(iv + sealed, android.util.Base64.NO_WRAP)
+    }
+
+    private fun decrypt(key: javax.crypto.SecretKey, stored: String): String {
+        val bytes = android.util.Base64.decode(stored.removePrefix(CIPHERTEXT_PREFIX), android.util.Base64.NO_WRAP)
+        val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
+        cipher.init(
+            javax.crypto.Cipher.DECRYPT_MODE,
+            key,
+            javax.crypto.spec.GCMParameterSpec(GCM_TAG_BITS, bytes, 0, GCM_IV_BYTES),
+        )
+        return String(cipher.doFinal(bytes, GCM_IV_BYTES, bytes.size - GCM_IV_BYTES), Charsets.UTF_8)
+    }
+
+    /**
+     * True when the token is really encrypted with an AndroidKeyStore key,
+     * false when the keystore is unusable and the plain-text fallback is used.
+     */
+    fun isEncrypted(context: Context): Boolean =
+        keystoreUsable ?: (secretKey() != null).also { keystoreUsable = it }
+
+    /** Encrypts and stores [token], or removes it when [token] is null/blank. */
+    fun saveToken(context: Context, token: String?) {
+        val normalized = TokenStore.normalizeToken(token)
+        val editor = prefs(context).edit()
+        if (normalized == null) {
+            editor.remove(KEY_AUTH_TOKEN)
+        } else {
+            val key = if (isEncrypted(context)) secretKey() else null
+            editor.putString(KEY_AUTH_TOKEN, if (key != null) encrypt(key, normalized) else normalized)
+        }
+        editor.commit()
+        // Whatever was written, the legacy copy must not outlive it.
+        deleteLegacyStore(context)
+    }
+
+    /**
+     * Reads and decrypts the saved bearer token, migrating a pre-update
+     * EncryptedSharedPreferences token on first read. Null when none is
+     * stored, or when the stored ciphertext can no longer be decrypted (the
+     * keystore key was wiped): that copy is removed and the user signs in again.
+     */
+    fun readToken(context: Context): String? {
+        val stored = prefs(context).getString(KEY_AUTH_TOKEN, null)
+        if (stored == null) {
+            val legacy = readLegacyToken(context) ?: return null
+            saveToken(context, legacy)
+            return legacy
+        }
+        if (!stored.startsWith(CIPHERTEXT_PREFIX)) return TokenStore.normalizeToken(stored)
+        val key = secretKey()
+        val plain = key?.let { runCatching { decrypt(it, stored) }.getOrNull() }
+        if (plain == null) {
+            prefs(context).edit().remove(KEY_AUTH_TOKEN).commit()
+            return null
+        }
+        return TokenStore.normalizeToken(plain)
+    }
+
+    /** Removes the stored bearer token, new and legacy. */
+    fun clearToken(context: Context) {
+        prefs(context).edit().remove(KEY_AUTH_TOKEN).commit()
+        deleteLegacyStore(context)
+    }
+
+    /**
+     * The legacy file seen as plain prefs. EncryptedSharedPreferences encrypts
+     * key names too, so "has any entry" is the reliable "it exists" test, and
+     * reading it this way never creates the old MasterKey.
+     */
+    private fun legacyRaw(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(LEGACY_PREFS_FILE_NAME, Context.MODE_PRIVATE)
+
+    /**
+     * The token a pre-update build saved with EncryptedSharedPreferences, or
+     * null. Opens it as EncryptedSharedPreferences only when it holds
+     * anything, so a fresh install never creates the old MasterKey. Remove with the security-crypto dependency.
+     */
+    @Suppress("DEPRECATION")
+    private fun readLegacyToken(context: Context): String? {
+        if (legacyRaw(context).all.isEmpty()) return null
+        val appContext = context.applicationContext
+        val viaEncrypted = try {
             val masterKey = MasterKey.Builder(appContext)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                 .build()
-            val encrypted = EncryptedSharedPreferences.create(
+            val legacy = EncryptedSharedPreferences.create(
                 appContext,
-                PREFS_FILE_NAME,
+                LEGACY_PREFS_FILE_NAME,
                 masterKey,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
             )
-            // Verify that the keystore provider can actually encrypt and decrypt a value
-            // (in Robolectric JVM tests, AndroidKeyStore may construct but fail on cipher init).
-            val probeKey = "__encrypted_prefs_probe__"
-            encrypted.edit().putString(probeKey, "ok").commit()
-            val probeRead = encrypted.getString(probeKey, null)
-            encrypted.edit().remove(probeKey).commit()
-            if (probeRead == "ok") {
-                encrypted
-            } else {
-                appContext.getSharedPreferences(PREFS_FILE_NAME, Context.MODE_PRIVATE)
-            }
+            TokenStore.normalizeToken(legacy.getString(KEY_AUTH_TOKEN, null))
         } catch (_: Throwable) {
-            appContext.getSharedPreferences(PREFS_FILE_NAME, Context.MODE_PRIVATE)
+            null
         }
+        // The old build fell back to plain prefs under the same file name when
+        // its keystore probe failed, so a plain entry is a valid legacy token too.
+        return viaEncrypted ?: TokenStore.normalizeToken(legacyRaw(context).getString(KEY_AUTH_TOKEN, null))
     }
 
-    /**
-     * Encrypts and stores [token] in [EncryptedSharedPreferences], or removes
-     * the key when [token] is null/blank.
-     */
-    fun saveToken(context: Context, token: String?) {
-        val normalized = TokenStore.normalizeToken(token)
-        val editor = getEncryptedPrefs(context).edit()
-        if (normalized == null) {
-            editor.remove(KEY_AUTH_TOKEN)
-        } else {
-            editor.putString(KEY_AUTH_TOKEN, normalized)
+    private fun deleteLegacyStore(context: Context) {
+        val raw = legacyRaw(context)
+        if (raw.all.isNotEmpty()) {
+            raw.edit().clear().commit()
+            context.applicationContext.deleteSharedPreferences(LEGACY_PREFS_FILE_NAME)
         }
-        editor.commit()
-    }
-
-    /**
-     * Reads and decrypts the saved bearer token from [EncryptedSharedPreferences],
-     * or returns null when no token is stored.
-     */
-    fun readToken(context: Context): String? {
-        val raw = getEncryptedPrefs(context).getString(KEY_AUTH_TOKEN, null)
-        return TokenStore.normalizeToken(raw)
-    }
-
-    /**
-     * True when the token really lands in [EncryptedSharedPreferences], false
-     * when [createPrefs] had to fall back to plain app-private preferences
-     * (no working `AndroidKeyStore`, e.g. a Robolectric JVM test).
-     */
-    fun isEncrypted(context: Context): Boolean =
-        getEncryptedPrefs(context) is EncryptedSharedPreferences
-
-    /** Removes the stored bearer token from [EncryptedSharedPreferences]. */
-    fun clearToken(context: Context) {
-        getEncryptedPrefs(context).edit().remove(KEY_AUTH_TOKEN).commit()
     }
 }
 

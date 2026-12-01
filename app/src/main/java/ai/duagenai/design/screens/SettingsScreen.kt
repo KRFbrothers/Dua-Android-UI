@@ -440,7 +440,7 @@ fun SettingsScreen(
 
 /**
  * Login screen UI that accepts a user bearer token, validates and normalises
- * it, and stores it securely using [EncryptedSharedPreferences] via
+ * it, and stores it encrypted (AndroidKeyStore AES-GCM, [EncryptedTokenStore]) via
  * [TokenStore.saveEncryptedToken] so that all future [JsonHttpClient] API
  * requests include `Authorization: Bearer <token>`.
  */
