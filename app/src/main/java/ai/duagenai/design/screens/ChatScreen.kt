@@ -6,6 +6,7 @@ import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.isOfficialAgentId
 
@@ -530,6 +531,8 @@ fun ChatScreen(
     onOpenVoiceLive: () -> Unit = {},
     onInvite: () -> Unit = {},
     dynamicSkills: List<SkillItem>? = null,
+    skillsRepository: SkillsRepository? = null,
+    onOpenSkillLibrary: (() -> Unit)? = null,
 ) {
     val chatId = uiState.chatId
     val chatTitle = uiState.chatTitle
@@ -726,6 +729,15 @@ fun ChatScreen(
                     onStop = { stop() },
                     contextChips = contextChips,
                     onDismissChip = onRemoveContextChip,
+                    // Skills belong to agent threads (Dua Work or a made agent).
+                    onSkillsClick = if (
+                        skillsRepository != null && onOpenSkillLibrary != null &&
+                        (isOfficialAgent || onOpenAgentProfile != null)
+                    ) {
+                        { sheet = ComposerSheet.QuickSkills }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.padding(
                         top = 4.dp,
                         bottom = 16.dp,
@@ -862,6 +874,16 @@ fun ChatScreen(
             onDismiss = { sheet = ComposerSheet.None },
             skills = dynamicSkills ?: remoteSkills,
         )
+        ComposerSheet.QuickSkills -> if (skillsRepository != null) {
+            QuickSkillsSheet(
+                repository = skillsRepository,
+                onBrowseAll = {
+                    sheet = ComposerSheet.None
+                    onOpenSkillLibrary?.invoke()
+                },
+                onDismiss = { sheet = ComposerSheet.None },
+            )
+        }
         ComposerSheet.Mcp -> ComposerMcpSheet(
             mcpEnabled = mcp,
             onToggleMcp = toggleMcp,

@@ -842,7 +842,107 @@ interface AgentsDataSource : RemoteDataSource<AgentItem> {
     suspend fun updateTrigger(agentId: String, triggerId: String, triggerType: String, cronExpr: String?, prompt: String, conversationId: String?, enabled: Boolean): AgentTriggerItem
     suspend fun deleteTrigger(agentId: String, triggerId: String)
     suspend fun runTrigger(agentId: String, triggerId: String): AgentTriggerItem
+
+    /**
+     * One page of the shared agent catalog (`GET /api/agents/catalog`). The list
+     * never carries `systemPrompt`; [fetchCatalogAgent] loads it for the preview.
+     * The default is an empty catalog, so a source without one stays honest.
+     */
+    suspend fun fetchCatalog(
+        query: String = "",
+        category: String? = null,
+        limit: Int = CATALOG_PAGE_SIZE,
+        offset: Int = 0,
+    ): AgentCatalogPage = AgentCatalogPage(agents = emptyList(), total = 0, limit = limit, offset = offset)
+
+    /** One catalog agent with its `systemPrompt` (`GET /api/agents/catalog/:slug`). */
+    suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem =
+        throw ApiError(status = 404, retryable = false, userMessage = "Agent nahi mila.")
+
+    /** Copies a catalog agent into the caller's own agents (`POST /api/agents/install`). */
+    suspend fun installAgent(slug: String): AgentItem =
+        throw ApiError(status = 503, retryable = true, userMessage = "Agent catalog abhi available nahi hai.")
 }
+
+/* ---------------------------------------------------------------- agent catalog */
+
+/** One shared catalog agent. [systemPrompt] is null in a list page and filled by the preview. */
+data class AgentCatalogItem(
+    val slug: String,
+    val name: String = slug,
+    val description: String = "",
+    val category: String = "",
+    val mode: String = "auto",
+    val version: String = "",
+    val installed: Boolean = false,
+    val systemPrompt: String? = null,
+)
+
+/** One page of `GET /api/agents/catalog`. */
+data class AgentCatalogPage(
+    val agents: List<AgentCatalogItem>,
+    val total: Int,
+    val limit: Int = CATALOG_PAGE_SIZE,
+    val offset: Int = 0,
+    val categories: List<String> = emptyList(),
+)
+
+/** Builds `/api/agents/catalog?q=&category=&limit=&offset=`, leaving out empty values. */
+fun agentCatalogPath(query: String, category: String?, limit: Int, offset: Int): String =
+    catalogPath(query, category, limit, offset).replaceFirst("/api/skills/catalog?", "/api/agents/catalog?")
+
+private fun parseAgentCatalogItem(obj: JSONObject): AgentCatalogItem? {
+    val slug = obj.optString("slug").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    if (slug.isBlank()) return null
+    fun text(key: String) = obj.optString(key).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    return AgentCatalogItem(
+        slug = slug,
+        name = text("name").ifBlank { slug },
+        description = text("description"),
+        category = text("category"),
+        mode = text("mode").ifBlank { "auto" },
+        version = text("version"),
+        installed = obj.optBoolean("installed", false),
+        systemPrompt = text("systemPrompt").takeIf { obj.has("systemPrompt") },
+    )
+}
+
+/** Parses `{ agents, total, limit, offset, categories }`. Rows without a slug are dropped. */
+fun parseAgentCatalogPage(body: String): AgentCatalogPage {
+    val root = try {
+        JSONObject(body.trim())
+    } catch (e: Exception) {
+        throw ApiError.forMalformedResponse("Agent catalog")
+    }
+    val arr = root.optJSONArray("agents")
+    val agents = ArrayList<AgentCatalogItem>(arr?.length() ?: 0)
+    if (arr != null) {
+        for (i in 0 until arr.length()) {
+            arr.optJSONObject(i)?.let(::parseAgentCatalogItem)?.let { agents += it }
+        }
+    }
+    val categoriesArr = root.optJSONArray("categories")
+    val categories = buildList {
+        if (categoriesArr != null) {
+            for (i in 0 until categoriesArr.length()) {
+                categoriesArr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
+            }
+        }
+    }
+    return AgentCatalogPage(
+        agents = agents,
+        total = root.optInt("total", agents.size).coerceAtLeast(agents.size),
+        limit = root.optInt("limit", CATALOG_PAGE_SIZE),
+        offset = root.optInt("offset", 0),
+        categories = categories,
+    )
+}
+
+/** Parses `{ "agent": catalogItem + systemPrompt }` from the preview endpoint. */
+fun parseAgentCatalogDetail(body: String): AgentCatalogItem? = runCatching {
+    val root = JSONObject(body.trim())
+    parseAgentCatalogItem(root.optJSONObject("agent") ?: root)?.let { it.copy(systemPrompt = it.systemPrompt.orEmpty()) }
+}.getOrNull()
 
 class InMemoryAgentsDataSource(
     seed: List<AgentItem> = emptyList(),
@@ -920,6 +1020,31 @@ class RemoteAgentsDataSource(
     override suspend fun fetch(): List<AgentItem> = withContext(Dispatchers.IO) {
         val body = client.requestOrThrow("GET", ApiConfig.url("/api/agents"), label = "Agents request")
         parseAgents(body)
+    }
+
+    override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): AgentCatalogPage =
+        withContext(Dispatchers.IO) {
+            val body = client.requestOrThrow(
+                "GET",
+                ApiConfig.url(agentCatalogPath(query, category, limit, offset)),
+                label = "Agent catalog",
+            )
+            parseAgentCatalogPage(body)
+        }
+
+    override suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/agents/catalog/${encodePathSegment(slug)}"),
+            label = "Agent details",
+        )
+        parseAgentCatalogDetail(body) ?: throw ApiError.forMalformedResponse("Agent details")
+    }
+
+    override suspend fun installAgent(slug: String): AgentItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("slug", slug).toString()
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/agents/install"), payload, label = "Install agent")
+        parseSingleAgent(body)?.takeIf { it.id.isNotBlank() } ?: AgentItem(id = slug, name = slug)
     }
 
     override suspend fun add(item: AgentItem): AgentItem = withContext(Dispatchers.IO) {
@@ -1168,6 +1293,32 @@ class AgentsRepository(
         agentsSource.deleteTrigger(agentId, triggerId)
     suspend fun runTrigger(agentId: String, triggerId: String): AgentTriggerItem =
         agentsSource.runTrigger(agentId, triggerId)
+
+    /** One agent catalog page. Throws [ApiError] on failure; the catalog screen shows it with Retry. */
+    suspend fun fetchCatalog(query: String, category: String?, offset: Int, limit: Int = CATALOG_PAGE_SIZE): AgentCatalogPage =
+        agentsSource.fetchCatalog(query, category, limit, offset)
+
+    /** One catalog agent with its system prompt, for the preview sheet. */
+    suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem = agentsSource.fetchCatalogAgent(slug)
+
+    /**
+     * Installs [slug] from the catalog and puts the returned agent into the
+     * Loaded roster (replacing an older row with the same id), so the Agents
+     * tab and the chat see it without a reload. Returns the installed agent,
+     * or a [WriteResult.Failure] message.
+     */
+    suspend fun install(slug: String): Pair<AgentItem?, WriteResult> = try {
+        val agent = agentsSource.installAgent(slug)
+        val current = (state.value as? AgentsUiState.Loaded)?.agents
+        if (current != null) {
+            _state.value = AgentsUiState.Loaded(current.filterNot { it.id == agent.id } + agent)
+        }
+        agent to WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Agent add nahi ho paya.")
+    }
 }
 
 /* ============================================================================
@@ -1199,7 +1350,188 @@ interface SkillsDataSource : RemoteDataSource<SkillItem> {
     suspend fun fetch(agentId: String? = null): List<SkillItem>
     suspend fun update(item: SkillItem): SkillItem
     suspend fun generateSkill(description: String, title: String = ""): SkillItem
+
+    /**
+     * One page of the shared skill catalog (`GET /api/skills/catalog`). The list
+     * never carries `bodyMd`; [fetchCatalogSkill] loads it for Details.
+     * The default is an empty catalog, so a source without one stays honest.
+     */
+    suspend fun fetchCatalog(
+        query: String = "",
+        category: String? = null,
+        limit: Int = CATALOG_PAGE_SIZE,
+        offset: Int = 0,
+    ): CatalogPage = CatalogPage(skills = emptyList(), total = 0, limit = limit, offset = offset)
+
+    /** One catalog entry with its full `bodyMd` (`GET /api/skills/catalog/:slug`). */
+    suspend fun fetchCatalogSkill(slug: String): CatalogSkill =
+        throw ApiError(status = 404, retryable = false, userMessage = "Skill nahi mila.")
+
+    /** Copies a catalog entry into the caller's own skills (`POST /api/skills/install`). */
+    suspend fun installSkill(slug: String): SkillItem =
+        throw ApiError(status = 503, retryable = true, userMessage = "Skill catalog abhi available nahi hai.")
 }
+
+/* ---------------------------------------------------------------- catalog */
+
+/** The catalog page size the Skill Library asks for. The server caps `limit` at 50. */
+const val CATALOG_PAGE_SIZE = 25
+
+/** One shared catalog entry. [bodyMd] is null in a list page and filled by Details. */
+data class CatalogSkill(
+    val slug: String,
+    val title: String = slug,
+    val description: String = "",
+    val category: String = "",
+    val version: String = "",
+    val installed: Boolean = false,
+    val bodyMd: String? = null,
+)
+
+/** One page of `GET /api/skills/catalog`. */
+data class CatalogPage(
+    val skills: List<CatalogSkill>,
+    val total: Int,
+    val limit: Int = CATALOG_PAGE_SIZE,
+    val offset: Int = 0,
+    val categories: List<String> = emptyList(),
+)
+
+/**
+ * The offset of the next page, or null when every row is already loaded.
+ *
+ * [loaded] is how many rows the list holds now. A short or empty page also ends
+ * paging even if [total] says more exist, so a catalog that shrank between two
+ * requests can never make the list ask forever.
+ */
+fun nextCatalogOffset(loaded: Int, total: Int, lastPageSize: Int = CATALOG_PAGE_SIZE, limit: Int = CATALOG_PAGE_SIZE): Int? =
+    if (loaded >= total || lastPageSize < limit || lastPageSize == 0) null else loaded
+
+/** Builds `/api/skills/catalog?q=&category=&limit=&offset=`, leaving out empty values. */
+fun catalogPath(query: String, category: String?, limit: Int, offset: Int): String {
+    val params = buildList {
+        val q = query.trim()
+        if (q.isNotEmpty()) add("q=" + encodePathSegment(q))
+        val cat = category?.trim()?.lowercase().orEmpty()
+        if (cat.isNotEmpty() && cat != "all") add("category=" + encodePathSegment(cat))
+        add("limit=$limit")
+        add("offset=${offset.coerceAtLeast(0)}")
+    }
+    return "/api/skills/catalog?" + params.joinToString("&")
+}
+
+private fun JSONObject.textOrEmpty(key: String): String =
+    optString(key).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+
+private fun parseCatalogItem(obj: JSONObject): CatalogSkill? {
+    val slug = obj.textOrEmpty("slug").ifBlank { obj.textOrEmpty("id") }
+    if (slug.isBlank()) return null
+    return CatalogSkill(
+        slug = slug,
+        title = obj.textOrEmpty("title").ifBlank { slug },
+        description = obj.textOrEmpty("description"),
+        category = obj.textOrEmpty("category"),
+        version = obj.textOrEmpty("version"),
+        installed = obj.optBoolean("installed", false),
+        bodyMd = obj.textOrEmpty("bodyMd").takeIf { obj.has("bodyMd") },
+    )
+}
+
+/** Parses `{ skills, total, limit, offset, categories }`. Rows without a slug are dropped. */
+fun parseCatalogPage(body: String): CatalogPage {
+    val root = try {
+        JSONObject(body.trim())
+    } catch (e: Exception) {
+        throw ApiError.forMalformedResponse("Skill catalog")
+    }
+    val arr = root.optJSONArray("skills")
+    val skills = ArrayList<CatalogSkill>(arr?.length() ?: 0)
+    if (arr != null) {
+        for (i in 0 until arr.length()) {
+            arr.optJSONObject(i)?.let(::parseCatalogItem)?.let { skills += it }
+        }
+    }
+    val categoriesArr = root.optJSONArray("categories")
+    val categories = buildList {
+        if (categoriesArr != null) {
+            for (i in 0 until categoriesArr.length()) {
+                categoriesArr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
+            }
+        }
+    }
+    return CatalogPage(
+        skills = skills,
+        total = root.optInt("total", skills.size).coerceAtLeast(skills.size),
+        limit = root.optInt("limit", CATALOG_PAGE_SIZE),
+        offset = root.optInt("offset", 0),
+        categories = categories,
+    )
+}
+
+/** Parses `{ "skill": catalogItem + bodyMd }` from the Details endpoint. */
+fun parseCatalogDetail(body: String): CatalogSkill? = runCatching {
+    val root = JSONObject(body.trim())
+    parseCatalogItem(root.optJSONObject("skill") ?: root)?.let { it.copy(bodyMd = it.bodyMd.orEmpty()) }
+}.getOrNull()
+
+/* ---------------------------------------------------------------- SKILL.md */
+
+/** What a `SKILL.md` upload holds: frontmatter `name` / `description` plus the Markdown body. */
+data class ParsedSkillMarkdown(
+    val name: String,
+    val description: String,
+    val body: String,
+)
+
+/**
+ * Splits a `SKILL.md` file into YAML frontmatter and body.
+ *
+ * Only the two keys the backend stores are read (`name`, `description`), each a
+ * single `key: value` line, with optional quotes. Anything else in the
+ * frontmatter is ignored. A file without a closing `---` is treated as all
+ * body, so a stray `---` never swallows the content. A missing name falls back
+ * to the first `# Heading` of the body.
+ */
+fun parseSkillMarkdown(raw: String): ParsedSkillMarkdown {
+    val text = raw.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
+    val lines = text.lines()
+    var name = ""
+    var description = ""
+    var bodyStart = 0
+    if (lines.firstOrNull()?.trim() == "---") {
+        val close = lines.drop(1).indexOfFirst { it.trim() == "---" || it.trim() == "..." }
+        if (close >= 0) {
+            for (line in lines.subList(1, close + 1)) {
+                val idx = line.indexOf(':')
+                if (idx <= 0 || line.startsWith(" ") || line.startsWith("\t")) continue
+                val key = line.substring(0, idx).trim().lowercase()
+                val value = line.substring(idx + 1).trim().let { v ->
+                    if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith('\'') && v.endsWith('\'')))) {
+                        v.substring(1, v.length - 1)
+                    } else v
+                }
+                when (key) {
+                    "name" -> name = value
+                    "description" -> description = value
+                }
+            }
+            bodyStart = close + 2
+        }
+    }
+    val body = lines.drop(bodyStart).joinToString("\n").trim()
+    if (name.isBlank()) {
+        name = body.lineSequence().firstOrNull { it.startsWith("# ") }?.removePrefix("# ")?.trim().orEmpty()
+    }
+    return ParsedSkillMarkdown(name = name.take(100), description = description.take(500), body = body)
+}
+
+/** A backend-valid skill id (`^[a-z0-9][a-z0-9-]{0,63}$`) from a display name, or "" when none fits. */
+fun skillSlugOf(name: String): String =
+    name.lowercase()
+        .replace(Regex("[^a-z0-9]+"), "-")
+        .trim('-')
+        .take(64)
+        .trimEnd('-')
 
 class InMemorySkillsDataSource(
     seed: List<SkillItem> = DuaAgentSkills.all.map {
@@ -1286,6 +1618,31 @@ class RemoteSkillsDataSource(
         Unit
     }
 
+    override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage =
+        withContext(Dispatchers.IO) {
+            val body = client.requestOrThrow(
+                "GET",
+                ApiConfig.url(catalogPath(query, category, limit, offset)),
+                label = "Skill catalog",
+            )
+            parseCatalogPage(body)
+        }
+
+    override suspend fun fetchCatalogSkill(slug: String): CatalogSkill = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/skills/catalog/${encodePathSegment(slug)}"),
+            label = "Skill details",
+        )
+        parseCatalogDetail(body) ?: throw ApiError.forMalformedResponse("Skill details")
+    }
+
+    override suspend fun installSkill(slug: String): SkillItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("slug", slug).toString()
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/skills/install"), payload, label = "Install skill")
+        parseSingleSkill(body)?.takeIf { it.id.isNotBlank() } ?: SkillItem(id = slug, title = slug)
+    }
+
     override suspend fun generateSkill(description: String, title: String): SkillItem = withContext(Dispatchers.IO) {
         val payload = JSONObject().put("description", description).put("title", title).toString()
         val body = client.requestOrThrow("POST", ApiConfig.url("/api/skills/generate"), payload, label = "Generate skill")
@@ -1359,6 +1716,38 @@ class SkillsRepository(
 
     suspend fun generateSkill(description: String, title: String = ""): SkillItem =
         skillsSource.generateSkill(description, title)
+
+    /** One catalog page. Throws [ApiError] on failure; the Skill Library shows it with Retry. */
+    suspend fun fetchCatalog(query: String, category: String?, offset: Int, limit: Int = CATALOG_PAGE_SIZE): CatalogPage =
+        skillsSource.fetchCatalog(query, category, limit, offset)
+
+    /** One catalog entry with its full Markdown body. */
+    suspend fun fetchCatalogSkill(slug: String): CatalogSkill = skillsSource.fetchCatalogSkill(slug)
+
+    /**
+     * Installs [slug] from the catalog and puts the returned row into the
+     * Loaded list (replacing an older row with the same id), so the Installed
+     * tab and the composer see it without a reload.
+     */
+    suspend fun install(slug: String): WriteResult = try {
+        val skill = skillsSource.installSkill(slug)
+        upsertLoaded(skill)
+        WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        WriteResult.Failure((e as? ApiError)?.userMessage ?: "Skill add nahi ho paya.")
+    }
+
+    /** `PUT /api/skills/:id` with only `enabled` changed (the `✓ Added` toggle). */
+    suspend fun setEnabled(skill: SkillItem, enabled: Boolean): WriteResult = update(skill.copy(enabled = enabled))
+
+    private fun upsertLoaded(skill: SkillItem) {
+        val current = (state.value as? SkillsUiState.Loaded)?.skills
+        if (current != null) {
+            _state.value = SkillsUiState.Loaded(current.filterNot { it.id == skill.id } + skill)
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

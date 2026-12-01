@@ -18,6 +18,8 @@ fun AgentsRoute(
     bottomBar: @Composable () -> Unit = {},
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     onSignIn: () -> Unit = {},
+    /** Non-null shows the row that opens the agent catalog. */
+    onBrowseCatalog: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AgentsScreen(
@@ -38,5 +40,6 @@ fun AgentsRoute(
         sort = uiState.sort,
         onSortChange = viewModel::setSort,
         visibleAgents = uiState.visibleAgents,
+        onBrowseCatalog = onBrowseCatalog,
     )
 }

@@ -62,7 +62,30 @@ data class ArtifactItem(
     val timestamp: String,
     val sizeBytes: Long,
     val url: String? = null,
+    /**
+     * Fixed kind from the backend (`website`, `document`, `image`, `code`,
+     * `data`, `other`). Empty for a row from an older server; the filter then
+     * falls back to [type].
+     */
+    val kind: String = "",
+    /** The owner's bookmark, stored on the server (`PUT /api/artifacts/:id`). */
+    val saved: Boolean = false,
+    /** `manual` or `chat` (auto-saved from a chat reply). */
+    val source: String = "manual",
+    /** The chat that produced it, when [source] is `chat`. */
+    val conversationId: String? = null,
+    /** The agent that produced it, when known. */
+    val agentId: String? = null,
 ) : Identifiable
+
+/** Reads the Artifacts v2 fields of one artifact JSON object onto [base]. */
+internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactItem = base.copy(
+    kind = o.optString("kind", "").takeIf { it.isNotBlank() && it != "null" } ?: base.kind,
+    saved = if (o.has("saved")) o.optBoolean("saved", false) else base.saved,
+    source = o.optString("source", "").takeIf { it == "chat" || it == "manual" } ?: base.source,
+    conversationId = o.optString("conversationId", "").takeIf { it.isNotBlank() && it != "null" } ?: base.conversationId,
+    agentId = o.optString("agentId", "").takeIf { it.isNotBlank() && it != "null" } ?: base.agentId,
+)
 
 data class ArtifactVersionItem(
     override val id: String,
@@ -160,6 +183,13 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
     suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> = emptyList()
 
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
+
+    /**
+     * Renames and/or bookmarks one artifact (`PUT /api/artifacts/:id`) and
+     * returns the stored row. A null field is left unchanged. Throws on failure.
+     */
+    suspend fun update(id: String, title: String? = null, saved: Boolean? = null): ArtifactItem =
+        throw ApiError(status = 503, retryable = true, userMessage = "Artifact update abhi available nahi hai.")
 }
 
 /**
@@ -224,6 +254,15 @@ class InMemoryArtifactsDataSource(
 
     override suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> =
         versions[artifactId]?.toList().orEmpty()
+
+    override suspend fun update(id: String, title: String?, saved: Boolean?): ArtifactItem {
+        val index = items.indexOfFirst { it.id == id }
+        if (index < 0) throw ApiError(status = 404, retryable = false, userMessage = "Artifact nahi mila.")
+        val current = items[index]
+        val next = current.copy(title = title ?: current.title, saved = saved ?: current.saved)
+        items[index] = next
+        return next
+    }
 
     override suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? {
         val artifact = items.firstOrNull { it.id == artifactId } ?: return null
@@ -293,6 +332,11 @@ class RemoteArtifactsDataSource(
             // JSONObject.NULL, not the string "null": a null url must be a JSON
             // null, not the four-character string.
             put("url", item.url ?: JSONObject.NULL)
+            // Artifacts v2: an undo re-add must keep the bookmark and kind.
+            if (item.kind.isNotBlank()) put("kind", item.kind)
+            put("saved", item.saved)
+            item.conversationId?.let { put("conversationId", it) }
+            item.agentId?.let { put("agentId", it) }
         }.toString()
         // requestOrThrow so a refused write reaches WriteResult.Failure with a
         // typed ApiError, which BaseRemoteRepository.writeFailureMessage shows
@@ -319,6 +363,34 @@ class RemoteArtifactsDataSource(
             label = "Artifacts request",
         )
         Unit
+    }
+
+    override suspend fun update(id: String, title: String?, saved: Boolean?): ArtifactItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            title?.let { put("title", it) }
+            saved?.let { put("saved", it) }
+        }.toString()
+        val response = client.requestOrThrow(
+            "PUT",
+            "$baseUrl/${encodePathSegment(id)}",
+            payload,
+            label = "Artifacts request",
+        )
+        val o = runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
+            ?: throw ApiError.forMalformedResponse("Artifacts request")
+        val stored = o.optString("id", "").takeIf { it.isNotBlank() }
+            ?: throw ApiError.forMalformedResponse("Artifacts request")
+        withArtifactV2Fields(
+            ArtifactItem(
+                id = stored,
+                title = o.optString("title", "").ifBlank { title ?: "Untitled artifact" },
+                type = o.optString("type", "").ifBlank { "File" },
+                timestamp = o.optString("timestamp", ""),
+                sizeBytes = o.optLong("sizeBytes", 0L),
+                url = o.optString("url", "").takeIf { it.isNotBlank() && it != "null" },
+            ),
+            o,
+        )
     }
 
     override suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> = withContext(Dispatchers.IO) {
@@ -368,13 +440,16 @@ class RemoteArtifactsDataSource(
             // defaulted, so a partial row still renders.
             val o = array.optJSONObject(i) ?: continue
             val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: continue
-            out += ArtifactItem(
-                id = id,
-                title = o.optString("title", "").ifBlank { "Untitled artifact" },
-                type = o.optString("type", "").ifBlank { "File" },
-                timestamp = o.optString("timestamp", ""),
-                sizeBytes = o.optLong("sizeBytes", 0L),
-                url = o.optString("url", "").takeIf { it.isNotBlank() },
+            out += withArtifactV2Fields(
+                ArtifactItem(
+                    id = id,
+                    title = o.optString("title", "").ifBlank { "Untitled artifact" },
+                    type = o.optString("type", "").ifBlank { "File" },
+                    timestamp = o.optString("timestamp", ""),
+                    sizeBytes = o.optLong("sizeBytes", 0L),
+                    url = o.optString("url", "").takeIf { it.isNotBlank() },
+                ),
+                o,
             )
         }
         return out
@@ -395,13 +470,16 @@ class RemoteArtifactsDataSource(
         val root = runCatching { JSONObject(text) }.getOrNull() ?: return sent
         val o = root.optJSONObject("artifact") ?: root
         val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: return sent
-        return ArtifactItem(
-            id = id,
-            title = o.optString("title", "").ifBlank { sent.title },
-            type = o.optString("type", "").ifBlank { sent.type },
-            timestamp = o.optString("timestamp", "").ifBlank { sent.timestamp },
-            sizeBytes = o.optLong("sizeBytes", sent.sizeBytes),
-            url = o.optString("url", "").takeIf { it.isNotBlank() } ?: sent.url,
+        return withArtifactV2Fields(
+            sent.copy(
+                id = id,
+                title = o.optString("title", "").ifBlank { sent.title },
+                type = o.optString("type", "").ifBlank { sent.type },
+                timestamp = o.optString("timestamp", "").ifBlank { sent.timestamp },
+                sizeBytes = o.optLong("sizeBytes", sent.sizeBytes),
+                url = o.optString("url", "").takeIf { it.isNotBlank() } ?: sent.url,
+            ),
+            o,
         )
     }
 
@@ -431,13 +509,16 @@ class RemoteArtifactsDataSource(
         val verObj = root.optJSONObject("version") ?: return null
         val artifact = if (artObj != null) {
             val id = artObj.optString("id", fallbackArtifactId)
-            ArtifactItem(
-                id = id,
-                title = artObj.optString("title", "Untitled artifact"),
-                type = artObj.optString("type", "File"),
-                timestamp = artObj.optString("timestamp", ""),
-                sizeBytes = artObj.optLong("sizeBytes", 0L),
-                url = artObj.optString("url", "").takeIf { it.isNotBlank() },
+            withArtifactV2Fields(
+                ArtifactItem(
+                    id = id,
+                    title = artObj.optString("title", "Untitled artifact"),
+                    type = artObj.optString("type", "File"),
+                    timestamp = artObj.optString("timestamp", ""),
+                    sizeBytes = artObj.optLong("sizeBytes", 0L),
+                    url = artObj.optString("url", "").takeIf { it.isNotBlank() },
+                ),
+                artObj,
             )
         } else {
             ArtifactItem(id = fallbackArtifactId, title = "Artifact", type = "File", timestamp = "", sizeBytes = 0L)
@@ -510,6 +591,32 @@ class ArtifactsRepository(
 
     /** Shown when an artifact could not be deleted. */
     override val deleteFailureFallback: String = "Artifact delete nahi ho paya."
+
+    /** Shown when a rename or bookmark could not be saved. */
+    val updateFailureFallback: String = "Artifact update nahi ho paya."
+
+    /**
+     * Renames and/or bookmarks [id] through the data source and puts the stored
+     * row into the Loaded list in place. Returns [WriteResult.Failure] with a
+     * user message when the server refuses.
+     */
+    suspend fun update(id: String, title: String? = null, saved: Boolean? = null): WriteResult {
+        val trimmed = title?.trim()
+        if (trimmed != null && (trimmed.isEmpty() || trimmed.length > 200)) {
+            return WriteResult.Failure("Naam 1 se 200 characters ka rakho.")
+        }
+        return try {
+            val stored = (source as ArtifactsDataSource).update(id, trimmed, saved)
+            itemsOf(_state.value)?.let { current ->
+                _state.value = loadedState(current.map { if (it.id == id) stored else it })
+            }
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WriteResult.Failure((e as? ApiError)?.userMessage ?: updateFailureFallback)
+        }
+    }
 
     /** Fetches version history for an artifact. */
     suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> =

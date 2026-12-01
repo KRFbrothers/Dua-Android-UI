@@ -23,7 +23,10 @@ data class ArtifactsUiState(
     val searchQuery: String = "",
     val filter: ArtifactFilter = ArtifactFilter.All,
     val viewMode: ArtifactViewMode = ArtifactViewMode.List,
+    /** Bookmarked ids shown on the rows: server `saved` plus device bookmarks. */
     val bookmarkedIds: Set<String> = emptySet(),
+    /** Bookmarks kept on this device only (SettingsStore), before Artifacts v2. */
+    val localBookmarkedIds: Set<String> = emptySet(),
     val seenIds: Set<String> = emptySet(),
     /** Dock Space dot: a loaded artifact the user has not yet looked at. */
     val hasUnreadSpace: Boolean = false,
@@ -38,4 +41,14 @@ internal fun visibleArtifacts(
     artifacts: List<ArtifactItem>,
     query: String,
     filter: ArtifactFilter,
-): List<ArtifactItem> = artifacts.filter { filter.matches(it) && matchesArtifactQuery(it, query) }
+    bookmarkedIds: Set<String> = emptySet(),
+): List<ArtifactItem> = artifacts.filter {
+    filter.matches(it, bookmarked = it.saved || it.id in bookmarkedIds) && matchesArtifactQuery(it, query)
+}
+
+/**
+ * Every bookmarked id: the server's `saved` rows plus bookmarks this device kept
+ * before Artifacts v2 (SettingsStore). The union keeps old bookmarks visible.
+ */
+internal fun bookmarkedIdsOf(artifacts: List<ArtifactItem>, localIds: Set<String>): Set<String> =
+    localIds + artifacts.filter { it.saved }.map { it.id }

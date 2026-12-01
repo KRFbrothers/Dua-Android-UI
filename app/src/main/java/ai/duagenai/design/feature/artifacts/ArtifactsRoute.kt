@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import ai.duagenai.design.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
@@ -35,6 +37,7 @@ fun ArtifactsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val bookmarkSyncFailed = stringResource(R.string.artifacts_bookmark_sync_failed)
     LaunchedEffect(uiState.artifacts) {
         val ids = uiState.artifacts.map { it.id }
         if (ids.isNotEmpty()) viewModel.markLoadedSeen()
@@ -69,9 +72,10 @@ fun ArtifactsRoute(
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
         onDelete = viewModel::delete,
-        onToggleBookmark = viewModel::toggleBookmark,
+        onToggleBookmark = { id -> viewModel.toggleBookmark(id, bookmarkSyncFailed) },
         onFetchVersions = viewModel::fetchVersions,
         onRevise = viewModel::reviseArtifact,
+        onRename = viewModel::rename,
         onSelectPane = { pane ->
             viewModel.selectPane(pane)
             if (pane == ArtifactPane.Memory) onOpenMemory()

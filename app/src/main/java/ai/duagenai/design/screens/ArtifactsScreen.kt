@@ -1,5 +1,11 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
@@ -181,11 +187,13 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
  * exactly — the same human labels [ArtifactItem.type] carries, so the chip set
  * cannot drift from the data without a compile-time-visible change here.
  */
-enum class ArtifactFilter(val label: String) {
+enum class ArtifactFilter(val label: String, private val kind: String? = null) {
     All("All"),
-    Image("Image"),
-    Document("Document"),
-    Webpage("Webpage"),
+    /** The owner's bookmarks: server-side `saved`, or a bookmark kept on this device. */
+    Saved("Saved"),
+    Image("Image", kind = "image"),
+    Document("Document", kind = "document"),
+    Webpage("Webpage", kind = "website"),
     Video("Video"),
     // Link and Code are real artifact types the app will produce but that the
     // demo set has none of yet. They are here for two reasons: the filter set
@@ -193,10 +201,18 @@ enum class ArtifactFilter(val label: String) {
     // the no-match panel REACHABLE — with only the four populated types every
     // chip matched something and that state could never be seen.
     Link("Link"),
-    Code("Code");
+    Code("Code", kind = "code");
 
-    /** True when [item] passes this filter. */
-    fun matches(item: ArtifactItem): Boolean = this == All || item.type == label
+    /**
+     * True when [item] passes this filter. A type filter matches the exact
+     * [ArtifactItem.type] label or, for a row from an Artifacts v2 server, its
+     * fixed [ArtifactItem.kind]. [Saved] matches when [bookmarked] is true.
+     */
+    fun matches(item: ArtifactItem, bookmarked: Boolean = item.saved): Boolean = when (this) {
+        All -> true
+        Saved -> bookmarked
+        else -> item.type == label || (kind != null && item.kind == kind)
+    }
 }
 
 /** How the artifacts are laid out. The reference's list/grid toggle. */
@@ -293,6 +309,8 @@ fun ArtifactsScreen(
     onToggleBookmark: (String) -> Unit = {},
     onFetchVersions: suspend (String) -> List<ArtifactVersionItem> = { emptyList() },
     onRevise: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
+    /** Renames one artifact: (id, new title). */
+    onRename: (String, String) -> Unit = { _, _ -> },
     onSelectPane: (ArtifactPane) -> Unit = {},
     onOpenInNewTab: ((String) -> Unit)? = null,
     onSignIn: () -> Unit = {},
@@ -324,6 +342,8 @@ fun ArtifactsScreen(
     // rotation should resurrect.
     var menuFor by remember { mutableStateOf<ArtifactItem?>(null) }
     var revisionSubject by remember { mutableStateOf<ArtifactItem?>(null) }
+    // The artifact whose rename dialog is open, by id (looked up from the list).
+    var renameId by rememberSaveable { mutableStateOf<String?>(null) }
 
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(
@@ -589,7 +609,14 @@ fun ArtifactsScreen(
                                             menuOpen = menuFor?.id == artifact.id,
                                             onLongPress = { menuFor = artifact },
                                             onMenuDismiss = { menuFor = null },
-                                            onOpen = { menuFor = null },
+                                            onOpen = {
+                                                menuFor = null
+                                                revisionSubject = artifact
+                                            },
+                                            onRename = {
+                                                menuFor = null
+                                                renameId = artifact.id
+                                            },
                                             onOpenInNewTab = {
                                                 menuFor = null
                                                 // The SHARED helper: it no-ops on
@@ -628,7 +655,14 @@ fun ArtifactsScreen(
                                             menuOpen = menuFor?.id == artifact.id,
                                             onLongPress = { menuFor = artifact },
                                             onMenuDismiss = { menuFor = null },
-                                            onOpen = { menuFor = null },
+                                            onOpen = {
+                                                menuFor = null
+                                                revisionSubject = artifact
+                                            },
+                                            onRename = {
+                                                menuFor = null
+                                                renameId = artifact.id
+                                            },
                                             onOpenInNewTab = {
                                                 menuFor = null
                                                 urlOpener.open(artifact.url)
@@ -707,6 +741,17 @@ fun ArtifactsScreen(
                 TextButton(onClick = { pendingDeleteId = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
+            },
+        )
+    }
+
+    all.firstOrNull { it.id == renameId }?.let { artifact ->
+        ArtifactRenameDialog(
+            artifact = artifact,
+            onDismiss = { renameId = null },
+            onConfirm = { title ->
+                renameId = null
+                onRename(artifact.id, title)
             },
         )
     }
@@ -1138,6 +1183,7 @@ private fun SwipeToDeleteArtifactRow(
     onOpen: () -> Unit,
     onOpenInNewTab: () -> Unit,
     onRevise: () -> Unit = {},
+    onRename: () -> Unit = {},
     onDelete: () -> Unit,
     onSwipeDelete: () -> Unit,
 ) {
@@ -1189,6 +1235,7 @@ private fun SwipeToDeleteArtifactRow(
                 onOpen = onOpen,
                 onOpenInNewTab = onOpenInNewTab,
                 onRevise = onRevise,
+                onRename = onRename,
                 onDelete = onDelete,
             )
         }
@@ -1306,6 +1353,7 @@ private fun SwipeToDeleteArtifactCard(
     onOpen: () -> Unit,
     onOpenInNewTab: () -> Unit,
     onRevise: () -> Unit = {},
+    onRename: () -> Unit = {},
     onDelete: () -> Unit,
     onSwipeDelete: () -> Unit,
 ) {
@@ -1353,6 +1401,7 @@ private fun SwipeToDeleteArtifactCard(
                 onOpen = onOpen,
                 onOpenInNewTab = onOpenInNewTab,
                 onRevise = onRevise,
+                onRename = onRename,
                 onDelete = onDelete,
             )
         }
@@ -1381,6 +1430,7 @@ private fun ArtifactContextMenu(
     onOpen: () -> Unit,
     onOpenInNewTab: () -> Unit,
     onRevise: () -> Unit = {},
+    onRename: () -> Unit = {},
     onDelete: () -> Unit,
 ) {
     // The URL is the item's own precondition: no URL, no enabled action.
@@ -1388,6 +1438,7 @@ private fun ArtifactContextMenu(
     val openCd = stringResource(R.string.artifacts_open_cd, artifact.title)
     val openNewTabCd = stringResource(R.string.artifacts_open_new_tab_cd, artifact.title)
     val revisionsCd = stringResource(R.string.artifacts_revisions_cd, artifact.title)
+    val renameCd = stringResource(R.string.artifacts_rename_cd, artifact.title)
     val shareCd = stringResource(R.string.artifacts_share_cd, artifact.title)
     val deleteCd = stringResource(R.string.artifacts_delete_cd, artifact.title)
 
@@ -1407,6 +1458,18 @@ private fun ArtifactContextMenu(
             modifier = Modifier
                 .minTouchTarget()
                 .semantics { contentDescription = openCd },
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(R.string.artifacts_action_rename),
+                    style = DuaGenAITextStyles.rowTitle,
+                )
+            },
+            onClick = onRename,
+            modifier = Modifier
+                .minTouchTarget()
+                .semantics { contentDescription = renameCd },
         )
         // Open in new tab. Enabled only when there is a URL to open — otherwise
         // it is a real disabled item with a helper line, not a tap that does
@@ -1851,6 +1914,8 @@ private fun ArtifactRevisionSheet(
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
     var versions by remember { mutableStateOf<List<ArtifactVersionItem>>(emptyList()) }
+    // Which version's content the viewer shows; null shows the newest.
+    var shownVersionId by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var instructionText by remember { mutableStateOf("") }
     var isSubmitting by remember { mutableStateOf(false) }
@@ -1941,12 +2006,58 @@ private fun ArtifactRevisionSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
+                    // The viewer: the chosen version's content (newest by default),
+                    // selectable so it can be copied, in a bounded scrolling box.
+                    val shown = versions.firstOrNull { it.id == shownVersionId } ?: versions.first()
+                    Text(
+                        text = stringResource(R.string.artifacts_content_title, shown.versionNum),
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(spacing.xs))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 240.dp)
+                            .clip(DuaGenAITheme.shapes.card)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .verticalScroll(rememberScrollState())
+                            .padding(spacing.sm)
+                            .testTag("artifact_content"),
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                text = shown.content.ifBlank { stringResource(R.string.artifacts_content_empty) },
+                                style = DuaGenAITextStyles.snippet.copy(
+                                    fontFamily = if (artifact.kind == "website" || shown.content.trimStart().startsWith("<")) {
+                                        FontFamily.Monospace
+                                    } else {
+                                        DuaGenAITextStyles.snippet.fontFamily
+                                    },
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(spacing.sm))
                     versions.forEach { version ->
-                        Column(Modifier.padding(vertical = spacing.xs)) {
+                        val showCd = stringResource(R.string.artifacts_show_version_cd, version.versionNum)
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .minTouchTarget()
+                                .clickable { shownVersionId = version.id }
+                                .semantics { contentDescription = showCd }
+                                .padding(vertical = spacing.xs),
+                        ) {
                             Text(
                                 text = stringResource(R.string.artifacts_version_label, version.versionNum),
                                 style = DuaGenAITextStyles.rowTitle,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = if (version.id == shown.id) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                             )
                             version.promptNote?.takeIf { it.isNotBlank() }?.let { note ->
                                 Text(
@@ -2024,6 +2135,61 @@ private fun ArtifactRevisionSheet(
             }
         }
     }
+}
+
+/**
+ * The title Rename would save, or null when Save must stay off: the trimmed
+ * input must be 1 to 200 characters and differ from the current title.
+ */
+internal fun artifactRenameTitle(input: String, current: String): String? {
+    val trimmed = input.trim()
+    return trimmed.takeIf { it.isNotEmpty() && it.length <= 200 && it != current }
+}
+
+/**
+ * Rename one artifact. Save is enabled for 1 to 200 characters that differ from
+ * the current title; the server trims and stores it (`PUT /api/artifacts/:id`).
+ */
+@Composable
+private fun ArtifactRenameDialog(
+    artifact: ArtifactItem,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var title by rememberSaveable(artifact.id) { mutableStateOf(artifact.title) }
+    val next = artifactRenameTitle(title, artifact.title)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.artifacts_rename_title)) },
+        text = {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.take(200) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.artifacts_rename_label)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("artifact_rename_field"),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { next?.let(onConfirm) },
+                enabled = next != null,
+                modifier = Modifier
+                    .minTouchTarget()
+                    .testTag("artifact_rename_save"),
+            ) {
+                Text(stringResource(R.string.artifacts_rename_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Preview(name = "Artifacts — empty", showBackground = true, widthDp = 390, heightDp = 844)
