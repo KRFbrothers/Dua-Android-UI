@@ -1,21 +1,13 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ChatDataSource
-import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
-import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsDataSource
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
-import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.isOfficialAgentId
-import ai.duagenai.design.data.safeChatErrorMessage
-import ai.duagenai.design.data.serverConversationId
 
 import ai.duagenai.design.theme.PandaMark
 import ai.duagenai.design.theme.DemoBadge
@@ -95,11 +87,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -131,13 +121,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
+import ai.duagenai.design.feature.chat.ChatRoute
+import ai.duagenai.design.feature.chat.ChatUiState
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import ai.duagenai.design.theme.LocalDuaGenAISpacing
 import ai.duagenai.design.theme.DuaGenAITextStyles
 import ai.duagenai.design.theme.DuaGenAITheme
@@ -297,11 +284,9 @@ private fun Message.toSaved(): SavedMessage = SavedMessage(
  * injected, so previews and the existing UI tests stay offline. A signed-in
  * session sends the turn to the live backend instead.
  */
-private const val AGENT_REPLY =
+internal const val AGENT_REPLY =
     "Got it — I've picked that up and I'm on it. I'll report back here as soon as it's done."
 
-/** How long the typing indicator shows before Agent's reply lands. */
-private const val AGENT_REPLY_DELAY_MS = 900L
 
 /** The clock label a freshly sent message carries, e.g. "9:41 AM". */
 internal fun nowLabel(): String =
@@ -473,79 +458,95 @@ fun ChatScreen(
     seed: List<Message> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
 ) {
-    // An incoming first message starts an EMPTY thread and is sent once — it
-    // must never sit behind a scripted dialogue. Otherwise the thread shows
-    // exactly the caller's [seed], which defaults to empty.
-    val initialSeed = if (initialMessage != null) emptyList() else seed
-    // The thread's initial content comes ONLY from the caller. Nothing here
-    // invents a conversation.
+    // Backward-compatible entry point: every existing caller (the @Previews,
+    // ChatTranscriptStoreTest) keeps this signature. The work happens in
+    // ChatRoute, which owns the ChatViewModel and renders the stateless
+    // ChatScreen overload below.
+    ChatRoute(
+        chatId = chatId,
+        modifier = modifier,
+        chatTitle = chatTitle,
+        isGroup = isGroup,
+        onBack = onBack,
+        enabledSkillIds = enabledSkillIds,
+        onToggleSkill = onToggleSkill,
+        mcpEnabled = mcpEnabled,
+        onToggleMcp = onToggleMcp,
+        onOpenAgentProfile = onOpenAgentProfile,
+        onOpenCreate = onOpenCreate,
+        onOpenVoiceLive = onOpenVoiceLive,
+        onInvite = onInvite,
+        transcriptStore = transcriptStore,
+        chatDataSource = chatDataSource,
+        conversationsSource = conversationsSource,
+        onConversationSaved = onConversationSaved,
+        isDuaWorkConversation = isDuaWorkConversation,
+        conversationId = conversationId,
+        initialMessage = initialMessage,
+        seed = seed.map { it.toSaved() },
+        dynamicSkills = dynamicSkills,
+    )
+}
+
+/**
+ * The chat thread UI, stateless: it draws [uiState] and reports every user
+ * intent through a lambda. All chat logic (send, stream, Stop, Retry, history,
+ * persistence, chips) lives in `ChatViewModel`; `ChatRoute` connects the two.
+ *
+ * What it still remembers itself is UI-element state only: the list scroll
+ * position, the open composer sheet and the top bar scroll behaviour. The
+ * composer draft is passed in as [draftState] because the text field edits it.
+ */
+@Composable
+fun ChatScreen(
+    uiState: ChatUiState,
+    draftState: TextFieldState,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    onSend: () -> Unit = {},
+    onStop: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    onAddContextChip: (String) -> Unit = {},
+    onRemoveContextChip: (String) -> Unit = {},
+    onShowSnackbar: (String) -> Unit = {},
+    onBack: () -> Unit = {},
+    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    onToggleSkill: (String) -> Unit = {},
+    mcpEnabled: Boolean = true,
+    onToggleMcp: (Boolean) -> Unit = {},
+    onOpenAgentProfile: (() -> Unit)? = null,
+    onOpenCreate: ((String) -> Unit)? = null,
+    onOpenVoiceLive: () -> Unit = {},
+    onInvite: () -> Unit = {},
+    dynamicSkills: List<SkillItem>? = null,
+) {
+    val chatId = uiState.chatId
+    val chatTitle = uiState.chatTitle
+    val isGroup = uiState.isGroup
+    val isOfficialAgent = uiState.isOfficialAgent
+    val messages = uiState.messages
+    val agentTyping = uiState.isStreaming
+    val contextChips = uiState.contextChips
+    val errorText = uiState.errorMessage.orEmpty()
+    val retryText = uiState.failedPrompt.orEmpty()
+    val showError = uiState.showError
+    val remoteSkills = uiState.remoteSkills
+    val send: () -> Unit = onSend
+    val stop: () -> Unit = onStop
+    val retry: () -> Unit = onRetry
+    val skills = enabledSkillIds
+    val toggleSkill = onToggleSkill
+    val mcp = mcpEnabled
+    val toggleMcp = onToggleMcp
+
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
-
-    // PER-THREAD message state, held in a RETAINED ViewModel — NOT in
-    // `rememberSaveable`.
-    //
-    // WHY: `rememberSaveable` writes its value into the Activity's
-    // saved-instance Bundle, which is a Binder transaction with a ~1 MB budget.
-    // A whole conversation (or a few threads' worth) overflows it and the
-    // process dies with `TransactionTooLargeException` while backgrounding —
-    // the user sees "the app crashes when I switch away". A transcript is
-    // application state, so it lives in the store, which survives rotation and
-    // is never serialised into the Bundle.
-    //
-    // The seed is rendered on the first frame (a pure read) and committed by the
-    // effect below, so the thread is never briefly empty.
-    val threads by transcriptStore.threads.collectAsState()
-    val messages: List<SavedMessage> = threads[chatId] ?: initialSeed.map { it.toSaved() }
-    LaunchedEffect(chatId) { transcriptStore.ensure(chatId, initialSeed.map { it.toSaved() }) }
-    // The composer's draft, saved the same way so a half-typed line survives a
-    // rotation. Also keyed on `chatId`, so drafts do not leak between threads.
-    // A draft is ONE short string, so the Bundle budget is a non-issue — this is
-    // exactly the state that belongs in `rememberSaveable`.
-    val draftState = rememberSaveable(chatId, saver = TextFieldState.Saver) { TextFieldState("") }
-    // Agent's reply is shown after a short beat, with the typing indicator up in
-    // the meantime. Plain `remember`, NOT `rememberSaveable`: the indicator is
-    // transient, and the coroutine that would clear it died with the old
-    // composition — restoring it would leave a spinner that never resolves.
-    var agentTyping by remember(chatId) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    // The pending reply, so Stop can cancel it.
-    var replyJob by remember { mutableStateOf<Job?>(null) }
-
-    // Local fallback for the agent tools when no caller hoists them (previews).
-    var localSkills by rememberSaveable { mutableStateOf(enabledSkillIds.toList()) }
-    var localMcp by rememberSaveable { mutableStateOf(mcpEnabled) }
-    val skills: Set<String> = if (onToggleSkill != null) enabledSkillIds else localSkills.toSet()
-    val toggleSkill: (String) -> Unit = onToggleSkill ?: { id ->
-        localSkills = if (id in localSkills) localSkills - id else localSkills + id
-    }
-    val mcp = if (onToggleMcp != null) mcpEnabled else localMcp
-    val toggleMcp: (Boolean) -> Unit = onToggleMcp ?: { localMcp = it }
     val listState = rememberLazyListState()
-    var remoteSkills by remember { mutableStateOf<List<SkillItem>?>(null) }
-    LaunchedEffect(chatId) {
-        if (TokenStore.token != null) {
-            try {
-                remoteSkills = withContext(Dispatchers.IO) {
-                    RemoteSkillsDataSource().fetch(if (isOfficialAgentThread(chatId)) OFFICIAL_AGENT_ID else null)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {}
-        }
-    }
 
     // Composer sheets (+ / Skills / MCP).
     var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
-    var contextChips by rememberSaveable(chatId) { mutableStateOf(listOf<String>()) }
-    val snackbarHostState = remember { SnackbarHostState() }
     val comingSoon = stringResource(R.string.composer_coming_soon)
-    val showComingSoon: () -> Unit = {
-        scope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(comingSoon)
-        }
-    }
+    val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
     val dictatePrompt = stringResource(R.string.voice_dictate_prompt)
     val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
     val dictateLauncher = rememberLauncherForActivityResult(
@@ -568,32 +569,13 @@ fun ChatScreen(
         try {
             dictateLauncher.launch(intent)
         } catch (_: ActivityNotFoundException) {
-            scope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(dictateUnavailable)
-            }
+            onShowSnackbar(dictateUnavailable)
         } catch (_: Exception) {
-            scope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(dictateUnavailable)
-            }
+            onShowSnackbar(dictateUnavailable)
         }
     }
-    val isOfficialAgent = isOfficialAgentThread(chatId) || isDuaWorkConversation
-    val timeoutMessage = stringResource(R.string.chat_request_timeout)
-    val emptyReplyMessage = stringResource(R.string.chat_reply_empty)
-    val interruptedMessage = stringResource(R.string.chat_reply_interrupted)
-    val replyFailedMessage = stringResource(R.string.chat_reply_failed)
-    // A failed live turn stays out of the transcript. These two short strings
-    // are enough to redraw the error bubble after rotation.
-    var errorText by rememberSaveable(chatId) { mutableStateOf("") }
-    var retryText by rememberSaveable(chatId) { mutableStateOf("") }
-    // The server UUID of a thread the app made, once its conversation row exists.
-    var savedConversationId by rememberSaveable(chatId) { mutableStateOf<String?>(null) }
-    val defaultConversationTitle = stringResource(R.string.chat_default_title)
 
     // The list is the conversation plus, while Agent is "typing", one extra row.
-    val showError = errorText.isNotEmpty() && !agentTyping
     val rows = messages.size +
         (if (agentTyping) 1 else 0) +
         (if (showError) 1 else 0)
@@ -602,260 +584,6 @@ fun ChatScreen(
     // message is added (and when the typing row or the error bubble appears).
     LaunchedEffect(rows, errorText) {
         if (rows > 0) listState.animateScrollToItem(rows - 1)
-    }
-
-    /**
-     * The server conversation of the one Dua Work thread: the owner's existing
-     * `dua-work` conversation, or (when [create]) a new one. Its UUID goes to
-     * the engine as `conversation_id`, which makes the engine save the turn in
-     * `dua_messages` (dua-backend `save_conversation_message`). Null on any
-     * failure: the chat still works, the turn is just not saved.
-     */
-    suspend fun findOrCreateDuaWorkConversation(create: Boolean): String? = try {
-        val found = withContext(Dispatchers.IO) {
-            val conversations = conversationsSource ?: RemoteConversationsDataSource()
-            conversations.fetch(null as String?)
-                .firstOrNull { isOfficialAgentId(it.agentId) && serverConversationId(it.id) == it.id }
-                ?.let { it to false }
-                ?: if (create) {
-                    conversations.add(
-                        ConversationItem(
-                            id = java.util.UUID.randomUUID().toString(),
-                            title = chatTitle.trim().take(200).ifBlank { defaultConversationTitle },
-                            agentId = OFFICIAL_AGENT_ID,
-                        ),
-                    ) to true
-                } else {
-                    null
-                }
-        }
-        found?.let { (item, created) ->
-            serverConversationId(item.id)?.also {
-                savedConversationId = it
-                if (created) onConversationSaved()
-            }
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }
-
-    suspend fun duaWorkConversation(create: Boolean): String? {
-        // A Dua Work conversation opened from History already is its server row.
-        serverConversationId(chatId)?.takeIf { it == chatId }?.let {
-            savedConversationId = it
-            return it
-        }
-        return findOrCreateDuaWorkConversation(create)
-    }
-
-    /**
-     * Creates this thread's server conversation (idempotent: the backend
-     * returns the existing row for a repeated id) and returns its UUID, or
-     * null when the thread has no server id or the save failed. A failed save
-     * only means this turn is not stored; the chat itself still works.
-     */
-    suspend fun ensureServerConversation(): String? {
-        if (isOfficialAgent) return duaWorkConversation(create = true)
-        val localId = serverConversationId(chatId) ?: return null
-        if (localId == chatId) return null
-        return try {
-            val stored = withContext(Dispatchers.IO) {
-                (conversationsSource ?: RemoteConversationsDataSource()).add(
-                    ConversationItem(
-                        id = chatId,
-                        title = chatTitle.trim().take(200).ifBlank { defaultConversationTitle },
-                    ),
-                )
-            }
-            serverConversationId(stored.id)?.also {
-                savedConversationId = it
-                onConversationSaved()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    fun launchReply(text: String, recordUser: Boolean) {
-        // Guarded twice over: blank text, or a reply still in flight.
-        if (text.isEmpty() || agentTyping) return
-        // What the user saw before this turn, read BEFORE the new bubble is
-        // appended. Only the Dua Work engine thread sends it; a Retry drops its
-        // own failed bubble, and the offline canned reply is never sent.
-        val history = if (isOfficialAgent) {
-            chatHistoryBefore(
-                transcript = transcriptStore.threads.value[chatId].orEmpty(),
-                text = text,
-                alreadyRecorded = !recordUser,
-                skipAgentText = AGENT_REPLY,
-            )
-        } else {
-            emptyList()
-        }
-        if (recordUser) {
-            // The store is the single writer: the screen never holds a mutable copy
-            // of the transcript, so a message cannot be lost by a stale local list.
-            transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel()))
-            draftState.edit { replace(0, length, "") }
-            contextChips = emptyList()
-        }
-        errorText = ""
-        retryText = ""
-        agentTyping = true
-        // Offline until there is a session or an injected source. This branch is
-        // what the existing UI tests drive: a 900ms beat, then [AGENT_REPLY].
-        val source = chatDataSource
-        val useLive = source != null || TokenStore.token != null
-        val skillSnapshot = skills
-        replyJob = scope.launch {
-            // A thread the app made (`dua-<uuid>`, `group_<uuid>`) is created
-            // on the server before its first send, so the backend saves every
-            // message and the chat survives an app restart. Only for a
-            // signed-in user on the real source (or an injected test source).
-            val serverId = conversationId ?: savedConversationId
-                ?: if (useLive && TokenStore.token != null &&
-                    (source == null || conversationsSource != null)
-                ) {
-                    ensureServerConversation()
-                } else {
-                    null
-                }
-            if (!useLive) {
-                delay(AGENT_REPLY_DELAY_MS)
-                agentTyping = false
-                transcriptStore.append(chatId, SavedMessage(SavedMessage.AGENT, AGENT_REPLY, nowLabel()))
-            } else {
-                val actualSource = source ?: RemoteChatDataSource()
-                var streamedAny = false
-                try {
-                    withContext(Dispatchers.IO) {
-                        actualSource.streamMessage(
-                            // Routing: every Dua Work thread goes to the engine,
-                            // whose route id is the home thread's; the transcript
-                            // still lives under this screen's own chatId.
-                            chatId = if (isOfficialAgent) AGENT_CHAT_ID else chatId,
-                            text = text,
-                            skills = skillSnapshot,
-                            history = history,
-                            conversationId = serverId,
-                            onChunk = { agentId, agentName, delta ->
-                                streamedAny = true
-                                agentTyping = false
-                                transcriptStore.appendOrUpdateStreaming(
-                                    chatId = chatId,
-                                    agentId = agentId,
-                                    agentName = agentName,
-                                    delta = delta,
-                                    time = nowLabel(),
-                                )
-                            },
-                            onAgentDone = { _, _ ->
-                                agentTyping = false
-                            },
-                        )
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: ChatReplyException) {
-                    // An empty or broken stream is a failed reply, never an
-                    // empty success. The sentence comes from strings.xml; the
-                    // manual Retry is offered only when nothing was shown.
-                    errorText = when (e.reason) {
-                        ChatReplyException.Reason.EMPTY_REPLY -> emptyReplyMessage
-                        ChatReplyException.Reason.INTERRUPTED -> interruptedMessage
-                    }
-                    if (!streamedAny) retryText = text
-                } catch (e: ApiError) {
-                    // Show the server's message even after a partial reply (the
-                    // partial text stays in the thread). Retry only when nothing
-                    // arrived, so a retry never doubles a half-written answer.
-                    // The message is checked again here (any source can throw
-                    // an ApiError): a trace- or token-like one becomes the
-                    // generic strings.xml sentence.
-                    errorText = if (e.timedOut) {
-                        timeoutMessage
-                    } else {
-                        safeChatErrorMessage(e.userMessage) ?: replyFailedMessage
-                    }
-                    if (e.retryable && !streamedAny) retryText = text
-                } catch (e: Exception) {
-                    // A raw exception message can hold a trace or a token, so
-                    // it is never shown; the generic strings.xml sentence is.
-                    if (!streamedAny) {
-                        errorText = replyFailedMessage
-                        retryText = text
-                    }
-                } finally {
-                    agentTyping = false
-                }
-            }
-        }
-    }
-
-    fun send() {
-        launchReply(draftState.text.toString().trim(), recordUser = true)
-    }
-
-    // One tap resends the failed user prompt. That bubble is already in the
-    // thread, so Retry does not add a second copy of it.
-    fun retry() {
-        val text = retryText
-        if (text.isEmpty() || agentTyping) return
-        launchReply(text, recordUser = false)
-    }
-
-    // A new thread opened with a first message sends it exactly once: only
-    // while the retained store still holds no message for this chat id.
-    LaunchedEffect(chatId) {
-        val first = initialMessage?.trim().orEmpty()
-        transcriptStore.ensure(chatId, initialSeed.map { it.toSaved() })
-        if (first.isNotEmpty() && transcriptStore.threads.value[chatId].isNullOrEmpty()) {
-            draftState.edit { replace(0, length, first) }
-            send()
-        } else if (TokenStore.token != null && isOfficialAgent &&
-            (chatDataSource == null || conversationsSource != null)
-        ) {
-            // Dua Work: reload the saved thread from its server conversation.
-            val serverId = duaWorkConversation(create = false) ?: return@LaunchedEffect
-            try {
-                val saved = withContext(Dispatchers.IO) {
-                    (conversationsSource ?: RemoteConversationsDataSource()).fetchMessages(serverId)
-                }
-                if (saved.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, saved)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {}
-        } else if (TokenStore.token != null && !isOfficialAgent && serverConversationId(chatId) != null) {
-            // Load persistent conversation history from GET /api/conversations/:id/messages.
-            // A local `dua-<uuid>` / `group_<uuid>` thread reads its server UUID.
-            val serverId = serverConversationId(chatId) ?: return@LaunchedEffect
-            try {
-                val saved = withContext(Dispatchers.IO) {
-                    (conversationsSource ?: RemoteConversationsDataSource()).fetchMessages(serverId)
-                }
-                // The row exists, so the next send can carry its id.
-                if (serverId != chatId) savedConversationId = serverId
-                if (saved.isNotEmpty()) {
-                    // Not `ensure`: the thread was already seeded above, so
-                    // `ensure` would drop the fetched history.
-                    transcriptStore.replaceIfEmpty(chatId, saved)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {}
-        }
-    }
-
-    // Stop: cancel the pending reply and drop the typing indicator. The user's
-    // message stays in the thread; Agent simply does not answer it.
-    fun stop() {
-        replyJob?.cancel()
-        replyJob = null
-        agentTyping = false
     }
 
     // Teamily canvas behind the thread. The top bar uses the same canvas colour
@@ -986,7 +714,7 @@ fun ChatScreen(
                     sending = agentTyping,
                     onStop = { stop() },
                     contextChips = contextChips,
-                    onDismissChip = { chip -> contextChips = contextChips - chip },
+                    onDismissChip = onRemoveContextChip,
                     modifier = Modifier.padding(
                         top = 4.dp,
                         bottom = 16.dp,
@@ -1111,7 +839,7 @@ fun ChatScreen(
                 sheet = ComposerSheet.None
                 val chip = contextLabels[key]
                 if (chip != null) {
-                    if (chip !in contextChips) contextChips = contextChips + chip
+                    if (chip !in contextChips) onAddContextChip(chip)
                 } else {
                     showComingSoon()
                 }

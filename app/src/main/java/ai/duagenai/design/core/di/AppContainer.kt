@@ -14,6 +14,7 @@ import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.feature.chat.ChatViewModel
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -108,9 +109,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val viewModelFactory: ViewModelProvider.Factory by lazy {
         viewModelFactory {
-            // The one ViewModel today. It takes no dependencies; Phase 2+
-            // adds an initializer per feature ViewModel, fed from this container.
+            // One initializer per ViewModel. ChatTranscriptStore takes no
+            // dependencies; ChatViewModel reads its thread (and any test seam)
+            // from CreationExtras, see ChatViewModel.create.
             initializer { ChatTranscriptStore() }
+            initializer { ChatViewModel.create(this) }
         }
     }
 }

@@ -1,0 +1,586 @@
+package ai.duagenai.design.feature.chat
+
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatReplyException
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.data.RemoteConversationsDataSource
+import ai.duagenai.design.data.RemoteSkillsDataSource
+import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.chatHistoryBefore
+import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.data.safeChatErrorMessage
+import ai.duagenai.design.data.serverConversationId
+import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.screens.AGENT_REPLY
+import ai.duagenai.design.screens.SavedMessage
+import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.screens.nowLabel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** How long the typing indicator shows before Agent's offline reply lands. */
+internal const val AGENT_REPLY_DELAY_MS = 900L
+
+/**
+ * Which thread a [ChatViewModel] serves. Fixed for the ViewModel's life except
+ * the fields [ChatViewModel.updateArgs] refreshes.
+ *
+ * @param seed the messages a thread starts with; previews only. Ignored when
+ *   [initialMessage] is set (a new thread starts empty).
+ */
+data class ChatArgs(
+    val chatId: String,
+    val chatTitle: String,
+    val isGroup: Boolean = false,
+    val isDuaWorkConversation: Boolean = false,
+    val conversationId: String? = null,
+    val initialMessage: String? = null,
+    val seed: List<SavedMessage> = emptyList(),
+)
+
+/**
+ * The user-facing sentences the ViewModel needs, resolved from `strings.xml`
+ * by the route (a ViewModel holds no `Context`). Nothing here is a literal.
+ */
+data class ChatStrings(
+    val timeout: String,
+    val emptyReply: String,
+    val interrupted: String,
+    val replyFailed: String,
+    val defaultConversationTitle: String,
+)
+
+/**
+ * The chat thread's business logic: sending, streaming, Stop, Retry, history
+ * loading, conversation persistence, mode and context chips.
+ *
+ * Moved out of `ChatScreen` (Phase 2) without changing what the user sees:
+ * every branch below is the old composable code, with `rememberSaveable`
+ * fields now in [SavedStateHandle] and plain `remember` fields in [uiState].
+ *
+ * Messages are not stored here: [ChatTranscriptStore] stays the single
+ * writer of every transcript (shared by all threads), and this ViewModel
+ * mirrors this thread's slice into [ChatUiState.messages].
+ *
+ * @param chatDataSource injected reply source (tests). Null: the live
+ *   [RemoteChatDataSource] once a session token exists, else the canned
+ *   offline reply.
+ * @param conversationsSource injected conversations source (tests). Null:
+ *   [RemoteConversationsDataSource].
+ */
+class ChatViewModel(
+    args: ChatArgs,
+    private val transcriptStore: ChatTranscriptStore,
+    private val strings: ChatStrings,
+    private val chatDataSource: ChatDataSource? = null,
+    private val conversationsSource: ConversationsDataSource? = null,
+    savedState: SavedStateHandle? = null,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val replyDelayMs: Long = AGENT_REPLY_DELAY_MS,
+    private val sessionToken: () -> String? = { TokenStore.token },
+    private val remoteChat: () -> ChatDataSource = { RemoteChatDataSource() },
+    private val remoteConversations: () -> ConversationsDataSource = { RemoteConversationsDataSource() },
+    private val fetchRemoteSkills: suspend (agentId: String?) -> List<SkillItem> = { RemoteSkillsDataSource().fetch(it) },
+) : ViewModel() {
+
+    private val chatId = args.chatId
+
+    // What `ChatScreen` used to keep in `rememberSaveable`, now in the
+    // SavedStateHandle so it still survives process death. Without a handle
+    // (a preview harness, a plain unit test) a local map keeps it in memory.
+    private val saved: SavedValues = SavedValues(savedState)
+    private var chatTitle = args.chatTitle
+    private var isDuaWorkConversation = args.isDuaWorkConversation
+    private var conversationId = args.conversationId
+    private val initialMessage = args.initialMessage
+
+    // An incoming first message starts an EMPTY thread and is sent once; it
+    // must never sit behind a scripted dialogue.
+    private val initialSeed: List<SavedMessage> = if (initialMessage != null) emptyList() else args.seed
+
+    private val isOfficialAgent: Boolean
+        get() = isOfficialAgentThread(chatId) || isDuaWorkConversation
+
+    /** The server UUID of a thread the app made, once its conversation row exists. */
+    private var savedConversationId: String?
+        get() = saved[KEY_SAVED_CONVERSATION_ID]
+        set(value) { saved[KEY_SAVED_CONVERSATION_ID] = value }
+
+    private val _uiState = MutableStateFlow(
+        ChatUiState(
+            chatId = chatId,
+            chatTitle = args.chatTitle,
+            isGroup = args.isGroup,
+            messages = transcriptStore.threads.value[chatId] ?: initialSeed,
+            selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
+            contextChips = saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty(),
+            failedPrompt = saved[KEY_RETRY],
+            errorMessage = saved[KEY_ERROR],
+            isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaWorkConversation,
+        ),
+    )
+
+    /** The thread's state. The route collects it with `collectAsStateWithLifecycle`. */
+    val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<ChatUiEvent>(Channel.BUFFERED)
+
+    /** One-time side effects; never replayed to a new collector. */
+    val events: Flow<ChatUiEvent> = _events.receiveAsFlow()
+
+    /**
+     * Called after a new thread was saved on the server, so History can
+     * refresh. Set by the route while it is composed (it is a nav callback,
+     * not state); null otherwise.
+     */
+    var onConversationSaved: (() -> Unit)? = null
+
+    /** The pending reply, so Stop can cancel it. */
+    private var replyJob: Job? = null
+    private var started = false
+
+    init {
+        // Mirror the store: a write from elsewhere (the agent profile's "Clear
+        // Chat History") must reach this thread too.
+        viewModelScope.launch {
+            transcriptStore.threads
+                .map { it[chatId] }
+                .distinctUntilChanged()
+                .collect { syncMessages() }
+        }
+    }
+
+    // ------------------------------------------------------------ intents
+
+    /**
+     * The first-composition work the old `LaunchedEffect(chatId)` blocks did:
+     * seed the thread, send a new thread's first message once, or reload a
+     * saved thread's history; and fetch the Skills sheet's remote list.
+     * Runs once per ViewModel, so a rotation does not repeat it.
+     */
+    fun start(skills: Set<String>) {
+        if (started) return
+        started = true
+        transcriptStore.ensure(chatId, initialSeed)
+        syncMessages()
+        if (sessionToken() != null) {
+            viewModelScope.launch {
+                try {
+                    val fetched = withContext(ioDispatcher) {
+                        fetchRemoteSkills(if (isOfficialAgentThread(chatId)) OFFICIAL_AGENT_ID else null)
+                    }
+                    _uiState.update { it.copy(remoteSkills = fetched) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {}
+            }
+        }
+        val first = initialMessage?.trim().orEmpty()
+        if (first.isNotEmpty() && transcriptStore.threads.value[chatId].isNullOrEmpty()) {
+            launchReply(first, recordUser = true, skills = skills)
+        } else if (sessionToken() != null && isOfficialAgent &&
+            (chatDataSource == null || conversationsSource != null)
+        ) {
+            // Dua Work: reload the saved thread from its server conversation.
+            loadHistory(serverIdOf = { duaWorkConversation(create = false) })
+        } else if (sessionToken() != null && !isOfficialAgent && serverConversationId(chatId) != null) {
+            // A local `dua-<uuid>` / `group_<uuid>` thread reads its server UUID.
+            loadHistory(
+                serverIdOf = { serverConversationId(chatId) },
+                // The row exists, so the next send can carry its id.
+                onFetched = { serverId -> if (serverId != chatId) savedConversationId = serverId },
+            )
+        }
+    }
+
+    /**
+     * Sends [text] (already the composer's draft) as a new user turn.
+     * Returns false, doing nothing, for blank text or while a reply is pending;
+     * the caller clears the draft only on true.
+     */
+    fun send(text: String, skills: Set<String>): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || _uiState.value.isStreaming) return false
+        launchReply(trimmed, recordUser = true, skills = skills)
+        return true
+    }
+
+    /**
+     * One tap resends the failed user prompt. That bubble is already in the
+     * thread, so Retry does not add a second copy of it.
+     */
+    fun retryLastFailed(skills: Set<String>) {
+        val text = _uiState.value.failedPrompt.orEmpty()
+        if (text.isEmpty() || _uiState.value.isStreaming) return
+        launchReply(text, recordUser = false, skills = skills)
+    }
+
+    /**
+     * Stop: cancel the pending reply and drop the typing indicator. The user's
+     * message stays in the thread; Agent simply does not answer it. Nothing is
+     * re-sent.
+     */
+    fun onStop() {
+        replyJob?.cancel()
+        replyJob = null
+        _uiState.update { it.copy(isStreaming = false) }
+    }
+
+    fun selectMode(mode: String) {
+        if (mode !in ChatModes.all) return
+        saved[KEY_MODE] = mode
+        _uiState.update { it.copy(selectedMode = mode) }
+    }
+
+    /** Adds a Quick Actions context chip (Memory, Recall) once. */
+    fun addContextChip(chip: String) {
+        if (chip in _uiState.value.contextChips) return
+        setChips(_uiState.value.contextChips + chip)
+    }
+
+    fun removeContextChip(chip: String) {
+        setChips(_uiState.value.contextChips - chip)
+    }
+
+    /** Queues a snackbar; the route shows it once. */
+    fun showSnackbar(message: String) {
+        _events.trySend(ChatUiEvent.ShowSnackbar(message))
+    }
+
+    /**
+     * Refreshes the caller-owned fields that may change while the thread is
+     * open (the nav host learns `isDuaWorkConversation` once History loads).
+     */
+    fun updateArgs(chatTitle: String, isGroup: Boolean, isDuaWorkConversation: Boolean, conversationId: String?) {
+        this.chatTitle = chatTitle
+        this.isDuaWorkConversation = isDuaWorkConversation
+        this.conversationId = conversationId
+        _uiState.update {
+            it.copy(
+                chatTitle = chatTitle,
+                isGroup = isGroup,
+                isOfficialAgent = isOfficialAgentThread(chatId) || isDuaWorkConversation,
+            )
+        }
+    }
+
+    // ------------------------------------------------------------ internals
+
+    private fun syncMessages() {
+        val messages = transcriptStore.threads.value[chatId] ?: initialSeed
+        _uiState.update { if (it.messages === messages) it else it.copy(messages = messages) }
+    }
+
+    private fun setChips(chips: List<String>) {
+        saved[KEY_CHIPS] = ArrayList(chips)
+        _uiState.update { it.copy(contextChips = chips) }
+    }
+
+    private fun setFailure(errorMessage: String?, failedPrompt: String?) {
+        saved[KEY_ERROR] = errorMessage
+        saved[KEY_RETRY] = failedPrompt
+        _uiState.update { it.copy(errorMessage = errorMessage, failedPrompt = failedPrompt) }
+    }
+
+    private fun setStreaming(value: Boolean) {
+        _uiState.update { if (it.isStreaming == value) it else it.copy(isStreaming = value) }
+    }
+
+    private fun conversations(): ConversationsDataSource = conversationsSource ?: remoteConversations()
+
+    private fun loadHistory(serverIdOf: suspend () -> String?, onFetched: (String) -> Unit = {}) {
+        viewModelScope.launch {
+            val serverId = serverIdOf() ?: return@launch
+            _uiState.update { it.copy(isLoadingHistory = true) }
+            try {
+                val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
+                onFetched(serverId)
+                // Not `ensure`: the thread was already seeded, so `ensure`
+                // would drop the fetched history.
+                if (saved.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, saved)
+                syncMessages()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            } finally {
+                _uiState.update { it.copy(isLoadingHistory = false) }
+            }
+        }
+    }
+
+    /**
+     * The server conversation of the one Dua Work thread: the owner's existing
+     * `dua-work` conversation, or (when [create]) a new one. Its UUID goes to
+     * the engine as `conversation_id`, which makes the engine save the turn in
+     * `dua_messages`. Null on any failure: the chat still works, the turn is
+     * just not saved.
+     */
+    private suspend fun findOrCreateDuaWorkConversation(create: Boolean): String? = try {
+        val found = withContext(ioDispatcher) {
+            val conversations = conversations()
+            conversations.fetch(null as String?)
+                .firstOrNull { isOfficialAgentId(it.agentId) && serverConversationId(it.id) == it.id }
+                ?.let { it to false }
+                ?: if (create) {
+                    conversations.add(
+                        ConversationItem(
+                            id = java.util.UUID.randomUUID().toString(),
+                            title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
+                            agentId = OFFICIAL_AGENT_ID,
+                        ),
+                    ) to true
+                } else {
+                    null
+                }
+        }
+        found?.let { (item, created) ->
+            serverConversationId(item.id)?.also {
+                savedConversationId = it
+                if (created) onConversationSaved?.invoke()
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun duaWorkConversation(create: Boolean): String? {
+        // A Dua Work conversation opened from History already is its server row.
+        serverConversationId(chatId)?.takeIf { it == chatId }?.let {
+            savedConversationId = it
+            return it
+        }
+        return findOrCreateDuaWorkConversation(create)
+    }
+
+    /**
+     * Creates this thread's server conversation (idempotent: the backend
+     * returns the existing row for a repeated id) and returns its UUID, or
+     * null when the thread has no server id or the save failed.
+     */
+    private suspend fun ensureServerConversation(): String? {
+        if (isOfficialAgent) return duaWorkConversation(create = true)
+        val localId = serverConversationId(chatId) ?: return null
+        if (localId == chatId) return null
+        return try {
+            val stored = withContext(ioDispatcher) {
+                conversations().add(
+                    ConversationItem(
+                        id = chatId,
+                        title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
+                    ),
+                )
+            }
+            serverConversationId(stored.id)?.also {
+                savedConversationId = it
+                onConversationSaved?.invoke()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun launchReply(text: String, recordUser: Boolean, skills: Set<String>) {
+        // Guarded twice over: blank text, or a reply still in flight.
+        if (text.isEmpty() || _uiState.value.isStreaming) return
+        val official = isOfficialAgent
+        // What the user saw before this turn, read BEFORE the new bubble is
+        // appended. Only the Dua Work engine thread sends it.
+        val history = if (official) {
+            chatHistoryBefore(
+                transcript = transcriptStore.threads.value[chatId].orEmpty(),
+                text = text,
+                alreadyRecorded = !recordUser,
+                skipAgentText = AGENT_REPLY,
+            )
+        } else {
+            emptyList()
+        }
+        if (recordUser) {
+            transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel()))
+            syncMessages()
+            setChips(emptyList())
+        }
+        setFailure(null, null)
+        setStreaming(true)
+        // Offline until there is a session or an injected source.
+        val source = chatDataSource
+        val useLive = source != null || sessionToken() != null
+        replyJob = viewModelScope.launch {
+            // A thread the app made (`dua-<uuid>`, `group_<uuid>`) is created on
+            // the server before its first send, so the backend saves every
+            // message. Only for a signed-in user on the real source (or an
+            // injected test source together with an injected conversations one).
+            val serverId = conversationId ?: savedConversationId
+                ?: if (useLive && sessionToken() != null &&
+                    (source == null || conversationsSource != null)
+                ) {
+                    ensureServerConversation()
+                } else {
+                    null
+                }
+            if (!useLive) {
+                delay(replyDelayMs)
+                setStreaming(false)
+                transcriptStore.append(chatId, SavedMessage(SavedMessage.AGENT, AGENT_REPLY, nowLabel()))
+                syncMessages()
+                return@launch
+            }
+            val actualSource = source ?: remoteChat()
+            var streamedAny = false
+            try {
+                withContext(ioDispatcher) {
+                    actualSource.streamMessage(
+                        // Every Dua Work thread goes to the engine, whose route id
+                        // is the home thread's; the transcript stays under chatId.
+                        chatId = if (official) AGENT_CHAT_ID else chatId,
+                        text = text,
+                        skills = skills,
+                        history = history,
+                        conversationId = serverId,
+                        onChunk = { agentId, agentName, delta ->
+                            streamedAny = true
+                            setStreaming(false)
+                            transcriptStore.appendOrUpdateStreaming(
+                                chatId = chatId,
+                                agentId = agentId,
+                                agentName = agentName,
+                                delta = delta,
+                                time = nowLabel(),
+                            )
+                            syncMessages()
+                        },
+                        onAgentDone = { _, _ -> setStreaming(false) },
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ChatReplyException) {
+                // An empty or broken stream is a failed reply, never an empty
+                // success. Retry only when nothing was shown.
+                setFailure(
+                    errorMessage = when (e.reason) {
+                        ChatReplyException.Reason.EMPTY_REPLY -> strings.emptyReply
+                        ChatReplyException.Reason.INTERRUPTED -> strings.interrupted
+                    },
+                    failedPrompt = text.takeIf { !streamedAny },
+                )
+            } catch (e: ApiError) {
+                // The server's message even after a partial reply (the partial
+                // text stays); a trace- or token-like one becomes the generic
+                // sentence. Retry only when nothing arrived.
+                setFailure(
+                    errorMessage = if (e.timedOut) {
+                        strings.timeout
+                    } else {
+                        safeChatErrorMessage(e.userMessage) ?: strings.replyFailed
+                    },
+                    failedPrompt = text.takeIf { e.retryable && !streamedAny },
+                )
+            } catch (_: Exception) {
+                // A raw exception message can hold a trace or a token, so it is
+                // never shown; the generic strings.xml sentence is.
+                if (!streamedAny) setFailure(strings.replyFailed, text)
+            } finally {
+                setStreaming(false)
+            }
+        }
+    }
+
+    companion object {
+        private const val KEY_SAVED_CONVERSATION_ID = "chat_saved_conversation_id"
+        private const val KEY_MODE = "chat_selected_mode"
+        private const val KEY_CHIPS = "chat_context_chips"
+        private const val KEY_ERROR = "chat_error_text"
+        private const val KEY_RETRY = "chat_retry_text"
+
+        /** Required: which thread. */
+        val ARGS_KEY = object : CreationExtras.Key<ChatArgs> {}
+
+        /** Required: the nav host's shared transcript store. */
+        val TRANSCRIPT_STORE_KEY = object : CreationExtras.Key<ChatTranscriptStore> {}
+
+        /** Required: the sentences from `strings.xml`. */
+        val STRINGS_KEY = object : CreationExtras.Key<ChatStrings> {}
+
+        /** Optional test seam: an injected reply source. */
+        val CHAT_DATA_SOURCE_KEY = object : CreationExtras.Key<ChatDataSource> {}
+
+        /** Optional test seam: an injected conversations source. */
+        val CONVERSATIONS_SOURCE_KEY = object : CreationExtras.Key<ConversationsDataSource> {}
+
+        /**
+         * Builds a [ChatViewModel] from [extras]. Used by
+         * `AppContainer.viewModelFactory` and by [Factory].
+         */
+        fun create(extras: CreationExtras): ChatViewModel {
+            val savedState = try {
+                extras.createSavedStateHandle()
+            } catch (_: IllegalArgumentException) {
+                // A host without a SavedStateRegistryOwner (a preview harness).
+                null
+            } catch (_: IllegalStateException) {
+                null
+            }
+            return ChatViewModel(
+                args = requireNotNull(extras[ARGS_KEY]) { "ChatViewModel needs ARGS_KEY" },
+                transcriptStore = requireNotNull(extras[TRANSCRIPT_STORE_KEY]) { "ChatViewModel needs TRANSCRIPT_STORE_KEY" },
+                strings = requireNotNull(extras[STRINGS_KEY]) { "ChatViewModel needs STRINGS_KEY" },
+                chatDataSource = extras[CHAT_DATA_SOURCE_KEY],
+                conversationsSource = extras[CONVERSATIONS_SOURCE_KEY],
+                savedState = savedState,
+            )
+        }
+
+        /**
+         * Fallback factory for hosts without `DuaGenAIApplication` (`@Preview`,
+         * a test harness Application). Same construction as the container's.
+         */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { create(this) }
+        }
+    }
+}
+
+/** [SavedStateHandle] when there is one, else an in-memory map. */
+private class SavedValues(private val handle: SavedStateHandle?) {
+    private val local = HashMap<String, Any?>()
+
+    @Suppress("UNCHECKED_CAST")
+    operator fun <T> get(key: String): T? = if (handle != null) handle[key] else local[key] as T?
+
+    operator fun <T> set(key: String, value: T?) {
+        if (handle != null) handle[key] = value else local[key] = value
+    }
+}
