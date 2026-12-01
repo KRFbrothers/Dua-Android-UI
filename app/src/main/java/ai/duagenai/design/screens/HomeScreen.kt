@@ -63,6 +63,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -115,7 +117,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -2103,13 +2107,28 @@ fun AgentsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = bottomBar,
         // The header applies its own `statusBarsPadding()`, so the Scaffold must
-        // not add the system-bar inset a second time.
+        // not add the system-bar inset a second time. IME (and the nav bar when
+        // no dock is passed) are applied to the content below, not here.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val bottomPadding = with(density) {
+            agentsContentBottomPx(
+                imeBottomPx = WindowInsets.ime.getBottom(this),
+                navigationBarBottomPx = WindowInsets.navigationBars.getBottom(this),
+                scaffoldInnerBottomPx = inner.calculateBottomPadding().roundToPx(),
+            ).toDp()
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(inner),
+                .padding(
+                    start = inner.calculateStartPadding(layoutDirection),
+                    end = inner.calculateEndPadding(layoutDirection),
+                    top = inner.calculateTopPadding(),
+                    bottom = bottomPadding,
+                ),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -2239,6 +2258,22 @@ fun AgentsScreen(
         }
     }
 }
+
+/**
+ * Bottom inset for the Agents search field and list.
+ *
+ * [AgentsScreen] zeroes [Scaffold] system-bar insets so the header can apply
+ * `statusBarsPadding()` itself. The dock already consumes the navigation bar,
+ * so stacking IME padding on top of the Scaffold inner bottom would leave a
+ * gap above the keyboard. Taking the largest of the IME, the navigation bar
+ * (for previews or a missing dock) and the Scaffold inner bottom lifts the
+ * search field and the last list items above the keyboard without that gap.
+ */
+internal fun agentsContentBottomPx(
+    imeBottomPx: Int,
+    navigationBarBottomPx: Int,
+    scaffoldInnerBottomPx: Int,
+): Int = maxOf(imeBottomPx, navigationBarBottomPx, scaffoldInnerBottomPx)
 
 /** The three segments of the Agents tab switcher. */
 private enum class AgentsTab { Agents, Teams, Automations }
