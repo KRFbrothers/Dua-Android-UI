@@ -56,16 +56,6 @@
             column="9"/>
     </issue>
 
-    <issue
-        id="RedundantLabel"
-        message="Redundant label can be removed"
-        errorLine1="            android:label=&quot;@string/app_name&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="32"
-            column="13"/>
-    </issue>
 
     <issue
         id="ModifierParameter"
@@ -144,180 +134,22 @@
             column="71"/>
     </issue>
 
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var selectedCategory by rememberSaveable { mutableStateOf(0) } // 0: All, 1: Personas, 2: Built-in, 3: MCP"
-        errorLine2="                                               ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/ai/duagenai/design/screens/LiveFlows.kt"
-            line="1489"
-            column="48"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.avatar_backend_architect` appears to be unused">
-        <location
-            file="src/main/res/drawable-nodpi/avatar_backend_architect.png"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.avatar_code_reviewer` appears to be unused">
-        <location
-            file="src/main/res/drawable-nodpi/avatar_code_reviewer.png"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.avatar_frontend_developer` appears to be unused">
-        <location
-            file="src/main/res/drawable-nodpi/avatar_frontend_developer.png"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.chat_agent_placeholder` appears to be unused"
-        errorLine1="    &lt;string name=&quot;chat_agent_placeholder&quot;>Type a message...&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="60"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.chat_thread_placeholder` appears to be unused"
-        errorLine1="    &lt;string name=&quot;chat_thread_placeholder&quot;>Message %1$s…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="61"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.chat_empty_try_asking` appears to be unused"
-        errorLine1="    &lt;string name=&quot;chat_empty_try_asking&quot;>Try asking:&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="113"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.voice_permission_denied` appears to be unused"
-        errorLine1="    &lt;string name=&quot;voice_permission_denied&quot;>Microphone permission is needed for voice features&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="126"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.voice_recording_discarded` appears to be unused"
-        errorLine1="    &lt;string name=&quot;voice_recording_discarded&quot;>Voice note discarded&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="127"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.voice_recording_failed` appears to be unused"
-        errorLine1="    &lt;string name=&quot;voice_recording_failed&quot;>Could not record audio&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="128"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.voice_cancel_recording` appears to be unused"
-        errorLine1="    &lt;string name=&quot;voice_cancel_recording&quot;>Cancel recording&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="129"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.voice_send_recording` appears to be unused"
-        errorLine1="    &lt;string name=&quot;voice_send_recording&quot;>Send voice note&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="130"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.voice_recording_indicator` appears to be unused"
-        errorLine1="    &lt;string name=&quot;voice_recording_indicator&quot;>Recording...&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="131"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.voice_dictate_cd` appears to be unused"
-        errorLine1="    &lt;string name=&quot;voice_dictate_cd&quot;>Voice dictate&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="132"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.agents_section_managed` appears to be unused"
-        errorLine1="    &lt;string name=&quot;agents_section_managed&quot;>MANAGED&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="196"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.artifacts_preview_label` appears to be unused"
-        errorLine1="    &lt;string name=&quot;artifacts_preview_label&quot;>PREVIEW&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="228"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;chat_agent_placeholder&quot;>Type a message...&lt;/string>"
-        errorLine2="                                          ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="60"
-            column="43"/>
-    </issue>
 
     <issue
         id="TypographyEllipsis"
@@ -363,16 +195,6 @@
             column="41"/>
     </issue>
 
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;voice_recording_indicator&quot;>Recording...&lt;/string>"
-        errorLine2="                                             ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="131"
-            column="46"/>
-    </issue>
 
     <issue
         id="TypographyEllipsis"
@@ -403,15 +225,5 @@
             file="src/main/res/drawable/dua_user_avatar.jpg"/>
     </issue>
 
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `Bitmap.scale` instead?"
-        errorLine1="            return Bitmap.createScaledBitmap("
-        errorLine2="                   ^">
-        <location
-            file="src/main/java/ai/duagenai/design/data/SettingsStore.kt"
-            line="346"
-            column="20"/>
-    </issue>
 
 </issues>

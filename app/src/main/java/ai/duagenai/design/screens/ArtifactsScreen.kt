@@ -49,7 +49,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -854,7 +854,7 @@ private fun ViewModeToggle(
             ) {
                 Icon(
                     imageVector = if (entry == ArtifactViewMode.List) {
-                        Icons.Filled.ViewList
+                        Icons.AutoMirrored.Filled.ViewList
                     } else {
                         Icons.Filled.GridView
                     },

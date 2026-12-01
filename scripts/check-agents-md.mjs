@@ -526,9 +526,10 @@ claim("2", "the Kotlin Android plugin is not applied", () => {
   const ok = !/org\.jetbrains\.kotlin\.android/.test(src);
   return { ok, expected: "no org.jetbrains.kotlin.android plugin", actual: ok ? "absent" : "applied" };
 });
-claim("2", "android.suppressUnsupportedCompileSdk=37.1 in gradle.properties", () =>
-  has("gradle.properties", "android.suppressUnsupportedCompileSdk=37.1"),
-);
+claim("2", "no android.suppressUnsupportedCompileSdk in gradle.properties", () => {
+  const ok = !read("gradle.properties").includes("android.suppressUnsupportedCompileSdk");
+  return { ok, expected: "absent", actual: ok ? "absent" : "present" };
+});
 claim("2", "core-ktx 1.19.1", () => has("app/build.gradle.kts", "androidx.core:core-ktx:1.19.1"));
 claim("2", "activity-compose 1.13.0", () =>
   has("app/build.gradle.kts", "androidx.activity:activity-compose:1.13.0"),
