@@ -8,6 +8,8 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -65,7 +67,12 @@ class ArtifactsV2UiTest {
     fun `rename from the context menu saves the new name`() {
         val repo = repository()
         compose.setContent {
-            DuaGenAITheme(darkTheme = false) { ArtifactsScreen(repository = repo) }
+            // The rename dialog is its own window, and under Robolectric that window
+            // holds focus, so the text cursor would blink forever and the test never
+            // goes idle. A steady cursor changes nothing the test asserts.
+            CompositionLocalProvider(LocalCursorBlinkEnabled provides false) {
+                DuaGenAITheme(darkTheme = false) { ArtifactsScreen(repository = repo) }
+            }
         }
         waitForText("Bakery Landing")
         compose.onNodeWithContentDescription("Bakery Landing, Website").performTouchInput { longClick() }
