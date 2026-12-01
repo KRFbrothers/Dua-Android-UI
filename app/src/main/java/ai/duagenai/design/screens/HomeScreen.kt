@@ -168,6 +168,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
@@ -2091,6 +2092,8 @@ fun AgentsScreen(
     sort: AgentsSort? = null,
     onSortChange: ((AgentsSort) -> Unit)? = null,
     visibleAgents: List<AgentItem>? = null,
+    /** Non-null shows the "Browse ready-made agents" row that opens the agent catalog. */
+    onBrowseCatalog: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -2220,6 +2223,9 @@ fun AgentsScreen(
                                 },
                             )
                         }
+                        if (onBrowseCatalog != null) {
+                            AgentCatalogEntryRow(onClick = onBrowseCatalog)
+                        }
                         if (visible.isEmpty()) {
                             AgentsEmptyState(
                                 modifier = Modifier.weight(1f),
@@ -2280,6 +2286,38 @@ fun AgentsScreen(
                 }
                 }
             }
+        }
+    }
+}
+
+/** The row on the Agents tab that opens the agent catalog. At least 48dp tall. */
+@Composable
+private fun AgentCatalogEntryRow(onClick: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val cd = stringResource(R.string.agent_catalog_browse_cd)
+    Surface(
+        shape = TeamilyShapes.md,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.xs)
+            .heightIn(min = MinTouchTarget)
+            .clip(TeamilyShapes.md)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = cd }
+            .testTag("agents_browse_catalog"),
+    ) {
+        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md)) {
+            Text(
+                text = stringResource(R.string.agent_catalog_browse_title),
+                style = DuaGenAITextStyles.rowTitle,
+            )
+            Text(
+                text = stringResource(R.string.agent_catalog_browse_body),
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
         }
     }
 }

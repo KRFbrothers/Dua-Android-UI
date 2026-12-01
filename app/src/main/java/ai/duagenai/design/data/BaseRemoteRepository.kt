@@ -842,7 +842,107 @@ interface AgentsDataSource : RemoteDataSource<AgentItem> {
     suspend fun updateTrigger(agentId: String, triggerId: String, triggerType: String, cronExpr: String?, prompt: String, conversationId: String?, enabled: Boolean): AgentTriggerItem
     suspend fun deleteTrigger(agentId: String, triggerId: String)
     suspend fun runTrigger(agentId: String, triggerId: String): AgentTriggerItem
+
+    /**
+     * One page of the shared agent catalog (`GET /api/agents/catalog`). The list
+     * never carries `systemPrompt`; [fetchCatalogAgent] loads it for the preview.
+     * The default is an empty catalog, so a source without one stays honest.
+     */
+    suspend fun fetchCatalog(
+        query: String = "",
+        category: String? = null,
+        limit: Int = CATALOG_PAGE_SIZE,
+        offset: Int = 0,
+    ): AgentCatalogPage = AgentCatalogPage(agents = emptyList(), total = 0, limit = limit, offset = offset)
+
+    /** One catalog agent with its `systemPrompt` (`GET /api/agents/catalog/:slug`). */
+    suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem =
+        throw ApiError(status = 404, retryable = false, userMessage = "Agent nahi mila.")
+
+    /** Copies a catalog agent into the caller's own agents (`POST /api/agents/install`). */
+    suspend fun installAgent(slug: String): AgentItem =
+        throw ApiError(status = 503, retryable = true, userMessage = "Agent catalog abhi available nahi hai.")
 }
+
+/* ---------------------------------------------------------------- agent catalog */
+
+/** One shared catalog agent. [systemPrompt] is null in a list page and filled by the preview. */
+data class AgentCatalogItem(
+    val slug: String,
+    val name: String = slug,
+    val description: String = "",
+    val category: String = "",
+    val mode: String = "auto",
+    val version: String = "",
+    val installed: Boolean = false,
+    val systemPrompt: String? = null,
+)
+
+/** One page of `GET /api/agents/catalog`. */
+data class AgentCatalogPage(
+    val agents: List<AgentCatalogItem>,
+    val total: Int,
+    val limit: Int = CATALOG_PAGE_SIZE,
+    val offset: Int = 0,
+    val categories: List<String> = emptyList(),
+)
+
+/** Builds `/api/agents/catalog?q=&category=&limit=&offset=`, leaving out empty values. */
+fun agentCatalogPath(query: String, category: String?, limit: Int, offset: Int): String =
+    catalogPath(query, category, limit, offset).replaceFirst("/api/skills/catalog?", "/api/agents/catalog?")
+
+private fun parseAgentCatalogItem(obj: JSONObject): AgentCatalogItem? {
+    val slug = obj.optString("slug").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    if (slug.isBlank()) return null
+    fun text(key: String) = obj.optString(key).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    return AgentCatalogItem(
+        slug = slug,
+        name = text("name").ifBlank { slug },
+        description = text("description"),
+        category = text("category"),
+        mode = text("mode").ifBlank { "auto" },
+        version = text("version"),
+        installed = obj.optBoolean("installed", false),
+        systemPrompt = text("systemPrompt").takeIf { obj.has("systemPrompt") },
+    )
+}
+
+/** Parses `{ agents, total, limit, offset, categories }`. Rows without a slug are dropped. */
+fun parseAgentCatalogPage(body: String): AgentCatalogPage {
+    val root = try {
+        JSONObject(body.trim())
+    } catch (e: Exception) {
+        throw ApiError.forMalformedResponse("Agent catalog")
+    }
+    val arr = root.optJSONArray("agents")
+    val agents = ArrayList<AgentCatalogItem>(arr?.length() ?: 0)
+    if (arr != null) {
+        for (i in 0 until arr.length()) {
+            arr.optJSONObject(i)?.let(::parseAgentCatalogItem)?.let { agents += it }
+        }
+    }
+    val categoriesArr = root.optJSONArray("categories")
+    val categories = buildList {
+        if (categoriesArr != null) {
+            for (i in 0 until categoriesArr.length()) {
+                categoriesArr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
+            }
+        }
+    }
+    return AgentCatalogPage(
+        agents = agents,
+        total = root.optInt("total", agents.size).coerceAtLeast(agents.size),
+        limit = root.optInt("limit", CATALOG_PAGE_SIZE),
+        offset = root.optInt("offset", 0),
+        categories = categories,
+    )
+}
+
+/** Parses `{ "agent": catalogItem + systemPrompt }` from the preview endpoint. */
+fun parseAgentCatalogDetail(body: String): AgentCatalogItem? = runCatching {
+    val root = JSONObject(body.trim())
+    parseAgentCatalogItem(root.optJSONObject("agent") ?: root)?.let { it.copy(systemPrompt = it.systemPrompt.orEmpty()) }
+}.getOrNull()
 
 class InMemoryAgentsDataSource(
     seed: List<AgentItem> = emptyList(),
@@ -920,6 +1020,31 @@ class RemoteAgentsDataSource(
     override suspend fun fetch(): List<AgentItem> = withContext(Dispatchers.IO) {
         val body = client.requestOrThrow("GET", ApiConfig.url("/api/agents"), label = "Agents request")
         parseAgents(body)
+    }
+
+    override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): AgentCatalogPage =
+        withContext(Dispatchers.IO) {
+            val body = client.requestOrThrow(
+                "GET",
+                ApiConfig.url(agentCatalogPath(query, category, limit, offset)),
+                label = "Agent catalog",
+            )
+            parseAgentCatalogPage(body)
+        }
+
+    override suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/agents/catalog/${encodePathSegment(slug)}"),
+            label = "Agent details",
+        )
+        parseAgentCatalogDetail(body) ?: throw ApiError.forMalformedResponse("Agent details")
+    }
+
+    override suspend fun installAgent(slug: String): AgentItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("slug", slug).toString()
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/agents/install"), payload, label = "Install agent")
+        parseSingleAgent(body)?.takeIf { it.id.isNotBlank() } ?: AgentItem(id = slug, name = slug)
     }
 
     override suspend fun add(item: AgentItem): AgentItem = withContext(Dispatchers.IO) {
@@ -1168,6 +1293,32 @@ class AgentsRepository(
         agentsSource.deleteTrigger(agentId, triggerId)
     suspend fun runTrigger(agentId: String, triggerId: String): AgentTriggerItem =
         agentsSource.runTrigger(agentId, triggerId)
+
+    /** One agent catalog page. Throws [ApiError] on failure; the catalog screen shows it with Retry. */
+    suspend fun fetchCatalog(query: String, category: String?, offset: Int, limit: Int = CATALOG_PAGE_SIZE): AgentCatalogPage =
+        agentsSource.fetchCatalog(query, category, limit, offset)
+
+    /** One catalog agent with its system prompt, for the preview sheet. */
+    suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem = agentsSource.fetchCatalogAgent(slug)
+
+    /**
+     * Installs [slug] from the catalog and puts the returned agent into the
+     * Loaded roster (replacing an older row with the same id), so the Agents
+     * tab and the chat see it without a reload. Returns the installed agent,
+     * or a [WriteResult.Failure] message.
+     */
+    suspend fun install(slug: String): Pair<AgentItem?, WriteResult> = try {
+        val agent = agentsSource.installAgent(slug)
+        val current = (state.value as? AgentsUiState.Loaded)?.agents
+        if (current != null) {
+            _state.value = AgentsUiState.Loaded(current.filterNot { it.id == agent.id } + agent)
+        }
+        agent to WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Agent add nahi ho paya.")
+    }
 }
 
 /* ============================================================================
