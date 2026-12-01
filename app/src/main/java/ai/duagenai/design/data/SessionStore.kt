@@ -130,6 +130,8 @@ object EncryptedTokenStore {
     /** The pre-migration EncryptedSharedPreferences file. */
     const val LEGACY_PREFS_FILE_NAME = "dua_encrypted_auth_prefs"
     const val KEY_AUTH_TOKEN = "auth_bearer_token"
+    /** The Supabase refresh token, stored and encrypted exactly like the access token. */
+    const val KEY_REFRESH_TOKEN = "auth_refresh_token"
 
     private const val KEY_ALIAS = "dua_auth_token_key"
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
@@ -204,7 +206,8 @@ object EncryptedTokenStore {
         val normalized = TokenStore.normalizeToken(token)
         val editor = prefs(context).edit()
         if (normalized == null) {
-            editor.remove(KEY_AUTH_TOKEN)
+            // Signed out: the refresh token must not outlive the session.
+            editor.remove(KEY_AUTH_TOKEN).remove(KEY_REFRESH_TOKEN)
         } else {
             val key = if (isEncrypted(context)) secretKey() else null
             editor.putString(KEY_AUTH_TOKEN, if (key != null) encrypt(key, normalized) else normalized)
@@ -237,9 +240,34 @@ object EncryptedTokenStore {
         return TokenStore.normalizeToken(plain)
     }
 
-    /** Removes the stored bearer token, new and legacy. */
+    /** Encrypts and stores the refresh token, or removes it when null/blank. */
+    fun saveRefreshToken(context: Context, token: String?) {
+        val normalized = TokenStore.normalizeToken(token)
+        val editor = prefs(context).edit()
+        if (normalized == null) {
+            editor.remove(KEY_REFRESH_TOKEN)
+        } else {
+            val key = if (isEncrypted(context)) secretKey() else null
+            editor.putString(KEY_REFRESH_TOKEN, if (key != null) encrypt(key, normalized) else normalized)
+        }
+        editor.commit()
+    }
+
+    /** The saved refresh token, or null (none saved, or no longer decryptable). */
+    fun readRefreshToken(context: Context): String? {
+        val stored = prefs(context).getString(KEY_REFRESH_TOKEN, null) ?: return null
+        if (!stored.startsWith(CIPHERTEXT_PREFIX)) return TokenStore.normalizeToken(stored)
+        val plain = secretKey()?.let { runCatching { decrypt(it, stored) }.getOrNull() }
+        if (plain == null) {
+            prefs(context).edit().remove(KEY_REFRESH_TOKEN).commit()
+            return null
+        }
+        return TokenStore.normalizeToken(plain)
+    }
+
+    /** Removes the stored bearer and refresh tokens, new and legacy. */
     fun clearToken(context: Context) {
-        prefs(context).edit().remove(KEY_AUTH_TOKEN).commit()
+        prefs(context).edit().remove(KEY_AUTH_TOKEN).remove(KEY_REFRESH_TOKEN).commit()
         deleteLegacyStore(context)
     }
 
@@ -305,6 +333,21 @@ object TokenStore {
     private val _session = MutableStateFlow<String?>(null)
 
     /**
+     * The latest Supabase refresh token. The access token expires (the
+     * backend's Supabase `jwt_expiry` is one hour); [refreshSession] trades this
+     * for a new pair through `POST /api/account/refresh`, so a signed-in user is
+     * not thrown out after an hour. Supabase rotates it on every refresh.
+     */
+    @Volatile
+    private var refreshToken: String? = null
+
+    /** Application context, known once [persistTo] or a save ran; used to persist a refresh. */
+    @Volatile
+    private var appContext: Context? = null
+
+    private val refreshLock = Any()
+
+    /**
      * The current token as observable state.
      *
      * This is what the nav host collects. It is a [StateFlow] — not a plain var
@@ -335,7 +378,10 @@ object TokenStore {
         // `TokenStore.token =`; only the bytecode name changes.
         @JvmName("assignToken")
         set(value) {
-            _session.value = normalizeToken(value)
+            val normalized = normalizeToken(value)
+            // Signing out (null) ends the refresh token too.
+            if (normalized == null) refreshToken = null
+            _session.value = normalized
         }
 
     /** True when a token is present. */
@@ -361,10 +407,84 @@ object TokenStore {
      * future API requests carry `Authorization: Bearer <token>`.
      */
     fun saveEncryptedToken(context: Context, value: String?): String? {
+        appContext = context.applicationContext
         val normalized = normalizeToken(value)
         EncryptedTokenStore.saveToken(context, normalized)
+        if (normalized == null) {
+            refreshToken = null
+        } else {
+            // Sign-in put the refresh token in memory first ([rememberRefreshToken]).
+            EncryptedTokenStore.saveRefreshToken(context, refreshToken)
+        }
         _session.value = normalized
         return normalized
+    }
+
+    /**
+     * Keeps the refresh token a sign-in returned, and saves it encrypted when
+     * the app context is known. Called by `RemoteAccountDataSource.emailLogin`.
+     */
+    fun rememberRefreshToken(value: String?) {
+        val normalized = normalizeToken(value)
+        refreshToken = normalized
+        appContext?.let { EncryptedTokenStore.saveRefreshToken(it, normalized) }
+    }
+
+    /**
+     * Trades the saved refresh token for a new session, and returns the new
+     * access token, or null when there is none to use.
+     *
+     * Called by [JsonHttpClient] after a `401`, with the token that request
+     * carried ([failedToken]). Only one refresh runs at a time; a request that
+     * failed with an already-replaced token just gets the current one.
+     *
+     * - success: the new access and refresh tokens are kept and saved, and
+     *   [session] updates, so every later request carries the new token;
+     * - the backend refuses the refresh token (401/403): the session is over,
+     *   it is cleared, and the app shows signed-out;
+     * - network trouble: nothing changes, and the caller reports its own 401.
+     *
+     * Uses its own [HttpTransport], never [JsonHttpClient], so a refresh can
+     * never trigger another refresh.
+     */
+    fun refreshSession(
+        failedToken: String?,
+        transport: HttpTransport = UrlConnectionTransport(),
+    ): String? = synchronized(refreshLock) {
+        val current = _session.value
+        if (current != null && current != failedToken) return current
+        val refresh = refreshToken
+            ?: appContext?.let { EncryptedTokenStore.readRefreshToken(it) }
+            ?: return null
+        val body = try {
+            transport.execute(
+                "POST",
+                ApiConfig.url("/api/account/refresh"),
+                org.json.JSONObject().put("refreshToken", refresh).toString(),
+                null,
+            )
+        } catch (e: HttpStatusException) {
+            if (e.code == 401 || e.code == 403) {
+                refreshToken = null
+                appContext?.let { EncryptedTokenStore.clearToken(it) }
+                _session.value = null
+            }
+            return null
+        } catch (e: java.io.IOException) {
+            return null
+        }
+        val session = runCatching { org.json.JSONObject(body).optJSONObject("session") }.getOrNull()
+            ?: return null
+        val access = normalizeToken(session.optString("accessToken"))
+            ?: return null
+        val newRefresh = normalizeToken(session.optString("refreshToken")) ?: refresh
+        refreshToken = newRefresh
+        appContext?.let {
+            EncryptedTokenStore.saveToken(it, access)
+            EncryptedTokenStore.saveRefreshToken(it, newRefresh)
+        }
+        _session.value = access
+        access
     }
 
     /** Reads the token directly from [EncryptedSharedPreferences]. */
@@ -374,11 +494,13 @@ object TokenStore {
     /** Clears the token from both [EncryptedSharedPreferences] and in-memory state. */
     fun clearEncryptedToken(context: Context) {
         EncryptedTokenStore.clearToken(context)
+        refreshToken = null
         _session.value = null
     }
 
     /** Signs out: clears the token, so every request goes back to anonymous. */
     fun clear() {
+        refreshToken = null
         _session.value = null
     }
 
@@ -418,10 +540,14 @@ object TokenStore {
         scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     ) {
         if (persistJob?.isActive == true) return
+        appContext = context.applicationContext
         val persistence = SessionPersistence.get(context)
         persistJob = scope.launch {
             val saved = persistence.read()
-            if (_session.value == null && saved != null) setToken(saved)
+            if (_session.value == null && saved != null) {
+                setToken(saved)
+                if (refreshToken == null) refreshToken = EncryptedTokenStore.readRefreshToken(context)
+            }
             _session.collect { persistence.write(it) }
         }
     }
