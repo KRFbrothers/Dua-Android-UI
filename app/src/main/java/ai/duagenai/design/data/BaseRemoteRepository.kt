@@ -1431,6 +1431,30 @@ class RemoteAccountDataSource(
         }
     }
 
+    /**
+     * Saves [name] as this account's display name on the server
+     * (`PUT /api/account/profile`), the name the friend circle sees.
+     *
+     * The backend needs the signed-in account id (`expectedAccountId`) so a
+     * name typed under one account is never written to another; it is read
+     * from `GET /api/account/session` first.
+     *
+     * @return the name the server stored (spaces collapsed, trimmed).
+     */
+    suspend fun saveDisplayName(name: String): String = withContext(Dispatchers.IO) {
+        val session = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Profile")
+        val accountId = runCatching { JSONObject(session).optJSONObject("user")?.optString("id") }
+            .getOrNull()?.trim().orEmpty()
+        if (accountId.isEmpty()) throw ApiError(status = 401, retryable = false, userMessage = "Profile: sign-in required.")
+        val payload = JSONObject()
+            .put("displayName", name.trim())
+            .put("expectedAccountId", accountId)
+            .toString()
+        val body = client.requestOrThrow("PUT", ApiConfig.url("/api/account/profile"), body = payload, label = "Profile")
+        runCatching { JSONObject(body).optJSONObject("user")?.optString("displayName") }
+            .getOrNull()?.takeIf { it.isNotBlank() } ?: name.trim()
+    }
+
     /** Stores the access and refresh tokens of a `{ session: {...} }` body and returns the access token. */
     private fun storeSession(body: String, label: String): String {
         val accessToken = try {

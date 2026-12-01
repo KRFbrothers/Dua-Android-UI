@@ -63,6 +63,9 @@ import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.SkillsUiState
 import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.RemoteAccountDataSource
+import android.widget.Toast
+import kotlinx.coroutines.CancellationException
 import ai.duagenai.design.screens.AgentsScreen
 import ai.duagenai.design.screens.AppearanceScreen
 import ai.duagenai.design.screens.ArtifactsScreen
@@ -350,6 +353,8 @@ fun DuaGenAINavHost(
      * of building one from [TokenStore]. Production never passes it.
      */
     conversationsRepositoryOverride: ConversationsRepository? = null,
+    /** Account calls (name sync); a test passes one with a fake transport. */
+    accountDataSourceOverride: RemoteAccountDataSource? = null,
     /** Test seam for the agents repository. Production never passes it. */
     agentsRepositoryOverride: AgentsRepository? = null,
     /** Test seam for the skills repository. Production never passes it. */
@@ -357,6 +362,8 @@ fun DuaGenAINavHost(
 ) {
     val context = LocalContext.current
     val settings = remember(context) { SettingsStore(context.applicationContext) }
+    val accountDataSource = remember(accountDataSourceOverride) { accountDataSourceOverride ?: RemoteAccountDataSource() }
+    val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
     // The Artifacts data source. Created once here and passed into the screen,
     // so the screen holds no data of its own.
     //
@@ -687,7 +694,22 @@ fun DuaGenAINavHost(
                     // Decoded + downsampled on IO inside the store.
                     onPhotoUriChosen = { uri -> settings.saveProfilePhotoFromUri(uri) != null },
                     onClearPhoto = { scope.launch { settings.clearProfilePhoto() } },
-                    onSaveName = { value -> scope.launch { settings.setProfileName(value) } },
+                    onSaveName = { value ->
+                        scope.launch {
+                            settings.setProfileName(value)
+                            // Signed in: the friend circle sees this name too (PUT /api/account/profile).
+                            // The phone copy above is kept even when the server call fails.
+                            if (TokenStore.isSignedIn && value.isNotBlank()) {
+                                try {
+                                    accountDataSource.saveDisplayName(value)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, nameSyncFailedText, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    },
                     onSaveAbout = { value -> scope.launch { settings.setProfileAbout(value) } },
                     onSaveUsername = { value -> scope.launch { settings.setProfileUsername(value) } },
                     onSavePhone = { value -> scope.launch { settings.setProfilePhone(value) } },
