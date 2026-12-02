@@ -366,10 +366,10 @@ class RemoteChatDataSource(
         conversationId: String?,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId)
-        // Dua Work: the prior turns go first so the engine sees the whole
-        // conversation. A normal (Node) thread still sends only the new turn —
-        // its payload is byte-identical to before this change.
-        val messages = if (isEngine) chatHistoryTurns(history) else JSONArray()
+        // The prior turns go first on both processes: neither backend loads the
+        // earlier turns from storage, so a request without them has no memory of
+        // the thread.
+        val messages = chatHistoryTurns(history)
         messages.put(
             JSONObject()
                 .put("role", "user")
@@ -453,6 +453,9 @@ internal fun chatConversationId(conversationId: String?, chatId: String): String
 /** At most this many prior turns go to the engine with a Dua Work message. */
 internal const val CHAT_HISTORY_MAX_TURNS = 20
 
+/** Longest prior user turn the Node API accepts. */
+internal const val CHAT_USER_TURN_MAX_CHARS = 8_000
+
 /** The prior turns' combined text is capped here; the oldest are dropped first. */
 internal const val CHAT_HISTORY_MAX_CHARS = 24_000
 
@@ -477,7 +480,8 @@ internal fun chatHistoryTurns(history: List<SavedMessage>): JSONArray {
             SavedMessage.AGENT -> "model"
             else -> return@mapNotNull null
         }
-        if (message.text.isBlank()) null else role to message.text
+        // The Node API refuses a user turn over 8000 characters.
+        if (message.text.isBlank()) null else role to (if (role == "user") message.text.take(CHAT_USER_TURN_MAX_CHARS) else message.text)
     }
     val kept = ArrayDeque<Pair<String, String>>()
     var chars = 0
