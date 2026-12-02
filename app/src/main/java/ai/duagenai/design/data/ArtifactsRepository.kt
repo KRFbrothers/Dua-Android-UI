@@ -76,6 +76,14 @@ data class ArtifactItem(
     val conversationId: String? = null,
     /** The agent that produced it, when known. */
     val agentId: String? = null,
+    /** Its stored file in the private `dua-files` bucket (backend 202612110001), when it has one. */
+    val filePath: String? = null,
+    /** That file's type, set together with [filePath]. */
+    val mimeType: String? = null,
+    /** Up to 280 characters of plain text from the newest version, for the card. */
+    val preview: String = "",
+    /** A short-lived image link for the card, on the list response only. */
+    val thumbnailUrl: String? = null,
 ) : Identifiable
 
 /** Reads the Artifacts v2 fields of one artifact JSON object onto [base]. */
@@ -85,6 +93,11 @@ internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactIt
     source = o.optString("source", "").takeIf { it == "chat" || it == "manual" } ?: base.source,
     conversationId = o.optString("conversationId", "").takeIf { it.isNotBlank() && it != "null" } ?: base.conversationId,
     agentId = o.optString("agentId", "").takeIf { it.isNotBlank() && it != "null" } ?: base.agentId,
+    filePath = o.optString("filePath", "").takeIf { it.isNotBlank() && it != "null" } ?: base.filePath,
+    mimeType = o.optString("mimeType", "").takeIf { it.isNotBlank() && it != "null" } ?: base.mimeType,
+    preview = o.optString("preview", "").takeIf { it != "null" }?.trim()?.ifBlank { null } ?: base.preview,
+    // Only https: the card loads it without credentials, and a plain-http link is never fetched.
+    thumbnailUrl = o.optString("thumbnailUrl", "").takeIf { it.startsWith("https://") } ?: base.thumbnailUrl,
 )
 
 /**
@@ -203,6 +216,10 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
     suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> = emptyList()
 
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
+
+    /** `GET /api/artifacts/:id/file`: a short-lived link to the artifact's stored file. Throws on failure. */
+    suspend fun fileUrl(artifactId: String): String =
+        throw ApiError(status = 404, retryable = false, userMessage = "File abhi available nahi hai.")
 
     /**
      * Renames and/or bookmarks one artifact (`PUT /api/artifacts/:id`) and
@@ -357,6 +374,11 @@ class RemoteArtifactsDataSource(
             put("saved", item.saved)
             item.conversationId?.let { put("conversationId", it) }
             item.agentId?.let { put("agentId", it) }
+            // An undo re-add must keep the stored file link too.
+            if (item.filePath != null && item.mimeType != null) {
+                put("filePath", item.filePath)
+                put("mimeType", item.mimeType)
+            }
         }.toString()
         // requestOrThrow so a refused write reaches WriteResult.Failure with a
         // typed ApiError, which BaseRemoteRepository.writeFailureMessage shows
@@ -420,6 +442,17 @@ class RemoteArtifactsDataSource(
             label = "Artifact versions request",
         )
         parseArtifactVersions(body, artifactId)
+    }
+
+    override suspend fun fileUrl(artifactId: String): String = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            "$baseUrl/${encodePathSegment(artifactId)}/file",
+            label = "Artifact file request",
+        )
+        runCatching { JSONObject(body.trim()).optString("url") }.getOrNull()
+            ?.takeIf { it.startsWith("https://") }
+            ?: throw ApiError.forMalformedResponse("Artifact file request")
     }
 
     override suspend fun reviseArtifact(
@@ -630,6 +663,9 @@ class ArtifactsRepository(
     /** Fetches version history for an artifact. */
     suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> =
         (source as? ArtifactsDataSource)?.fetchVersions(artifactId) ?: emptyList()
+
+    /** A short-lived link to the artifact's stored file. Throws when there is none. */
+    suspend fun fileUrl(artifactId: String): String = (source as ArtifactsDataSource).fileUrl(artifactId)
 
     /** Submits a revision prompt instruction on an artifact. */
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? {

@@ -79,6 +79,7 @@ fun ArtifactsRoute(
         onToggleBookmark = { id -> viewModel.toggleBookmark(id, bookmarkSyncFailed) },
         onFetchVersions = viewModel::fetchVersions,
         onRevise = viewModel::reviseArtifact,
+        onFetchFileUrl = viewModel::fileUrl,
         onRename = viewModel::rename,
         onSelectPane = { pane ->
             viewModel.selectPane(pane)

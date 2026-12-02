@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.artifacts
 
+import kotlinx.coroutines.CancellationException
+
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
@@ -239,6 +241,15 @@ class ArtifactsViewModel(
 
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? =
         bound?.reviseArtifact(artifactId, instruction)
+
+    /** The stored file's short-lived link, or null when it could not be fetched. */
+    suspend fun fileUrl(artifactId: String): String? = try {
+        bound?.fileUrl(artifactId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 
     companion object {
         private const val KEY_QUERY = "artifacts_query"
