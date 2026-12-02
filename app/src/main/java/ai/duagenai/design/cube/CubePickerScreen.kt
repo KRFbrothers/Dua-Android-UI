@@ -56,6 +56,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -66,8 +67,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,9 +125,11 @@ private const val CreateAgentShapeColumns = 5
 @Composable
 fun CreateAgentScreen(
     modifier: Modifier = Modifier,
-    onCreate: (name: String, silhouette: AgentSilhouette, swatch: AgentSwatch) -> Unit =
-        { _, _, _ -> },
+    onCreate: (name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String) -> Unit =
+        { _, _, _, _, _ -> },
     onCancel: () -> Unit = {},
+    /** Non-null shows "describe it in one line" and writes the agent's prompt with [name] and the description. */
+    onGeneratePrompt: (suspend (description: String, name: String) -> String)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -131,6 +137,11 @@ fun CreateAgentScreen(
     var name by rememberSaveable { mutableStateOf("") }
     var silhouette by rememberSaveable { mutableStateOf(AgentSilhouette.DEFAULT) }
     var swatch by rememberSaveable { mutableStateOf(AgentSwatch.DEFAULT) }
+    var description by rememberSaveable { mutableStateOf("") }
+    var prompt by rememberSaveable { mutableStateOf("") }
+    var generating by remember { mutableStateOf(false) }
+    var generateFailed by remember { mutableStateOf(false) }
+    val generateScope = rememberCoroutineScope()
     val canCreate = name.trim().isNotEmpty()
 
     Scaffold(
@@ -161,7 +172,7 @@ fun CreateAgentScreen(
         },
         bottomBar = {
             Button(
-                onClick = { onCreate(name.trim(), silhouette, swatch) },
+                onClick = { onCreate(name.trim(), silhouette, swatch, description.trim(), prompt.trim()) },
                 enabled = canCreate,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -280,7 +291,7 @@ fun CreateAgentScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.replace('\n', ' ') },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
                 singleLine = true,
                 shape = DuaGenAITheme.shapes.pill,
                 placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
@@ -289,6 +300,60 @@ fun CreateAgentScreen(
                     imeAction = ImeAction.Done,
                 ),
             )
+
+            if (onGeneratePrompt != null) {
+                Spacer(Modifier.height(spacing.md))
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it.take(500) },
+                    modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
+                    minLines = 2,
+                    placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
+                )
+                Spacer(Modifier.height(spacing.xs))
+                OutlinedButton(
+                    onClick = {
+                        generating = true
+                        generateFailed = false
+                        generateScope.launch {
+                            try {
+                                prompt = onGeneratePrompt(description.trim(), name.trim())
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                generateFailed = true
+                            } finally {
+                                generating = false
+                            }
+                        }
+                    },
+                    enabled = description.isNotBlank() && !generating,
+                    modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
+                ) {
+                    Text(
+                        stringResource(if (generating) R.string.create_agent_generating else R.string.create_agent_generate),
+                        style = DuaGenAITextStyles.button,
+                    )
+                }
+                if (generateFailed) {
+                    Text(
+                        text = stringResource(R.string.create_agent_generate_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("create_agent_generate_failed"),
+                    )
+                }
+                if (prompt.isNotEmpty()) {
+                    Spacer(Modifier.height(spacing.xs))
+                    OutlinedTextField(
+                        value = prompt,
+                        onValueChange = { prompt = it.take(8000) },
+                        modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
+                        minLines = 4,
+                        label = { Text(stringResource(R.string.create_agent_prompt_label)) },
+                    )
+                }
+            }
 
             Spacer(Modifier.height(spacing.lg))
 

@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.agents
 
+import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.SkillsUiState
@@ -13,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -117,6 +120,98 @@ class AgentsViewModel(
                 sort = sort,
                 visibleAgents = visibleAgents(it.agents, it.searchQuery, sort),
             )
+        }
+    }
+
+    /** Opens the schedules of agent [agentId] and loads them. */
+    fun openAutomations(agentId: String) {
+        val repo = boundAgents ?: return
+        _uiState.update {
+            it.copy(
+                automationsAgentId = agentId, triggers = emptyList(), triggersLoading = true,
+                triggerBusy = false, automationsNotice = null, automationsError = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val list = repo.fetchTriggers(agentId)
+                _uiState.update { if (it.automationsAgentId == agentId) it.copy(triggers = list, triggersLoading = false) else it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(triggersLoading = false, automationsError = triggerErrorText(e, "Schedules load nahi ho paye."))
+                }
+            }
+        }
+    }
+
+    fun closeAutomations() {
+        _uiState.update {
+            it.copy(automationsAgentId = null, triggers = emptyList(), triggersLoading = false, triggerBusy = false,
+                automationsNotice = null, automationsError = null)
+        }
+    }
+
+    /** Adds a schedule ([existing] null) or saves [existing] with the new [cron], [prompt] and [enabled]. */
+    fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean) =
+        triggerOp(AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
+            if (existing == null) {
+                list + repo.addTrigger(agentId, "schedule", cron, prompt, null, enabled)
+            } else {
+                list.map {
+                    if (it.id == existing.id) {
+                        repo.updateTrigger(agentId, existing.id, existing.triggerType, cron, prompt, existing.conversationId, enabled)
+                    } else it
+                }
+            }
+        }
+
+    /** Turns [trigger] on or off. */
+    fun toggleTrigger(trigger: AgentTriggerItem) =
+        triggerOp(AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
+            list.map {
+                if (it.id == trigger.id) {
+                    repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, !trigger.enabled)
+                } else it
+            }
+        }
+
+    /** Runs [trigger] now and shows its new last-run time. */
+    fun runTrigger(trigger: AgentTriggerItem) =
+        triggerOp(AutomationsNotice.Ran, "Run shuru nahi ho paya.") { repo, agentId, list ->
+            val ran = repo.runTrigger(agentId, trigger.id)
+            list.map { if (it.id == trigger.id) ran else it }
+        }
+
+    fun deleteTrigger(trigger: AgentTriggerItem) =
+        triggerOp(AutomationsNotice.Deleted, "Schedule delete nahi ho paya.") { repo, agentId, list ->
+            repo.deleteTrigger(agentId, trigger.id)
+            list.filter { it.id != trigger.id }
+        }
+
+    private fun triggerErrorText(e: Exception, fallback: String): String =
+        (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: fallback
+
+    /** One schedule change: busy while it runs, then the new list and a notice, or the error text. */
+    private fun triggerOp(
+        notice: AutomationsNotice,
+        fallback: String,
+        op: suspend (AgentsRepository, String, List<AgentTriggerItem>) -> List<AgentTriggerItem>,
+    ) {
+        val repo = boundAgents ?: return
+        val agentId = _uiState.value.automationsAgentId ?: return
+        if (_uiState.value.triggerBusy) return
+        _uiState.update { it.copy(triggerBusy = true, automationsNotice = null, automationsError = null) }
+        viewModelScope.launch {
+            try {
+                val next = op(repo, agentId, _uiState.value.triggers)
+                _uiState.update { it.copy(triggers = next, triggerBusy = false, automationsNotice = notice) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(triggerBusy = false, automationsError = triggerErrorText(e, fallback)) }
+            }
         }
     }
 
