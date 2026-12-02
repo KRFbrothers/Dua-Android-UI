@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.artifacts
 
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.screens.ArtifactPane
 import ai.duagenai.design.screens.ArtifactsScreen
 import androidx.compose.material3.SnackbarDuration
@@ -33,6 +35,8 @@ fun ArtifactsRoute(
     bottomBar: @Composable () -> Unit = {},
     onOpenDrawer: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
+    shareGroups: List<ConversationItem> = emptyList(),
+    groupsDataSource: RemoteGroupsDataSource? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -84,5 +88,7 @@ fun ArtifactsRoute(
         onSignIn = onSignIn,
         bottomBar = bottomBar,
         onOpenDrawer = onOpenDrawer,
+        shareGroups = shareGroups,
+        groupsDataSource = groupsDataSource,
     )
 }

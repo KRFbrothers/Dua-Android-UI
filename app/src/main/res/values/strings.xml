@@ -433,6 +433,15 @@
     <string name="friend_group_empty">No messages yet. Say hello!</string>
     <string name="friend_group_placeholder">Message the group</string>
     <string name="friend_group_send">Send</string>
+    <string name="friend_group_shared_artifacts">Shared artifacts</string>
+    <string name="friend_group_shared_empty">Nothing shared yet. Share an artifact from Space to show it here.</string>
+    <string name="friend_group_shared_by">%1$s · %2$s</string>
+    <string name="artifacts_share_title">Share to a group</string>
+    <string name="artifact_comments_title">Comments (%1$d)</string>
+    <string name="artifact_comments_empty">No comments yet.</string>
+    <string name="artifact_comment_placeholder">Add a comment</string>
+    <string name="artifact_comment_send">Post comment</string>
+    <string name="artifact_comment_delete">Delete comment</string>
     <!-- Memory detail dialog actions -->
     <string name="memory_action_open_source">Open source</string>
     <string name="memory_action_copy_text">Copy text</string>

@@ -1,12 +1,19 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
+import ai.duagenai.design.data.ARTIFACT_COMMENT_MAX
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ArtifactComment
 import ai.duagenai.design.data.CircleProfile
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.GroupMembers
 import ai.duagenai.design.data.GroupMessage
 import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.SharedArtifact
+import ai.duagenai.design.data.SharedArtifactView
+import ai.duagenai.design.core.ui.minTouchTarget
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.selection.SelectionContainer
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import androidx.compose.foundation.clickable
@@ -30,9 +37,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -218,6 +228,9 @@ fun FriendGroupScreen(
     var draft by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var showMembers by rememberSaveable { mutableStateOf(false) }
+    // In-window panes, not dialogs: the group's shared artifacts, and one opened.
+    var showShared by rememberSaveable { mutableStateOf(false) }
+    var openShared by remember { mutableStateOf<SharedArtifact?>(null) }
     val listState = rememberLazyListState()
     val noConnection = stringResource(R.string.sign_in_no_connection)
     val youLabel = stringResource(R.string.friend_group_you)
@@ -256,16 +269,28 @@ fun FriendGroupScreen(
         return circle.firstOrNull { it.userId == id }?.displayName?.takeIf { it.isNotBlank() } ?: someoneLabel
     }
 
+    fun back() {
+        when {
+            openShared != null -> openShared = null
+            showShared -> showShared = false
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = showShared || openShared != null) { back() }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(title, maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = ::back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.friend_groups_back))
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showShared = true }, modifier = Modifier.testTag("friend_group_shared")) {
+                        Icon(Icons.Outlined.Folder, contentDescription = stringResource(R.string.friend_group_shared_artifacts))
+                    }
                     IconButton(onClick = { showMembers = true }, modifier = Modifier.testTag("friend_group_members")) {
                         Icon(Icons.Outlined.Group, contentDescription = stringResource(R.string.friend_group_members))
                     }
@@ -273,6 +298,26 @@ fun FriendGroupScreen(
             )
         },
     ) { padding ->
+        val shownShared = openShared
+        if (shownShared != null) {
+            SharedArtifactPane(
+                shared = shownShared,
+                dataSource = dataSource,
+                nameOf = ::nameOf,
+                modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
+            )
+            return@Scaffold
+        }
+        if (showShared) {
+            SharedArtifactsPane(
+                conversationId = conversationId,
+                dataSource = dataSource,
+                nameOf = ::nameOf,
+                onOpen = { openShared = it },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
+            return@Scaffold
+        }
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             error?.let {
                 Text(
@@ -496,5 +541,333 @@ private fun MemberRow(name: String, badge: String? = null, action: @Composable (
             Text(badge, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.primary)
         }
         action()
+    }
+}
+
+/** The artifacts shared into one group, newest share first. Tapping one opens it. */
+@Composable
+internal fun SharedArtifactsPane(
+    conversationId: String,
+    dataSource: RemoteGroupsDataSource,
+    nameOf: (String?) -> String,
+    onOpen: (SharedArtifact) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    var items by remember { mutableStateOf<List<SharedArtifact>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val noConnection = stringResource(R.string.sign_in_no_connection)
+    LaunchedEffect(conversationId) {
+        try {
+            items = dataSource.groupArtifacts(conversationId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            error = e.userMessage
+        } catch (e: Exception) {
+            error = noConnection
+        }
+    }
+    LazyColumn(modifier = modifier.testTag("friend_group_shared_list"), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        item {
+            Text(
+                text = stringResource(R.string.friend_group_shared_artifacts),
+                style = DuaGenAITextStyles.eyebrow,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.sm),
+            )
+        }
+        error?.let { message ->
+            item { Text(message, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = spacing.gutter)) }
+        }
+        val list = items
+        if (list == null && error == null) {
+            item { CircularProgressIndicator(Modifier.padding(spacing.gutter)) }
+        } else if (list != null && list.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.friend_group_shared_empty),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(spacing.gutter),
+                )
+            }
+        }
+        items(list.orEmpty(), key = { "${it.ownerId}/${it.artifact.id}" }) { shared ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { onOpen(shared) }
+                    .padding(horizontal = spacing.gutter, vertical = spacing.sm)
+                    .testTag("friend_group_shared_${shared.artifact.id}"),
+            ) {
+                Text(shared.artifact.title, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Text(
+                    text = stringResource(R.string.friend_group_shared_by, nameOf(shared.ownerId), shared.artifact.type),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** One shared artifact: its newest content (read-only) and the comments under it. */
+@Composable
+internal fun SharedArtifactPane(
+    shared: SharedArtifact,
+    dataSource: RemoteGroupsDataSource,
+    nameOf: (String?) -> String,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    var view by remember { mutableStateOf<SharedArtifactView?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val noConnection = stringResource(R.string.sign_in_no_connection)
+    LaunchedEffect(shared.ownerId, shared.artifact.id) {
+        try {
+            view = dataSource.viewArtifact(shared.artifact.id, shared.ownerId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            error = e.userMessage
+        } catch (e: Exception) {
+            error = noConnection
+        }
+    }
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = spacing.gutter, vertical = spacing.sm)) {
+        Text(shared.artifact.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            text = stringResource(R.string.friend_group_shared_by, nameOf(shared.ownerId), shared.artifact.type),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        error?.let { Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error) }
+        val shown = view
+        if (shown == null && error == null) {
+            CircularProgressIndicator(Modifier.padding(spacing.sm))
+        } else if (shown != null) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(vertical = spacing.sm),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = shown.content?.takeIf { it.isNotBlank() } ?: stringResource(R.string.artifacts_content_empty),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(spacing.sm).testTag("friend_group_shared_content"),
+                    )
+                }
+            }
+        }
+        ArtifactCommentsSection(
+            artifactId = shared.artifact.id,
+            ownerId = shared.ownerId,
+            viewerIsOwner = shared.mine,
+            dataSource = dataSource,
+            nameOf = nameOf,
+        )
+    }
+}
+
+/**
+ * The owner's share controls inside the artifact sheet: one checkbox per
+ * friend group (ticked = shared), then the comments on the artifact.
+ */
+@Composable
+internal fun ArtifactSharePanel(
+    artifactId: String,
+    groups: List<ConversationItem>,
+    dataSource: RemoteGroupsDataSource,
+) {
+    val scope = rememberCoroutineScope()
+    var sharedInto by remember(artifactId) { mutableStateOf<Set<String>?>(null) }
+    var circle by remember { mutableStateOf<List<CircleProfile>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val noConnection = stringResource(R.string.sign_in_no_connection)
+    val youLabel = stringResource(R.string.friend_group_you)
+    val someoneLabel = stringResource(R.string.friend_group_someone)
+    LaunchedEffect(artifactId) {
+        runCatching { circle = dataSource.circle() }
+        try {
+            sharedInto = dataSource.artifactShares(artifactId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            error = e.userMessage
+        } catch (e: Exception) {
+            error = noConnection
+        }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.artifacts_share_title),
+            style = DuaGenAITextStyles.rowTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        error?.let { Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error) }
+        val current = sharedInto
+        groups.forEach { group ->
+            val isShared = current?.contains(group.id) == true
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(enabled = current != null && !busy, role = Role.Checkbox) {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                if (isShared) dataSource.unshareArtifact(artifactId, group.id) else dataSource.shareArtifact(artifactId, group.id)
+                                sharedInto = if (isShared) current.orEmpty() - group.id else current.orEmpty() + group.id
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: ApiError) {
+                                error = e.userMessage
+                            } catch (e: Exception) {
+                                error = noConnection
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                    .testTag("artifact_share_${group.id}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = isShared, onCheckedChange = null)
+                Text(group.title, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        ArtifactCommentsSection(
+            artifactId = artifactId,
+            ownerId = null,
+            viewerIsOwner = true,
+            dataSource = dataSource,
+            nameOf = { id ->
+                circle.firstOrNull { it.userId == id }?.displayName?.takeIf { it.isNotBlank() } ?: someoneLabel
+            },
+            mineLabel = youLabel,
+        )
+    }
+}
+
+/**
+ * Comments on one artifact, oldest first, with a composer. The author deletes
+ * their own comment; the artifact's owner ([viewerIsOwner]) deletes any.
+ * [ownerId] null means the caller's own artifact.
+ */
+@Composable
+internal fun ArtifactCommentsSection(
+    artifactId: String,
+    ownerId: String?,
+    viewerIsOwner: Boolean,
+    dataSource: RemoteGroupsDataSource,
+    nameOf: (String?) -> String,
+    mineLabel: String? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scope = rememberCoroutineScope()
+    var comments by remember(artifactId, ownerId) { mutableStateOf<List<ArtifactComment>>(emptyList()) }
+    var draft by rememberSaveable(artifactId) { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val noConnection = stringResource(R.string.sign_in_no_connection)
+
+    fun launchCall(action: suspend () -> Unit) {
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                error = e.userMessage
+            } catch (e: Exception) {
+                error = noConnection
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(artifactId, ownerId) {
+        try {
+            comments = dataSource.artifactComments(artifactId, ownerId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            error = e.userMessage
+        } catch (e: Exception) {
+            error = noConnection
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().padding(top = spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        Text(
+            text = stringResource(R.string.artifact_comments_title, comments.size),
+            style = DuaGenAITextStyles.rowTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (comments.isEmpty()) {
+            Text(
+                text = stringResource(R.string.artifact_comments_empty),
+                style = DuaGenAITextStyles.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        comments.forEach { comment ->
+            Row(Modifier.fillMaxWidth().testTag("artifact_comment_${comment.id}"), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (comment.mine && mineLabel != null) mineLabel else nameOf(comment.authorId),
+                        style = DuaGenAITextStyles.eyebrow,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(comment.body, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface)
+                }
+                if (comment.mine || viewerIsOwner) {
+                    IconButton(
+                        enabled = !busy,
+                        onClick = {
+                            launchCall {
+                                dataSource.deleteArtifactComment(artifactId, ownerId, comment.id)
+                                comments = comments.filterNot { it.id == comment.id }
+                            }
+                        },
+                        modifier = Modifier.minTouchTarget().testTag("artifact_comment_delete_${comment.id}"),
+                    ) {
+                        Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.artifact_comment_delete))
+                    }
+                }
+            }
+        }
+        error?.let { Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.take(ARTIFACT_COMMENT_MAX) },
+                modifier = Modifier.weight(1f).testTag("artifact_comment_composer"),
+                placeholder = { Text(stringResource(R.string.artifact_comment_placeholder)) },
+                maxLines = 4,
+            )
+            IconButton(
+                enabled = !busy && draft.isNotBlank(),
+                onClick = {
+                    val text = draft.trim()
+                    launchCall {
+                        comments = comments + dataSource.addArtifactComment(artifactId, ownerId, text)
+                        draft = ""
+                    }
+                },
+                modifier = Modifier.minTouchTarget().testTag("artifact_comment_send"),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.artifact_comment_send))
+            }
+        }
     }
 }

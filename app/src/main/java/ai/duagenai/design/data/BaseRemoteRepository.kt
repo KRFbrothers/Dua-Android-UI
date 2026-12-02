@@ -2290,6 +2290,18 @@ data class GroupMessage(
 /** Who is in a friend group: its owner plus the people they added. */
 data class GroupMembers(val ownerId: String, val memberIds: List<String>)
 
+/** An artifact shared into a group (`GET /api/conversations/:id/artifacts`). [mine] is true for the sharer. */
+data class SharedArtifact(val artifact: ArtifactItem, val ownerId: String, val mine: Boolean, val sharedAt: String)
+
+/** A shared artifact opened for reading: its row plus the newest version's text (null when it has none). */
+data class SharedArtifactView(val artifact: ArtifactItem, val ownerId: String, val mine: Boolean, val content: String?, val versionNum: Int?)
+
+/** One comment on an artifact. [mine] is true for the author. */
+data class ArtifactComment(val id: String, val authorId: String, val body: String, val createdAt: String, val mine: Boolean)
+
+/** The longest comment the backend stores (`COMMENT_MAX` in `artifact-shares.mjs`). */
+const val ARTIFACT_COMMENT_MAX = 2000
+
 /** A person in the friend circle, from `GET /api/profiles`. */
 data class CircleProfile(val userId: String, val displayName: String, val avatarUrl: String, val role: String)
 
@@ -2384,11 +2396,119 @@ class RemoteGroupsDataSource(
         }
     }
 
+    /** `POST /api/artifacts/:id/shares`: the owner shares their artifact into a group. */
+    suspend fun shareArtifact(artifactId: String, conversationId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "POST",
+                ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/shares"),
+                body = JSONObject().put("conversationId", conversationId).toString(),
+                label = "Share",
+            )
+        }
+    }
+
+    /** `GET /api/artifacts/:id/shares`: the groups the owner shared it into. */
+    suspend fun artifactShares(artifactId: String): Set<String> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/shares"), label = "Share")
+        val rows = runCatching { JSONObject(body).optJSONArray("shares") }.getOrNull() ?: throw ApiError.forMalformedResponse("Share")
+        (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.optString("conversationId")?.takeIf(String::isNotBlank) }.toSet()
+    }
+
+    /** `DELETE /api/artifacts/:id/shares/:conversationId`. */
+    suspend fun unshareArtifact(artifactId: String, conversationId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "DELETE",
+                ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/shares/${encodePathSegment(conversationId)}"),
+                label = "Share",
+            )
+        }
+    }
+
+    /** `GET /api/conversations/:id/artifacts`: what the group can read, newest share first. */
+    suspend fun groupArtifacts(conversationId: String): List<SharedArtifact> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/artifacts"),
+            label = "Shared artifacts",
+        )
+        val rows = runCatching { JSONObject(body).optJSONArray("artifacts") }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("Shared artifacts")
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val artifact = parseArtifactObject(row) ?: return@mapNotNull null
+            val ownerId = row.optString("ownerId").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            SharedArtifact(artifact, ownerId, row.optBoolean("mine", false), row.optString("sharedAt"))
+        }
+    }
+
+    /** `GET /api/artifacts/:id/view?owner=`: a shared (or own) artifact with its newest content. */
+    suspend fun viewArtifact(artifactId: String, ownerId: String?): SharedArtifactView = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", artifactUrl(artifactId, "view", ownerId), label = "Artifact")
+        val json = runCatching { JSONObject(body) }.getOrNull() ?: throw ApiError.forMalformedResponse("Artifact")
+        val row = json.optJSONObject("artifact") ?: throw ApiError.forMalformedResponse("Artifact")
+        val artifact = parseArtifactObject(row) ?: throw ApiError.forMalformedResponse("Artifact")
+        SharedArtifactView(
+            artifact = artifact,
+            ownerId = row.optString("ownerId").ifBlank { ownerId.orEmpty() },
+            mine = row.optBoolean("mine", ownerId == null),
+            content = if (json.isNull("content")) null else json.optString("content"),
+            versionNum = json.optInt("versionNum", 0).takeIf { it > 0 },
+        )
+    }
+
+    /** `GET /api/artifacts/:id/comments?owner=`, oldest first. A null [ownerId] means the caller's own artifact. */
+    suspend fun artifactComments(artifactId: String, ownerId: String?): List<ArtifactComment> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", artifactUrl(artifactId, "comments", ownerId), label = "Comments")
+        val rows = runCatching { JSONObject(body).optJSONArray("comments") }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("Comments")
+        (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.let(::parseArtifactComment) }
+    }
+
+    /** `POST /api/artifacts/:id/comments`: a comment from this account. */
+    suspend fun addArtifactComment(artifactId: String, ownerId: String?, body: String): ArtifactComment = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("body", body.trim())
+        ownerId?.let { payload.put("owner", it) }
+        val response = client.requestOrThrow(
+            "POST",
+            ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/comments"),
+            body = payload.toString(),
+            label = "Comment",
+        )
+        runCatching { JSONObject(response).optJSONObject("comment") }.getOrNull()?.let(::parseArtifactComment)
+            ?: throw ApiError.forMalformedResponse("Comment")
+    }
+
+    /** `DELETE /api/artifacts/:id/comments/:commentId?owner=`: the author, or the artifact's owner. */
+    suspend fun deleteArtifactComment(artifactId: String, ownerId: String?, commentId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow("DELETE", artifactUrl(artifactId, "comments/${encodePathSegment(commentId)}", ownerId), label = "Comment")
+        }
+    }
+
+    private fun artifactUrl(artifactId: String, tail: String, ownerId: String?): String {
+        val owner = ownerId?.let { "?owner=${encodePathSegment(it)}" }.orEmpty()
+        return ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/$tail$owner")
+    }
+
     /** The signed-in account id (`GET /api/account/session`), or null when signed out. */
     suspend fun accountId(): String? = withContext(Dispatchers.IO) {
         val body = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Group")
         runCatching { JSONObject(body).optJSONObject("user")?.optString("id") }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
     }
+}
+
+private fun parseArtifactComment(json: JSONObject): ArtifactComment? {
+    val id = json.optString("id").trim()
+    if (id.isEmpty()) return null
+    return ArtifactComment(
+        id = id,
+        authorId = json.optString("authorId"),
+        body = json.optString("body"),
+        createdAt = json.optString("createdAt"),
+        mine = json.optBoolean("mine", false),
+    )
 }
 
 private fun parseGroupMessage(json: JSONObject): GroupMessage? {
