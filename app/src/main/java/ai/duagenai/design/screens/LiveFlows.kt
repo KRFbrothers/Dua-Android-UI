@@ -3,6 +3,8 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ImagineApi
 import ai.duagenai.design.data.McpDiscoveryResult
 import ai.duagenai.design.data.McpToolDiscovery
 import ai.duagenai.design.data.McpToolInfo
@@ -10,6 +12,12 @@ import ai.duagenai.design.data.RuntimeProbe
 import ai.duagenai.design.data.RuntimeStatus
 import ai.duagenai.design.data.WriteResult
 import android.content.Intent
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CancellationException
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -2061,6 +2069,7 @@ internal fun CreateKindScreen(
     onBanao: (suspend (String) -> WriteResult)? = null,
     onOpenLibrary: () -> Unit = {},
     onSignIn: () -> Unit = {},
+    imagine: ImagineApi? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val tile = createTile(kind)
@@ -2150,6 +2159,14 @@ internal fun CreateKindScreen(
                         },
                     )
                 }
+            } else if (kind == "image" && imagine != null) {
+                ImagineStudioPanel(
+                    prompt = draft,
+                    signedIn = signedIn,
+                    imagine = imagine,
+                    onOpenLibrary = onOpenLibrary,
+                    onSignIn = onSignIn,
+                )
             } else {
                 Text(
                     text = stringResource(R.string.create_navigation_only),
@@ -2159,6 +2176,79 @@ internal fun CreateKindScreen(
             }
         }
     }
+}
+
+/** Imagine Studio: one tap generates an image; the server also saves it to Artifacts. */
+@Composable
+private fun ImagineStudioPanel(
+    prompt: String,
+    signedIn: Boolean,
+    imagine: ImagineApi,
+    onOpenLibrary: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    val failed = stringResource(R.string.imagine_failed)
+    if (!signedIn) {
+        Text(
+            text = stringResource(R.string.imagine_sign_in),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.sign_in_title))
+        }
+        return
+    }
+    val label = stringResource(R.string.imagine_generate)
+    Button(
+        onClick = {
+            val text = prompt.trim()
+            if (text.isEmpty() || busy) return@Button
+            busy = true
+            error = null
+            scope.launch {
+                try {
+                    val image = imagine.generateImage(text.take(ImagineApi.MAX_PROMPT_CHARS))
+                    val bytes = imagine.download(image.url)
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap == null) error = failed else picture = bitmap.asImageBitmap()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = (e as? ApiError)?.userMessage ?: failed
+                } finally {
+                    busy = false
+                }
+            }
+        },
+        enabled = prompt.isNotBlank() && !busy,
+        modifier = Modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 48.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Text(stringResource(if (busy) R.string.imagine_generating else R.string.imagine_generate))
+    }
+    picture?.let {
+        Image(
+            bitmap = it,
+            contentDescription = stringResource(R.string.imagine_result_cd),
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.Fit,
+        )
+        TextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.imagine_open_library))
+        }
+    }
+    Text(
+        text = error ?: stringResource(R.string.imagine_save_hint),
+        style = DuaGenAITextStyles.meta,
+        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
 }
 
 @Composable
