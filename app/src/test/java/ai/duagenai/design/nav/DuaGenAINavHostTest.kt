@@ -4926,7 +4926,7 @@ class DuaGenAINavHostTest {
             "",
         ).joinToString("\n")
         val transport = RecordingTransport { url ->
-            if (url.startsWith("https://engine.example")) sse else """{"text":"from api"}"""
+            if (url.endsWith("/api/agent/chat")) sse else """{"text":"from api"}"""
         }
         val source = RemoteChatDataSource(
             client = JsonHttpClient(transport = transport, label = "Chat request"),
@@ -4943,7 +4943,8 @@ class DuaGenAINavHostTest {
         assertEquals("from api", auto)
         assertEquals("Hello world", agent)
         assertEquals("https://api.example/api/chat", transport.calls[0].second)
-        assertEquals("https://engine.example/api/chat", transport.calls[1].second)
+        // Dua Work goes through the Node agent gateway (friend circle + daily quota), not the engine host.
+        assertEquals("https://api.example/api/agent/chat", transport.calls[1].second)
 
         val autoBody = JSONObject(transport.bodies[0]!!)
         assertEquals("Dua", autoBody.getString("model"))
@@ -5799,7 +5800,7 @@ class DuaGenAINavHostTest {
             ApiConfig.overrideBaseUrl = "https://api.example"
             ApiConfig.overrideEngineBaseUrl = "https://engine.example"
             val transport = RecordingTransport { url ->
-                if (url.startsWith("https://engine.example")) {
+                if (url.endsWith("/api/agent/chat")) {
                     "data: {\"type\":\"text\",\"text\":\"ok\"}\n\n"
                 } else {
                     """{"text":"auto"}"""
@@ -5813,8 +5814,8 @@ class DuaGenAINavHostTest {
                 source.sendMessage(LEGACY_OFFICIAL_AGENT_ID, "b", emptySet())
                 source.sendMessage(customAgentId, "c", emptySet())
             }
-            assertEquals("https://engine.example/api/chat", transport.calls[0].second)
-            assertEquals("https://engine.example/api/chat", transport.calls[1].second)
+            assertEquals("https://api.example/api/agent/chat", transport.calls[0].second)
+            assertEquals("https://api.example/api/agent/chat", transport.calls[1].second)
             assertEquals("https://api.example/api/chat", transport.calls[2].second)
         } finally {
             ApiConfig.overrideBaseUrl = prevApi
