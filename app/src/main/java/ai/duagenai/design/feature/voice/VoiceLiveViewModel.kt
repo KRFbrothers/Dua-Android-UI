@@ -371,9 +371,9 @@ class VoiceLiveViewModel(
         }
     }
 
+    // ViewModel.onCleared is @EmptySuper, so it is not called (lint EmptySuperCall).
     override fun onCleared() {
         stop()
-        super.onCleared()
     }
 
     companion object {
