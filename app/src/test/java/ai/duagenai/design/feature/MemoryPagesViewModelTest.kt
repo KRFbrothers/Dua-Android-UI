@@ -13,6 +13,8 @@ import ai.duagenai.design.feature.memory.MemoryTopicCount
 import ai.duagenai.design.feature.memory.MemoryUiEvent
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.memory.memoryBadge
+import ai.duagenai.design.feature.memory.memoryGraph
+import ai.duagenai.design.feature.memory.memoryGraphPositions
 import ai.duagenai.design.feature.memory.memoryTopics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -236,5 +238,39 @@ class MemoryPagesViewModelTest {
         assertEquals("Memory reorganize yahan available nahi hai.", event.message)
         assertTrue(event.longDuration)
         assertFalse(vm.uiState.value.reorganizing)
+    }
+
+    @Test
+    fun `the graph links pages that share a topic or a tag and leaves out the generated pages`() {
+        fun page(id: String, topic: String = "", tags: List<String> = emptyList(), at: Long = 1) =
+            MemoryItem(id, id, "", "", "Note", topic = topic, tags = tags, updatedAtMs = at)
+        val graph = memoryGraph(
+            listOf(
+                page("a", topic = "Dua App", at = 5),
+                page("b", topic = "dua app", at = 4),
+                page("c", tags = listOf("Android"), at = 3),
+                page("d", tags = listOf("android", "ui"), at = 2),
+                page("e", topic = "Health", at = 1),
+                MemoryItem(PROFILE_MEMORY_ID, "Profile", "", "", "profile", topic = "Dua App", updatedAtMs = 9),
+            ),
+        )
+        val ids = graph.nodes.map { it.id }
+        assertFalse(PROFILE_MEMORY_ID in ids)
+        assertEquals(setOf("a", "b", "c", "d", "e"), ids.toSet())
+        val links = graph.edges.map { (x, y) -> setOf(ids[x], ids[y]) }.toSet()
+        assertEquals(setOf(setOf("a", "b"), setOf("c", "d")), links)
+    }
+
+    @Test
+    fun `the graph keeps only the newest pages and places every dot inside the box`() {
+        val many = (1..60).map { MemoryItem("m$it", "m$it", "", "", "Note", topic = "T", updatedAtMs = it.toLong()) }
+        val graph = memoryGraph(many)
+        assertEquals(40, graph.nodes.size)
+        assertTrue(graph.nodes.none { it.id == "m1" })
+        val spots = memoryGraphPositions(graph.nodes.size)
+        assertEquals(40, spots.size)
+        assertTrue(spots.all { (x, y) -> x in 0f..1f && y in 0f..1f })
+        assertEquals(listOf(0.5f to 0.5f), memoryGraphPositions(1))
+        assertTrue(memoryGraphPositions(0).isEmpty())
     }
 }

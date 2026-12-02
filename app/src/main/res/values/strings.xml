@@ -621,6 +621,9 @@
     <string name="memory_profile_title">My profile</string>
     <string name="memory_next_actions_title">Next actions</string>
     <string name="memory_overview_open_cd">Open %1$s</string>
+    <string name="memory_graph_title">Graph</string>
+    <string name="memory_graph_hint">Dot = page. Line = same topic ya tag. Dot par tap karke page kholo.</string>
+    <string name="memory_graph_cd">Memory graph: %1$d pages, %2$d links</string>
     <string name="memory_overview_hint">Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati.</string>
     <!-- Create Agent TalkBack -->
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>

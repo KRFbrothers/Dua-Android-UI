@@ -210,4 +210,14 @@ class MemoryPagesUiTest {
         assertEquals("", stored.body)
         assertEquals("Health", stored.topic)
     }
+
+    @Test
+    fun `the overview draws the graph once there are two pages`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repository()) }
+        }
+        waitForText("Launch plan")
+        compose.onNodeWithTag("memory_graph").assertExists()
+        compose.onNodeWithContentDescription("Memory graph: 2 pages, 0 links").assertExists()
+    }
 }
