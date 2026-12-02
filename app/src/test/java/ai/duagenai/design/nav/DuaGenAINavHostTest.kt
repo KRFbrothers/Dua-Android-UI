@@ -1402,11 +1402,11 @@ class DuaGenAINavHostTest {
         openCreateAgent()
 
         createButton().assertIsNotEnabled()
-        compose.onNode(hasSetTextAction()).performTextInput("   ")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("   ")
         compose.waitForIdle()
         createButton().assertIsNotEnabled()
 
-        compose.onNode(hasSetTextAction()).performTextInput("Ava")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("Ava")
         compose.waitForIdle()
         createButton().assertIsEnabled()
     }
@@ -1416,7 +1416,7 @@ class DuaGenAINavHostTest {
     fun createSavesTheAgentAndLandsOnProfileAgents() {
         openCreateAgent()
 
-        compose.onNode(hasSetTextAction()).performTextInput("  Research Buddy ")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("  Research Buddy ")
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").performClick()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").performClick()
         compose.waitForIdle()
@@ -1441,7 +1441,7 @@ class DuaGenAINavHostTest {
     @Test
     fun closeFromCreateAgentSavesNothing() {
         openCreateAgent()
-        compose.onNode(hasSetTextAction()).performTextInput("Draft")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("Draft")
         compose.onNodeWithContentDescription("Close").performClick()
         compose.waitForIdle()
 
@@ -5358,7 +5358,7 @@ class DuaGenAINavHostTest {
             compose.runOnUiThread { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) }
             compose.waitForIdle()
         }
-        compose.onNode(hasSetTextAction()).performTextInput(name)
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput(name)
         compose.waitForIdle()
         createButton().performClick()
         compose.waitForIdle()

@@ -73,6 +73,47 @@ fun memoryBadge(item: MemoryItem, nowMs: Long, windowMs: Long = MEMORY_BADGE_WIN
     else -> null
 }
 
+/** How many pages the graph draws at most, newest first, so it stays readable and cheap to draw. */
+const val MEMORY_GRAPH_MAX_NODES: Int = 40
+
+/**
+ * The memory graph: each page is a dot, and two dots are joined when their pages share a topic or a
+ * tag (compared ignoring case). [edges] are index pairs into [nodes], lower index first. Built from
+ * the loaded memories only, so nothing new is stored and `group:<id>` pages already follow the
+ * list's own scope rules.
+ */
+data class MemoryGraph(val nodes: List<MemoryItem>, val edges: List<Pair<Int, Int>>)
+
+/**
+ * The graph for [memories]: the newest [maxNodes] pages other than the two generated ones, grouped
+ * by topic so linked pages sit near each other. Pages with no topic and no tag still get a dot.
+ */
+fun memoryGraph(memories: List<MemoryItem>, maxNodes: Int = MEMORY_GRAPH_MAX_NODES): MemoryGraph {
+    val nodes = memories.filter { !it.isGeneratedPage }
+        .sortedByDescending { it.updatedAtMs }
+        .take(maxNodes)
+        .sortedWith(compareBy({ it.topic.lowercase() }, { -it.updatedAtMs }))
+    val keys = nodes.map { page ->
+        buildSet {
+            if (page.topic.isNotBlank()) add("topic:" + page.topic.lowercase())
+            page.tags.forEach { add("tag:" + it.lowercase()) }
+        }
+    }
+    val edges = ArrayList<Pair<Int, Int>>()
+    for (a in nodes.indices) for (b in a + 1 until nodes.size) {
+        if (keys[a].any { it in keys[b] }) edges += a to b
+    }
+    return MemoryGraph(nodes, edges)
+}
+
+/** Dot centres on a circle, as fractions (0..1) of the graph's width and height; a single dot sits in the middle. */
+fun memoryGraphPositions(count: Int): List<Pair<Float, Float>> =
+    if (count <= 1) List(count) { 0.5f to 0.5f }
+    else List(count) { i ->
+        val angle = 2.0 * Math.PI * i / count - Math.PI / 2
+        (0.5 + 0.42 * Math.cos(angle)).toFloat() to (0.5 + 0.42 * Math.sin(angle)).toFloat()
+    }
+
 /** The topic chips for [memories]: every non-empty topic with its count, most first, then by name. */
 fun memoryTopics(memories: List<MemoryItem>): List<MemoryTopicCount> =
     memories.map { it.topic }.filter { it.isNotBlank() }

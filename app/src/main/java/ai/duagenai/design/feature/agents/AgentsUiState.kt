@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.agents
 
 import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsUiState
@@ -8,6 +9,9 @@ import androidx.compose.runtime.Immutable
 
 /** The three segments of the Agents tab switcher. */
 enum class AgentsTab { Agents, Teams, Automations }
+
+/** What the schedules pane last did, shown as a short line until the next action. */
+enum class AutomationsNotice { Saved, Deleted, Ran }
 
 /** The order the agent list is shown in. */
 enum class AgentsSort { Newest, Name }
@@ -28,6 +32,14 @@ data class AgentsUiState(
     val sort: AgentsSort = AgentsSort.Newest,
     val skillsState: SkillsUiState? = null,
     val skills: List<SkillItem>? = null,
+    /** The agent whose schedules are open, or null. */
+    val automationsAgentId: String? = null,
+    val triggers: List<AgentTriggerItem> = emptyList(),
+    val triggersLoading: Boolean = false,
+    /** True while a schedule change is in flight, so a second tap does nothing. */
+    val triggerBusy: Boolean = false,
+    val automationsNotice: AutomationsNotice? = null,
+    val automationsError: String? = null,
 )
 
 /** The visible subset of [agents] for [query] and [sort]. */

@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents
 
+import ai.duagenai.design.screens.AgentAutomationsUi
 import ai.duagenai.design.screens.AgentsScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,5 +42,23 @@ fun AgentsRoute(
         onSortChange = viewModel::setSort,
         visibleAgents = uiState.visibleAgents,
         onBrowseCatalog = onBrowseCatalog,
+        automations = uiState.automationsAgentId?.let { id ->
+            uiState.agents.firstOrNull { it.id == id }?.let { agent ->
+                AgentAutomationsUi(
+                    agent = agent,
+                    triggers = uiState.triggers,
+                    loading = uiState.triggersLoading,
+                    busy = uiState.triggerBusy,
+                    notice = uiState.automationsNotice,
+                    error = uiState.automationsError,
+                )
+            }
+        },
+        onOpenAutomations = { viewModel.openAutomations(it.id) },
+        onCloseAutomations = viewModel::closeAutomations,
+        onSaveTrigger = viewModel::saveTrigger,
+        onToggleTrigger = viewModel::toggleTrigger,
+        onRunTrigger = viewModel::runTrigger,
+        onDeleteTrigger = viewModel::deleteTrigger,
     )
 }

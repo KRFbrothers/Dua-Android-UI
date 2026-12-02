@@ -805,13 +805,15 @@ fun DuaGenAINavHost(
 
             composable(DuaGenAIRoutes.CREATE_AGENT) {
                 CreateAgentScreen(
-                    onCreate = { name, silhouette, swatch ->
+                    onGeneratePrompt = { description, name -> agentsRepository.generatePrompt(description, name) },
+                    onCreate = { name, silhouette, swatch, description, prompt ->
                         scope.launch {
                             agentsRepository.add(
                                 AgentItem(
                                     id = "agent_${java.util.UUID.randomUUID()}",
                                     name = name,
-                                    description = "Custom Agent ($name)",
+                                    description = description.ifBlank { "Custom Agent ($name)" },
+                                    systemPrompt = prompt,
                                     mode = "agent",
                                     icon = silhouette.name,
                                     color = swatch.name,
