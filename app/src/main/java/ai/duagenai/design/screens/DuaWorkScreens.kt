@@ -137,7 +137,6 @@ import ai.duagenai.design.core.ui.touchTarget48
  *  content y measured from below the status bar). Shared colours come from
  *  TeamilyPalette; the ones the palette has no slot for (icon-well accents,
  *  switch track / thumb, scrim, sheet handle) are listed once in [AgentColors].
- *  Placeholders stay literal: [agent-skill-id], [agent-skill-description].
  *  Overview's agent id / public URL have no source yet, so they read
  *  "Agent ID: Not set" / "Public URL: Not set" instead of raw placeholders.
  * ==========================================================================*/
@@ -882,7 +881,7 @@ fun DuaAgentProfileScreen(
                         trail = Trail.Toggle, checked = on("translate"), onToggle = { toggles["translate"] = it },
                     )
                     ProfileRow(c, 87.dp, "channels", stringResource(R.string.agent_channels), subtitle = stringResource(R.string.agent_channels_zero_connected), trail = Trail.ChevDown)
-                    val skillCount = if (skillsList.isNotEmpty()) skillsList.size else 1
+                    val skillCount = skillsList.size
                     ProfileRow(
                         c, if (skills) 47.dp else 95.dp, "puzzle", stringResource(R.string.agent_skills),
                         subtitle = stringResource(if (skillCount == 1) R.string.agent_skills_active_one else R.string.agent_skills_active_other, skillCount),
@@ -903,10 +902,10 @@ fun DuaAgentProfileScreen(
                         } else {
                             Box(Modifier.fillMaxWidth().height(60.dp)) {
                                 Well("bolt", c.well, c.wellInk, Modifier.offset(37.dp, 0.dp), size = 28.dp, iconSize = 16.dp)
-                                Text("[agent-skill-id]", style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(81.dp, (-1).dp))
+                                Text(stringResource(R.string.agent_skills_empty_title), style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(81.dp, (-1).dp))
                                 Text(
-                                    "[agent-skill-description]", style = t(12, 16), color = c.ink2, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(81.dp, 19.dp).padding(end = 101.dp),
+                                    stringResource(R.string.agent_skills_empty_body), style = t(12, 16), color = c.ink2, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(81.dp, 19.dp).padding(end = 24.dp),
                                 )
                             }
                         }
