@@ -100,20 +100,31 @@ fun RequestNotificationPermissionOnOpen(state: NotificationPermissionState) {
 /**
  * The `RECORD_AUDIO` runtime grant, as one reusable hook for Voice Live.
  *
- * Keeps [AudioPermissionState.granted] in sync when the user returns from
- * system Settings (`ON_RESUME`), exposes an explicit [AudioPermissionState.request]
+ * Keeps [RuntimePermissionState.granted] in sync when the user returns from
+ * system Settings (`ON_RESUME`), exposes an explicit [RuntimePermissionState.request]
  * for button taps, and guards the initial arrival prompt with `rememberSaveable`
  * so rotations do not nag the user.
  */
 @Composable
-fun rememberAudioPermission(): AudioPermissionState {
+fun rememberAudioPermission(): AudioPermissionState =
+    rememberRuntimePermission(Manifest.permission.RECORD_AUDIO)
+
+/**
+ * The `CAMERA` runtime grant for Voice Live's camera vision mode. Asked only
+ * when the user taps the camera toggle, never on arrival.
+ */
+@Composable
+fun rememberCameraPermission(): RuntimePermissionState =
+    rememberRuntimePermission(Manifest.permission.CAMERA)
+
+@Composable
+private fun rememberRuntimePermission(permission: String): RuntimePermissionState {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var granted by remember {
         mutableStateOf(
-            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED,
+            context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED,
         )
     }
     var denied by rememberSaveable { mutableStateOf(false) }
@@ -122,7 +133,7 @@ fun rememberAudioPermission(): AudioPermissionState {
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                val nowGranted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                val nowGranted = context.checkSelfPermission(permission) ==
                     PackageManager.PERMISSION_GRANTED
                 granted = nowGranted
                 if (nowGranted) denied = false
@@ -139,19 +150,19 @@ fun rememberAudioPermission(): AudioPermissionState {
         denied = !result
     }
 
-    return AudioPermissionState(
+    return RuntimePermissionState(
         granted = granted,
         denied = denied,
         request = {
             if (!granted) {
                 askedOnOpen = true
-                launcher.launch(Manifest.permission.RECORD_AUDIO)
+                launcher.launch(permission)
             }
         },
         requestIfUnasked = {
             if (!granted && !askedOnOpen) {
                 askedOnOpen = true
-                launcher.launch(Manifest.permission.RECORD_AUDIO)
+                launcher.launch(permission)
             }
         },
         openSettings = {
@@ -169,15 +180,18 @@ fun rememberAudioPermission(): AudioPermissionState {
 }
 
 /**
- * What [rememberAudioPermission] returns.
+ * What [rememberAudioPermission] and [rememberCameraPermission] return.
  */
-class AudioPermissionState(
+class RuntimePermissionState(
     val granted: Boolean,
     val denied: Boolean,
     val request: () -> Unit,
     val requestIfUnasked: () -> Unit,
     val openSettings: () -> Unit,
 )
+
+/** The original name, kept so existing callers compile unchanged. */
+typealias AudioPermissionState = RuntimePermissionState
 
 /**
  * Requests `RECORD_AUDIO` once when Voice Live opens if not yet granted.
