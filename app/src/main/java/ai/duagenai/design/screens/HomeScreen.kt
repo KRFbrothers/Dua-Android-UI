@@ -15,6 +15,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.feature.agents.AgentsSort
 import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.data.AgentsUiState
@@ -2094,7 +2095,28 @@ fun AgentsScreen(
     visibleAgents: List<AgentItem>? = null,
     /** Non-null shows the "Browse ready-made agents" row that opens the agent catalog. */
     onBrowseCatalog: (() -> Unit)? = null,
+    /** Non-null shows one agent's schedules in place of the tab; the callbacks below drive it. */
+    automations: AgentAutomationsUi? = null,
+    /** Non-null makes each agent in the Automations tab open its schedules. */
+    onOpenAutomations: ((AgentItem) -> Unit)? = null,
+    onCloseAutomations: () -> Unit = {},
+    onSaveTrigger: (AgentTriggerItem?, String, String, Boolean) -> Unit = { _, _, _, _ -> },
+    onToggleTrigger: (AgentTriggerItem) -> Unit = {},
+    onRunTrigger: (AgentTriggerItem) -> Unit = {},
+    onDeleteTrigger: (AgentTriggerItem) -> Unit = {},
 ) {
+    if (automations != null) {
+        AgentAutomationsScreen(
+            state = automations,
+            onBack = onCloseAutomations,
+            onSave = onSaveTrigger,
+            onToggle = onToggleTrigger,
+            onRun = onRunTrigger,
+            onDelete = onDeleteTrigger,
+            modifier = modifier,
+        )
+        return
+    }
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     // `borderStrong` is the light-only token, so a null value means dark mode.
@@ -2274,13 +2296,30 @@ fun AgentsScreen(
                         onAction = onCreateAgent,
                     )
 
-                    AgentsTab.Automations -> AgentsEmptyState(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.agents_automations_empty_title),
-                        body = stringResource(R.string.agents_automations_empty_body),
-                        actionLabel = stringResource(R.string.agents_automations_action),
-                        onAction = onCreateAgent,
-                    )
+                    AgentsTab.Automations -> if (onOpenAutomations != null && agents.isNotEmpty()) {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.s12),
+                            contentPadding = PaddingValues(
+                                start = spacing.lg,
+                                end = spacing.lg,
+                                top = spacing.xs,
+                                bottom = spacing.s108,
+                            ),
+                        ) {
+                            items(agents.size, key = { agents[it].id }) { idx ->
+                                AgentAutomationRow(agent = agents[idx], onOpen = { onOpenAutomations(agents[idx]) })
+                            }
+                        }
+                    } else {
+                        AgentsEmptyState(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.agents_automations_empty_title),
+                            body = stringResource(R.string.agents_automations_empty_body),
+                            actionLabel = stringResource(R.string.agents_automations_action),
+                            onAction = onCreateAgent,
+                        )
+                    }
                     }
                     }
                 }

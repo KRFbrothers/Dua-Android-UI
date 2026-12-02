@@ -17,6 +17,7 @@ import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.feature.agents.AgentsSort
+import ai.duagenai.design.feature.agents.AutomationsNotice
 import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
@@ -145,6 +146,53 @@ class CoreTabViewModelsTest {
         advanceUntilIdle()
         assertTrue(repo.loadCount > loadsBefore)
         assertTrue(vm.uiState.value.loadState is AgentsLoadState.Loaded)
+    }
+
+    @Test
+    fun `agent schedules load, add, edit, switch, run and delete through the repository`() = runTest(dispatcher) {
+        val repo = AgentsRepository(
+            dataSource = InMemoryAgentsDataSource(listOf(AgentItem(id = "a1", name = "Researcher"))),
+        )
+        val vm = remember { AgentsViewModel(initialAgents = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        vm.openAutomations("a1")
+        advanceUntilIdle()
+        assertEquals("a1", vm.uiState.value.automationsAgentId)
+        assertTrue(vm.uiState.value.triggers.isEmpty())
+        assertFalse(vm.uiState.value.triggersLoading)
+
+        vm.saveTrigger(null, "0 8 * * *", "Morning summary", true)
+        advanceUntilIdle()
+        val added = vm.uiState.value.triggers.single()
+        assertEquals("Morning summary", added.prompt)
+        assertEquals("0 8 * * *", added.cronExpr)
+        assertEquals("schedule", added.triggerType)
+        assertEquals(AutomationsNotice.Saved, vm.uiState.value.automationsNotice)
+        assertFalse(vm.uiState.value.triggerBusy)
+
+        vm.saveTrigger(added, "0 18 * * *", "Evening summary", true)
+        advanceUntilIdle()
+        assertEquals(listOf("Evening summary"), vm.uiState.value.triggers.map { it.prompt })
+        assertEquals("0 18 * * *", vm.uiState.value.triggers.single().cronExpr)
+
+        vm.toggleTrigger(vm.uiState.value.triggers.single())
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.triggers.single().enabled)
+
+        vm.runTrigger(vm.uiState.value.triggers.single())
+        advanceUntilIdle()
+        assertEquals(AutomationsNotice.Ran, vm.uiState.value.automationsNotice)
+        assertTrue(!vm.uiState.value.triggers.single().lastRunAt.isNullOrBlank())
+
+        vm.deleteTrigger(vm.uiState.value.triggers.single())
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.triggers.isEmpty())
+        assertEquals(AutomationsNotice.Deleted, vm.uiState.value.automationsNotice)
+
+        vm.closeAutomations()
+        assertEquals(null, vm.uiState.value.automationsAgentId)
     }
 
     // ------------------------------------------------------------------ Memory
