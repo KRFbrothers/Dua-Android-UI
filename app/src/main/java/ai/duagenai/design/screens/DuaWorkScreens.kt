@@ -205,8 +205,6 @@ private fun rememberAgentColors(): AgentColors {
     return remember(p) { agentColors(p, dark = p.textPrimary.luminance() > 0.5f) }
 }
 
-
-
 // ---------------------------------------------------------------------------
 // Type — Lato family from the theme, sizes / line heights from the SVGs
 // ---------------------------------------------------------------------------
@@ -324,26 +322,6 @@ private fun Modifier.agentAtmosphere(base: Color, c: AgentColors): Modifier = th
     )
     scale(scaleX = k, scaleY = 1f, pivot = Offset(cx, cy)) {
         drawRect(brush = brush, topLeft = Offset(cx - cx / k, 0f), size = Size(size.width / k, size.height))
-    }
-}
-
-/** Mint circle with the cube glyph in its inner 62%, optional mini cube badge. */
-@Composable
-fun AgentCubeAvatar(size: Dp, modifier: Modifier = Modifier, badge: Dp = 0.dp, ring: Color = Color.Transparent) {
-    val mint = teamilyPalette().logoMint
-    val tileInk = teamilyPalette().tileInk
-    Box(modifier.size(size)) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(mint), contentAlignment = Alignment.Center) {
-            AgentIcon("glyph", size * 0.62f, tileInk)
-        }
-        if (badge > 0.dp) {
-            val c = size / 2 * 1.62f
-            Box(Modifier.offset(c - badge / 2 - 2.dp, c - badge / 2 - 2.dp).size(badge + 4.dp).clip(CircleShape).background(ring))
-            Box(
-                Modifier.offset(c - badge / 2, c - badge / 2).size(badge).clip(CircleShape).background(mint),
-                contentAlignment = Alignment.Center,
-            ) { AgentIcon("glyph", badge * 0.62f, tileInk, strokeWidth = 1.5f) }
-        }
     }
 }
 

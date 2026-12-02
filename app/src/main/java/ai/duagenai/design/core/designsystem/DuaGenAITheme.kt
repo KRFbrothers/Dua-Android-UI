@@ -36,11 +36,9 @@ import androidx.compose.ui.res.painterResource
  *
  *  WHY THIS FILE EXISTS
  *  --------------------
- *  Every screen in `documents/M3-design_v01/` was written against
- *  `DuaGenAITheme.colors`, `DuaGenAITheme.shapes`, `DuaGenAITextStyles`,
- *  `LocalDuaGenAISpacing` and a `DuaGenAITheme(darkTheme = …) { … }` wrapper —
- *  but the file that defines them was never shipped, so the package could not
- *  compile. This is that missing file: the type it references now exists.
+ *  Every screen is written against `DuaGenAITheme.colors`,
+ *  `DuaGenAITheme.shapes`, `DuaGenAITextStyles`, `LocalDuaGenAISpacing` and a
+ *  `DuaGenAITheme(darkTheme = …) { … }` wrapper; this file defines them.
  *
  *  THE SHAPE OF THE API (why an `object` with `operator fun invoke`)
  *  ----------------------------------------------------------------

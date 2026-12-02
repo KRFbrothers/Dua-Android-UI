@@ -93,7 +93,6 @@ Short version: branch off `main`, never commit to `main`, one branch one job, an
 | `app/src/main/java/ai/duagenai/design/feature/artifacts/` | Artifacts tab MVVM: `ArtifactsViewModel`, `ArtifactsUiState`, `ArtifactsRoute` |
 | `app/src/main/java/ai/duagenai/design/feature/settings/` | Settings/Profile/Appearance/Notifications/Storage MVVM: `SettingsViewModel`, `SettingsUiState`, `SettingsRoute` |
 | `app/src/main/res/values/strings.xml` | The one copy source |
-| `documents/M3-design_v01/` | Frozen design archive. Do not edit it |
 
 ## License
 

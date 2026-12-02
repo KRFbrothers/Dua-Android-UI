@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 //  because `DuaGenAINavHostTest` freezes that green in both schemes.
 // ===========================================================================
 
-
 // ---------------------------------------------------------------------------
 //  Brand palette — raw tokens (design se)
 // ---------------------------------------------------------------------------
@@ -49,7 +48,6 @@ val DuagenAIHeroFill      = Color(0xFF253D30)
 
 // Mint accent — sirf dots / indicators ke liye, TEXT ke liye nahi
 val DuagenAIMint           = Color(0xFF42D982)
-val DuagenAIMintInk        = Color(0xFF06301C)
 val DuagenAIBrandSoft      = Color(0xFFCBE7D2)
 val DuagenAIBrandSoftInk   = Color(0xFF0A3A22)
 
@@ -70,7 +68,6 @@ val DuagenAICanvas         = Color(0xFFEEF2EF)
 val DuagenAISurface        = Color(0xFFFFFFFF)
 val DuagenAISurfaceLow     = Color(0xFFF6F8F5)
 val DuagenAISurfaceHigh    = Color(0xFFE9EFEA)
-val DuagenAISurfaceHighest = Color(0xFFE4EBE6)
 
 // Ink (text)
 val DuagenAIInk            = Color(0xFF182B23)
@@ -86,7 +83,6 @@ val DuagenAIErrorOn        = Color(0xFFFFFFFF)
 val DuagenAIErrorSoft      = Color(0xFFF9DEDC)
 val DuagenAIErrorInk       = Color(0xFF410E0B)
 
-
 // ---------------------------------------------------------------------------
 //  Dark palette — raw tokens
 // ---------------------------------------------------------------------------
@@ -95,11 +91,6 @@ val DuagenAIGreenDark      = Color(0xFFCBE7D2)
 val DuagenAIGreenDarkOn    = Color(0xFF17201B)
 val DuagenAIGreenDarkSoft  = Color(0xFF235039)
 val DuagenAIGreenDarkInk   = Color(0xFFA2E4B6)
-
-// Hero card tint (dark) — its own raw token, same reasoning as the light one.
-// Value is unchanged from the previous literal #1E3A2B, so the dark hero card
-// renders exactly as before; only its provenance moved off a bare hex.
-val DuagenAIHeroCardDark  = Color(0xFF1E3A2B)
 
 val DuagenAIMintDarkInk    = Color(0xFF06291A)
 val DuagenAIBrandSoftDark  = Color(0xFF183826)
@@ -110,18 +101,12 @@ val DuagenAITealDarkOn     = Color(0xFF00363A)
 val DuagenAITealDarkSoft   = Color(0xFF004F53)
 val DuagenAITealDarkInk    = Color(0xFF9BF0F4)
 
-val DuagenAICanvasDark     = Color(0xFF141816)
 val DuagenAISurfaceDark    = Color(0xFF1D2220)
-val DuagenAISurfaceDarkLow = Color(0xFF191E1C)
 val DuagenAISurfaceDarkHigh = Color(0xFF272E2B)
 val DuagenAISurfaceDarkHighest = Color(0xFF323B36)
-val DuagenAISurfaceDarkLowest  = Color(0xFF0D1110)
 
 val DuagenAIInkDark        = Color(0xFFF7F9F7)
 val DuagenAIInk2Dark       = Color(0xFFCBD4CE)
-
-val DuagenAILineDark       = Color(0xFF2B3330)
-val DuagenAILineStrongDark = Color(0xFF6B7972)
 
 val DuagenAIErrorDark      = Color(0xFFF2B8B5)
 val DuagenAIErrorDarkOn    = Color(0xFF601410)
