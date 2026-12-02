@@ -126,6 +126,7 @@ import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.screens.SkillConfigScreen
 import ai.duagenai.design.feature.voice.VoiceLiveRoute
 import ai.duagenai.design.screens.SkillLibraryScreen
+import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteImagineApi
 import ai.duagenai.design.screens.AgentCatalogScreen
 import ai.duagenai.design.screens.decodeChannels
@@ -1238,6 +1239,7 @@ fun DuaGenAINavHost(
                     onOpenLibrary = { navController.navigateToTab(HomeTab.Space) },
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                     imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
+                    build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
                 )
             }
             composable(DuaGenAIRoutes.VOICE_LIVE) {

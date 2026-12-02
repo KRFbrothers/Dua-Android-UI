@@ -3,7 +3,11 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.BuildApi
+import ai.duagenai.design.data.BuildPullRequest
+import ai.duagenai.design.data.BuildReply
 import ai.duagenai.design.data.ImagineApi
 import ai.duagenai.design.data.McpDiscoveryResult
 import ai.duagenai.design.data.McpToolDiscovery
@@ -408,6 +412,13 @@ internal val CREATE_TILES = listOf(
         "Tables, budget, tracker — formulas ke saath.",
         "Kaunse columns chahiye? Data ka source bata do…",
         listOf("Columns aur rows define karo", "Formulas add karo", "Excel file download hogi"),
+        TeamilyMarks.tileSheet,
+    ),
+    CreateTile(
+        "build", "Build", "Code badlo",
+        "Apni GitHub repo me change likhwao. PR tum approve karoge.",
+        "Repo me kya badalna hai? File ya feature bata do…",
+        listOf("Repo (owner/naam) likho", "Dua files padhkar change propose karega", "Tum review karke Create PR dabao"),
         TeamilyMarks.tileSheet,
     ),
     CreateTile(
@@ -2070,6 +2081,7 @@ internal fun CreateKindScreen(
     onOpenLibrary: () -> Unit = {},
     onSignIn: () -> Unit = {},
     imagine: ImagineApi? = null,
+    build: BuildApi? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val tile = createTile(kind)
@@ -2159,6 +2171,13 @@ internal fun CreateKindScreen(
                         },
                     )
                 }
+            } else if (kind == "build" && build != null) {
+                BuildStudioPanel(
+                    request = draft,
+                    signedIn = signedIn,
+                    build = build,
+                    onSignIn = onSignIn,
+                )
             } else if (kind == "image" && imagine != null) {
                 ImagineStudioPanel(
                     prompt = draft,
@@ -2176,6 +2195,126 @@ internal fun CreateKindScreen(
             }
         }
     }
+}
+
+/** Build Studio: ask about one repo, review the proposal, then (and only then) create a draft PR. */
+@Composable
+private fun BuildStudioPanel(
+    request: String,
+    signedIn: Boolean,
+    build: BuildApi,
+    onSignIn: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val opener = rememberUrlOpener()
+    var repository by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reply by remember { mutableStateOf<BuildReply?>(null) }
+    var pullRequest by remember { mutableStateOf<BuildPullRequest?>(null) }
+    val failed = stringResource(R.string.build_failed)
+    if (!signedIn) {
+        Text(
+            text = stringResource(R.string.build_sign_in),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.sign_in_title))
+        }
+        return
+    }
+    val repoCd = stringResource(R.string.build_repo_cd)
+    OutlinedTextField(
+        value = repository,
+        onValueChange = { repository = it.trim() },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = repoCd },
+        label = { Text(stringResource(R.string.build_repo_label)) },
+        singleLine = true,
+        isError = repository.isNotEmpty() && !BuildApi.isValidRepository(repository),
+    )
+    val askLabel = stringResource(R.string.build_ask)
+    Button(
+        onClick = {
+            val text = request.trim()
+            if (text.isEmpty() || busy) return@Button
+            busy = true
+            error = null
+            reply = null
+            pullRequest = null
+            scope.launch {
+                try {
+                    reply = build.ask(repository.trim(), text.take(BuildApi.MAX_REQUEST_CHARS))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = (e as? ApiError)?.userMessage ?: failed
+                } finally {
+                    busy = false
+                }
+            }
+        },
+        enabled = request.isNotBlank() && BuildApi.isValidRepository(repository) && !busy,
+        modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).semantics { contentDescription = askLabel },
+    ) {
+        Text(stringResource(if (busy) R.string.build_asking else R.string.build_ask))
+    }
+    reply?.let { current ->
+        if (current.text.isNotBlank()) {
+            Text(text = current.text, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface)
+        }
+        current.proposal?.let { proposal ->
+            Text(
+                text = stringResource(R.string.build_proposal_heading, proposal.title),
+                style = DuaGenAITextStyles.rowTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (proposal.summary.isNotBlank()) {
+                Text(text = proposal.summary, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            for (file in proposal.files) {
+                Text(
+                    text = stringResource(R.string.build_file_line, file.action, file.path, file.additions, file.deletions),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            val done = pullRequest
+            if (done == null) {
+                Button(
+                    onClick = {
+                        if (busy) return@Button
+                        busy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                pullRequest = build.createPullRequest(proposal, proposal.title)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                error = (e as? ApiError)?.userMessage ?: failed
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+                ) {
+                    Text(stringResource(if (busy) R.string.build_creating_pr else R.string.build_create_pr))
+                }
+            } else {
+                TextButton(onClick = { opener.open(done.url) }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+                    Text(stringResource(R.string.build_open_pr, done.number))
+                }
+            }
+        }
+    }
+    Text(
+        text = error ?: stringResource(R.string.build_hint),
+        style = DuaGenAITextStyles.meta,
+        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
 }
 
 /** Imagine Studio: one tap generates an image; the server also saves it to Artifacts. */

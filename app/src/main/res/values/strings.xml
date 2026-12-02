@@ -175,6 +175,7 @@
     <string name="quick_actions_video">Video</string>
     <string name="quick_actions_music">Music</string>
     <string name="quick_actions_3d_model">3D model</string>
+    <string name="quick_actions_build">Build</string>
     <string name="quick_actions_automate">Automate</string>
     <string name="quick_actions_all_automations">All automations</string>
     <string name="quick_actions_meeting_reminder">Meeting reminder</string>
@@ -871,4 +872,16 @@
     <string name="imagine_save_hint">Image Artifacts mein apne aap save hoti hai. Imagine abhi sirf owner ke liye hai.</string>
     <string name="imagine_open_library">Library mein dekho</string>
     <string name="imagine_result_cd">Banayi hui image</string>
+    <string name="build_repo_label">Repo (owner/naam)</string>
+    <string name="build_repo_cd">GitHub repo, owner slash naam</string>
+    <string name="build_ask">Dua se pucho</string>
+    <string name="build_asking">Repo padh raha hai…</string>
+    <string name="build_failed">Build request nahi chali. Dobara try karo.</string>
+    <string name="build_sign_in">Build ke liye pehle sign in karo.</string>
+    <string name="build_proposal_heading">Proposal: %1$s</string>
+    <string name="build_file_line">%1$s %2$s (+%3$d −%4$d)</string>
+    <string name="build_create_pr">Create PR (draft)</string>
+    <string name="build_creating_pr">PR ban rahi hai…</string>
+    <string name="build_open_pr">PR #%1$d kholo</string>
+    <string name="build_hint">Dua kuch likhta nahi. Create PR dabane par hi draft PR banti hai, merge tum karoge. Build abhi sirf owner ke liye hai.</string>
 </resources>
