@@ -373,7 +373,6 @@ class VoiceLiveViewModel(
 
     override fun onCleared() {
         stop()
-        super.onCleared()
     }
 
     companion object {

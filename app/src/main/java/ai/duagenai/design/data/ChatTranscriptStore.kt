@@ -297,7 +297,7 @@ class RemoteChatDataSource(
         conversationId: String?,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
-        val url = if (isEngine) ApiConfig.engineUrl("/api/chat") else ApiConfig.url("/api/chat")
+        val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val payload = buildChatPayload(chatId, text, skills, history, stream = isEngine, conversationId = conversationId)
         val body = client.requestOrThrow("POST", url, payload.toString(), label = "Chat request")
         if (isEngine) parseAgentReply(body) else plainChatText(body)
@@ -323,7 +323,7 @@ class RemoteChatDataSource(
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
         val payload = buildChatPayload(chatId, text, skills, history, stream = true, conversationId = conversationId)
-        val url = if (isEngine) ApiConfig.engineUrl("/api/chat") else ApiConfig.url("/api/chat")
+        val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
         // The server's own `event: error` (always the LAST event of a failed
         // reply) is kept by the parser and thrown after the stream ends, so the
@@ -395,6 +395,16 @@ class RemoteChatDataSource(
         return payload
     }
 }
+
+/**
+ * Dua Work's chat route: the Node API's agent gateway, not the engine.
+ *
+ * dua-api checks the session, friend-circle membership and the daily quota
+ * there, then forwards the same body to the Python engine's `/api/chat`
+ * (Dua-Backend `handleNativeAgentChat` in `service-handler.mjs`). Calling the
+ * engine directly works only for the owner, so friends need this route.
+ */
+internal const val AGENT_GATEWAY_PATH: String = "/api/agent/chat"
 
 private val CONVERSATION_UUID =
     Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
