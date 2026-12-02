@@ -135,4 +135,78 @@ class AgentCatalogTest {
         assertNull(agent)
         assertTrue(result is WriteResult.Failure)
     }
+
+    private val templatesJson = """
+        {"templates":[
+          {"slug":"launch-crew","name":"Launch crew","description":"Ship a launch","category":"marketing","tags":["launch"],
+           "agents":[{"slug":"copy-writer","name":"Copy Writer","available":true},{"slug":"gone","name":"Gone","available":false}]},
+          {"slug":"empty","name":"No agents","agents":[]},
+          {"name":"no slug"}
+        ],"categories":["marketing"]}
+    """.trimIndent()
+
+    @Test
+    fun `team templates parse agents and availability and drop bad rows`() {
+        val templates = parseTeamTemplates(templatesJson)
+        assertEquals(listOf("launch-crew"), templates.map { it.slug })
+        val launch = templates.single()
+        assertEquals("Launch crew", launch.name)
+        assertEquals("marketing", launch.category)
+        assertEquals(listOf("launch"), launch.tags)
+        assertEquals(listOf("copy-writer", "gone"), launch.agents.map { it.slug })
+        assertFalse(launch.agents[1].available)
+        // One agent left the catalog, so the template cannot be created.
+        assertFalse(launch.creatable)
+        assertTrue(launch.copy(agents = launch.agents.take(1)).creatable)
+    }
+
+    @Test(expected = ApiError::class)
+    fun `team templates without the templates field are malformed`() {
+        parseTeamTemplates("""{"items":[]}""")
+    }
+
+    @Test
+    fun `team create payload omits empty fields and collapses the title`() {
+        val full = JSONObject(teamCreatePayload(TeamCreateRequest(templateSlug = "launch-crew", title = "  Big   launch ", memberIds = listOf("u1", "u2"))))
+        assertEquals("launch-crew", full.getString("templateSlug"))
+        assertEquals("Big launch", full.getString("title"))
+        assertEquals(2, full.getJSONArray("memberIds").length())
+        assertFalse(full.has("agentSlugs"))
+
+        val bare = JSONObject(teamCreatePayload(TeamCreateRequest(agentSlugs = listOf("a"), title = "   ")))
+        assertFalse(bare.has("title"))
+        assertFalse(bare.has("memberIds"))
+        assertFalse(bare.has("templateSlug"))
+        assertEquals("a", bare.getJSONArray("agentSlugs").getString(0))
+    }
+
+    @Test
+    fun `remote source lists templates and creates a team in one call`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.method == "GET" && call.url.endsWith("/api/teams/templates") -> templatesJson
+                call.method == "POST" && call.url.endsWith("/api/teams") ->
+                    """{"conversation":{"id":"c-1","title":"Big launch"},"templateSlug":"launch-crew","agents":[{"slug":"copy-writer","name":"Copy Writer"}],"members":["u1"]}"""
+                else -> error("unexpected ${call.method} ${call.url}")
+            }
+        }
+        val repo = AgentsRepository(RemoteAgentsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider)))
+        assertEquals(1, repo.fetchTeamTemplates().size)
+        assertEquals("https://api.example/api/teams/templates", server.calls.last().url)
+
+        val (team, result) = repo.createTeam(TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch", memberIds = listOf("u1")))
+        assertEquals(WriteResult.Success, result)
+        assertEquals(CreatedTeam("c-1", "Big launch", listOf("copy-writer"), listOf("u1")), team)
+        assertEquals("launch-crew", JSONObject(server.calls.last().body!!).getString("templateSlug"))
+    }
+
+    @Test
+    fun `a source without teams answers no templates and a failed create`() = runBlocking {
+        val repo = AgentsRepository(InMemoryAgentsDataSource())
+        assertTrue(repo.fetchTeamTemplates().isEmpty())
+        val (team, result) = repo.createTeam(TeamCreateRequest(templateSlug = "launch-crew", title = "x"))
+        assertNull(team)
+        assertTrue(result is WriteResult.Failure)
+        assertNull(parseCreatedTeam("""{"conversation":{}}"""))
+    }
 }

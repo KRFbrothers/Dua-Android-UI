@@ -1073,10 +1073,14 @@ fun DuaGenAINavHost(
                     repository = agentsRepository,
                     onBack = { navController.popBackStack() },
                     onOpenChat = { chatId, title ->
+                        // A new team is a saved conversation; History picks it up on refresh.
+                        scope.launch { conversationsRepository.refresh() }
                         navController.navigate(DuaGenAIRoutes.chat(chatId, title)) {
                             popUpTo(DuaGenAIRoutes.AGENT_CATALOG) { inclusive = true }
                         }
                     },
+                    loadCircle = { groupsDataSource.circle() },
+                    loadAccountId = { groupsDataSource.accountId() },
                 )
             }
             composable(DuaGenAIRoutes.DISCOVER) {

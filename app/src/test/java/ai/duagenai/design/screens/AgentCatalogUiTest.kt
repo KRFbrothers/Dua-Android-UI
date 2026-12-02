@@ -6,8 +6,14 @@ import ai.duagenai.design.data.AgentCatalogPage
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsDataSource
 import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.CircleProfile
+import ai.duagenai.design.data.CreatedTeam
 import ai.duagenai.design.data.InMemoryAgentsDataSource
+import ai.duagenai.design.data.TeamCreateRequest
+import ai.duagenai.design.data.TeamTemplate
+import ai.duagenai.design.data.TeamTemplateAgent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -19,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +62,33 @@ class AgentCatalogUiTest {
 
         override suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem =
             catalog.first { it.slug == slug }.copy(systemPrompt = "You are $slug. Be precise.")
+
+        val templates = listOf(
+            TeamTemplate(
+                slug = "launch-crew",
+                name = "Launch crew",
+                description = "Plan and ship a launch",
+                category = "marketing",
+                tags = emptyList(),
+                agents = listOf(TeamTemplateAgent("copy-writer", "Copy Writer"), TeamTemplateAgent("budget-coach", "Budget Coach")),
+            ),
+            TeamTemplate(
+                slug = "broken-team",
+                name = "Broken team",
+                description = "",
+                category = "",
+                tags = emptyList(),
+                agents = listOf(TeamTemplateAgent("gone", "Gone", available = false)),
+            ),
+        )
+        val teamRequests = mutableListOf<TeamCreateRequest>()
+
+        override suspend fun fetchTeamTemplates(): List<TeamTemplate> = templates
+
+        override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam {
+            teamRequests += request
+            return CreatedTeam("team-1", request.title.orEmpty(), listOf("copy-writer", "budget-coach"), request.memberIds)
+        }
 
         override suspend fun installAgent(slug: String): AgentItem {
             installs += slug
@@ -135,5 +169,64 @@ class AgentCatalogUiTest {
         }
         // The card and the sheet both offer Chat.
         compose.onAllNodesWithContentDescription("Chat with Code Reviewer").onFirst().assertExists()
+    }
+
+    @Test
+    fun `Teams view creates a team with a friend and opens it`() {
+        val source = FakeCatalogSource()
+        val opened = mutableListOf<Pair<String, String>>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentCatalogScreen(
+                    repository = AgentsRepository(source),
+                    onBack = {},
+                    onOpenChat = { id, title -> opened += id to title },
+                    loadCircle = {
+                        listOf(
+                            CircleProfile("me", "Me", "", "owner"),
+                            CircleProfile("u-asha", "Asha", "", "member"),
+                        )
+                    },
+                    loadAccountId = { "me" },
+                )
+            }
+        }
+        compose.onNodeWithTag("agent_catalog_view_teams").performClick()
+        waitForTag("team_template_card_launch-crew")
+        compose.onNodeWithText("Copy Writer").assertExists()
+        // A template whose agent left the catalog says so.
+        compose.onNodeWithText("An agent of this team is no longer in the catalog.").assertExists()
+
+        compose.onNodeWithContentDescription("Create team Launch crew").performClick()
+        waitForTag("team_create_pane")
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Add Asha")).fetchSemanticsNodes().isNotEmpty()
+        }
+        // The creator is never offered as their own friend.
+        assertTrue(compose.onAllNodes(hasContentDescription("Add Me")).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithContentDescription("Add Asha").performClick()
+        compose.onNodeWithTag("team_create_submit").performClick()
+
+        compose.waitUntil(timeoutMillis = 5_000) { opened.isNotEmpty() }
+        assertEquals("team-1" to "Launch crew", opened.single())
+        val sent = source.teamRequests.single()
+        assertEquals("launch-crew", sent.templateSlug)
+        assertEquals("Launch crew", sent.title)
+        assertEquals(listOf("u-asha"), sent.memberIds)
+    }
+
+    @Test
+    fun `team create request needs a name, at most 19 friends and every agent`() {
+        val source = FakeCatalogSource()
+        val launch = source.templates[0]
+        assertEquals(
+            TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch", memberIds = listOf("a")),
+            teamCreateRequest(launch, "  Big   launch ", listOf("a")),
+        )
+        assertNull(teamCreateRequest(launch, "   ", emptyList()))
+        assertNull(teamCreateRequest(launch, "x".repeat(101), emptyList()))
+        assertNull(teamCreateRequest(launch, "Team", (1..20).map { "u$it" }))
+        assertEquals(19, teamCreateRequest(launch, "Team", (1..19).map { "u$it" })?.memberIds?.size)
+        assertNull(teamCreateRequest(source.templates[1], "Team", emptyList()))
     }
 }
