@@ -1,5 +1,17 @@
 package ai.duagenai.design.screens
 
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -311,6 +323,8 @@ fun ArtifactsScreen(
     onToggleBookmark: (String) -> Unit = {},
     onFetchVersions: suspend (String) -> List<ArtifactVersionItem> = { emptyList() },
     onRevise: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
+    /** A short-lived link to an artifact's stored file (by id), or null when it cannot be fetched. */
+    onFetchFileUrl: suspend (String) -> String? = { null },
     /** Renames one artifact: (id, new title). */
     onRename: (String, String) -> Unit = { _, _ -> },
     onSelectPane: (ArtifactPane) -> Unit = {},
@@ -771,6 +785,9 @@ fun ArtifactsScreen(
             onRevise = { instruction ->
                 onRevise(artifact.id, instruction)
             },
+            onOpenFile = if (artifact.filePath != null) {
+                { onFetchFileUrl(artifact.id)?.let { urlOpener.open(it) } == true }
+            } else null,
             sharePanel = if (groupsDataSource != null && shareGroups.isNotEmpty()) {
                 { ArtifactSharePanel(artifactId = artifact.id, groups = shareGroups, dataSource = groupsDataSource) }
             } else null,
@@ -1082,6 +1099,8 @@ private fun ArtifactRow(
                 tint = palette.tileInk,
                 modifier = Modifier.size(22.dp),
             )
+            // A stored or linked image covers the glyph once it has loaded.
+            ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
         }
         Spacer(Modifier.width(spacing.s12))
         Column(modifier = Modifier.weight(1f)) {
@@ -1100,6 +1119,17 @@ private fun ArtifactRow(
                 ArtifactTagChip(text = stringResource(R.string.artifacts_tag_agent))
                 Spacer(Modifier.width(spacing.xs))
                 ArtifactTagChip(text = artifact.type)
+            }
+            if (artifact.preview.isNotBlank()) {
+                Spacer(Modifier.height(spacing.xs))
+                Text(
+                    text = artifact.preview,
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("artifact_preview_${artifact.id}"),
+                )
             }
             Spacer(Modifier.height(spacing.xs))
             Text(
@@ -1294,11 +1324,24 @@ private fun ArtifactCard(
                     .background(artifactTileColor(artifact.type, palette)),
                 contentAlignment = Alignment.Center,
             ) {
-                ArtifactTypeGlyph(
-                    type = artifact.type,
-                    tint = palette.tileInk,
-                    modifier = Modifier.size(28.dp),
-                )
+                if (artifact.preview.isNotBlank() && artifact.thumbnailUrl == null) {
+                    // A page or document: its first lines stand in for a picture.
+                    Text(
+                        text = artifact.preview,
+                        style = DuaGenAITextStyles.meta,
+                        color = palette.tileInk,
+                        maxLines = 6,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxSize().padding(spacing.sm),
+                    )
+                } else {
+                    ArtifactTypeGlyph(
+                        type = artifact.type,
+                        tint = palette.tileInk,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+                ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
             }
             Spacer(Modifier.height(spacing.sm))
             Text(
@@ -1919,6 +1962,8 @@ private fun ArtifactRevisionSheet(
     onDismiss: () -> Unit,
     onFetchVersions: suspend () -> List<ArtifactVersionItem>,
     onRevise: suspend (String) -> Pair<ArtifactItem, ArtifactVersionItem>?,
+    /** Opens the stored file; true when a link was opened. Null when the artifact has no file. */
+    onOpenFile: (suspend () -> Boolean)? = null,
     /** Share to groups plus comments, when the owner has friend groups. */
     sharePanel: (@Composable () -> Unit)? = null,
 ) {
@@ -1982,6 +2027,22 @@ private fun ArtifactRevisionSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(spacing.lg))
+
+            onOpenFile?.let { open ->
+                val fileFailedText = stringResource(R.string.artifacts_open_file_failed)
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            if (!open()) errorText = fileFailedText
+                        }
+                    },
+                    shape = DuaGenAITheme.shapes.pill,
+                    modifier = Modifier.minTouchTarget().testTag("artifact_open_file"),
+                ) {
+                    Text(text = stringResource(R.string.artifacts_open_file), style = DuaGenAITextStyles.button)
+                }
+                Spacer(modifier = Modifier.height(spacing.sm))
+            }
 
             if (isLoading) {
                 Box(
@@ -2230,4 +2291,71 @@ private fun ArtifactsErrorPreview() = DuaGenAITheme(darkTheme = false) {
 @Composable
 private fun ArtifactsErrorDark() = DuaGenAITheme(darkTheme = true) {
     ArtifactsScreen(repository = ArtifactsRepository(failOnLoad = true, loadDelayMs = 0))
+}
+
+/** Decoded card images by artifact (file path or link), so scrolling back does not download again. */
+private val thumbnailCache = LruCache<String, ImageBitmap>(48)
+
+/** Thumbnails are small: a body over this is not decoded. */
+private const val THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024
+
+/**
+ * The artifact's image ([ArtifactItem.thumbnailUrl]), cropped to fill [modifier]. Draws nothing while
+ * it loads, when there is no link, or when the download fails, so the type glyph underneath shows.
+ * The link is fetched with no credentials: it is a signed Storage link or the image's own https url.
+ */
+@Composable
+private fun ArtifactThumbnail(artifact: ArtifactItem, modifier: Modifier = Modifier) {
+    val url = artifact.thumbnailUrl ?: return
+    val key = artifact.filePath ?: url
+    var bitmap by remember(key) { mutableStateOf(thumbnailCache.get(key)) }
+    LaunchedEffect(key) {
+        if (bitmap != null) return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) { downloadThumbnail(url) } ?: return@LaunchedEffect
+        thumbnailCache.put(key, loaded)
+        bitmap = loaded
+    }
+    bitmap?.let {
+        Image(
+            bitmap = it,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.testTag("artifact_thumbnail_${artifact.id}"),
+        )
+    }
+}
+
+/** Downloads and decodes one https image, scaled down to about 256px. Null on any failure. */
+private fun downloadThumbnail(url: String): ImageBitmap? {
+    if (!url.startsWith("https://")) return null
+    return try {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+        }
+        try {
+            if (connection.responseCode !in 200..299) return null
+            val bytes = connection.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    if (out.size() > THUMBNAIL_MAX_BYTES) return null
+                }
+                out.toByteArray()
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= 256 && bounds.outHeight / (sample * 2) >= 256) sample *= 2
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?.asImageBitmap()
+        } finally {
+            connection.disconnect()
+        }
+    } catch (e: Exception) {
+        null
+    }
 }

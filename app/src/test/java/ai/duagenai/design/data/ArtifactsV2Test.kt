@@ -157,4 +157,50 @@ class ArtifactsV2Test {
         assertEquals("Final", row.title)
         assertTrue(row.saved)
     }
+
+    // Artifact files and previews (backend 202612110001).
+
+    @Test
+    fun `list reads the stored file, preview and an https thumbnail only`() = runBlocking {
+        val items = source(FakeServer {
+            """{"artifacts":[
+              {"id":"a_img","title":"Cat","type":"Image","kind":"image","filePath":"u1/f.png","mimeType":"image/png",
+               "preview":"","thumbnailUrl":"https://proj.supabase.co/storage/v1/object/sign/dua-files/u1/f.png?token=t"},
+              {"id":"a_doc","title":"Notes","type":"Document","preview":"First lines","thumbnailUrl":null},
+              {"id":"a_http","title":"Dog","type":"Image","thumbnailUrl":"http://img.example/dog.png"}]}"""
+        }).fetch()
+        val img = items.first { it.id == "a_img" }
+        assertEquals("u1/f.png", img.filePath)
+        assertEquals("image/png", img.mimeType)
+        assertTrue(img.thumbnailUrl!!.startsWith("https://proj.supabase.co/"))
+        val doc = items.first { it.id == "a_doc" }
+        assertEquals("First lines", doc.preview)
+        assertNull(doc.thumbnailUrl)
+        assertNull(doc.filePath)
+        assertNull("a plain-http link is never loaded", items.first { it.id == "a_http" }.thumbnailUrl)
+    }
+
+    @Test
+    fun `an undo re-add sends the stored file back, and a plain create sends none`() = runBlocking {
+        val server = FakeServer { call -> """{"artifact":${JSONObject(call.body!!)}}""" }
+        val withFile = ArtifactItem(id = "a_img", title = "Cat", type = "Image", timestamp = "", sizeBytes = 1,
+            filePath = "u1/f.png", mimeType = "image/png")
+        source(server).add(withFile)
+        source(server).add(withFile.copy(id = "a_doc", filePath = null, mimeType = null))
+        val first = JSONObject(server.calls[0].body!!)
+        assertEquals("u1/f.png", first.getString("filePath"))
+        assertEquals("image/png", first.getString("mimeType"))
+        assertFalse(JSONObject(server.calls[1].body!!).has("filePath"))
+    }
+
+    @Test
+    fun `fileUrl asks the file route and refuses a non-https link`() = runBlocking {
+        val good = FakeServer { """{"url":"https://proj.supabase.co/storage/v1/object/sign/dua-files/u1/f.pdf?token=t","mimeType":"application/pdf","expiresIn":600}""" }
+        assertEquals("https://proj.supabase.co/storage/v1/object/sign/dua-files/u1/f.pdf?token=t", source(good).fileUrl("a 1"))
+        assertEquals("GET https://api.example/api/artifacts/a%201/file", good.calls.single().let { "${it.method} ${it.url}" })
+        val bad = FakeServer { """{"url":"http://evil.example/x"}""" }
+        val error = runCatching { source(bad).fileUrl("a1") }.exceptionOrNull()
+        assertTrue("expected ApiError, got $error", error is ApiError)
+    }
 }
+

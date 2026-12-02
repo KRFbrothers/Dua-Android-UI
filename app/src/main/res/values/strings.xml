@@ -437,6 +437,8 @@
     <string name="friend_group_shared_empty">Nothing shared yet. Share an artifact from Space to show it here.</string>
     <string name="friend_group_shared_by">%1$s · %2$s</string>
     <string name="artifacts_share_title">Share to a group</string>
+    <string name="artifacts_open_file">Open file</string>
+    <string name="artifacts_open_file_failed">The file could not be opened. Retry.</string>
     <string name="artifact_comments_title">Comments (%1$d)</string>
     <string name="artifact_comments_empty">No comments yet.</string>
     <string name="artifact_comment_placeholder">Add a comment</string>
