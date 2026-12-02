@@ -124,9 +124,9 @@ import ai.duagenai.design.screens.ProfileListScreen
 import ai.duagenai.design.screens.RuntimesScreen
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.screens.SkillConfigScreen
+import ai.duagenai.design.feature.voice.VoiceLiveRoute
 import ai.duagenai.design.screens.SkillLibraryScreen
 import ai.duagenai.design.screens.AgentCatalogScreen
-import ai.duagenai.design.screens.VoiceLiveScreen
 import ai.duagenai.design.screens.decodeChannels
 import ai.duagenai.design.screens.decodeConnectors
 import ai.duagenai.design.screens.encodeChannels
@@ -1214,8 +1214,9 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.VOICE_LIVE) {
-                VoiceLiveScreen(
+                VoiceLiveRoute(
                     onBack = { navController.popBackStack() },
+                    signedIn = sessionToken != null,
                     userName = profileName,
                 )
             }
