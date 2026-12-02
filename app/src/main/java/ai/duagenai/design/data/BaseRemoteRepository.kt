@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /* ============================================================================
@@ -862,6 +863,16 @@ interface AgentsDataSource : RemoteDataSource<AgentItem> {
     /** Copies a catalog agent into the caller's own agents (`POST /api/agents/install`). */
     suspend fun installAgent(slug: String): AgentItem =
         throw ApiError(status = 503, retryable = true, userMessage = "Agent catalog abhi available nahi hai.")
+
+    /** Agent team templates (`GET /api/teams/templates`). The default is none, so a source without them stays honest. */
+    suspend fun fetchTeamTemplates(): List<TeamTemplate> = emptyList()
+
+    /**
+     * Creates a team in one call (`POST /api/teams`): the agents are installed, the group is made,
+     * the agents are assigned and the chosen friends are added. The group owner pays for its AI.
+     */
+    suspend fun createTeam(request: TeamCreateRequest): CreatedTeam =
+        throw ApiError(status = 503, retryable = true, userMessage = "Agent teams abhi available nahi hain.")
 }
 
 /* ---------------------------------------------------------------- agent catalog */
@@ -942,6 +953,100 @@ fun parseAgentCatalogPage(body: String): AgentCatalogPage {
 fun parseAgentCatalogDetail(body: String): AgentCatalogItem? = runCatching {
     val root = JSONObject(body.trim())
     parseAgentCatalogItem(root.optJSONObject("agent") ?: root)?.let { it.copy(systemPrompt = it.systemPrompt.orEmpty()) }
+}.getOrNull()
+
+/* ---------------------------------------------------------------- agent teams */
+
+/** A team allows 1 to [TEAM_MAX_AGENTS] agents (a group dispatches at most three). */
+const val TEAM_MAX_AGENTS = 3
+/** People a team creator can add: 20 in a group, the creator included. */
+const val TEAM_MAX_MEMBERS = 19
+const val TEAM_TITLE_MAX = 100
+
+/** One agent of a team template. [available] is false when the catalog no longer has it. */
+data class TeamTemplateAgent(val slug: String, val name: String = slug, val available: Boolean = true)
+
+/** One row of `GET /api/teams/templates`. */
+data class TeamTemplate(
+    val slug: String,
+    val name: String = slug,
+    val description: String = "",
+    val category: String = "",
+    val tags: List<String> = emptyList(),
+    val agents: List<TeamTemplateAgent> = emptyList(),
+) {
+    /** Create works only when every agent is still in the catalog. */
+    val creatable: Boolean get() = agents.isNotEmpty() && agents.all { it.available }
+}
+
+/** The body of `POST /api/teams`. */
+data class TeamCreateRequest(
+    val templateSlug: String? = null,
+    val title: String? = null,
+    val agentSlugs: List<String>? = null,
+    val memberIds: List<String> = emptyList(),
+)
+
+/** What `POST /api/teams` made: the group conversation, its agents and the people added. */
+data class CreatedTeam(
+    val conversationId: String,
+    val title: String,
+    val agentSlugs: List<String>,
+    val memberIds: List<String>,
+)
+
+/** The JSON body of [request]; empty or null fields are left out, as the server expects. */
+fun teamCreatePayload(request: TeamCreateRequest): String = JSONObject().apply {
+    request.templateSlug?.let { put("templateSlug", it) }
+    request.title?.trim()?.replace(Regex("\\s+"), " ")?.takeIf { it.isNotEmpty() }?.let { put("title", it) }
+    request.agentSlugs?.let { put("agentSlugs", JSONArray(it)) }
+    if (request.memberIds.isNotEmpty()) put("memberIds", JSONArray(request.memberIds))
+}.toString()
+
+/** Parses `{ templates: [...] }`. Rows without a slug or without agents are dropped. */
+fun parseTeamTemplates(body: String): List<TeamTemplate> {
+    val root = try {
+        JSONObject(body.trim())
+    } catch (e: Exception) {
+        throw ApiError.forMalformedResponse("Team templates")
+    }
+    val arr = root.optJSONArray("templates") ?: throw ApiError.forMalformedResponse("Team templates")
+    fun JSONObject.text(key: String) = optString(key).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    return (0 until arr.length()).mapNotNull { index ->
+        val row = arr.optJSONObject(index) ?: return@mapNotNull null
+        val slug = row.text("slug").ifBlank { return@mapNotNull null }
+        val tags = row.optJSONArray("tags")
+        val agentsArr = row.optJSONArray("agents")
+        val agents = (0 until (agentsArr?.length() ?: 0)).mapNotNull { i ->
+            val agent = agentsArr?.optJSONObject(i) ?: return@mapNotNull null
+            val agentSlug = agent.text("slug").ifBlank { return@mapNotNull null }
+            TeamTemplateAgent(agentSlug, agent.text("name").ifBlank { agentSlug }, agent.optBoolean("available", true))
+        }
+        if (agents.isEmpty()) return@mapNotNull null
+        TeamTemplate(
+            slug = slug,
+            name = row.text("name").ifBlank { slug },
+            description = row.text("description"),
+            category = row.text("category"),
+            tags = (0 until (tags?.length() ?: 0)).mapNotNull { i -> tags?.optString(i)?.takeIf { it.isNotBlank() } },
+            agents = agents,
+        )
+    }
+}
+
+/** Parses `201 { conversation, agents, members }` from `POST /api/teams`, or null when it has no conversation id. */
+fun parseCreatedTeam(body: String): CreatedTeam? = runCatching {
+    val root = JSONObject(body.trim())
+    val conversation = root.getJSONObject("conversation")
+    val id = conversation.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
+    val agents = root.optJSONArray("agents")
+    val members = root.optJSONArray("members")
+    CreatedTeam(
+        conversationId = id,
+        title = conversation.optString("title").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+        agentSlugs = (0 until (agents?.length() ?: 0)).mapNotNull { agents?.optJSONObject(it)?.optString("slug")?.takeIf(String::isNotBlank) },
+        memberIds = (0 until (members?.length() ?: 0)).mapNotNull { members?.optString(it)?.takeIf(String::isNotBlank) },
+    )
 }.getOrNull()
 
 class InMemoryAgentsDataSource(
@@ -1045,6 +1150,16 @@ class RemoteAgentsDataSource(
         val payload = JSONObject().put("slug", slug).toString()
         val body = client.requestOrThrow("POST", ApiConfig.url("/api/agents/install"), payload, label = "Install agent")
         parseSingleAgent(body)?.takeIf { it.id.isNotBlank() } ?: AgentItem(id = slug, name = slug)
+    }
+
+    override suspend fun fetchTeamTemplates(): List<TeamTemplate> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", ApiConfig.url("/api/teams/templates"), label = "Team templates")
+        parseTeamTemplates(body)
+    }
+
+    override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/teams"), teamCreatePayload(request), label = "New team")
+        parseCreatedTeam(body) ?: throw ApiError.forMalformedResponse("New team")
     }
 
     override suspend fun add(item: AgentItem): AgentItem = withContext(Dispatchers.IO) {
@@ -1318,6 +1433,18 @@ class AgentsRepository(
         throw e
     } catch (e: Exception) {
         null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Agent add nahi ho paya.")
+    }
+
+    /** Team templates. Throws [ApiError] on failure; the Teams view shows it with Retry. */
+    suspend fun fetchTeamTemplates(): List<TeamTemplate> = agentsSource.fetchTeamTemplates()
+
+    /** Creates a team; returns it, or a [WriteResult.Failure] message. */
+    suspend fun createTeam(request: TeamCreateRequest): Pair<CreatedTeam?, WriteResult> = try {
+        agentsSource.createTeam(request) to WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Team nahi ban payi.")
     }
 }
 

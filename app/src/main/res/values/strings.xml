@@ -751,6 +751,23 @@
     <string name="agent_catalog_browse_title">Browse ready-made agents</string>
     <string name="agent_catalog_browse_body">Pick an agent from the catalog and start a chat in one tap.</string>
     <string name="agent_catalog_browse_cd">Open the agent catalog</string>
+    <!-- Agent teams (Teams view of the agent catalog) -->
+    <string name="agent_catalog_view_agents">Agents</string>
+    <string name="agent_catalog_view_teams">Teams</string>
+    <string name="team_templates_empty">No team templates yet.</string>
+    <string name="team_templates_load_failed">Team templates load nahi ho paye.</string>
+    <string name="team_create">Create</string>
+    <string name="team_create_cd">Create team %1$s</string>
+    <string name="team_agent_missing">An agent of this team is no longer in the catalog.</string>
+    <string name="team_create_title">New team</string>
+    <string name="team_create_back_cd">Back to teams</string>
+    <string name="team_create_name_label">Team name</string>
+    <string name="team_create_agents_heading">Agents in this team</string>
+    <string name="team_create_friends_heading">Add friends</string>
+    <string name="team_create_friends_empty">No friends in your circle yet.</string>
+    <string name="team_create_friend_cd">Add %1$s</string>
+    <string name="team_create_billing_note">AI replies in this team use your quota. Friends can read and write messages.</string>
+    <string name="team_create_failed">Team nahi ban payi.</string>
     <string name="agent_category_all">All</string>
     <string name="agent_category_productivity">Productivity</string>
     <string name="agent_category_engineering">Engineering</string>

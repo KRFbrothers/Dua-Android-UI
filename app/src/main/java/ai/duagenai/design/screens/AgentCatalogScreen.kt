@@ -1,6 +1,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
+import androidx.activity.compose.BackHandler
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.MinTouchTarget
@@ -8,18 +9,26 @@ import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CATALOG_PAGE_SIZE
+import ai.duagenai.design.data.CircleProfile
+import ai.duagenai.design.data.TEAM_MAX_MEMBERS
+import ai.duagenai.design.data.TEAM_TITLE_MAX
+import ai.duagenai.design.data.TeamCreateRequest
+import ai.duagenai.design.data.TeamTemplate
 import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.nextCatalogOffset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +67,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -291,8 +301,29 @@ fun AgentCatalogScreen(
     onBack: () -> Unit,
     onOpenChat: (chatId: String, title: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** The friend circle for the team create pane (`GET /api/profiles`). Empty by default. */
+    loadCircle: suspend () -> List<CircleProfile> = { emptyList() },
+    /** The signed-in account id, so the create pane does not offer the creator as a friend. */
+    loadAccountId: suspend () -> String? = { null },
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    var showTeams by rememberSaveable { mutableStateOf(false) }
+    var createFor by remember { mutableStateOf<TeamTemplate?>(null) }
+    createFor?.let { template ->
+        TeamCreatePane(
+            template = template,
+            repository = repository,
+            loadCircle = loadCircle,
+            loadAccountId = loadAccountId,
+            onBack = { createFor = null },
+            onCreated = { id, title ->
+                createFor = null
+                onOpenChat(id, title)
+            },
+            modifier = modifier,
+        )
+        return
+    }
     val state = rememberAgentCatalogState(repository)
     val snackbar = remember { SnackbarHostState() }
     var detailsFor by remember { mutableStateOf<AgentCatalogItem?>(null) }
@@ -347,6 +378,31 @@ fun AgentCatalogScreen(
                 .padding(inner)
                 .fillMaxSize(),
         ) {
+            Row(
+                modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                FilterChip(
+                    selected = !showTeams,
+                    onClick = { showTeams = false },
+                    label = { Text(stringResource(R.string.agent_catalog_view_agents)) },
+                    modifier = Modifier
+                        .heightIn(min = MinTouchTarget)
+                        .testTag("agent_catalog_view_agents"),
+                )
+                FilterChip(
+                    selected = showTeams,
+                    onClick = { showTeams = true },
+                    label = { Text(stringResource(R.string.agent_catalog_view_teams)) },
+                    modifier = Modifier
+                        .heightIn(min = MinTouchTarget)
+                        .testTag("agent_catalog_view_teams"),
+                )
+            }
+            if (showTeams) {
+                TeamTemplatesList(repository = repository, onCreate = { createFor = it })
+                return@Column
+            }
             OutlinedTextField(
                 value = state.query,
                 onValueChange = state::onQueryChange,
@@ -429,6 +485,284 @@ fun AgentCatalogScreen(
             onChat = chat,
             onDismiss = { detailsFor = null },
         )
+    }
+}
+
+/**
+ * What Create on the team pane sends, or null while Create must stay off: a name of 1 to
+ * [TEAM_TITLE_MAX] characters (spaces collapsed), at most [TEAM_MAX_MEMBERS] friends, and a template
+ * whose agents are all still in the catalog. The template's agents are sent as chosen by the template.
+ */
+internal fun teamCreateRequest(template: TeamTemplate, title: String, memberIds: Collection<String>): TeamCreateRequest? {
+    val name = title.trim().replace(Regex("\\s+"), " ")
+    if (name.isEmpty() || name.length > TEAM_TITLE_MAX) return null
+    if (memberIds.size > TEAM_MAX_MEMBERS || !template.creatable) return null
+    return TeamCreateRequest(templateSlug = template.slug, title = name, memberIds = memberIds.toList())
+}
+
+/** The Teams view: ready-made team templates, each with its agents and a Create button. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TeamTemplatesList(repository: AgentsRepository, onCreate: (TeamTemplate) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val loadFailed = stringResource(R.string.team_templates_load_failed)
+    var templates by remember { mutableStateOf<List<TeamTemplate>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(repository, attempt) {
+        error = null
+        try {
+            templates = repository.fetchTeamTemplates()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = (e as? ApiError)?.userMessage ?: loadFailed
+        }
+    }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("team_templates_list"),
+        contentPadding = PaddingValues(start = spacing.gutter, end = spacing.gutter, top = spacing.sm, bottom = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        val list = templates
+        when {
+            error != null -> item { AgentCatalogErrorRow(error.orEmpty(), onRetry = { attempt++ }) }
+            list == null -> item { AgentCatalogLoadingRow() }
+            list.isEmpty() -> item {
+                Text(
+                    text = stringResource(R.string.team_templates_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
+        items(list.orEmpty(), key = { it.slug }) { template ->
+            val createCd = stringResource(R.string.team_create_cd, template.name)
+            OutlinedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("team_template_card_${template.slug}"),
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = template.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            if (template.category.isNotBlank()) {
+                                Text(
+                                    text = stringResource(agentCategoryLabelRes(template.category)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = { onCreate(template) },
+                            enabled = template.creatable,
+                            shape = TeamilyShapes.capsule,
+                            modifier = Modifier
+                                .heightIn(min = MinTouchTarget)
+                                .semantics { contentDescription = createCd },
+                        ) {
+                            Text(stringResource(R.string.team_create), maxLines = 1)
+                        }
+                    }
+                    if (template.description.isNotBlank()) {
+                        Text(
+                            text = template.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        template.agents.forEach { agent ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AgentInitialBadge(agent.name)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = agent.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (agent.available) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                    if (!template.creatable) {
+                        Text(
+                            text = stringResource(R.string.team_agent_missing),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Creating a team from a template: its name (prefilled), its agents, and friends to add from the
+ * circle. It replaces the catalog in the same window (not a dialog); Back closes it. The creator
+ * pays for the team's AI replies, so there is no payment choice here.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TeamCreatePane(
+    template: TeamTemplate,
+    repository: AgentsRepository,
+    loadCircle: suspend () -> List<CircleProfile>,
+    loadAccountId: suspend () -> String?,
+    onBack: () -> Unit,
+    onCreated: (chatId: String, title: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val failed = stringResource(R.string.team_create_failed)
+    var title by rememberSaveable(template.slug) { mutableStateOf(template.name) }
+    var selected by rememberSaveable(template.slug) { mutableStateOf(listOf<String>()) }
+    var friends by remember { mutableStateOf<List<CircleProfile>?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    val request = teamCreateRequest(template, title, selected)
+
+    BackHandler(onBack = onBack)
+    LaunchedEffect(template.slug) {
+        val me = runCatching { loadAccountId() }.getOrNull()
+        friends = runCatching { loadCircle() }.getOrDefault(emptyList()).filter { it.userId != me }
+    }
+
+    Scaffold(
+        modifier = modifier.testTag("team_create_pane"),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = spacing.sm, end = spacing.gutter),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.team_create_back_cd),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.team_create_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = {
+                        val send = request ?: return@Button
+                        creating = true
+                        scope.launch {
+                            val (team, result) = repository.createTeam(send)
+                            creating = false
+                            if (team != null) {
+                                onCreated(team.conversationId, team.title.ifBlank { send.title.orEmpty() })
+                            } else {
+                                snackbar.showSnackbar((result as? WriteResult.Failure)?.message ?: failed)
+                            }
+                        }
+                    },
+                    enabled = request != null && !creating,
+                    shape = TeamilyShapes.capsule,
+                    modifier = Modifier
+                        .heightIn(min = MinTouchTarget)
+                        .testTag("team_create_submit"),
+                ) {
+                    if (creating) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.team_create), maxLines = 1)
+                    }
+                }
+            }
+        },
+    ) { inner ->
+        Column(
+            modifier = Modifier
+                .padding(inner)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.take(TEAM_TITLE_MAX) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.team_create_name_label)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("team_create_name"),
+            )
+            Text(
+                text = stringResource(R.string.team_create_agents_heading),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            template.agents.forEach { agent ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AgentInitialBadge(agent.name)
+                    Spacer(Modifier.width(12.dp))
+                    Text(agent.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            Text(
+                text = stringResource(R.string.team_create_friends_heading),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            val circle = friends
+            when {
+                circle == null -> AgentCatalogLoadingRow()
+                circle.isEmpty() -> Text(
+                    text = stringResource(R.string.team_create_friends_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    circle.forEach { person ->
+                        val name = person.displayName.ifBlank { person.userId.take(8) }
+                        val cd = stringResource(R.string.team_create_friend_cd, name)
+                        FilterChip(
+                            selected = person.userId in selected,
+                            onClick = {
+                                selected = if (person.userId in selected) selected - person.userId else selected + person.userId
+                            },
+                            label = { Text(name) },
+                            modifier = Modifier
+                                .heightIn(min = MinTouchTarget)
+                                .semantics { contentDescription = cd },
+                        )
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.team_create_billing_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
