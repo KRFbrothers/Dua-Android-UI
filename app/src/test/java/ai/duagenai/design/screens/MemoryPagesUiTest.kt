@@ -1,12 +1,18 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.data.InMemoryMemoryDataSource
+import ai.duagenai.design.data.MemoryDataSource
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryReorganizeResult
+import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -120,5 +126,40 @@ class MemoryPagesUiTest {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
         }
         assertTrue((repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "a1" }.body.isEmpty())
+    }
+
+    @Test
+    fun `the overview counts pages, Reorganize writes the profile and a tap opens it`() {
+        val inner = InMemoryMemoryDataSource(
+            seed = listOf(
+                MemoryItem("a1", "Launch plan", "Q3 launch", "", "Project", topic = "Dua App"),
+                MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
+            ),
+            loadDelayMs = 0,
+        )
+        val source = object : MemoryDataSource by inner {
+            override suspend fun reorganize(): MemoryReorganizeResult {
+                inner.add(MemoryItem(PROFILE_MEMORY_ID, "My profile", "Builds the Dua app.", "", "profile", body = "## Projects\n\n- Dua app"))
+                inner.add(MemoryItem(NEXT_ACTIONS_MEMORY_ID, "Next actions", "1 suggestion", "", "next_actions", body = "- Ship step 5"))
+                return MemoryReorganizeResult(merged = 1, topicsAssigned = 1)
+            }
+        }
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = MemoryRepository(dataSource = source)) }
+        }
+        waitForText("Pages: 2 · Topics: 2")
+        assertEquals(1, count("Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati."))
+
+        compose.onNodeWithTag("memory_reorganize").performClick()
+        waitForText("Memory reorganized. Duplicates merged: 1, topics fixed: 1.")
+        waitForText("Builds the Dua app.")
+        // The generated pages sit in the overview only, never as list cards.
+        assertEquals(0, compose.onAllNodes(hasContentDescription("Memory: My profile")).fetchSemanticsNodes().size)
+        assertEquals(1, count("Pages: 2 · Topics: 2"))
+
+        compose.onNodeWithContentDescription("Open My profile").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }

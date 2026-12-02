@@ -3,7 +3,10 @@ package ai.duagenai.design.feature
 import ai.duagenai.design.data.InMemoryMemoryDataSource
 import ai.duagenai.design.data.MemoryDataSource
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.feature.memory.MemoryBadge
 import ai.duagenai.design.feature.memory.MemoryTopicCount
@@ -182,5 +185,56 @@ class MemoryPagesViewModelTest {
         )
         assertEquals(listOf(MemoryTopicCount("b", 2), MemoryTopicCount("A", 1)), topics)
         assertTrue(memoryTopics(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `reorganize reloads, shows the generated pages in the overview, not the list`() = runTest(dispatcher) {
+        val inner = InMemoryMemoryDataSource(seed = seed, loadDelayMs = 0)
+        var runs = 0
+        val source = object : MemoryDataSource by inner {
+            override suspend fun reorganize(): MemoryReorganizeResult {
+                runs++
+                inner.add(MemoryItem(PROFILE_MEMORY_ID, "My profile", "Builds Dua.", "", "profile", body = "## Projects\n\n- Dua"))
+                inner.add(MemoryItem(NEXT_ACTIONS_MEMORY_ID, "Next actions", "2 suggestions", "", "next_actions", body = "- Ship"))
+                return MemoryReorganizeResult(merged = 1, topicsRenamed = 2)
+            }
+        }
+        val repo = MemoryRepository(dataSource = source)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.profilePage)
+
+        val messages = mutableListOf<String>()
+        vm.reorganize { "merged ${it.merged}, fixed ${it.topicsRenamed}" }
+        // A second tap while the first runs does nothing.
+        vm.reorganize { "again" }
+        assertTrue(vm.uiState.value.reorganizing)
+        advanceUntilIdle()
+        messages += (vm.events.first() as MemoryUiEvent.ShowSnackbar).message
+
+        assertEquals(1, runs)
+        assertFalse(vm.uiState.value.reorganizing)
+        assertEquals(listOf("merged 1, fixed 2"), messages)
+        assertEquals("Builds Dua.", vm.uiState.value.profilePage?.summary)
+        assertEquals("- Ship", vm.uiState.value.nextActionsPage?.body)
+        assertEquals(4, vm.uiState.value.pageCount)
+        // The list keeps showing only the owner's memories.
+        assertEquals(4, vm.uiState.value.visibleMemories.size)
+        assertTrue(vm.uiState.value.visibleMemories.none { it.id == PROFILE_MEMORY_ID || it.id == NEXT_ACTIONS_MEMORY_ID })
+    }
+
+    @Test
+    fun `a failed reorganize shows the reason and turns the spinner off`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        vm.reorganize { "done" }
+        advanceUntilIdle()
+        val event = vm.events.first() as MemoryUiEvent.ShowSnackbar
+        assertEquals("Memory reorganize yahan available nahi hai.", event.message)
+        assertTrue(event.longDuration)
+        assertFalse(vm.uiState.value.reorganizing)
     }
 }

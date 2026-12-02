@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.memory
 
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.data.WriteResult
@@ -148,6 +149,27 @@ class MemoryViewModel(
                     _uiState.update { it.copy(pageSaving = false) }
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
                 }
+            }
+        }
+    }
+
+    /**
+     * Runs one reorganize pass. Success reloads the list and shows [doneMessage] for what the pass
+     * did; a failure shows the reason. A second tap while it runs does nothing.
+     */
+    fun reorganize(doneMessage: (MemoryReorganizeResult) -> String) {
+        val repo = bound ?: return
+        if (_uiState.value.reorganizing) return
+        _uiState.update { it.copy(reorganizing = true) }
+        viewModelScope.launch {
+            val (result, write) = try {
+                repo.reorganize()
+            } finally {
+                _uiState.update { it.copy(reorganizing = false) }
+            }
+            when (write) {
+                is WriteResult.Success -> _events.send(MemoryUiEvent.ShowSnackbar(doneMessage(result ?: MemoryReorganizeResult())))
+                is WriteResult.Failure -> _events.send(MemoryUiEvent.ShowSnackbar(write.message, longDuration = true))
             }
         }
     }

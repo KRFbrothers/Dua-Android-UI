@@ -107,6 +107,37 @@ fun parseMemoryTags(input: String): List<String>? {
 fun cleanMemoryTopic(input: String): String =
     input.trim().replace(Regex("\\s+"), " ").take(MemoryPageRules.TOPIC_MAX).trim()
 
+/** The two pages the reorganize pass writes (backend `memory-reorganize.mjs`), built from global memories only. */
+const val PROFILE_MEMORY_ID: String = "mem_profile"
+const val NEXT_ACTIONS_MEMORY_ID: String = "mem_next_actions"
+
+/** True for the Profile and Next actions pages, which the Memory tab shows in its overview, not the list. */
+val MemoryItem.isGeneratedPage: Boolean
+    get() = id == PROFILE_MEMORY_ID || id == NEXT_ACTIONS_MEMORY_ID
+
+/** What one reorganize pass did (`POST /api/memories/reorganize`). */
+data class MemoryReorganizeResult(
+    val merged: Int = 0,
+    val deleted: Int = 0,
+    val topicsRenamed: Int = 0,
+    val topicsAssigned: Int = 0,
+    /** True when the server has no AI key, so the Profile and Next actions pages were not written. */
+    val aiSkipped: Boolean = false,
+)
+
+/** Parses the reorganize answer; throws a malformed-response error when it is not a JSON object. */
+fun parseMemoryReorganize(body: String): MemoryReorganizeResult {
+    val o = runCatching { JSONObject(body.trim()) }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("Memory reorganize")
+    return MemoryReorganizeResult(
+        merged = o.optInt("merged", 0),
+        deleted = o.optInt("deleted", 0),
+        topicsRenamed = o.optInt("topicsRenamed", 0),
+        topicsAssigned = o.optInt("topicsAssigned", 0),
+        aiSkipped = o.optBoolean("aiSkipped", false),
+    )
+}
+
 /** Reads the memory-page fields of a server memory object onto [base]. */
 internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
     val tagsArray = o.optJSONArray("tags")
@@ -218,6 +249,13 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
      */
     suspend fun updatePage(id: String, body: String? = null, tags: List<String>? = null, topic: String? = null): MemoryItem =
         throw ApiError(status = 503, retryable = false, userMessage = "Memory pages yahan available nahi hain.")
+
+    /**
+     * One reorganize pass on the server: duplicates merged, topics regrouped, and the Profile and
+     * Next actions pages rewritten. A source without a server says so rather than pretending.
+     */
+    suspend fun reorganize(): MemoryReorganizeResult =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory reorganize yahan available nahi hai.")
 }
 
 /**
@@ -342,6 +380,10 @@ class RemoteMemoryDataSource(
         val root = runCatching { JSONObject(response.trim()) }.getOrNull()
         val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory page save ka jawab samajh nahi aaya. Dobara try karo.")
         parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
+    }
+
+    override suspend fun reorganize(): MemoryReorganizeResult = withContext(Dispatchers.IO) {
+        parseMemoryReorganize(client.requestOrThrow("POST", "$baseUrl/reorganize", "{}", label = "Memory reorganize"))
     }
 
     override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
@@ -480,6 +522,25 @@ class MemoryRepository(
         } catch (e: Exception) {
             WriteResult.Failure(pageSaveFailureFallback)
         }
+    }
+
+    /** Shown when a reorganize pass failed and the error carries no message of its own. */
+    val reorganizeFailureFallback: String = "Memory reorganize nahi ho paya."
+
+    /**
+     * Runs one reorganize pass, then reloads the list so merged, regrouped and generated pages
+     * show. Returns what the pass did, or a [WriteResult.Failure] with the reason.
+     */
+    suspend fun reorganize(): Pair<MemoryReorganizeResult?, WriteResult> = try {
+        val result = (source as MemoryDataSource).reorganize()
+        refresh()
+        result to WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiError) {
+        null to WriteResult.Failure(e.userMessage.ifBlank { reorganizeFailureFallback })
+    } catch (e: Exception) {
+        null to WriteResult.Failure(reorganizeFailureFallback)
     }
 
     suspend fun toggleScope(id: String, currentScope: String): WriteResult {

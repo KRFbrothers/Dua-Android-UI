@@ -4,6 +4,7 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
 import ai.duagenai.design.feature.memory.MemoryRoute
@@ -93,6 +94,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -342,6 +344,8 @@ fun MemoryScreen(
     onOpenPage: (MemoryItem) -> Unit = {},
     onClosePage: () -> Unit = {},
     onSavePage: (MemoryItem, MemoryPageEdit, String) -> Unit = { _, _, _ -> },
+    /** Runs a reorganize pass; the argument turns its result into the snackbar text. */
+    onReorganize: ((MemoryReorganizeResult) -> String) -> Unit = {},
 ) {
     // The memory page replaces the list in the same window while it is open.
     uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
@@ -594,6 +598,17 @@ fun MemoryScreen(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
                             ) {
+                                // The overview sits above the list only while nothing is filtered, so a
+                                // search result is never pushed down by it.
+                                if (query.isEmpty() && category == MemoryCategory.All && uiState.topic == null) {
+                                    item(key = "memory_overview") {
+                                        MemoryOverview(
+                                            uiState = uiState,
+                                            onReorganize = onReorganize,
+                                            onOpenPage = onOpenPage,
+                                        )
+                                    }
+                                }
                                 items(visible, key = { it.id }) { memory ->
                                     SwipeToDeleteMemoryRow(
                                         memory = memory,
@@ -1104,6 +1119,112 @@ private fun MemoryDeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
  * long-press is wired.
  */
 @OptIn(ExperimentalFoundationApi::class)
+/**
+ * The Memory overview: page and topic counts, the Reorganize button, and the Profile and Next
+ * actions pages the reorganize pass writes from global memories. Tapping a page opens it in the
+ * page editor like any other memory.
+ */
+@Composable
+private fun MemoryOverview(
+    uiState: MemoryTabState,
+    onReorganize: ((MemoryReorganizeResult) -> String) -> Unit,
+    onOpenPage: (MemoryItem) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val done = stringResource(R.string.memory_reorganize_done)
+    val doneNoAi = stringResource(R.string.memory_reorganize_done_no_ai)
+    val reorganizeCd = stringResource(R.string.memory_reorganize_cd)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("memory_overview"),
+        shape = TeamilyShapes.card,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, teamilyPalette().borderGradient),
+    ) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.memory_overview_title),
+                        style = DuaGenAITextStyles.rowTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.memory_overview_counts, uiState.pageCount, uiState.topics.size),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        onReorganize { result ->
+                            val fixed = result.topicsRenamed + result.topicsAssigned
+                            String.format(java.util.Locale.getDefault(), if (result.aiSkipped) doneNoAi else done, result.merged, fixed)
+                        }
+                    },
+                    enabled = !uiState.reorganizing,
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .testTag("memory_reorganize")
+                        .semantics { contentDescription = reorganizeCd },
+                ) {
+                    if (uiState.reorganizing) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.memory_reorganize))
+                    }
+                }
+            }
+            val profile = uiState.profilePage
+            val nextActions = uiState.nextActionsPage
+            if (profile == null && nextActions == null) {
+                Text(
+                    text = stringResource(R.string.memory_overview_hint),
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            profile?.let { MemoryOverviewPage(stringResource(R.string.memory_profile_title), it, onOpenPage) }
+            nextActions?.let { MemoryOverviewPage(stringResource(R.string.memory_next_actions_title), it, onOpenPage) }
+        }
+    }
+}
+
+/** One generated page in the overview: its heading and summary; a tap opens the page. */
+@Composable
+private fun MemoryOverviewPage(heading: String, page: MemoryItem, onOpenPage: (MemoryItem) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val openCd = stringResource(R.string.memory_overview_open_cd, heading)
+    Surface(
+        onClick = { onOpenPage(page) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .minTouchTarget()
+            .testTag("memory_overview_page_${page.id}")
+            .semantics { contentDescription = openCd },
+        shape = DuaGenAITheme.shapes.pill,
+        color = DuaGenAITheme.colors.brandSoft,
+    ) {
+        Column(Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {
+            Text(
+                text = heading,
+                style = DuaGenAITextStyles.rowTitle,
+                color = DuaGenAITheme.colors.onBrandSoft,
+            )
+            if (page.summary.isNotBlank()) {
+                Text(
+                    text = page.summary,
+                    style = DuaGenAITextStyles.snippet,
+                    color = DuaGenAITheme.colors.onBrandSoft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun MemoryCard(
     memory: MemoryItem,

@@ -160,4 +160,44 @@ class MemoryPagesTest {
         val result = repo.updatePage("m1", body = "x")
         assertEquals(WriteResult.Failure("Memory pages yahan available nahi hain."), result)
     }
+
+    @Test
+    fun `reorganize posts once, parses the result and the repository reloads the list`() = runBlocking {
+        var listed = 0
+        val server = FakeServer { call ->
+            when {
+                call.method == "POST" && call.url.endsWith("/api/memories/reorganize") ->
+                    """{"merged":2,"deleted":2,"topicsRenamed":1,"topicsAssigned":3,"sourceCount":9,"aiSkipped":false,
+                       "profile":{"id":"mem_profile","title":"My profile"},"nextActions":null}"""
+                call.method == "GET" -> {
+                    listed++
+                    """{"memories":[{"id":"mem_profile","title":"My profile","summary":"Builds Dua.","category":"profile"}]}"""
+                }
+                else -> error("unexpected ${call.method} ${call.url}")
+            }
+        }
+        val repo = MemoryRepository(dataSource = source(server))
+        val (result, write) = repo.reorganize()
+        assertEquals(WriteResult.Success, write)
+        assertEquals(MemoryReorganizeResult(merged = 2, deleted = 2, topicsRenamed = 1, topicsAssigned = 3, aiSkipped = false), result)
+        assertEquals("https://api.example/api/memories/reorganize", server.calls.first().url)
+        assertEquals(1, listed)
+        val loaded = (repo.state.value as MemoryUiState.Loaded).memories
+        assertTrue(loaded.single().isGeneratedPage)
+    }
+
+    @Test
+    fun `reorganize reports the server message, and a source without a server refuses`() = runBlocking {
+        assertTrue(parseMemoryReorganize("""{"aiSkipped":true}""").aiSkipped)
+        val (result, write) = MemoryRepository(loadDelayMs = 0).reorganize()
+        assertNull(result)
+        assertEquals(WriteResult.Failure("Memory reorganize yahan available nahi hai."), write)
+        assertTrue(MemoryItem(NEXT_ACTIONS_MEMORY_ID, "Next actions", "", "", "next_actions").isGeneratedPage)
+        assertFalse(MemoryItem("mem_x", "X", "", "", "Note").isGeneratedPage)
+    }
+
+    @Test(expected = ApiError::class)
+    fun `a reorganize answer that is not JSON is malformed`() {
+        parseMemoryReorganize("<html>")
+    }
 }

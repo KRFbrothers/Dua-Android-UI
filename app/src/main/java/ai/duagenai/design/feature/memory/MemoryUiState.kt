@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.memory
 
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.data.PROFILE_MEMORY_ID
+import ai.duagenai.design.data.isGeneratedPage
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.screens.MemoryCategory
 import androidx.compose.runtime.Immutable
@@ -26,7 +29,18 @@ data class MemoryUiState(
     val openPageId: String? = null,
     /** True while a page save is in flight, so Save cannot be tapped twice. */
     val pageSaving: Boolean = false,
-)
+    /** True while a reorganize pass runs, so Reorganize cannot be tapped twice. */
+    val reorganizing: Boolean = false,
+) {
+    /** The Profile page the reorganize pass wrote, or null before the first pass. */
+    val profilePage: MemoryItem? get() = memories.firstOrNull { it.id == PROFILE_MEMORY_ID }
+
+    /** The Next actions page the reorganize pass wrote, or null before the first pass. */
+    val nextActionsPage: MemoryItem? get() = memories.firstOrNull { it.id == NEXT_ACTIONS_MEMORY_ID }
+
+    /** The overview count: every memory except the two generated pages. */
+    val pageCount: Int get() = memories.count { !it.isGeneratedPage }
+}
 
 /** One topic chip: the topic and how many loaded memories carry it. */
 @Immutable
@@ -86,5 +100,6 @@ internal fun visibleMemories(
     category: MemoryCategory,
     topic: String? = null,
 ): List<MemoryItem> = memories.filter {
-    category.matches(it) && (topic == null || it.topic == topic) && matchesMemoryQuery(it, query)
+    // The Profile and Next actions pages live in the overview, not in the list.
+    !it.isGeneratedPage && category.matches(it) && (topic == null || it.topic == topic) && matchesMemoryQuery(it, query)
 }
