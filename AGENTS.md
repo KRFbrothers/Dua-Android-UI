@@ -20,7 +20,9 @@ AGP `9.1.1` and Kotlin Compose plugin `2.2.21` (`build.gradle.kts` root), Gradle
 
 ## 3. Commands
 
-Run from the repo root.
+**CI-only checks.** DO NOT run `./gradlew :app:testDebugUnitTest`, `./gradlew :app:lintDebug`, or `./gradlew :app:minifyReleaseWithR8` locally on the owner's machine (low-RAM laptop hangs). Verification workflow: push the branch, open a PR (or Draft PR) targeting `main`, and let `.github/workflows/pr-checks.yml` run all unit tests, lint, and R8 checks on GitHub Actions. Check results via `gh pr checks` / `gh run view --log-failed`. Never claim tests passed until GitHub Actions `PR checks` is green. See 6.18.
+
+Run from the repo root. The unit test and lint lines below are what CI runs; they are listed for reference, not to run on the owner's machine.
 
 ```bash
 ./gradlew :app:assembleDebug              # debug APK
@@ -33,7 +35,7 @@ Point the app elsewhere without editing source: `-PduaApiBaseUrl`, `-PduaApiBase
 
 `FACT:` CI is `debug-apk-release.yml`, name `Debug APK Release`. It runs `./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace`, then publishes a release tagged `debug-apk-<run_number>` and refuses to overwrite an existing tag. It never runs `lintDebug`, `assembleRelease` or `connectedDebugAndroidTest`, and has no secret scan and no audit. `FACT:` its SDK step installs `platforms;android-36` and `build-tools;37.0.0` and fails the job if the install fails. The license pipe still ends with `|| true` because `yes` gets a broken pipe after `sdkmanager` exits.
 
-**A build may be impossible where you run.** A missing Android SDK (`ANDROID_HOME` unset, `sdkmanager` absent) still blocks the build. `gradle.properties` sets `-Xmx2048m` so the daemon can start when free RAM is under 4 GB. Never claim a build or a unit test passed unless you ran it and read the result.
+**A build may be impossible where you run.** A missing Android SDK (`ANDROID_HOME` unset, `sdkmanager` absent) still blocks the build. `gradle.properties` sets `-Xmx2048m` so the daemon can start when free RAM is under 4 GB. Never claim a build or a unit test passed unless you read a green result for that commit, from GitHub Actions for the 6.18 checks.
 
 ## 4. What must never be committed
 
@@ -59,7 +61,7 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.5 Every PR carries a short Hinglish summary.** 3 to 6 lines: what changed, why, what you ran, what you could not run, and the risk. The owner decides from that, not from the diff.
 
-**6.6 Never weaken a test to make it pass,** and never claim a check passed that you did not run. No deleted assertion, no `@Ignore`, no loosened expected value, no changed `@Config`. Fix the code, or report the failure with the error. If a test is genuinely wrong, say why in the PR body and change it in its own commit. `FACT:` the JVM unit tests are a release gate ahead of `assembleDebug` in CI. `FACT:` no Kotlin linter or formatter is configured beyond `kotlin.code.style=official`; Android lint runs in `pr-checks.yml` against `app/lint-baseline.xml`. Never write "lint passed" without running `lintDebug`.
+**6.6 Never weaken a test to make it pass,** and never claim a check passed whose result you did not read. No deleted assertion, no `@Ignore`, no loosened expected value, no changed `@Config`. Fix the code, or report the failure with the error. If a test is genuinely wrong, say why in the PR body and change it in its own commit. `FACT:` the JVM unit tests are a release gate ahead of `assembleDebug` in CI. `FACT:` no Kotlin linter or formatter is configured beyond `kotlin.code.style=official`; Android lint runs in `pr-checks.yml` against `app/lint-baseline.xml`. Never write "lint passed" unless `PR checks` ran `lintDebug` green on that commit.
 
 **6.7 Every claim carries a file path** plus a function, class, constant or heading. Re-read the file at the commit you report on. No bare assertion, no inferred behaviour, no invented test result, no number carried over from the backend repo.
 
@@ -83,6 +85,8 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.17 One official agent, `Dua Work`; `personal-agent` is removed.** Never re-add it, never call it official, never add a second pinned agent without an owner decision recorded in the backend repo, and do not invent a skill list. `FACT:` `HomeScreen.kt` renders `DuaWorkHeroCard` for `Dua Work` using `strings.xml` (`dua_work_title`) and does not repeat Dua Work as a pinned row. `FACT:` `BaseRemoteRepository.kt` maps `isOfficialAgentId` (`dua-work`, fallback `dua-agent`) to `Dua Work` while blocking delete via `isOfficialAgentId`. `FACT:` skill state partially lags: `DuaAgentSkills` in `core/ui/ComposerSheets.kt` still hardcodes five starter skills, and `InMemorySkillsDataSource` still seeds every skill with `isStarter = true` and refuses to delete a starter. 0 matches for the literal `personal-agent` id across `app/src`, and 0 for the display-name forms (`Personal Agent`, `PERSONAL_AGENT`).
 
+**6.18 Tests, lint and R8 run only on GitHub Actions.** DO NOT run `./gradlew :app:testDebugUnitTest`, `./gradlew :app:lintDebug`, or `./gradlew :app:minifyReleaseWithR8` locally on the owner's machine (low-RAM laptop hangs). Verification workflow: push the branch, open a PR (or Draft PR) targeting `main`, and let `.github/workflows/pr-checks.yml` run all unit tests, lint, and R8 checks on GitHub Actions. Check results via `gh pr checks` / `gh run view --log-failed`. Never claim tests passed until GitHub Actions `PR checks` is green.
+
 ## 7. Cross-repo
 
 `API_CONTRACT.md` lives in `KRFbrothers/Dua-Backend` and the app never names it. What the app does cite is the backend's SSE wire format, in comments in `ChatTranscriptStore.kt` and `ChatTranscriptStoreTest.kt` pointing at `sse.mjs`. Treat `API_CONTRACT.md` as the contract of record by convention and update it in the same coordinated change as any shape you touch.
@@ -91,7 +95,7 @@ Do not change these without a matching backend change: the `X-Dua-Native: 1` hea
 
 ## 8. Done
 
-Behaviour implemented. Existing file edited in place, nothing duplicated, no unrelated file touched. `./gradlew :app:testDebugUnitTest` run and the result reported honestly, or the reason it could not run stated with the exact error. `lintDebug` run or its absence stated. No new hardcoded color, hardcoded string or sub-48dp target. Diff read for secrets. Every limitation named with the check you could not run.
+Behaviour implemented. Existing file edited in place, nothing duplicated, no unrelated file touched. GitHub Actions `PR checks` (unit tests, lint, R8) green on the PR head commit and reported honestly, or the failure stated with the exact error; never run them locally (6.18). No new hardcoded color, hardcoded string or sub-48dp target. Diff read for secrets. Every limitation named with the check you could not run.
 
 ## 9. Known defects, do not repeat them
 
