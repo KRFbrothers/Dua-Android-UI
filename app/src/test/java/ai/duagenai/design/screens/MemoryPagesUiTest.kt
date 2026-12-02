@@ -191,6 +191,12 @@ class MemoryPagesUiTest {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
         }
+        // The list is composed again after the page closes; wait for the row instead of assuming it is there.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Memory: Sleep")).fetchSemanticsNodes().isNotEmpty()
+        }
+        // The "Page saved" snackbar sits over the lower rows (the graph pushed Sleep down); let it go first.
+        compose.waitUntil(timeoutMillis = 10_000) { count("Page saved") == 0 }
         compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Edit page Sleep").performClick()
@@ -209,5 +215,15 @@ class MemoryPagesUiTest {
         val stored = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "h1" }
         assertEquals("", stored.body)
         assertEquals("Health", stored.topic)
+    }
+
+    @Test
+    fun `the overview draws the graph once there are two pages`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repository()) }
+        }
+        waitForText("Launch plan")
+        compose.onNodeWithTag("memory_graph").assertExists()
+        compose.onNodeWithContentDescription("Memory graph. Pages: 2. Links: 0").assertExists()
     }
 }

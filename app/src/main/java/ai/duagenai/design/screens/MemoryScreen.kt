@@ -13,6 +13,8 @@ import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.memory.MemoryUiState as MemoryTabState
 import ai.duagenai.design.feature.memory.MemoryBadge
 import ai.duagenai.design.feature.memory.memoryBadge
+import ai.duagenai.design.feature.memory.memoryGraph
+import ai.duagenai.design.feature.memory.memoryGraphPositions
 import ai.duagenai.design.R
 
 import android.content.Intent
@@ -88,6 +90,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -1201,7 +1205,63 @@ private fun MemoryOverview(
             }
             profile?.let { MemoryOverviewPage(stringResource(R.string.memory_profile_title), it, onOpenPage) }
             nextActions?.let { MemoryOverviewPage(stringResource(R.string.memory_next_actions_title), it, onOpenPage) }
+            MemoryGraphView(uiState.memories, onOpenPage)
         }
+    }
+}
+
+/**
+ * The memory graph: pages as dots on a circle, a line between two pages that share a topic or a tag.
+ * A tap on a dot opens that page; the list below stays the accessible way to every page. Shown only
+ * with two or more pages. Colours come from the theme.
+ */
+@Composable
+private fun MemoryGraphView(memories: List<MemoryItem>, onOpenPage: (MemoryItem) -> Unit) {
+    val graph = remember(memories) { memoryGraph(memories) }
+    if (graph.nodes.size < 2) return
+    val spacing = LocalDuaGenAISpacing.current
+    val positions = remember(graph) { memoryGraphPositions(graph.nodes.size) }
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val dotColor = MaterialTheme.colorScheme.primary
+    val cd = stringResource(R.string.memory_graph_cd, graph.nodes.size, graph.edges.size)
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        Text(
+            text = stringResource(R.string.memory_graph_title),
+            style = DuaGenAITextStyles.rowTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .testTag("memory_graph")
+                .semantics { contentDescription = cd }
+                .pointerInput(graph) {
+                    detectTapGestures { tap ->
+                        // The nearest dot within a 24dp reach (48dp wide) opens its page.
+                        val reach = 24.dp.toPx()
+                        val hit = positions.indices.minByOrNull { i ->
+                            val dx = positions[i].first * size.width - tap.x
+                            val dy = positions[i].second * size.height - tap.y
+                            dx * dx + dy * dy
+                        }?.takeIf { i ->
+                            val dx = positions[i].first * size.width - tap.x
+                            val dy = positions[i].second * size.height - tap.y
+                            dx * dx + dy * dy <= reach * reach
+                        }
+                        if (hit != null) onOpenPage(graph.nodes[hit])
+                    }
+                },
+        ) {
+            fun at(i: Int) = Offset(positions[i].first * size.width, positions[i].second * size.height)
+            graph.edges.forEach { (a, b) -> drawLine(lineColor, at(a), at(b), strokeWidth = 1.dp.toPx()) }
+            graph.nodes.indices.forEach { i -> drawCircle(dotColor, radius = 5.dp.toPx(), center = at(i)) }
+        }
+        Text(
+            text = stringResource(R.string.memory_graph_hint),
+            style = DuaGenAITextStyles.snippet,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
