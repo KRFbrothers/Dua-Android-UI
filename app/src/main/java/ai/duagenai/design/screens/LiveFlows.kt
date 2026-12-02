@@ -2305,7 +2305,7 @@ private fun BuildStudioPanel(
                 }
             } else {
                 TextButton(onClick = { opener.open(done.url) }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
-                    Text(stringResource(R.string.build_open_pr, done.number))
+                    Text(stringResource(R.string.build_open_pr, "#${done.number}"))
                 }
             }
         }

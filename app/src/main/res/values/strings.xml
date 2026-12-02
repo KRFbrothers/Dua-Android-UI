@@ -882,6 +882,6 @@
     <string name="build_file_line">%1$s %2$s (+%3$d −%4$d)</string>
     <string name="build_create_pr">Create PR (draft)</string>
     <string name="build_creating_pr">PR ban rahi hai…</string>
-    <string name="build_open_pr">PR #%1$d kholo</string>
+    <string name="build_open_pr">PR %1$s kholo</string>
     <string name="build_hint">Dua kuch likhta nahi. Create PR dabane par hi draft PR banti hai, merge tum karoge. Build abhi sirf owner ke liye hai.</string>
 </resources>
