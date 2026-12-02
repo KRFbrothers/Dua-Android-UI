@@ -191,6 +191,10 @@ class MemoryPagesUiTest {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
         }
+        // The list is composed again after the page closes; wait for the row instead of assuming it is there.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Memory: Sleep")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Edit page Sleep").performClick()
