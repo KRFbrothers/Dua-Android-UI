@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Dua Gen AI</string>
     <!-- Official agent (Dua Work) -->
     <string name="dua_work_title">Dua Work</string>
@@ -149,7 +149,8 @@
     <string name="voice_live_camera_permission_needed">Allow camera access to use camera vision.</string>
     <string name="voice_live_camera_on_back">Back camera on</string>
     <string name="voice_live_camera_on_front">Front camera on</string>
-    <string name="voice_live_camera_time_left">%1$s · %2$d:%3$02d left</string>
+    <!-- m:ss clock, not a count, so a plural does not apply. -->
+    <string name="voice_live_camera_time_left" tools:ignore="PluralsCandidate">%1$s · %2$d:%3$02d left</string>
     <string name="voice_live_switch_camera_cd">Switch front or back camera</string>
     <!-- Quick Actions (ComposerPlusSheet) -->
     <string name="quick_actions_title">Quick Actions</string>
