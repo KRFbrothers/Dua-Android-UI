@@ -17,6 +17,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -118,12 +120,13 @@ import ai.duagenai.design.screens.ListLoadingState
  * [NewChat] is not a nav row any more: it is the floating green "Chat" pill at
  * the bottom-left (ChatGPT Android layout), which fires the same `onSelect`.
  */
-enum class DrawerDestination(val label: String, val comingSoon: Boolean = false) {
-    NewChat("New chat"),
-    Library("Library", comingSoon = true),
-    Images("Images", comingSoon = true),
-    Computer("Computer", comingSoon = true),
-    Videos("Videos", comingSoon = true),
+enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boolean = false) {
+    NewChat(R.string.drawer_dest_new_chat),
+    FriendGroups(R.string.drawer_dest_friend_groups),
+    Library(R.string.drawer_dest_library, comingSoon = true),
+    Images(R.string.drawer_dest_images, comingSoon = true),
+    Computer(R.string.drawer_dest_computer, comingSoon = true),
+    Videos(R.string.drawer_dest_videos, comingSoon = true),
 }
 
 /** The drawer's one width cap (ChatGPT-like; leaves a home strip beside it). */
@@ -551,6 +554,7 @@ private fun DrawerNavItem(
     ) {
         val iconModifier = Modifier.size(22.dp)
         when (destination) {
+            DrawerDestination.FriendGroups -> Icon(Icons.Outlined.Group, null, iconModifier, tint = iconTint)
             DrawerDestination.Library ->
                 Icon(Icons.AutoMirrored.Outlined.LibraryBooks, null, iconModifier, tint = iconTint)
             DrawerDestination.Images -> Icon(Icons.Outlined.Image, null, iconModifier, tint = iconTint)
@@ -561,7 +565,7 @@ private fun DrawerNavItem(
         }
         Spacer(Modifier.width(spacing.lg))
         Text(
-            text = destination.label,
+            text = stringResource(destination.labelRes),
             style = drawerRowText(),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

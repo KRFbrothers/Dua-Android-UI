@@ -763,6 +763,8 @@ fun DuaAgentProfileScreen(
     onOpenWorkspace: () -> Unit = {},
     onOpenNewGroup: () -> Unit = {},
     onOpenConnectApp: () -> Unit = {},
+    /** Opens Live Voice. */
+    onOpenVoiceCall: () -> Unit = {},
     agentName: String = DUA_WORK_TITLE,
     agentId: String = AGENT_CHAT_ID,
     onOpenOverview: () -> Unit = {},
@@ -874,7 +876,7 @@ fun DuaAgentProfileScreen(
                         AgentIcon("search", 16.dp, c.ink2, Modifier.offset(28.dp, 14.dp))
                         Text(stringResource(R.string.agent_search_chat_history), style = t(14, 20), color = c.ink2, modifier = Modifier.offset(54.dp, 12.dp))
                     }
-                    ProfileRow(c, 73.dp, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight)
+                    ProfileRow(c, 73.dp, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight, onClick = onOpenVoiceCall)
                     ProfileRow(
                         c, 126.dp, "translate", stringResource(R.string.agent_auto_translation),
                         subtitle = stringResource(R.string.agent_auto_translation_subtitle), link = stringResource(R.string.agent_change_language),
@@ -1101,7 +1103,7 @@ private fun AppTile(key: String, c: AgentColors) {
     Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(c.surface), contentAlignment = Alignment.Center) {
         Image(painter = rememberVectorPainter(vector), contentDescription = null, modifier = Modifier.size(24.dp))
         if (key == "calendar") {
-            Text("31", style = t(9, 9, true), color = TeamilyMarks.googleBlue, textAlign = TextAlign.Center, modifier = Modifier.offset(y = 3.dp))
+            Text(stringResource(R.string.agent_calendar_day_mark), style = t(9, 9, true), color = TeamilyMarks.googleBlue, textAlign = TextAlign.Center, modifier = Modifier.offset(y = 3.dp))
         }
     }
 }
@@ -1114,7 +1116,7 @@ private val CONNECT_APPS = listOf(
 
 /** SVG 06 — Connect App: focused search, ten apps with icon tiles, Manage in Settings. */
 @Composable
-fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit = {}) {
+fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit = {}, onConnect: () -> Unit = {}) {
     val c = rememberAgentColors()
     val closeCd = stringResource(R.string.close)
     Box(modifier.fillMaxSize().agentAtmosphere(c.topbar, c)) {
@@ -1149,7 +1151,7 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                         Text(name, style = t(16, 22), color = c.ink, modifier = Modifier.weight(1f))
                         Box(
                             Modifier.tap48(
-                                {}, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+                                onConnect, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
                             ).padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) { Text(stringResource(R.string.agent_connect_action), style = t(13, 18, true), color = c.ink) }
@@ -1895,7 +1897,7 @@ fun DuaAgentNewGroupScreen(
                     }, c, on = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.agent_new_group_tab_friends), style = t(14, 20), color = c.ink2)
-                        Text("0", style = t(13, 20), color = c.ink2)
+                        Text(stringResource(R.string.agent_new_group_friends_count), style = t(13, 20), color = c.ink2)
                     }
                 }
                 Spacer(Modifier.height(8.dp))

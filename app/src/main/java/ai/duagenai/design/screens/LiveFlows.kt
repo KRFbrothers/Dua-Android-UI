@@ -1272,14 +1272,14 @@ internal fun LanguageScreen(
     onBack: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    FlowPage(title = "Language", onBack = onBack) {
+    FlowPage(title = stringResource(R.string.language_title), onBack = onBack) {
         Column(
             Modifier
                 .selectableGroup()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("App aur agent replies isi language me honge.")
+            Note(stringResource(R.string.language_note_replies))
             for (option in APP_LANGUAGES) {
                 val selected = option.id == selectedId
                 Row(
@@ -1298,7 +1298,7 @@ internal fun LanguageScreen(
                     }
                 }
             }
-            Note("Language badalne se Arabic par layout right-to-left ho jata hai. Chats translate nahi hote.")
+            Note(stringResource(R.string.language_note_rtl))
         }
     }
 }
@@ -1311,13 +1311,13 @@ internal fun ChannelsScreen(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val connectedCount = rows.count { it.on }
-    FlowPage(title = "Channels for Dua Work", onBack = onBack) {
+    FlowPage(title = stringResource(R.string.channels_title), onBack = onBack) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Woh jagah jahan se Dua Work tak baat pahunchti hai.")
+            Note(stringResource(R.string.channels_note_intro))
             if (connectedCount == 0) {
                 Note(stringResource(R.string.channels_none_connected))
             }
@@ -1370,7 +1370,7 @@ internal fun ChannelsScreen(
                     )
                 }
             }
-            Note("Switch is device ki state badalta hai. Koi asli channel verify nahi hota.")
+            Note(stringResource(R.string.channels_note_unverified))
         }
     }
 }

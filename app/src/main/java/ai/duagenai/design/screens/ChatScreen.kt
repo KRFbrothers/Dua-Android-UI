@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -798,7 +799,7 @@ fun ChatScreen(
             itemsIndexed(messages) { index, msg ->
                 val isLatest = index == messages.lastIndex
                 when (msg.who) {
-                    SavedMessage.AGENT -> AgentBubble(msg, chatTitle, isLatest = isLatest)
+                    SavedMessage.AGENT -> AgentBubble(msg, chatTitle, isLatest = isLatest && !agentTyping)
                     else -> UserBubble(msg, isLatest = isLatest)
                 }
             }
@@ -1015,12 +1016,17 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
                         else Modifier,
                     ),
             ) {
-                Text(
-                    text = formatChatMarkdown(msg.text),
-                    style = DuaGenAITextStyles.chatBody,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                )
+                // Parsed once per text, not on every recomposition; selectable
+                // so a long press offers the system Copy / Select all toolbar.
+                val formatted = remember(msg.text) { formatChatMarkdown(msg.text) }
+                SelectionContainer {
+                    Text(
+                        text = formatted,
+                        style = DuaGenAITextStyles.chatBody,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(4.dp))
             Row(
