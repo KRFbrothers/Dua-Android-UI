@@ -224,6 +224,6 @@ class MemoryPagesUiTest {
         }
         waitForText("Launch plan")
         compose.onNodeWithTag("memory_graph").assertExists()
-        compose.onNodeWithContentDescription("Memory graph: 2 pages, 0 links").assertExists()
+        compose.onNodeWithContentDescription("Memory graph. Pages: 2. Links: 0").assertExists()
     }
 }
