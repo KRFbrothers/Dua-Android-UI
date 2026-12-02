@@ -272,7 +272,7 @@ fun SidebarDrawer(
                 /* ---------- nav rows ---------- */
                 Column(Modifier.padding(vertical = spacing.xs)) {
                     DrawerDestination.entries
-                        .filter { it != DrawerDestination.NewChat }
+                        .filter { it != DrawerDestination.NewChat && it != DrawerDestination.FriendGroups }
                         .forEach { destination ->
                             DrawerNavItem(
                                 destination = destination,
@@ -408,6 +408,18 @@ fun SidebarDrawer(
                     }
                 }
                 Spacer(Modifier.weight(1f))
+                // Friend circle entry. A footer icon, not a nav row, so the
+                // history list above keeps its height on small screens.
+                val friendGroupsLabel = stringResource(DrawerDestination.FriendGroups.labelRes)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable(role = Role.Button) { onSelect(DrawerDestination.FriendGroups) }
+                        .semantics { contentDescription = friendGroupsLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Group, contentDescription = null, modifier = Modifier.size(24.dp))
+                }
                 // Round avatar only. TalkBack hears one label, e.g.
                 // "Profile, Not signed in".
                 val profileLabel = "Profile, ${if (signedIn) "Signed in" else "Not signed in"}"
@@ -554,7 +566,8 @@ private fun DrawerNavItem(
     ) {
         val iconModifier = Modifier.size(22.dp)
         when (destination) {
-            DrawerDestination.FriendGroups -> Icon(Icons.Outlined.Group, null, iconModifier, tint = iconTint)
+            // Not listed as a row (it is the footer icon).
+            DrawerDestination.FriendGroups -> Unit
             DrawerDestination.Library ->
                 Icon(Icons.AutoMirrored.Outlined.LibraryBooks, null, iconModifier, tint = iconTint)
             DrawerDestination.Images -> Icon(Icons.Outlined.Image, null, iconModifier, tint = iconTint)
