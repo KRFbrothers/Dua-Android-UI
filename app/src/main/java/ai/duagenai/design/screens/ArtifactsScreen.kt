@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
@@ -316,6 +318,10 @@ fun ArtifactsScreen(
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     onOpenDrawer: () -> Unit = {},
+    /** Friend groups the owner can share into; the sheet shows Share and Comments only when non-empty. */
+    shareGroups: List<ConversationItem> = emptyList(),
+    /** Share and comment calls; null hides the share panel. */
+    groupsDataSource: RemoteGroupsDataSource? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -765,6 +771,9 @@ fun ArtifactsScreen(
             onRevise = { instruction ->
                 onRevise(artifact.id, instruction)
             },
+            sharePanel = if (groupsDataSource != null && shareGroups.isNotEmpty()) {
+                { ArtifactSharePanel(artifactId = artifact.id, groups = shareGroups, dataSource = groupsDataSource) }
+            } else null,
         )
     }
 }
@@ -1910,6 +1919,8 @@ private fun ArtifactRevisionSheet(
     onDismiss: () -> Unit,
     onFetchVersions: suspend () -> List<ArtifactVersionItem>,
     onRevise: suspend (String) -> Pair<ArtifactItem, ArtifactVersionItem>?,
+    /** Share to groups plus comments, when the owner has friend groups. */
+    sharePanel: (@Composable () -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
@@ -2069,6 +2080,11 @@ private fun ArtifactRevisionSheet(
                         }
                     }
                 }
+            }
+
+            sharePanel?.let { panel ->
+                Spacer(modifier = Modifier.height(spacing.lg))
+                panel()
             }
 
             Spacer(modifier = Modifier.height(spacing.lg))

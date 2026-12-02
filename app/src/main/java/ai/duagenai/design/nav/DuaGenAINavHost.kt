@@ -1123,6 +1123,10 @@ fun DuaGenAINavHost(
                     // the Memory list inside this screen. Memory no longer has a
                     // dock tab, so it is reached from here.
                     onOpenMemory = { navController.navigate(DuaGenAIRoutes.MEMORY) },
+                    // Step 6: the owner shares an artifact into a friend group they are in.
+                    shareGroups = (conversationsState as? ConversationsUiState.Loaded)
+                        ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
+                    groupsDataSource = groupsDataSource,
                 )
             }
             composable(DuaGenAIRoutes.SETTINGS) {

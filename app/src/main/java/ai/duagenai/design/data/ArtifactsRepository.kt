@@ -87,6 +87,26 @@ internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactIt
     agentId = o.optString("agentId", "").takeIf { it.isNotBlank() && it != "null" } ?: base.agentId,
 )
 
+/**
+ * One artifact JSON object, or null when it has no usable id. Every other field
+ * is defaulted so a partial row still renders. Shared by the artifacts list and
+ * a group's shared artifacts (`GET /api/conversations/:id/artifacts`).
+ */
+internal fun parseArtifactObject(o: JSONObject): ArtifactItem? {
+    val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: return null
+    return withArtifactV2Fields(
+        ArtifactItem(
+            id = id,
+            title = o.optString("title", "").ifBlank { "Untitled artifact" },
+            type = o.optString("type", "").ifBlank { "File" },
+            timestamp = o.optString("timestamp", ""),
+            sizeBytes = o.optLong("sizeBytes", 0L),
+            url = o.optString("url", "").takeIf { it.isNotBlank() },
+        ),
+        o,
+    )
+}
+
 data class ArtifactVersionItem(
     override val id: String,
     val artifactId: String,
@@ -439,18 +459,7 @@ class RemoteArtifactsDataSource(
             // for delete) or is not an object at all. Everything else is
             // defaulted, so a partial row still renders.
             val o = array.optJSONObject(i) ?: continue
-            val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: continue
-            out += withArtifactV2Fields(
-                ArtifactItem(
-                    id = id,
-                    title = o.optString("title", "").ifBlank { "Untitled artifact" },
-                    type = o.optString("type", "").ifBlank { "File" },
-                    timestamp = o.optString("timestamp", ""),
-                    sizeBytes = o.optLong("sizeBytes", 0L),
-                    url = o.optString("url", "").takeIf { it.isNotBlank() },
-                ),
-                o,
-            )
+            out += parseArtifactObject(o) ?: continue
         }
         return out
     }
