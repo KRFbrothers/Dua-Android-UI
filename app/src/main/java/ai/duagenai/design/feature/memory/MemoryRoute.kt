@@ -75,5 +75,11 @@ fun MemoryRoute(
         onShare = onShare,
         onSignIn = onSignIn,
         bottomBar = bottomBar,
+        onTopicChange = viewModel::setTopic,
+        onOpenPage = { viewModel.openPage(it.id) },
+        onClosePage = viewModel::closePage,
+        onSavePage = { memory, edit, savedMessage ->
+            viewModel.savePage(memory.id, edit.body, edit.tags, edit.topic, savedMessage)
+        },
     )
 }

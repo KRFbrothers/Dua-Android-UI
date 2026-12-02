@@ -575,6 +575,22 @@
     <string name="memory_scope_cd">%1$s %2$s</string>
     <string name="memory_delete_cd">Delete %1$s</string>
     <string name="memory_card_cd">Memory: %1$s</string>
+    <string name="memory_topics_all">All topics</string>
+    <string name="memory_topics_all_cd">Topic: all</string>
+    <string name="memory_topic_chip">%1$s (%2$d)</string>
+    <string name="memory_topic_cd">Topic: %1$s</string>
+    <string name="memory_badge_new">New</string>
+    <string name="memory_badge_updated">Updated</string>
+    <string name="memory_action_edit_page">Edit page</string>
+    <string name="memory_edit_page_cd">Edit page %1$s</string>
+    <string name="memory_page_back_cd">Back to Memory</string>
+    <string name="memory_page_save">Save</string>
+    <string name="memory_page_saved">Page saved</string>
+    <string name="memory_page_topic_label">Topic</string>
+    <string name="memory_page_tags_label">Tags (comma se alag)</string>
+    <string name="memory_page_tags_error">Max 10 tags, har tag 30 characters tak: letters, numbers, space, _ . -</string>
+    <string name="memory_page_body_label">Page</string>
+    <string name="memory_page_body_count">%1$d / %2$d</string>
     <!-- Create Agent TalkBack -->
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
     <string name="create_agent_shape_cd">Shape: %1$s</string>

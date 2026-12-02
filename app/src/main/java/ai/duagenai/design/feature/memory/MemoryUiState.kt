@@ -18,7 +18,44 @@ data class MemoryUiState(
     val isRefreshing: Boolean = false,
     val searchQuery: String = "",
     val category: MemoryCategory = MemoryCategory.All,
+    /** The topic chip that is on, or null for every topic. */
+    val topic: String? = null,
+    /** The topic chips: each non-empty topic with its memory count, most first. */
+    val topics: List<MemoryTopicCount> = emptyList(),
+    /** The memory whose page is open in the editor, or null. */
+    val openPageId: String? = null,
+    /** True while a page save is in flight, so Save cannot be tapped twice. */
+    val pageSaving: Boolean = false,
 )
+
+/** One topic chip: the topic and how many loaded memories carry it. */
+@Immutable
+data class MemoryTopicCount(val topic: String, val count: Int)
+
+/** Whether a memory is new or recently changed, for the badge on its card. */
+enum class MemoryBadge { New, Updated }
+
+/** How long a memory keeps its New or Updated badge after the change. */
+const val MEMORY_BADGE_WINDOW_MS: Long = 24L * 60 * 60 * 1000
+
+/**
+ * The badge for [item] at [nowMs]: New when it was created within [windowMs], Updated when it was
+ * changed within [windowMs] at least a minute after it was created, otherwise none. A memory from
+ * an older backend (times 0) never gets a badge.
+ */
+fun memoryBadge(item: MemoryItem, nowMs: Long, windowMs: Long = MEMORY_BADGE_WINDOW_MS): MemoryBadge? = when {
+    item.createdAtMs > 0 && nowMs - item.createdAtMs in 0..windowMs -> MemoryBadge.New
+    item.updatedAtMs > 0 && nowMs - item.updatedAtMs in 0..windowMs &&
+        item.updatedAtMs - item.createdAtMs >= 60_000 -> MemoryBadge.Updated
+    else -> null
+}
+
+/** The topic chips for [memories]: every non-empty topic with its count, most first, then by name. */
+fun memoryTopics(memories: List<MemoryItem>): List<MemoryTopicCount> =
+    memories.map { it.topic }.filter { it.isNotBlank() }
+        .groupingBy { it }.eachCount()
+        .map { (topic, count) -> MemoryTopicCount(topic, count) }
+        .sortedWith(compareByDescending<MemoryTopicCount> { it.count }.thenBy { it.topic.lowercase() })
 
 /**
  * One-time side effects. A [Deleted] snackbar's Undo is decided by the route
@@ -31,17 +68,23 @@ sealed interface MemoryUiEvent {
     data class ShowSnackbar(val message: String, val longDuration: Boolean = false) : MemoryUiEvent
 }
 
-/** True when [item] matches [query] (title, summary or category, case-insensitive). */
+/** True when [item] matches [query] (title, summary, category, page body, topic or a tag; case-insensitive). */
 internal fun matchesMemoryQuery(item: MemoryItem, query: String): Boolean {
     val q = query.trim().lowercase()
     if (q.isEmpty()) return true
     return item.title.lowercase().contains(q) ||
         item.summary.lowercase().contains(q) ||
-        item.category.lowercase().contains(q)
+        item.category.lowercase().contains(q) ||
+        item.body.lowercase().contains(q) ||
+        item.topic.lowercase().contains(q) ||
+        item.tags.any { it.lowercase().contains(q) }
 }
 
 internal fun visibleMemories(
     memories: List<MemoryItem>,
     query: String,
     category: MemoryCategory,
-): List<MemoryItem> = memories.filter { category.matches(it) && matchesMemoryQuery(it, query) }
+    topic: String? = null,
+): List<MemoryItem> = memories.filter {
+    category.matches(it) && (topic == null || it.topic == topic) && matchesMemoryQuery(it, query)
+}
