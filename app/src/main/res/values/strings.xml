@@ -189,6 +189,12 @@
     <string name="quick_actions_prompt_expert_research">Run expert group research on </string>
     <string name="quick_actions_prompt_drive_goal">Help me drive a goal: </string>
     <!-- Screen copy that used to be text = "..." in screens/ -->
+    <string name="drawer_dest_new_chat">New chat</string>
+    <string name="drawer_dest_friend_groups">Friend groups</string>
+    <string name="drawer_dest_library">Library</string>
+    <string name="drawer_dest_images">Images</string>
+    <string name="drawer_dest_computer">Computer</string>
+    <string name="drawer_dest_videos">Videos</string>
     <string name="drawer_history_label">HISTORY</string>
     <string name="drawer_see_all">See all</string>
     <string name="drawer_new_chat">Chat</string>
@@ -514,6 +520,9 @@
     <string name="agent_skills">Skills</string>
     <string name="agent_skills_active_one">%1$d active skill</string>
     <string name="agent_skills_active_other">%1$d active skills</string>
+    <string name="agent_calendar_day_mark">31</string>
+    <string name="agent_new_group_friends_count">0</string>
+    <string name="agent_team_default_title">Agent Team</string>
     <string name="agent_skills_empty_title">No skills yet</string>
     <string name="agent_skills_empty_body">Add a skill to teach this agent something new.</string>
     <string name="agent_add_skill">+  Add Skill</string>
@@ -722,6 +731,13 @@
     <string name="flows_reorder_cd">Reorder %1$s</string>
     <string name="create_prompt_cd">%1$s prompt</string>
     <string name="memory_search_placeholder">Search memories</string>
+    <string name="memory_delete_body">\"%1$s\" hamesha ke liye hat jayegi.</string>
+    <string name="language_title">Language</string>
+    <string name="language_note_replies">App aur agent replies isi language me honge.</string>
+    <string name="language_note_rtl">Language badalne se Arabic par layout right-to-left ho jata hai. Chats translate nahi hote.</string>
+    <string name="channels_title">Channels for Dua Work</string>
+    <string name="channels_note_intro">Woh jagah jahan se Dua Work tak baat pahunchti hai.</string>
+    <string name="channels_note_unverified">Switch is device ki state badalta hai. Koi asli channel verify nahi hota.</string>
     <string name="memory_delete_title">Delete memory?</string>
     <string name="memory_open">Open</string>
     <string name="memory_clear_filters">Clear filters</string>

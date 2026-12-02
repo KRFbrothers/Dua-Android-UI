@@ -681,7 +681,7 @@ fun MemoryScreen(
         AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
             title = { Text(stringResource(R.string.memory_delete_title)) },
-            text = { Text("\"${memory.title}\" hamesha ke liye hat jayegi.") },
+            text = { Text(stringResource(R.string.memory_delete_body, memory.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {

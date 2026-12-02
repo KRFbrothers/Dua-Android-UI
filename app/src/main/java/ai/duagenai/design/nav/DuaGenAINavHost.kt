@@ -393,6 +393,7 @@ fun DuaGenAINavHost(
     }
     val groupsDataSource = remember { RemoteGroupsDataSource() }
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
+    val agentTeamDefaultTitle = stringResource(R.string.agent_team_default_title)
     // The Artifacts data source. Created once here and passed into the screen,
     // so the screen holds no data of its own.
     //
@@ -643,6 +644,8 @@ fun DuaGenAINavHost(
                             popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
                             launchSingleTop = true
                         }
+                        DrawerDestination.FriendGroups ->
+                            navController.navigate(DuaGenAIRoutes.FRIEND_GROUPS) { launchSingleTop = true }
                         // Library / Images / Computer / Videos have no screen
                         // yet. The drawer answers them itself with the "Jaldi
                         // aa raha hai" snackbar and never calls onSelect.
@@ -960,6 +963,7 @@ fun DuaGenAINavHost(
                     onOpenOverview = { go(DuaGenAIRoutes.AGENT_OVERVIEW) },
                     onOpenNewGroup = { go(DuaGenAIRoutes.AGENT_NEW_GROUP) },
                     onOpenConnectApp = { go(DuaGenAIRoutes.AGENT_CONNECT_APP) },
+                    onOpenVoiceCall = { navController.navigate(DuaGenAIRoutes.VOICE_LIVE) },
                     muted = id in mutedAgents,
                     onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
                     pinned = id in pinnedAgents,
@@ -981,7 +985,11 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.AGENT_CONNECT_APP, arguments = agentArguments) {
-                DuaAgentConnectAppScreen(onClose = { navController.popBackStack() })
+                DuaAgentConnectAppScreen(
+                    onClose = { navController.popBackStack() },
+                    // Connecting an app is configured in Settings > Connectors.
+                    onConnect = { navController.navigate(DuaGenAIRoutes.SETTINGS_CONNECTORS) },
+                )
             }
             composable(DuaGenAIRoutes.AGENT_WORKSPACE, arguments = agentArguments) { entry ->
                 val id = entry.agentId()
@@ -1043,7 +1051,7 @@ fun DuaGenAINavHost(
                     onCreate = { typedName ->
                         // The name the user typed, or the old default when they
                         // left the field empty (it is labelled Optional).
-                        val title = typedName.ifBlank { "Agent Team" }
+                        val title = typedName.ifBlank { agentTeamDefaultTitle }
                         // Prefixed, so the chat header can tell a group from an
                         // agent without guessing from what the id is NOT.
                         val newGroupId = GROUP_CHAT_PREFIX + java.util.UUID.randomUUID().toString()
