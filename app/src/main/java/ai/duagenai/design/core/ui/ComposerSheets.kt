@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CoPresent
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Movie
@@ -547,6 +548,23 @@ fun QuickActionSheetContent(
                         },
                         modifier = Modifier.weight(1f),
                     )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    QuickActionCreateTile(
+                        icon = Icons.Outlined.Code,
+                        label = stringResource(R.string.quick_actions_build),
+                        iconTint = TeamilyMarks.tileSheet,
+                        onClick = {
+                            onDismiss()
+                            onOpenCreate("build")
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.weight(3f))
                 }
 
                 HorizontalDivider(
