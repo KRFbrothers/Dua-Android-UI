@@ -7,6 +7,7 @@ import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
+import ai.duagenai.design.data.MemoryVersion
 import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.memory.MemoryUiState as MemoryTabState
@@ -346,10 +347,14 @@ fun MemoryScreen(
     onSavePage: (MemoryItem, MemoryPageEdit, String) -> Unit = { _, _, _ -> },
     /** Runs a reorganize pass; the argument turns its result into the snackbar text. */
     onReorganize: ((MemoryReorganizeResult) -> String) -> Unit = {},
+    onOpenHistory: (MemoryItem) -> Unit = {},
+    onCloseHistory: () -> Unit = {},
+    onRestoreVersion: (MemoryItem, MemoryVersion, String) -> Unit = { _, _, _ -> },
 ) {
     // The memory page replaces the list in the same window while it is open.
     uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
         val savedMessage = stringResource(R.string.memory_page_saved)
+        val restoredMessage = stringResource(R.string.memory_history_restored)
         MemoryPageScreen(
             memory = page,
             saving = uiState.pageSaving,
@@ -357,6 +362,15 @@ fun MemoryScreen(
             onBack = onClosePage,
             onSave = { edit -> onSavePage(page, edit, savedMessage) },
             modifier = modifier,
+            history = MemoryPageHistory(
+                open = uiState.historyOpen,
+                loading = uiState.historyLoading,
+                versions = uiState.history,
+                restoring = uiState.restoring,
+            ),
+            onOpenHistory = { onOpenHistory(page) },
+            onCloseHistory = onCloseHistory,
+            onRestore = { version -> onRestoreVersion(page, version, restoredMessage) },
         )
         return
     }

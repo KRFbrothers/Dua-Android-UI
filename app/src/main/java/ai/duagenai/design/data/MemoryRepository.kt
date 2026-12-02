@@ -138,6 +138,43 @@ fun parseMemoryReorganize(body: String): MemoryReorganizeResult {
     )
 }
 
+/**
+ * One earlier version of a memory page (backend 202612120001, `GET /api/memories/:id/versions`):
+ * the page as it was before an edit replaced it.
+ */
+data class MemoryVersion(
+    val id: Long,
+    val title: String,
+    val summary: String = "",
+    val body: String = "",
+    val tags: List<String> = emptyList(),
+    val topic: String = "",
+    /** When this version was saved, epoch milliseconds; 0 when unknown. */
+    val editedAtMs: Long = 0L,
+)
+
+/** Parses `{ "versions": [...] }`, newest first as the server sends it; throws when it is not that shape. */
+fun parseMemoryVersions(body: String): List<MemoryVersion> {
+    val array = runCatching { JSONObject(body.trim()).getJSONArray("versions") }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("Memory history")
+    val out = ArrayList<MemoryVersion>(array.length())
+    for (i in 0 until array.length()) {
+        val o = array.optJSONObject(i) ?: continue
+        val id = o.optLong("id", 0L).takeIf { it > 0 } ?: continue
+        val page = withMemoryPageFields(MemoryItem(id.toString(), "", "", "", ""), o)
+        out += MemoryVersion(
+            id = id,
+            title = o.optString("title", ""),
+            summary = o.optString("summary", ""),
+            body = page.body,
+            tags = page.tags,
+            topic = page.topic,
+            editedAtMs = o.optLong("editedAtMs", 0L),
+        )
+    }
+    return out
+}
+
 /** Reads the memory-page fields of a server memory object onto [base]. */
 internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
     val tagsArray = o.optJSONArray("tags")
@@ -256,6 +293,14 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
      */
     suspend fun reorganize(): MemoryReorganizeResult =
         throw ApiError(status = 503, retryable = false, userMessage = "Memory reorganize yahan available nahi hai.")
+
+    /** Earlier versions of the page [id], newest first. A source without history says so. */
+    suspend fun versions(id: String): List<MemoryVersion> =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory history yahan available nahi hai.")
+
+    /** Puts version [versionId] of page [id] back and returns the stored memory. */
+    suspend fun restoreVersion(id: String, versionId: Long): MemoryItem =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory history yahan available nahi hai.")
 }
 
 /**
@@ -276,6 +321,15 @@ class InMemoryMemoryDataSource(
 ) : MemoryDataSource {
 
     private val items: MutableList<MemoryItem> = seed.toMutableList()
+    private val history: MutableMap<String, MutableList<MemoryVersion>> = mutableMapOf()
+    private var nextVersionId = 1L
+
+    /** Keeps [old] as the newest version, the way the backend trigger does. */
+    private fun keep(old: MemoryItem) {
+        val list = history.getOrPut(old.id) { mutableListOf() }
+        list.add(0, MemoryVersion(nextVersionId++, old.title, old.summary, old.body, old.tags, old.topic, old.updatedAtMs))
+        while (list.size > 30) list.removeAt(list.lastIndex)
+    }
 
     override suspend fun fetch(): List<MemoryItem> {
         if (loadDelayMs > 0) delay(loadDelayMs)
@@ -302,8 +356,29 @@ class InMemoryMemoryDataSource(
             topic = topic ?: current.topic,
             updatedAtMs = System.currentTimeMillis(),
         )
+        if (updated.body != current.body || updated.tags != current.tags || updated.topic != current.topic) keep(current)
         items[at] = updated
         return updated
+    }
+
+    override suspend fun versions(id: String): List<MemoryVersion> = history[id].orEmpty().toList()
+
+    override suspend fun restoreVersion(id: String, versionId: Long): MemoryItem {
+        val at = items.indexOfFirst { it.id == id }
+        val version = history[id]?.firstOrNull { it.id == versionId }
+        if (at < 0 || version == null) throw ApiError(status = 404, retryable = false, userMessage = "Ye version nahi mila.")
+        val current = items[at]
+        keep(current)
+        val restored = current.copy(
+            title = version.title,
+            summary = version.summary,
+            body = version.body,
+            tags = version.tags,
+            topic = version.topic,
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        items[at] = restored
+        return restored
     }
 }
 
@@ -384,6 +459,18 @@ class RemoteMemoryDataSource(
 
     override suspend fun reorganize(): MemoryReorganizeResult = withContext(Dispatchers.IO) {
         parseMemoryReorganize(client.requestOrThrow("POST", "$baseUrl/reorganize", "{}", label = "Memory reorganize"))
+    }
+
+    override suspend fun versions(id: String): List<MemoryVersion> = withContext(Dispatchers.IO) {
+        parseMemoryVersions(client.requestOrThrow("GET", "$baseUrl/${encodePathSegment(id)}/versions", label = "Memory history"))
+    }
+
+    override suspend fun restoreVersion(id: String, versionId: Long): MemoryItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("versionId", versionId).toString()
+        val response = client.requestOrThrow("POST", "$baseUrl/${encodePathSegment(id)}/restore", payload, label = "Memory restore")
+        val root = runCatching { JSONObject(response.trim()) }.getOrNull()
+        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory restore ka jawab samajh nahi aaya. Dobara try karo.")
+        parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
     }
 
     override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
@@ -541,6 +628,35 @@ class MemoryRepository(
         null to WriteResult.Failure(e.userMessage.ifBlank { reorganizeFailureFallback })
     } catch (e: Exception) {
         null to WriteResult.Failure(reorganizeFailureFallback)
+    }
+
+    /** Shown when the page history could not be loaded or a version could not be restored. */
+    val historyFailureFallback: String = "Memory history load nahi ho payi."
+    val restoreFailureFallback: String = "Purana version wapas nahi aa paya."
+
+    /** Earlier versions of page [id], newest first, or a [WriteResult.Failure] with the reason. */
+    suspend fun versions(id: String): Pair<List<MemoryVersion>?, WriteResult> = try {
+        (source as MemoryDataSource).versions(id) to WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiError) {
+        null to WriteResult.Failure(e.userMessage.ifBlank { historyFailureFallback })
+    } catch (e: Exception) {
+        null to WriteResult.Failure(historyFailureFallback)
+    }
+
+    /** Puts version [versionId] back on page [id] and replaces the row in the loaded list. */
+    suspend fun restoreVersion(id: String, versionId: Long): WriteResult = try {
+        val restored = (source as MemoryDataSource).restoreVersion(id, versionId)
+        val current = (state.value as? MemoryUiState.Loaded)?.memories
+        if (current != null) _state.value = MemoryUiState.Loaded(current.map { if (it.id == id) restored else it })
+        WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiError) {
+        WriteResult.Failure(e.userMessage.ifBlank { restoreFailureFallback })
+    } catch (e: Exception) {
+        WriteResult.Failure(restoreFailureFallback)
     }
 
     suspend fun toggleScope(id: String, currentScope: String): WriteResult {

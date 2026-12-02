@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.memory
 
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryVersion
 import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.isGeneratedPage
@@ -31,6 +32,14 @@ data class MemoryUiState(
     val pageSaving: Boolean = false,
     /** True while a reorganize pass runs, so Reorganize cannot be tapped twice. */
     val reorganizing: Boolean = false,
+    /** True while the open page shows its edit history instead of the editor. */
+    val historyOpen: Boolean = false,
+    /** True while the history list is loading. */
+    val historyLoading: Boolean = false,
+    /** The open page's earlier versions, newest first. */
+    val history: List<MemoryVersion> = emptyList(),
+    /** True while a restore runs, so Restore cannot be tapped twice. */
+    val restoring: Boolean = false,
 ) {
     /** The Profile page the reorganize pass wrote, or null before the first pass. */
     val profilePage: MemoryItem? get() = memories.firstOrNull { it.id == PROFILE_MEMORY_ID }

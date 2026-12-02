@@ -602,6 +602,16 @@
     <string name="memory_page_tags_error">Max 10 tags, har tag 30 characters tak: letters, numbers, space, _ . -</string>
     <string name="memory_page_body_label">Page</string>
     <string name="memory_page_body_count">%1$d / %2$d</string>
+    <string name="memory_page_history">History</string>
+    <string name="memory_history_back_cd">Back to page</string>
+    <string name="memory_history_title">Purane versions</string>
+    <string name="memory_history_loading">History load ho rahi hai…</string>
+    <string name="memory_history_empty">Abhi koi purana version nahi hai. Page edit karne par pichla version yahan dikhega.</string>
+    <string name="memory_history_saved_at">Saved %1$s</string>
+    <string name="memory_history_empty_body">(khaali page)</string>
+    <string name="memory_history_restore">Restore</string>
+    <string name="memory_history_restore_cd">Restore version from %1$s</string>
+    <string name="memory_history_restored">Purana version wapas aa gaya</string>
     <string name="memory_overview_title">Overview</string>
     <string name="memory_overview_counts">Pages: %1$d · Topics: %2$d</string>
     <string name="memory_reorganize">Reorganize</string>

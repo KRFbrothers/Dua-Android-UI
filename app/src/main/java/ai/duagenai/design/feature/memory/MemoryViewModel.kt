@@ -127,7 +127,47 @@ class MemoryViewModel(
     /** Closes the page editor without saving. */
     fun closePage() {
         saved.set<String>(KEY_PAGE, null)
-        _uiState.update { it.copy(openPageId = null, pageSaving = false) }
+        _uiState.update { it.copy(openPageId = null, pageSaving = false, historyOpen = false, history = emptyList()) }
+    }
+
+    /** Shows the edit history of page [id] in place of the editor and loads it. */
+    fun openHistory(id: String) {
+        val repo = bound ?: return
+        _uiState.update { it.copy(historyOpen = true, historyLoading = true, history = emptyList()) }
+        viewModelScope.launch {
+            val (versions, result) = repo.versions(id)
+            _uiState.update { it.copy(historyLoading = false, history = versions.orEmpty()) }
+            if (result is WriteResult.Failure) _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+        }
+    }
+
+    /** Back from the history to the page editor. */
+    fun closeHistory() {
+        _uiState.update { it.copy(historyOpen = false, historyLoading = false, history = emptyList()) }
+    }
+
+    /**
+     * Puts version [versionId] back on page [id]. Success closes the page like Save does and shows
+     * [restoredMessage]; the replaced page becomes the newest version, so this can be undone the same
+     * way. A failure keeps the history open and shows the reason.
+     */
+    fun restoreVersion(id: String, versionId: Long, restoredMessage: String) {
+        val repo = bound ?: return
+        if (_uiState.value.restoring) return
+        _uiState.update { it.copy(restoring = true) }
+        viewModelScope.launch {
+            when (val result = repo.restoreVersion(id, versionId)) {
+                is WriteResult.Success -> {
+                    saved.set<String>(KEY_PAGE, null)
+                    _uiState.update { it.copy(restoring = false, openPageId = null, historyOpen = false, history = emptyList()) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(restoredMessage))
+                }
+                is WriteResult.Failure -> {
+                    _uiState.update { it.copy(restoring = false) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+                }
+            }
+        }
     }
 
     /**

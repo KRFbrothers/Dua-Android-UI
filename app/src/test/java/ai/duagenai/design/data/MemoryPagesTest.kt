@@ -200,4 +200,71 @@ class MemoryPagesTest {
     fun `a reorganize answer that is not JSON is malformed`() {
         parseMemoryReorganize("<html>")
     }
+
+    @Test
+    fun `versions reads the history newest first and restore posts the version id`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.method == "GET" && call.url.endsWith("/api/memories/mem_page/versions") ->
+                    """{"versions":[
+                      {"id":7,"memoryId":"mem_page","title":"Launch plan","summary":"Q3","body":"Old body","tags":["launch"],
+                       "topic":"Dua App","editedAtMs":1796160000000,"recordedAt":"2026-12-02T00:00:00Z"},
+                      {"id":0,"title":"skipped, no id"},
+                      {"id":3,"memoryId":"mem_page","title":"First"}
+                    ]}"""
+                call.method == "POST" && call.url.endsWith("/api/memories/mem_page/restore") ->
+                    """{"memory":{"id":"mem_page","title":"Launch plan","summary":"Q3","category":"Project","scope":"global",
+                       "body":"Old body","tags":["launch"],"topic":"Dua App","createdAtMs":1,"updatedAtMs":9}}"""
+                else -> error("unexpected ${call.method} ${call.url}")
+            }
+        }
+        val versions = source(server).versions("mem_page")
+        assertEquals(listOf(7L, 3L), versions.map { it.id })
+        assertEquals(MemoryVersion(7, "Launch plan", "Q3", "Old body", listOf("launch"), "Dua App", 1796160000000L), versions[0])
+        assertEquals("", versions[1].body)
+        assertEquals(emptyList<String>(), versions[1].tags)
+
+        val restored = source(server).restoreVersion("mem_page", 7)
+        val post = server.calls.last()
+        assertEquals(7L, JSONObject(post.body!!).getLong("versionId"))
+        assertEquals("Old body", restored.body)
+        assertEquals(9L, restored.updatedAtMs)
+    }
+
+    @Test(expected = ApiError::class)
+    fun `a history answer without a versions list is malformed`() {
+        parseMemoryVersions("""{"memories":[]}""")
+    }
+
+    @Test
+    fun `repository restore puts the old page back and keeps the replaced one as a version`() = runBlocking {
+        val repo = MemoryRepository(seed = listOf(MemoryItem("m1", "T", "", "", "Note", body = "First", topic = "A")), loadDelayMs = 0)
+        repo.load()
+        assertEquals(WriteResult.Success, repo.updatePage("m1", body = "Second"))
+        val (before, ok) = repo.versions("m1")
+        assertEquals(WriteResult.Success, ok)
+        assertEquals(listOf("First"), before!!.map { it.body })
+
+        assertEquals(WriteResult.Success, repo.restoreVersion("m1", before.single().id))
+        assertEquals("First", (repo.state.value as MemoryUiState.Loaded).memories.single().body)
+        val (after, _) = repo.versions("m1")
+        assertEquals(listOf("Second", "First"), after!!.map { it.body })
+
+        assertEquals(WriteResult.Failure("Ye version nahi mila."), repo.restoreVersion("m1", 999))
+    }
+
+    @Test
+    fun `a source without history says so instead of pretending`() = runBlocking {
+        val bare = object : MemoryDataSource {
+            override suspend fun fetch(): List<MemoryItem> = listOf(MemoryItem("m1", "T", "", "", "Note"))
+            override suspend fun add(item: MemoryItem): MemoryItem = item
+            override suspend fun delete(id: String) = Unit
+        }
+        val repo = MemoryRepository(dataSource = bare)
+        repo.load()
+        val (versions, result) = repo.versions("m1")
+        assertNull(versions)
+        assertEquals(WriteResult.Failure("Memory history yahan available nahi hai."), result)
+        assertEquals(WriteResult.Failure("Memory history yahan available nahi hai."), repo.restoreVersion("m1", 1))
+    }
 }
