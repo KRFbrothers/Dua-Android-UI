@@ -9,6 +9,8 @@ import ai.duagenai.design.data.MemoryUiState
 import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.memory.MemoryUiState as MemoryTabState
+import ai.duagenai.design.feature.memory.MemoryBadge
+import ai.duagenai.design.feature.memory.memoryBadge
 import ai.duagenai.design.R
 
 import android.content.Intent
@@ -336,8 +338,27 @@ fun MemoryScreen(
     onShare: ((String, String?) -> Unit)? = null,
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    onTopicChange: (String?) -> Unit = {},
+    onOpenPage: (MemoryItem) -> Unit = {},
+    onClosePage: () -> Unit = {},
+    onSavePage: (MemoryItem, MemoryPageEdit, String) -> Unit = { _, _, _ -> },
 ) {
+    // The memory page replaces the list in the same window while it is open.
+    uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
+        val savedMessage = stringResource(R.string.memory_page_saved)
+        MemoryPageScreen(
+            memory = page,
+            saving = uiState.pageSaving,
+            snackbarHostState = snackbarHostState,
+            onBack = onClosePage,
+            onSave = { edit -> onSavePage(page, edit, savedMessage) },
+            modifier = modifier,
+        )
+        return
+    }
     val spacing = LocalDuaGenAISpacing.current
+    // Read once per composition: the New / Updated badges compare against it.
+    val nowMs = remember(uiState.memories) { System.currentTimeMillis() }
     // The shared opener. The null/blank guard and the "did it open?" answer live
     // in UrlOpener, not here.
     val urlOpener = rememberUrlOpener(onOpenInNewTab?.let { launcher -> UrlLauncher(launcher) })
@@ -468,6 +489,47 @@ fun MemoryScreen(
                         )
                     }
                 }
+
+                // The topic chips: only when at least one memory has a topic. "All topics" first,
+                // then each topic with its count, most used first.
+                if (uiState.topics.isNotEmpty()) {
+                    val allTopicsCd = stringResource(R.string.memory_topics_all_cd)
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = spacing.gutter),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        item(key = "all-topics") {
+                            FilterChip(
+                                selected = uiState.topic == null,
+                                onClick = { onTopicChange(null) },
+                                modifier = Modifier
+                                    .minTouchTarget()
+                                    .semantics { contentDescription = allTopicsCd },
+                                label = { Text(stringResource(R.string.memory_topics_all)) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = DuaGenAITheme.colors.brandSoft,
+                                    selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
+                                ),
+                            )
+                        }
+                        items(uiState.topics, key = { "topic:" + it.topic }) { entry ->
+                            val topicCd = stringResource(R.string.memory_topic_cd, entry.topic)
+                            FilterChip(
+                                selected = uiState.topic == entry.topic,
+                                onClick = { onTopicChange(if (uiState.topic == entry.topic) null else entry.topic) },
+                                modifier = Modifier
+                                    .minTouchTarget()
+                                    .semantics { contentDescription = topicCd },
+                                label = { Text(stringResource(R.string.memory_topic_chip, entry.topic, entry.count)) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = DuaGenAITheme.colors.brandSoft,
+                                    selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
+                                ),
+                            )
+                        }
+                    }
+                }
             }
 
             // Pull-to-refresh (this fix). The box wraps the whole content area,
@@ -516,6 +578,7 @@ fun MemoryScreen(
                                     onClear = {
                                         onQueryChange("")
                                         onCategoryChange(MemoryCategory.All)
+                                        onTopicChange(null)
                                     },
                                     modifier = Modifier.padding(horizontal = spacing.gutter),
                                 )
@@ -534,6 +597,11 @@ fun MemoryScreen(
                                 items(visible, key = { it.id }) { memory ->
                                     SwipeToDeleteMemoryRow(
                                         memory = memory,
+                                        badge = memoryBadge(memory, nowMs),
+                                        onEditPage = {
+                                            menuFor = null
+                                            onOpenPage(memory)
+                                        },
                                         onSwipeDelete = { pendingDeleteId = memory.id },
                                         menuOpen = menuFor?.id == memory.id,
                                         onLongPress = { menuFor = memory },
@@ -849,6 +917,8 @@ private fun MemoryError(
 @Composable
 private fun SwipeToDeleteMemoryRow(
     memory: MemoryItem,
+    badge: MemoryBadge?,
+    onEditPage: () -> Unit,
     onSwipeDelete: () -> Unit,
     menuOpen: Boolean,
     onLongPress: () -> Unit,
@@ -896,6 +966,7 @@ private fun SwipeToDeleteMemoryRow(
         Box {
             MemoryCard(
                 memory = memory,
+                badge = badge,
                 onLongPress = onLongPress,
                 // A plain tap opens the DETAIL dialog — the same surface the
                 // menu's URL-less "Open" falls back to. It is the one place the
@@ -910,6 +981,7 @@ private fun SwipeToDeleteMemoryRow(
                 onOpen = onOpen,
                 onDelete = onDelete,
                 onToggleScope = onToggleScope,
+                onEditPage = onEditPage,
             )
         }
     }
@@ -932,8 +1004,10 @@ private fun MemoryContextMenu(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     onToggleScope: () -> Unit = {},
+    onEditPage: () -> Unit = {},
 ) {
     val openCd = stringResource(R.string.memory_open_cd, memory.title)
+    val editPageCd = stringResource(R.string.memory_edit_page_cd, memory.title)
     val deleteCd = stringResource(R.string.memory_delete_cd, memory.title)
     DropdownMenu(
         expanded = expanded,
@@ -946,6 +1020,13 @@ private fun MemoryContextMenu(
             modifier = Modifier
                 .minTouchTarget()
                 .semantics { contentDescription = openCd },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.memory_action_edit_page), style = DuaGenAITextStyles.rowTitle) },
+            onClick = onEditPage,
+            modifier = Modifier
+                .minTouchTarget()
+                .semantics { contentDescription = editPageCd },
         )
         val scopeLabel = if (memory.scope.startsWith("group")) "Make Global" else "Make Group"
         val scopeCd = stringResource(R.string.memory_scope_cd, scopeLabel, memory.title)
@@ -1026,6 +1107,7 @@ private fun MemoryDeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
 @Composable
 private fun MemoryCard(
     memory: MemoryItem,
+    badge: MemoryBadge?,
     onLongPress: () -> Unit,
     onClick: () -> Unit,
 ) {
@@ -1104,6 +1186,33 @@ private fun MemoryCard(
                             style = DuaGenAITextStyles.eyebrow,
                             color = colors.onBrandSoft,
                         )
+                    }
+                    if (memory.topic.isNotBlank()) {
+                        Spacer(Modifier.width(spacing.sm))
+                        Text(
+                            text = memory.topic,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (badge != null) {
+                        Spacer(Modifier.width(spacing.sm))
+                        Box(
+                            modifier = Modifier
+                                .clip(DuaGenAITheme.shapes.pill)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (badge == MemoryBadge.New) R.string.memory_badge_new else R.string.memory_badge_updated,
+                                ),
+                                style = DuaGenAITextStyles.eyebrow,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        }
                     }
                     Spacer(Modifier.width(spacing.sm))
                     Text(

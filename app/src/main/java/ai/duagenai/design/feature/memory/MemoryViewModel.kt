@@ -42,6 +42,8 @@ class MemoryViewModel(
             category = saved.get<String>(KEY_CATEGORY)?.let { name ->
                 MemoryCategory.entries.firstOrNull { it.name == name }
             } ?: MemoryCategory.All,
+            topic = saved.get<String>(KEY_TOPIC),
+            openPageId = saved.get<String>(KEY_PAGE),
         ),
     )
     val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
@@ -68,10 +70,15 @@ class MemoryViewModel(
             }.collect { (state, refreshing) ->
                 val memories = (state as? MemoryLoadState.Loaded)?.memories.orEmpty()
                 _uiState.update {
+                    val topics = memoryTopics(memories)
+                    // A topic chip whose last memory is gone turns itself off rather than hiding everything.
+                    val topic = it.topic?.takeIf { selected -> state !is MemoryLoadState.Loaded || topics.any { t -> t.topic == selected } }
                     it.copy(
                         loadState = state,
                         memories = memories,
-                        visibleMemories = visibleMemories(memories, it.searchQuery, it.category),
+                        topics = topics,
+                        topic = topic,
+                        visibleMemories = visibleMemories(memories, it.searchQuery, it.category, topic),
                         isRefreshing = refreshing,
                     )
                 }
@@ -84,7 +91,7 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 searchQuery = query,
-                visibleMemories = visibleMemories(it.memories, query, it.category),
+                visibleMemories = visibleMemories(it.memories, query, it.category, it.topic),
             )
         }
     }
@@ -94,8 +101,54 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 category = category,
-                visibleMemories = visibleMemories(it.memories, it.searchQuery, category),
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, category, it.topic),
             )
+        }
+    }
+
+    /** Turns a topic chip on, or every topic back on with null. */
+    fun setTopic(topic: String?) {
+        saved[KEY_TOPIC] = topic
+        _uiState.update {
+            it.copy(
+                topic = topic,
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, topic),
+            )
+        }
+    }
+
+    /** Opens the page editor for [id]. */
+    fun openPage(id: String) {
+        saved[KEY_PAGE] = id
+        _uiState.update { it.copy(openPageId = id) }
+    }
+
+    /** Closes the page editor without saving. */
+    fun closePage() {
+        saved.set<String>(KEY_PAGE, null)
+        _uiState.update { it.copy(openPageId = null, pageSaving = false) }
+    }
+
+    /**
+     * Saves the open page. Success closes the editor and shows [savedMessage]; a failure keeps the
+     * editor open (nothing typed is lost) and shows the reason.
+     */
+    fun savePage(id: String, body: String, tags: List<String>, topic: String, savedMessage: String) {
+        val repo = bound ?: return
+        if (_uiState.value.pageSaving) return
+        _uiState.update { it.copy(pageSaving = true) }
+        viewModelScope.launch {
+            when (val result = repo.updatePage(id, body = body, tags = tags, topic = topic)) {
+                is WriteResult.Success -> {
+                    saved.set<String>(KEY_PAGE, null)
+                    _uiState.update { it.copy(openPageId = null, pageSaving = false) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(savedMessage))
+                }
+                is WriteResult.Failure -> {
+                    _uiState.update { it.copy(pageSaving = false) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+                }
+            }
         }
     }
 
@@ -165,6 +218,8 @@ class MemoryViewModel(
     companion object {
         private const val KEY_QUERY = "memory_query"
         private const val KEY_CATEGORY = "memory_category"
+        private const val KEY_TOPIC = "memory_topic"
+        private const val KEY_PAGE = "memory_open_page"
         val REPOSITORY_KEY = object : CreationExtras.Key<MemoryRepository> {}
 
         fun create(extras: CreationExtras): MemoryViewModel = MemoryViewModel(

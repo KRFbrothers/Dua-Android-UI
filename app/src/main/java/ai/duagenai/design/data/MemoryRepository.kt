@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /* ============================================================================
@@ -59,7 +60,70 @@ data class MemoryItem(
     val url: String? = null,
     val scope: String = "global",
     val sourceConversationId: String? = null,
+    /** The memory page's markdown body (backend 202612080001). Empty until the owner writes one. */
+    val body: String = "",
+    /** Up to [MemoryPageRules.TAGS_MAX] short labels, see [parseMemoryTags]. */
+    val tags: List<String> = emptyList(),
+    /** The subject that groups memories ("Dua App"). Empty means no topic yet. */
+    val topic: String = "",
+    /** Server row times in epoch milliseconds; 0 when the server sent none (an older backend). */
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L,
 ) : Identifiable
+
+/**
+ * The memory page limits, the same numbers the backend enforces
+ * (`MEMORY_BODY_MAX`, `MEMORY_TAGS_MAX`, `MEMORY_TOPIC_MAX` in `artifacts-memories.mjs`).
+ */
+object MemoryPageRules {
+    const val BODY_MAX: Int = 20_000
+    const val TAGS_MAX: Int = 10
+    const val TAG_MAX: Int = 30
+    const val TOPIC_MAX: Int = 40
+
+    /** One tag: starts with a letter or digit; then letters, combining marks, digits, space, `_`, `.`, `-`. */
+    internal val TAG = Regex("^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]{0,29}$")
+}
+
+/**
+ * Tags typed as one comma-separated line, cleaned the way the server cleans them: each one
+ * trimmed with inner spaces collapsed, blanks skipped, case-insensitive duplicates dropped (the
+ * first spelling wins). Returns null when a tag breaks the rule or there are more than
+ * [MemoryPageRules.TAGS_MAX], so the editor can keep Save off.
+ */
+fun parseMemoryTags(input: String): List<String>? {
+    val out = ArrayList<String>()
+    val seen = HashSet<String>()
+    for (raw in input.split(',')) {
+        val tag = raw.trim().replace(Regex("\\s+"), " ")
+        if (tag.isEmpty()) continue
+        if (!MemoryPageRules.TAG.matches(tag)) return null
+        if (seen.add(tag.lowercase())) out += tag
+    }
+    return if (out.size > MemoryPageRules.TAGS_MAX) null else out
+}
+
+/** A topic as the server stores it: trimmed, inner spaces collapsed, at most [MemoryPageRules.TOPIC_MAX]. */
+fun cleanMemoryTopic(input: String): String =
+    input.trim().replace(Regex("\\s+"), " ").take(MemoryPageRules.TOPIC_MAX).trim()
+
+/** Reads the memory-page fields of a server memory object onto [base]. */
+internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
+    val tagsArray = o.optJSONArray("tags")
+    val tags = if (tagsArray == null) base.tags else buildList {
+        for (i in 0 until tagsArray.length()) {
+            val tag = tagsArray.optString(i, "")
+            if (tag.isNotBlank()) add(tag)
+        }
+    }
+    return base.copy(
+        body = if (o.has("body") && !o.isNull("body")) o.optString("body", "") else base.body,
+        tags = tags,
+        topic = if (o.has("topic") && !o.isNull("topic")) o.optString("topic", "") else base.topic,
+        createdAtMs = o.optLong("createdAtMs", base.createdAtMs),
+        updatedAtMs = o.optLong("updatedAtMs", base.updatedAtMs),
+    )
+}
 
 /**
  * What the Memory screen can be showing.
@@ -147,6 +211,13 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
 
     suspend fun updateScope(id: String, scope: String, sourceConversationId: String? = null): MemoryItem =
         MemoryItem(id, "Memory", "", "", "Preference", scope = scope, sourceConversationId = sourceConversationId)
+
+    /**
+     * Saves the memory page: only the non-null fields are sent, and the stored memory comes back.
+     * A source with no page support says so rather than pretending to save.
+     */
+    suspend fun updatePage(id: String, body: String? = null, tags: List<String>? = null, topic: String? = null): MemoryItem =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory pages yahan available nahi hain.")
 }
 
 /**
@@ -181,6 +252,20 @@ class InMemoryMemoryDataSource(
 
     override suspend fun delete(id: String) {
         items.removeAll { it.id == id }
+    }
+
+    override suspend fun updatePage(id: String, body: String?, tags: List<String>?, topic: String?): MemoryItem {
+        val at = items.indexOfFirst { it.id == id }
+        if (at < 0) throw ApiError(status = 404, retryable = false, userMessage = "Ye memory nahi mili.")
+        val current = items[at]
+        val updated = current.copy(
+            body = body ?: current.body,
+            tags = tags ?: current.tags,
+            topic = topic ?: current.topic,
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        items[at] = updated
+        return updated
     }
 }
 
@@ -238,9 +323,25 @@ class RemoteMemoryDataSource(
             if (item.sourceConversationId != null) {
                 put("sourceConversationId", item.sourceConversationId)
             }
+            // Memory page fields only when set, so an older backend still accepts the request.
+            if (item.body.isNotEmpty()) put("body", item.body)
+            if (item.tags.isNotEmpty()) put("tags", JSONArray(item.tags))
+            if (item.topic.isNotEmpty()) put("topic", item.topic)
         }.toString()
         val response = client.requestOrThrow("POST", baseUrl, payload, label = "Memory request")
         parseMemoryOrFallback(response, item)
+    }
+
+    override suspend fun updatePage(id: String, body: String?, tags: List<String>?, topic: String?): MemoryItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            if (body != null) put("body", body)
+            if (tags != null) put("tags", JSONArray(tags))
+            if (topic != null) put("topic", topic)
+        }.toString()
+        val response = client.requestOrThrow("PUT", "$baseUrl/${encodePathSegment(id)}", payload, label = "Memory page update")
+        val root = runCatching { JSONObject(response.trim()) }.getOrNull()
+        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory page save ka jawab samajh nahi aaya. Dobara try karo.")
+        parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
     }
 
     override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
@@ -268,7 +369,7 @@ class RemoteMemoryDataSource(
                 url = o.optString("url", "").takeIf { it.isNotBlank() },
                 scope = o.optString("scope", "global"),
                 sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" },
-            )
+            ).let { withMemoryPageFields(it, o) }
         }
         return out
     }
@@ -291,7 +392,7 @@ class RemoteMemoryDataSource(
             url = o.optString("url", "").takeIf { it.isNotBlank() } ?: sent.url,
             scope = o.optString("scope", sent.scope),
             sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" } ?: sent.sourceConversationId,
-        )
+        ).let { withMemoryPageFields(it.copy(body = sent.body, tags = sent.tags, topic = sent.topic), o) }
     }
 }
 
@@ -348,6 +449,38 @@ class MemoryRepository(
 
     /** Shown when a memory could not be deleted. */
     override val deleteFailureFallback: String = "Memory delete nahi ho payi."
+
+    /** Shown when a memory page could not be saved and the error carries no message of its own. */
+    val pageSaveFailureFallback: String = "Memory page save nahi ho payi."
+
+    /**
+     * Saves the memory page ([body], [tags], [topic]; null leaves a field unchanged) and replaces
+     * the row in the loaded list with what the server stored. Checks the same limits as the server
+     * first, so a bad edit fails here with a clear message instead of a 400.
+     */
+    suspend fun updatePage(id: String, body: String? = null, tags: List<String>? = null, topic: String? = null): WriteResult {
+        if (body != null && body.length > MemoryPageRules.BODY_MAX) {
+            return WriteResult.Failure("Page ${MemoryPageRules.BODY_MAX} characters se lambi nahi ho sakti.")
+        }
+        if (tags != null && (tags.size > MemoryPageRules.TAGS_MAX || tags.any { !MemoryPageRules.TAG.matches(it) })) {
+            return WriteResult.Failure("Tags theek nahi hain: max ${MemoryPageRules.TAGS_MAX}, har tag ${MemoryPageRules.TAG_MAX} characters tak.")
+        }
+        if (topic != null && topic.trim().length > MemoryPageRules.TOPIC_MAX) {
+            return WriteResult.Failure("Topic ${MemoryPageRules.TOPIC_MAX} characters tak rakho.")
+        }
+        return try {
+            val updated = (source as MemoryDataSource).updatePage(id, body, tags, topic?.let(::cleanMemoryTopic))
+            val current = (state.value as? MemoryUiState.Loaded)?.memories
+            if (current != null) _state.value = MemoryUiState.Loaded(current.map { if (it.id == id) updated else it })
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            WriteResult.Failure(e.userMessage.ifBlank { pageSaveFailureFallback })
+        } catch (e: Exception) {
+            WriteResult.Failure(pageSaveFailureFallback)
+        }
+    }
 
     suspend fun toggleScope(id: String, currentScope: String): WriteResult {
         val newScope = if (currentScope.startsWith("group")) "global" else "group"
