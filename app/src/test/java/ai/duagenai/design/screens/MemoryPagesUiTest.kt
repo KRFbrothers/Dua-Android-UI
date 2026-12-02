@@ -195,6 +195,8 @@ class MemoryPagesUiTest {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasContentDescription("Memory: Sleep")).fetchSemanticsNodes().isNotEmpty()
         }
+        // The "Page saved" snackbar sits over the lower rows (the graph pushed Sleep down); let it go first.
+        compose.waitUntil(timeoutMillis = 10_000) { count("Page saved") == 0 }
         compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Edit page Sleep").performClick()
