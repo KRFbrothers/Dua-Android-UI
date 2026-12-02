@@ -189,6 +189,11 @@
     <string name="quick_actions_prompt_daily_brief">Prepare my daily work brief</string>
     <string name="quick_actions_prompt_expert_research">Run expert group research on </string>
     <string name="quick_actions_prompt_drive_goal">Help me drive a goal: </string>
+    <string name="chat_attachment_photo_default">photo.jpg</string>
+    <string name="chat_attachment_video_default">video.mp4</string>
+    <string name="chat_attachment_file_default">attachment</string>
+    <string name="chat_attachment_camera_chip">camera_photo</string>
+    <string name="chat_attachment_read_failed">Couldn\'t attach that file</string>
     <!-- Screen copy that used to be text = "..." in screens/ -->
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_friend_groups">Friend groups</string>

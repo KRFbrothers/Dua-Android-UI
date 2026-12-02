@@ -22,12 +22,20 @@ import ai.duagenai.design.data.AgentsUiState
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import ai.duagenai.design.feature.chat.ChatAttachment
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -453,6 +461,79 @@ fun HomeScreen(
                         // Attach / Voice taps explain themselves here.
                         SnackbarHost(snackbarHostState)
                         var sheet by rememberSaveable { mutableStateOf(ComposerSheet.None) }
+                        var duaAttachments by remember { mutableStateOf<List<ChatAttachment>>(emptyList()) }
+                        val context = LocalContext.current
+                        val defaultPhotoName = stringResource(R.string.chat_attachment_photo_default)
+                        val defaultVideoName = stringResource(R.string.chat_attachment_video_default)
+                        val defaultFileName = stringResource(R.string.chat_attachment_file_default)
+                        val cameraPhotoPrefix = stringResource(R.string.chat_attachment_camera_chip)
+                        val cameraDeniedMsg = stringResource(R.string.profile_camera_denied)
+                        val cameraUnavailableMsg = stringResource(R.string.profile_camera_unavailable)
+                        val attachmentReadFailedMsg = stringResource(R.string.chat_attachment_read_failed)
+                        fun showDuaSnack(msg: String) {
+                            snackbarScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(msg)
+                            }
+                        }
+                        fun addDuaAttachment(attachment: ChatAttachment) {
+                            duaAttachments = duaAttachments.filterNot { it.chipLabel == attachment.chipLabel } + attachment
+                        }
+                        fun handleDuaPickedUri(uri: Uri?, fallbackName: String, forcedMimePrefix: String? = null) {
+                            if (uri == null) return
+                            snackbarScope.launch {
+                                val attachment = withContext(Dispatchers.IO) {
+                                    readChatAttachmentFromUri(
+                                        context = context,
+                                        uri = uri,
+                                        fallbackName = fallbackName,
+                                        forcedMimePrefix = forcedMimePrefix,
+                                    )
+                                }
+                                if (attachment != null) {
+                                    addDuaAttachment(attachment)
+                                } else {
+                                    showDuaSnack(attachmentReadFailedMsg)
+                                }
+                            }
+                        }
+                        val duaDocumentLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.OpenDocument(),
+                        ) { uri -> handleDuaPickedUri(uri, fallbackName = defaultFileName) }
+                        val duaPhotoLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.PickVisualMedia(),
+                        ) { uri -> handleDuaPickedUri(uri, fallbackName = defaultPhotoName, forcedMimePrefix = "image/") }
+                        val duaVideoLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.PickVisualMedia(),
+                        ) { uri -> handleDuaPickedUri(uri, fallbackName = defaultVideoName, forcedMimePrefix = "video/") }
+                        val duaCameraPreviewLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.TakePicturePreview(),
+                        ) { bitmap ->
+                            if (bitmap != null) {
+                                val chipLabel = "$cameraPhotoPrefix (${bitmap.width}\u00d7${bitmap.height}).jpg"
+                                addDuaAttachment(
+                                    ChatAttachment(
+                                        chipLabel = chipLabel,
+                                        promptBlock = "[Attached camera photo: $chipLabel (${bitmap.width}x${bitmap.height} px)]",
+                                    ),
+                                )
+                            }
+                        }
+                        val duaCameraPermissionLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.RequestPermission(),
+                        ) { granted ->
+                            if (!granted) {
+                                showDuaSnack(cameraDeniedMsg)
+                                return@rememberLauncherForActivityResult
+                            }
+                            try {
+                                duaCameraPreviewLauncher.launch(null)
+                            } catch (_: ActivityNotFoundException) {
+                                showDuaSnack(cameraUnavailableMsg)
+                            } catch (_: Exception) {
+                                showDuaSnack(cameraUnavailableMsg)
+                            }
+                        }
                         val dictatePrompt = stringResource(R.string.voice_dictate_prompt)
                         val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
                         val dictateLauncher = rememberLauncherForActivityResult(
@@ -473,9 +554,16 @@ fun HomeScreen(
                             hasMessages = false,
                             onSend = {
                                 val text = duaDraftState.text.toString().trim()
-                                if (text.isNotEmpty()) {
+                                val attachmentBlocks = duaAttachments.joinToString("\n\n") { it.promptBlock }
+                                val combined = when {
+                                    attachmentBlocks.isEmpty() -> text
+                                    text.isEmpty() -> attachmentBlocks
+                                    else -> "$attachmentBlocks\n\n$text"
+                                }
+                                if (combined.isNotEmpty()) {
                                     duaDraftState.edit { replace(0, length, "") }
-                                    onSendDuaMessage(text)
+                                    duaAttachments = emptyList()
+                                    onSendDuaMessage(combined)
                                 }
                             },
                             placeholder = stringResource(R.string.chat_dua_placeholder),
@@ -488,19 +576,17 @@ fun HomeScreen(
                                 try {
                                     dictateLauncher.launch(intent)
                                 } catch (_: ActivityNotFoundException) {
-                                    snackbarScope.launch {
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        snackbarHostState.showSnackbar(dictateUnavailable)
-                                    }
+                                    showDuaSnack(dictateUnavailable)
                                 } catch (_: Exception) {
-                                    snackbarScope.launch {
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        snackbarHostState.showSnackbar(dictateUnavailable)
-                                    }
+                                    showDuaSnack(dictateUnavailable)
                                 }
                             },
                             onVoiceMessageClick = onOpenVoiceLive,
                             voiceContentDescription = voiceInputCd,
+                            contextChips = duaAttachments.map { it.chipLabel },
+                            onDismissChip = { label ->
+                                duaAttachments = duaAttachments.filterNot { it.chipLabel == label }
+                            },
                             modifier = Modifier.padding(bottom = spacing.lg),
                         )
                         if (sheet == ComposerSheet.Plus) {
@@ -518,11 +604,48 @@ fun HomeScreen(
                                     sheet = ComposerSheet.None
                                     onOpenCreate?.invoke(key)
                                 },
-                                onUpload = { sheet = ComposerSheet.None; showComingSoon() },
-                                onPhotos = { sheet = ComposerSheet.None; showComingSoon() },
-                                onCamera = { sheet = ComposerSheet.None; showComingSoon() },
-                                onVideos = { sheet = ComposerSheet.None; showComingSoon() },
-                                onVoiceCall = { sheet = ComposerSheet.None; showComingSoon() },
+                                onUpload = {
+                                    sheet = ComposerSheet.None
+                                    try {
+                                        duaDocumentLauncher.launch(arrayOf("*/*"))
+                                    } catch (_: Exception) {
+                                        showDuaSnack(attachmentReadFailedMsg)
+                                    }
+                                },
+                                onPhotos = {
+                                    sheet = ComposerSheet.None
+                                    try {
+                                        duaPhotoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    } catch (_: Exception) {
+                                        showDuaSnack(attachmentReadFailedMsg)
+                                    }
+                                },
+                                onCamera = {
+                                    sheet = ComposerSheet.None
+                                    val granted = context.checkSelfPermission(Manifest.permission.CAMERA) ==
+                                        PackageManager.PERMISSION_GRANTED
+                                    if (!granted) {
+                                        duaCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    } else {
+                                        try {
+                                            duaCameraPreviewLauncher.launch(null)
+                                        } catch (_: Exception) {
+                                            showDuaSnack(cameraUnavailableMsg)
+                                        }
+                                    }
+                                },
+                                onVideos = {
+                                    sheet = ComposerSheet.None
+                                    try {
+                                        duaVideoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                                    } catch (_: Exception) {
+                                        showDuaSnack(attachmentReadFailedMsg)
+                                    }
+                                },
+                                onVoiceCall = {
+                                    sheet = ComposerSheet.None
+                                    onOpenVoiceLive()
+                                },
                                 onAutomate = { sheet = ComposerSheet.None; showComingSoon() },
                                 onContext = { sheet = ComposerSheet.None; showComingSoon() },
                                 onExploreMore = { sheet = ComposerSheet.None; showComingSoon() },

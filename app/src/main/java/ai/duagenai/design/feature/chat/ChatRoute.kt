@@ -175,6 +175,7 @@ fun ChatRoute(
         onStop = viewModel::onStop,
         onRetry = { viewModel.retryLastFailed(skills) },
         onAddContextChip = viewModel::addContextChip,
+        onAddAttachment = viewModel::addAttachment,
         onRemoveContextChip = viewModel::removeContextChip,
         onShowSnackbar = viewModel::showSnackbar,
         onBack = onBack,

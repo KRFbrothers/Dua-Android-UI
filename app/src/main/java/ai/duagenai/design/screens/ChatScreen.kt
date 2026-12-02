@@ -12,13 +12,19 @@ import ai.duagenai.design.data.isOfficialAgentId
 
 import ai.duagenai.design.core.designsystem.PandaMark
 import ai.duagenai.design.core.designsystem.DemoBadge
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Parcel
 import android.os.Parcelable
+import android.provider.OpenableColumns
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,6 +102,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -108,6 +115,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -132,13 +140,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
+import ai.duagenai.design.feature.chat.ChatAttachment
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
 import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
 import ai.duagenai.design.feature.voice.VoiceLivePhase
 import ai.duagenai.design.feature.voice.VoiceLiveUiState
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -740,6 +751,7 @@ fun ChatScreen(
     onStop: () -> Unit = {},
     onRetry: () -> Unit = {},
     onAddContextChip: (String) -> Unit = {},
+    onAddAttachment: (ChatAttachment) -> Unit = {},
     onRemoveContextChip: (String) -> Unit = {},
     onShowSnackbar: (String) -> Unit = {},
     onBack: () -> Unit = {},
@@ -777,11 +789,126 @@ fun ChatScreen(
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val attachmentScope = rememberCoroutineScope()
 
     // Composer sheets (+ / Skills / MCP).
     var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
     val comingSoon = stringResource(R.string.composer_coming_soon)
     val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
+    val defaultPhotoName = stringResource(R.string.chat_attachment_photo_default)
+    val defaultVideoName = stringResource(R.string.chat_attachment_video_default)
+    val defaultFileName = stringResource(R.string.chat_attachment_file_default)
+    val cameraPhotoPrefix = stringResource(R.string.chat_attachment_camera_chip)
+    val cameraDeniedMsg = stringResource(R.string.profile_camera_denied)
+    val cameraUnavailableMsg = stringResource(R.string.profile_camera_unavailable)
+    val attachmentReadFailedMsg = stringResource(R.string.chat_attachment_read_failed)
+
+    fun handlePickedUri(uri: Uri?, fallbackName: String, forcedMimePrefix: String? = null) {
+        if (uri == null) return
+        attachmentScope.launch {
+            val attachment = withContext(Dispatchers.IO) {
+                readChatAttachmentFromUri(
+                    context = context,
+                    uri = uri,
+                    fallbackName = fallbackName,
+                    forcedMimePrefix = forcedMimePrefix,
+                )
+            }
+            if (attachment != null) {
+                onAddAttachment(attachment)
+            } else {
+                onShowSnackbar(attachmentReadFailedMsg)
+            }
+        }
+    }
+
+    val documentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        handlePickedUri(uri, fallbackName = defaultFileName)
+    }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        handlePickedUri(uri, fallbackName = defaultPhotoName, forcedMimePrefix = "image/")
+    }
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        handlePickedUri(uri, fallbackName = defaultVideoName, forcedMimePrefix = "video/")
+    }
+    val cameraPreviewLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicturePreview(),
+    ) { bitmap ->
+        if (bitmap != null) {
+            val chipLabel = "$cameraPhotoPrefix (${bitmap.width}\u00d7${bitmap.height}).jpg"
+            onAddAttachment(
+                ChatAttachment(
+                    chipLabel = chipLabel,
+                    promptBlock = "[Attached camera photo: $chipLabel (${bitmap.width}x${bitmap.height} px)]",
+                ),
+            )
+        }
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) {
+            onShowSnackbar(cameraDeniedMsg)
+            return@rememberLauncherForActivityResult
+        }
+        try {
+            cameraPreviewLauncher.launch(null)
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(cameraUnavailableMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(cameraUnavailableMsg)
+        }
+    }
+    val launchCameraCapture: () -> Unit = {
+        val granted = context.checkSelfPermission(Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        } else {
+            try {
+                cameraPreviewLauncher.launch(null)
+            } catch (_: ActivityNotFoundException) {
+                onShowSnackbar(cameraUnavailableMsg)
+            } catch (_: Exception) {
+                onShowSnackbar(cameraUnavailableMsg)
+            }
+        }
+    }
+    val launchDocumentPicker: () -> Unit = {
+        try {
+            documentLauncher.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        }
+    }
+    val launchPhotoPicker: () -> Unit = {
+        try {
+            photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        }
+    }
+    val launchVideoPicker: () -> Unit = {
+        try {
+            videoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        }
+    }
+
     val dictatePrompt = stringResource(R.string.voice_dictate_prompt)
     val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
     val dictateLauncher = rememberLauncherForActivityResult(
@@ -1063,11 +1190,26 @@ fun ChatScreen(
                 sheet = ComposerSheet.None
                 onOpenCreate?.invoke(key)
             },
-            onUpload = { sheet = ComposerSheet.None; showComingSoon() },
-            onPhotos = { sheet = ComposerSheet.None; showComingSoon() },
-            onCamera = { sheet = ComposerSheet.None; showComingSoon() },
-            onVideos = { sheet = ComposerSheet.None; showComingSoon() },
-            onVoiceCall = { sheet = ComposerSheet.None; showComingSoon() },
+            onUpload = {
+                sheet = ComposerSheet.None
+                launchDocumentPicker()
+            },
+            onPhotos = {
+                sheet = ComposerSheet.None
+                launchPhotoPicker()
+            },
+            onCamera = {
+                sheet = ComposerSheet.None
+                launchCameraCapture()
+            },
+            onVideos = {
+                sheet = ComposerSheet.None
+                launchVideoPicker()
+            },
+            onVoiceCall = {
+                sheet = ComposerSheet.None
+                onOpenVoiceLive()
+            },
             onExploreMore = { sheet = ComposerSheet.None; showComingSoon() },
             onAllAutomations = { sheet = ComposerSheet.None; showComingSoon() },
             onAutomate = { key ->
@@ -1112,6 +1254,119 @@ fun ChatScreen(
         )
         ComposerSheet.None -> Unit
     }
+}
+
+/** Maximum characters read from a text attachment so user turns stay within `CHAT_USER_TURN_MAX_CHARS`. */
+internal const val MAX_ATTACHMENT_TEXT_CHARS = 4_000
+
+/** Maximum raw bytes read when inspecting a picked document or media URI. */
+private const val MAX_ATTACHMENT_READ_BYTES = 32 * 1024
+
+private val TEXT_ATTACHMENT_EXTENSIONS = setOf(
+    "txt", "md", "markdown", "json", "csv", "tsv", "xml", "yaml", "yml",
+    "html", "htm", "css", "js", "mjs", "ts", "tsx", "jsx", "kt", "kts",
+    "java", "py", "sh", "sql", "toml", "ini", "cfg", "log",
+)
+
+/**
+ * Resolves a picked document/photo/video [uri] into a [ChatAttachment] containing
+ * a human-readable chip label and a prompt context block (including UTF-8 text
+ * snippet for text/code files, or metadata summary for binary/media files).
+ */
+internal fun readChatAttachmentFromUri(
+    context: Context,
+    uri: Uri,
+    fallbackName: String,
+    forcedMimePrefix: String? = null,
+): ChatAttachment? {
+    val resolver = context.contentResolver
+    var displayName: String? = null
+    var sizeBytes: Long? = null
+    runCatching {
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                    displayName = cursor.getString(nameIndex)?.trim()?.takeIf { it.isNotEmpty() }
+                }
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    sizeBytes = cursor.getLong(sizeIndex).takeIf { it >= 0L }
+                }
+            }
+        }
+    }
+    val rawName = displayName
+        ?: uri.lastPathSegment?.substringAfterLast('/')?.trim()?.takeIf { it.isNotEmpty() }
+        ?: fallbackName
+    val safeName = rawName.replace('\n', ' ').replace('\r', ' ').trim().ifEmpty { fallbackName }
+    val resolvedMime = resolver.getType(uri)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: when {
+            forcedMimePrefix == "image/" -> "image/jpeg"
+            forcedMimePrefix == "video/" -> "video/mp4"
+            else -> null
+        }
+    val ext = safeName.substringAfterLast('.', "").lowercase()
+    val isTextLike = forcedMimePrefix == null && (
+        resolvedMime?.startsWith("text/") == true ||
+            resolvedMime == "application/json" ||
+            resolvedMime == "application/xml" ||
+            resolvedMime == "application/javascript" ||
+            ext in TEXT_ATTACHMENT_EXTENSIONS
+        )
+
+    val textSnippet: String? = if (isTextLike) {
+        runCatching {
+            resolver.openInputStream(uri)?.use { stream ->
+                val buffer = ByteArray(MAX_ATTACHMENT_READ_BYTES)
+                var total = 0
+                while (total < buffer.size) {
+                    val read = stream.read(buffer, total, buffer.size - total)
+                    if (read <= 0) break
+                    total += read
+                }
+                if (total == 0) {
+                    ""
+                } else {
+                    val slice = buffer.copyOf(total)
+                    // Skip binary files masquerading as text (containing NUL bytes).
+                    if (slice.any { it == 0.toByte() }) {
+                        null
+                    } else {
+                        slice.toString(Charsets.UTF_8).take(MAX_ATTACHMENT_TEXT_CHARS).trim()
+                    }
+                }
+            }
+        }.getOrNull()
+    } else {
+        null
+    }
+
+    val metaParts = buildList {
+        resolvedMime?.let { add(it) }
+        sizeBytes?.let { add(formatAttachmentSize(it)) }
+    }
+    val metaSuffix = if (metaParts.isNotEmpty()) " (${metaParts.joinToString(", ")})" else ""
+    val promptBlock = if (!textSnippet.isNullOrBlank()) {
+        "[Attached file: $safeName$metaSuffix]\n```\n$textSnippet\n```"
+    } else {
+        val kind = when {
+            forcedMimePrefix == "image/" || resolvedMime?.startsWith("image/") == true -> "photo"
+            forcedMimePrefix == "video/" || resolvedMime?.startsWith("video/") == true -> "video"
+            else -> "file"
+        }
+        "[Attached $kind: $safeName$metaSuffix]"
+    }
+    return ChatAttachment(
+        chipLabel = safeName,
+        promptBlock = promptBlock,
+    )
+}
+
+internal fun formatAttachmentSize(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> "${bytes / 1024L} KB"
+    else -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
 /**

@@ -221,15 +221,29 @@ class ChatViewModel(
         }
     }
 
+    /** Pending attachments keyed by their chip label in [ChatUiState.contextChips]. */
+    private val pendingAttachments = LinkedHashMap<String, ChatAttachment>()
+
     /**
-     * Sends [text] (already the composer's draft) as a new user turn.
-     * Returns false, doing nothing, for blank text or while a reply is pending;
-     * the caller clears the draft only on true.
+     * Sends [text] (already the composer's draft) as a new user turn, merging any
+     * attached file/media blocks into the prompt. Allows sending when [text] is
+     * blank if at least one [ChatAttachment] is attached.
+     * Returns false, doing nothing, when both text and attachments are empty or
+     * while a reply is pending; the caller clears the draft only on true.
      */
     fun send(text: String, skills: Set<String>): Boolean {
+        if (_uiState.value.isStreaming) return false
         val trimmed = text.trim()
-        if (trimmed.isEmpty() || _uiState.value.isStreaming) return false
-        launchReply(trimmed, recordUser = true, skills = skills)
+        val activeAttachments = _uiState.value.contextChips.mapNotNull { pendingAttachments[it] }
+        if (trimmed.isEmpty() && activeAttachments.isEmpty()) return false
+        val attachmentBlocks = activeAttachments.joinToString("\n\n") { it.promptBlock }
+        val combined = when {
+            attachmentBlocks.isEmpty() -> trimmed
+            trimmed.isEmpty() -> attachmentBlocks
+            else -> "$attachmentBlocks\n\n$trimmed"
+        }
+        pendingAttachments.clear()
+        launchReply(combined, recordUser = true, skills = skills)
         return true
     }
 
@@ -266,7 +280,18 @@ class ChatViewModel(
         setChips(_uiState.value.contextChips + chip)
     }
 
+    /** Adds or replaces a file/media attachment and its composer chip. */
+    fun addAttachment(attachment: ChatAttachment) {
+        val label = attachment.chipLabel.trim()
+        if (label.isEmpty()) return
+        pendingAttachments[label] = attachment
+        if (label !in _uiState.value.contextChips) {
+            setChips(_uiState.value.contextChips + label)
+        }
+    }
+
     fun removeContextChip(chip: String) {
+        pendingAttachments.remove(chip)
         setChips(_uiState.value.contextChips - chip)
     }
 

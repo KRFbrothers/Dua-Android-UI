@@ -62,3 +62,16 @@ object ChatModes {
 sealed interface ChatUiEvent {
     data class ShowSnackbar(val message: String) : ChatUiEvent
 }
+
+/**
+ * A file, photo, video or camera capture attached to the composer before send.
+ *
+ * @property chipLabel the unique chip text shown in `ChatBar.contextChips`.
+ * @property promptBlock the text/metadata block merged into the outgoing user turn.
+ */
+@Immutable
+data class ChatAttachment(
+    val chipLabel: String,
+    val promptBlock: String,
+)
+

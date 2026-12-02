@@ -151,7 +151,8 @@ fun ChatBar(
     val hasText by remember(state) {
         computedStateOf { state.text.isNotBlank() }
     }
-    val canSend = enabled && hasText && !sending
+    val hasSendableContent = hasText || contextChips.isNotEmpty()
+    val canSend = enabled && hasSendableContent && !sending
     val showStop = sending && onStop != null
 
     var lineCount by remember(state) { mutableIntStateOf(1) }
@@ -187,7 +188,7 @@ fun ChatBar(
         }
     }
 
-    val isWide = (isImeVisible || isFocused || effectiveMultiLine || hasText) && !sending
+    val isWide = (isImeVisible || isFocused || effectiveMultiLine || hasSendableContent) && !sending
     val horizontalMargin by animateDpAsState(
         targetValue = if (isWide) 12.dp else 20.dp,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -440,7 +441,7 @@ fun ChatBar(
                 val actionSource = remember { MutableInteractionSource() }
                 val trailing = when {
                     showStop -> TrailingAction.Stop
-                    hasText -> TrailingAction.Send
+                    hasSendableContent -> TrailingAction.Send
                     else -> TrailingAction.Voice
                 }
 
