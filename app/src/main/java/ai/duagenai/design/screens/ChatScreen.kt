@@ -22,6 +22,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +78,7 @@ import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -109,15 +112,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -145,7 +153,9 @@ import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.ComposerSkillsSheet
 import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
+import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberUrlOpener
 
 /* ============================================================================
  *  Chat — M3 components used:
@@ -310,8 +320,16 @@ internal fun nowLabel(): String =
  *
  * `**bold**` becomes bold, `` `code` `` becomes monospace, and a line that
  * starts with `* ` or `- ` becomes a `• ` bullet. Anything else is left as text.
+ *
+ * With [onOpenLink], `[label](https://…)` and bare `https://…` become tappable
+ * links. Only https urls do ([UrlOpener.isWebUrl]); any other scheme stays the
+ * literal text the server sent.
  */
-internal fun formatChatMarkdown(raw: String): AnnotatedString {
+internal fun formatChatMarkdown(
+    raw: String,
+    linkColor: Color = Color.Unspecified,
+    onOpenLink: ((String) -> Unit)? = null,
+): AnnotatedString {
     val normalized = raw.lineSequence().joinToString("\n") { line ->
         val lead = line.takeWhile { it == ' ' || it == '\t' }
         val body = line.substring(lead.length)
@@ -321,31 +339,233 @@ internal fun formatChatMarkdown(raw: String): AnnotatedString {
             else -> line
         }
     }
-    return buildAnnotatedString {
-        var index = 0
-        while (index < normalized.length) {
-            if (normalized.startsWith("**", index)) {
-                val end = normalized.indexOf("**", startIndex = index + 2)
-                if (end != -1) {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        append(normalized.substring(index + 2, end))
-                    }
-                    index = end + 2
-                    continue
+    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink) }
+}
+
+private fun AnnotatedString.Builder.appendChatInline(
+    text: String,
+    linkColor: Color,
+    onOpenLink: ((String) -> Unit)?,
+) {
+    fun link(label: String, url: String) {
+        val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+        withLink(LinkAnnotation.Clickable(url, styles) { onOpenLink?.invoke(url) }) { append(label) }
+    }
+    var index = 0
+    while (index < text.length) {
+        if (text.startsWith("**", index)) {
+            val end = text.indexOf("**", startIndex = index + 2)
+            if (end != -1) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink)
                 }
+                index = end + 2
+                continue
             }
-            if (normalized[index] == '`') {
-                val end = normalized.indexOf('`', startIndex = index + 1)
-                if (end != -1) {
-                    withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
-                        append(normalized.substring(index + 1, end))
-                    }
-                    index = end + 1
-                    continue
+        }
+        if (text[index] == '`') {
+            val end = text.indexOf('`', startIndex = index + 1)
+            if (end != -1) {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
+                    append(text.substring(index + 1, end))
                 }
+                index = end + 1
+                continue
             }
-            append(normalized[index])
-            index++
+        }
+        if (onOpenLink != null && text[index] == '[') {
+            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
+            if (match != null && UrlOpener.isWebUrl(match.groupValues[2])) {
+                link(match.groupValues[1], match.groupValues[2])
+                index = match.range.last + 1
+                continue
+            }
+        }
+        if (onOpenLink != null && text.startsWith("https://", index)) {
+            var end = index
+            while (end < text.length && !text[end].isWhitespace() && text[end] !in "<>\"`*|[]") end++
+            var url = text.substring(index, end).trimEnd('.', ',', ';', ':', '!', '?', '\'')
+            // "(see https://a.b/c)": the closing bracket belongs to the sentence.
+            while (url.endsWith(')') && url.count { it == ')' } > url.count { it == '(' }) {
+                url = url.dropLast(1).trimEnd('.', ',', ';', ':', '!', '?', '\'')
+            }
+            if (UrlOpener.isWebUrl(url)) {
+                link(url, url)
+                index += url.length
+                continue
+            }
+        }
+        append(text[index])
+        index++
+    }
+}
+
+/** One block of an agent reply. [Text] keeps its raw lines for [formatChatMarkdown]. */
+internal sealed interface ChatBlock {
+    data class Text(val raw: String) : ChatBlock
+    data class Heading(val level: Int, val raw: String) : ChatBlock
+    data class Code(val text: String) : ChatBlock
+    data class Table(val header: List<String>, val rows: List<List<String>>) : ChatBlock
+    data object Rule : ChatBlock
+}
+
+private val MARKDOWN_LINK = Regex("""\[([^\[\]\n]+)]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)""")
+private val MARKDOWN_HEADING = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")
+private val MARKDOWN_FENCE = Regex("""^\s*(`{3,}|~{3,})([^`]*)$""")
+private val MARKDOWN_RULE = Regex("""^ {0,3}(-{3,}|\*{3,}|_{3,})\s*$""")
+private val MARKDOWN_TABLE_CELL = Regex("""^:?-+:?$""")
+
+private fun tableCells(line: String): List<String> {
+    val cells = mutableListOf(StringBuilder())
+    var body = line.trim().removePrefix("|")
+    if (body.endsWith("|") && !body.endsWith("\\|")) body = body.dropLast(1)
+    var index = 0
+    while (index < body.length) {
+        if (body.startsWith("\\|", index)) {
+            cells.last().append('|')
+            index += 2
+            continue
+        }
+        if (body[index] == '|') cells.add(StringBuilder()) else cells.last().append(body[index])
+        index++
+    }
+    return cells.map { it.toString().trim() }
+}
+
+/**
+ * Splits a reply into blocks. Safe on half-streamed text: an unclosed fence
+ * runs to the end, and a table stays text until its `|---|` line has arrived.
+ */
+internal fun parseChatBlocks(raw: String): List<ChatBlock> {
+    val lines = raw.replace("\r\n", "\n").split("\n")
+    val blocks = mutableListOf<ChatBlock>()
+    val pending = mutableListOf<String>()
+    fun flush() {
+        val text = pending.dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }.joinToString("\n")
+        if (text.isNotEmpty()) blocks += ChatBlock.Text(text)
+        pending.clear()
+    }
+    var i = 0
+    while (i < lines.size) {
+        val line = lines[i]
+        val fence = MARKDOWN_FENCE.matchEntire(line)
+        val heading = MARKDOWN_HEADING.matchEntire(line)
+        val header = if ('|' in line) tableCells(line) else emptyList()
+        val divider = lines.getOrNull(i + 1)?.takeIf { '|' in it }?.let(::tableCells).orEmpty()
+        when {
+            fence != null -> {
+                flush()
+                val marker = fence.groupValues[1]
+                val body = mutableListOf<String>()
+                i++
+                while (i < lines.size) {
+                    val close = lines[i].trim()
+                    if (close.length >= marker.length && close.all { it == marker[0] }) break
+                    body += lines[i++]
+                }
+                i++
+                blocks += ChatBlock.Code(body.joinToString("\n"))
+            }
+            heading != null -> {
+                flush()
+                blocks += ChatBlock.Heading(heading.groupValues[1].length, heading.groupValues[2])
+                i++
+            }
+            header.isNotEmpty() && header.size == divider.size && divider.all(MARKDOWN_TABLE_CELL::matches) -> {
+                flush()
+                i += 2
+                val rows = mutableListOf<List<String>>()
+                while (i < lines.size && lines[i].isNotBlank() && '|' in lines[i]) {
+                    val cells = tableCells(lines[i++])
+                    rows += List(header.size) { cells.getOrElse(it) { "" } }
+                }
+                blocks += ChatBlock.Table(header, rows)
+            }
+            MARKDOWN_RULE.matches(line) -> {
+                flush()
+                blocks += ChatBlock.Rule
+                i++
+            }
+            else -> {
+                pending += line
+                i++
+            }
+        }
+    }
+    // Nothing but text: show it exactly as it came.
+    if (blocks.isEmpty()) return listOf(ChatBlock.Text(raw))
+    flush()
+    return blocks
+}
+
+/** An agent reply drawn block by block; code and tables scroll sideways on their own. */
+@Composable
+internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener: UrlOpener = rememberUrlOpener()) {
+    val spacing = LocalDuaGenAISpacing.current
+    val linkColor = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val body = DuaGenAITextStyles.chatBody
+    val blocks = remember(raw) { parseChatBlocks(raw) }
+    fun inline(text: String) = formatChatMarkdown(text, linkColor) { urlOpener.open(it) }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        blocks.forEach { block ->
+            when (block) {
+                is ChatBlock.Text -> Text(
+                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    style = body,
+                    color = ink,
+                )
+                is ChatBlock.Heading -> Text(
+                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    style = if (block.level <= 2) {
+                        MaterialTheme.typography.titleMedium
+                    } else {
+                        body.copy(fontWeight = FontWeight.Bold)
+                    },
+                    color = ink,
+                    modifier = Modifier.semantics { heading() },
+                )
+                is ChatBlock.Code -> Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.testTag("chat_code"),
+                ) {
+                    Text(
+                        text = block.text,
+                        style = body.copy(fontFamily = FontFamily.Monospace),
+                        color = ink,
+                        softWrap = false,
+                        modifier = Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(spacing.sm),
+                    )
+                }
+                is ChatBlock.Table -> Column(
+                    modifier = Modifier
+                        .testTag("chat_table")
+                        .horizontalScroll(rememberScrollState()),
+                ) {
+                    (listOf(block.header) + block.rows).forEachIndexed { row, cells ->
+                        Row {
+                            cells.forEach { cell ->
+                                Text(
+                                    text = remember(cell, linkColor, urlOpener) { inline(cell) },
+                                    style = if (row == 0) body.copy(fontWeight = FontWeight.Bold) else body,
+                                    color = ink,
+                                    modifier = Modifier
+                                        .width(132.dp)
+                                        .padding(end = spacing.sm, top = spacing.xs, bottom = spacing.xs),
+                                )
+                            }
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.width(132.dp * cells.size),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                }
+                ChatBlock.Rule -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
 }
@@ -1018,12 +1238,9 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
             ) {
                 // Parsed once per text, not on every recomposition; selectable
                 // so a long press offers the system Copy / Select all toolbar.
-                val formatted = remember(msg.text) { formatChatMarkdown(msg.text) }
                 SelectionContainer {
-                    Text(
-                        text = formatted,
-                        style = DuaGenAITextStyles.chatBody,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    ChatMarkdown(
+                        raw = msg.text,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
