@@ -82,5 +82,8 @@ fun MemoryRoute(
             viewModel.savePage(memory.id, edit.body, edit.tags, edit.topic, savedMessage)
         },
         onReorganize = viewModel::reorganize,
+        onOpenHistory = { viewModel.openHistory(it.id) },
+        onCloseHistory = viewModel::closeHistory,
+        onRestoreVersion = { memory, version, message -> viewModel.restoreVersion(memory.id, version.id, message) },
     )
 }

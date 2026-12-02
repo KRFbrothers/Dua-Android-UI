@@ -162,4 +162,52 @@ class MemoryPagesUiTest {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
         }
     }
+
+    @Test
+    fun `history lists the earlier page and Restore puts it back`() {
+        val repo = repository()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
+        }
+        waitForText("Sleep")
+        compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Edit page Sleep").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // A page with no edits yet has an empty history.
+        compose.onNodeWithTag("memory_page_history").performClick()
+        waitForText("Abhi koi purana version nahi hai. Page edit karne par pichla version yahan dikhega.")
+        compose.onNodeWithContentDescription("Back to page").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page_body")).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Save one edit, then reopen the page: the empty first version is in the history.
+        compose.onNodeWithTag("memory_page_body").performTextReplacement("Lights out by 11.")
+        compose.onNodeWithTag("memory_page_save").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Edit page Sleep").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("memory_page_history").performClick()
+        waitForText("(khaali page)")
+        compose.onNodeWithTag("memory_history_restore_1").assertIsEnabled()
+        compose.onNodeWithTag("memory_history_restore_1").performClick()
+
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
+        }
+        waitForText("Purana version wapas aa gaya")
+        val stored = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "h1" }
+        assertEquals("", stored.body)
+        assertEquals("Health", stored.topic)
+    }
 }
