@@ -166,9 +166,6 @@ const val SETTINGS_SIGN_IN_LABEL = "Sign in"
 /** The label of the one sign-out control (Settings → Profile & Device). */
 const val SETTINGS_SIGN_OUT_LABEL = "Sign out"
 
-/** Legacy helper — no longer shown; Edit profile is now the way into Profile. */
-const val SETTINGS_ACCOUNT_HELPER = "Account editing is not available in this build."
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(

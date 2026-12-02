@@ -761,39 +761,6 @@ private fun QuickActionCreateTile(
     }
 }
 
-@Composable
-fun ComposerPlusSheetContent(
-    onOpenSkills: () -> Unit,
-    onOpenMcp: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenCreate: (String) -> Unit = {},
-    onUpload: () -> Unit = onDismiss,
-    onPhotos: () -> Unit = onDismiss,
-    onCamera: () -> Unit = onDismiss,
-    onVideos: () -> Unit = onDismiss,
-    onVoiceCall: () -> Unit = onDismiss,
-    onAutomate: (String) -> Unit = { onDismiss() },
-    onContext: (String) -> Unit = { onDismiss() },
-    onExploreMore: () -> Unit = onDismiss,
-    onAllAutomations: () -> Unit = onDismiss,
-) = QuickActionSheetContent(
-    onOpenSkills = onOpenSkills,
-    onOpenMcp = onOpenMcp,
-    onDismiss = onDismiss,
-    onOpenCreate = onOpenCreate,
-    onUpload = onUpload,
-    onPhotos = onPhotos,
-    onCamera = onCamera,
-    onVideos = onVideos,
-    onVoiceCall = onVoiceCall,
-    onAutomate = onAutomate,
-    onContext = onContext,
-    onExploreMore = onExploreMore,
-    onAllAutomations = onAllAutomations,
-    modifier = modifier,
-)
-
 @Preview(name = "QuickActionSheet - Light", showBackground = true)
 @Preview(
     name = "QuickActionSheet - Dark",

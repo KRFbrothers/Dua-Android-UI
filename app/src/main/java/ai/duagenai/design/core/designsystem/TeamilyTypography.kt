@@ -46,9 +46,6 @@ val TeamilySansFontFamily: FontFamily = FontFamily(
     Font(R.font.lato_black, FontWeight.Black),
 )
 
-/** Code blocks use the system monospace family. */
-val TeamilyMonoFontFamily: FontFamily = FontFamily.Monospace
-
 /**
  * Lato's ascender/descender metrics put extra font padding above the glyphs on
  * Android, so text sits visually low inside chips, pills and buttons. Every

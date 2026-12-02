@@ -75,23 +75,6 @@ fun Modifier.teamilyRestingShadow(palette: TeamilyPalette, shape: Shape): Modifi
     )
 
 /**
- * `--nv-primary-shadow-hover` green glow on the Send button and primary green
- * CTAs. Light and dark both carry a glow; a palette with null glow colours
- * makes this a no-op.
- */
-fun Modifier.teamilyPrimaryGlow(palette: TeamilyPalette): Modifier {
-    val ambient = palette.primaryGlowAmbient ?: return this
-    val spot = palette.primaryGlowSpot ?: return this
-    return this.shadow(
-        elevation = 10.dp,
-        shape = CircleShape,
-        clip = false,
-        ambientColor = ambient,
-        spotColor = spot,
-    )
-}
-
-/**
  * Press/tap lift: scale 1f -> 0.98f (zip `active:scale-[0.98]`) while [interactionSource] is pressed,
  * on the zip's standard UI spring,
  * (Compose equivalent of the web hover lift). When [reduceMotion] is true the

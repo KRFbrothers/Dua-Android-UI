@@ -436,11 +436,11 @@ claim("1", "README.md is a real README, not a one-liner", () => {
   };
 });
 
-claim("1", "documents/M3-design_v01/ is tracked in git", () => {
-  const n = run("git", ["ls-files", "documents/M3-design_v01"])
+claim("1", "the documents/M3-design_v01/ archive is gone", () => {
+  const n = run("git", ["ls-files", "documents"])
     .split("\n")
     .filter((l) => l.trim()).length;
-  return { ok: n > 0, expected: "at least 1 tracked file", actual: `${n} tracked files` };
+  return { ok: n === 0, expected: "0 tracked files under documents/", actual: `${n} tracked files` };
 });
 
 claim("1", "no gradle/libs.versions.toml", () => absent("gradle/libs.versions.toml"));

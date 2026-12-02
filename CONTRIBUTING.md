@@ -97,7 +97,6 @@ Merging to `main` needs an explicit owner yes in the pull request thread, every 
 
 | Path | Rule |
 |---|---|
-| `documents/M3-design_v01/` | Frozen design archive. Do not edit it and do not copy a file out of it. A new design goes to `M3-design_v02/` |
 | `app/build/`, `.gradle/` | Generated. Never commit |
 | `debug-apk-<n>` tags | Created by CI. Never create one by hand |
 
