@@ -591,6 +591,16 @@
     <string name="memory_page_tags_error">Max 10 tags, har tag 30 characters tak: letters, numbers, space, _ . -</string>
     <string name="memory_page_body_label">Page</string>
     <string name="memory_page_body_count">%1$d / %2$d</string>
+    <string name="memory_overview_title">Overview</string>
+    <string name="memory_overview_counts">Pages: %1$d · Topics: %2$d</string>
+    <string name="memory_reorganize">Reorganize</string>
+    <string name="memory_reorganize_cd">Reorganize memory: merge duplicates, regroup topics, refresh profile</string>
+    <string name="memory_reorganize_done">Memory reorganized. Duplicates merged: %1$d, topics fixed: %2$d.</string>
+    <string name="memory_reorganize_done_no_ai">Memory reorganized. Duplicates merged: %1$d, topics fixed: %2$d. Profile needs the server AI key.</string>
+    <string name="memory_profile_title">My profile</string>
+    <string name="memory_next_actions_title">Next actions</string>
+    <string name="memory_overview_open_cd">Open %1$s</string>
+    <string name="memory_overview_hint">Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati.</string>
     <!-- Create Agent TalkBack -->
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
     <string name="create_agent_shape_cd">Shape: %1$s</string>

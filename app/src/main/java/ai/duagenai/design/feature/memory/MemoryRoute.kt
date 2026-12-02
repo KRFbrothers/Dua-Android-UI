@@ -81,5 +81,6 @@ fun MemoryRoute(
         onSavePage = { memory, edit, savedMessage ->
             viewModel.savePage(memory.id, edit.body, edit.tags, edit.topic, savedMessage)
         },
+        onReorganize = viewModel::reorganize,
     )
 }
