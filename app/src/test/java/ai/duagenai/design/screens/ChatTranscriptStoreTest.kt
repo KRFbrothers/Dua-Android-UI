@@ -393,7 +393,7 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `a normal node thread payload is unchanged even when history is passed`() {
+    fun `a normal node thread sends the earlier turns before the new one`() {
         val bodies = mutableListOf<String?>()
         runBlocking {
             recordingSource(bodies).streamMessage(
@@ -405,7 +405,8 @@ class ChatTranscriptStoreTest {
         }
         assertEquals(
             "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
-                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]}",
+                "\"messages\":[{\"role\":\"user\",\"text\":\"earlier\"}," +
+                "{\"role\":\"user\",\"text\":\"hello\"}]}",
             bodies.single(),
         )
     }

@@ -416,17 +416,13 @@ class ChatViewModel(
         if (text.isEmpty() || _uiState.value.isStreaming) return
         val official = isOfficialAgent
         // What the user saw before this turn, read BEFORE the new bubble is
-        // appended. Only the Dua Work engine thread sends it.
-        val history = if (official) {
-            chatHistoryBefore(
-                transcript = transcriptStore.threads.value[chatId].orEmpty(),
-                text = text,
-                alreadyRecorded = !recordUser,
-                skipAgentText = AGENT_REPLY,
-            )
-        } else {
-            emptyList()
-        }
+        // appended. Every thread sends it: neither backend keeps the turns.
+        val history = chatHistoryBefore(
+            transcript = transcriptStore.threads.value[chatId].orEmpty(),
+            text = text,
+            alreadyRecorded = !recordUser,
+            skipAgentText = AGENT_REPLY,
+        )
         if (recordUser) {
             transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel()))
             syncMessages()
