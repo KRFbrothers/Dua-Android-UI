@@ -1,6 +1,7 @@
 package ai.duagenai.design.nav
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -28,7 +29,7 @@ internal fun rememberPersistedString(key: String, default: String): MutableState
         mutableStateOf(runCatching { prefs.getString(key, null) }.getOrNull() ?: default)
     }
     LaunchedEffect(key, state.value) {
-        runCatching { prefs.edit().putString(key, state.value).apply() }
+        runCatching { prefs.edit { putString(key, state.value) } }
     }
     return state
 }
