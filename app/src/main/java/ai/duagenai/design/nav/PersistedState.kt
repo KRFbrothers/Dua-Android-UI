@@ -1,0 +1,34 @@
+package ai.duagenai.design.nav
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+
+/** SharedPreferences file for UI choices that must outlive the process. */
+private const val LOCAL_UI_STATE_FILE = "dua_local_ui_state"
+
+/**
+ * Like `rememberSaveable { mutableStateOf(default) }`, but the value also lives
+ * in SharedPreferences, so it survives the app being closed and reopened (not
+ * only rotation). Used for the device-local choices the NavHost used to lose on
+ * every restart: connectors, channels, language, composer skills / MCP and the
+ * agents the user made. Every read and write is guarded, a broken prefs file
+ * falls back to [default].
+ */
+@Composable
+internal fun rememberPersistedString(key: String, default: String): MutableState<String> {
+    val context = LocalContext.current.applicationContext
+    val prefs = remember(context) { context.getSharedPreferences(LOCAL_UI_STATE_FILE, Context.MODE_PRIVATE) }
+    val state = rememberSaveable(key) {
+        mutableStateOf(runCatching { prefs.getString(key, null) }.getOrNull() ?: default)
+    }
+    LaunchedEffect(key, state.value) {
+        runCatching { prefs.edit().putString(key, state.value).apply() }
+    }
+    return state
+}

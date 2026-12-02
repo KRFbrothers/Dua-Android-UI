@@ -558,9 +558,12 @@ fun DuaGenAINavHost(
 // The thread composer's agent tools — which Dua Agent skills are on and
     // whether MCP tools are enabled. Hoisted here (not per thread) so the choice
     // is one app-wide setting every thread's composer reads. Default: all five
-    // skills on, MCP on. Saved as a List so it survives rotation.
-    var enabledSkills by rememberSaveable { mutableStateOf(DuaAgentSkills.ids) }
-    var mcpEnabled by rememberSaveable { mutableStateOf(true) }
+    // skills on, MCP on. Persisted, so it survives rotation and a restart.
+    var enabledSkillsRaw by rememberPersistedString("enabled_skills", DuaAgentSkills.ids.joinToString(","))
+    val enabledSkills: List<String> = enabledSkillsRaw.split(',').filter { it.isNotEmpty() }
+    val setEnabledSkills: (List<String>) -> Unit = { enabledSkillsRaw = it.joinToString(",") }
+    var mcpEnabledRaw by rememberPersistedString("mcp_enabled", "1")
+    val mcpEnabled: Boolean = mcpEnabledRaw == "1"
 
     // Which bottom-nav item is highlighted. DERIVED from the current back
     // stack entry, not stored: the dock can never claim a tab the NavHost is
@@ -583,17 +586,17 @@ fun DuaGenAINavHost(
 
     // Agents the user made in Create Agent. Newline-separated so
     // rememberSaveable can keep them.
-    var madeAgents by rememberSaveable { mutableStateOf("") }
+    var madeAgents by rememberPersistedString("made_agents", "")
     // A madeAgents string restored from an older build has lines without a
     // stable id: write their derived ids in once, so they never shift again.
     LaunchedEffect(madeAgents) {
         val migrated = withMadeAgentIds(madeAgents)
         if (migrated != madeAgents) madeAgents = migrated
     }
-    var connectorState by rememberSaveable { mutableStateOf(DEFAULT_CONNECTOR_STATE) }
-    var recentConnectors by rememberSaveable { mutableStateOf("") }
-    var channelState by rememberSaveable { mutableStateOf(DEFAULT_CHANNEL_STATE) }
-    var languageId by rememberSaveable { mutableStateOf("en") }
+    var connectorState by rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
+    var recentConnectors by rememberPersistedString("recent_connectors", "")
+    var channelState by rememberPersistedString("channel_state", DEFAULT_CHANNEL_STATE)
+    var languageId by rememberPersistedString("language_id", "en")
     val connectors = decodeConnectors(connectorState)
     val channels = decodeChannels(channelState)
     val languageLabel = APP_LANGUAGES.firstOrNull { it.id == languageId }?.label ?: "English"
@@ -881,11 +884,12 @@ fun DuaGenAINavHost(
                     onBack = { navController.popBackStack() },
                     enabledSkillIds = enabledSkills.toSet(),
                     onToggleSkill = { id ->
-                        enabledSkills =
-                            if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                        setEnabledSkills(
+                            if (id in enabledSkills) enabledSkills - id else enabledSkills + id,
+                        )
                     },
                     mcpEnabled = mcpEnabled,
-                    onToggleMcp = { mcpEnabled = it },
+                    onToggleMcp = { mcpEnabledRaw = if (it) "1" else "0" },
                     dynamicSkills = remoteSkills,
                     transcriptStore = transcriptStore,
                     // EVERY agent thread has a profile: the header pill's avatar
@@ -925,6 +929,9 @@ fun DuaGenAINavHost(
                 FriendGroupsScreen(
                     groups = (conversationsState as? ConversationsUiState.Loaded)
                         ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
+                    loading = conversationsState is ConversationsUiState.Loading,
+                    loadError = (conversationsState as? ConversationsUiState.Error)?.message,
+                    onRetry = retryConversations,
                     onBack = { navController.popBackStack() },
                     onOpenGroup = { group -> navController.navigate(DuaGenAIRoutes.chat(group.id, group.title)) },
                     onCreateGroup = { name ->
@@ -1203,7 +1210,7 @@ fun DuaGenAINavHost(
                 SkillConfigScreen(
                     enabledIds = enabledSkills.toSet(),
                     onToggle = { id ->
-                        enabledSkills = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                        setEnabledSkills(if (id in enabledSkills) enabledSkills - id else enabledSkills + id)
                     },
                     onBack = { navController.popBackStack() },
                 )

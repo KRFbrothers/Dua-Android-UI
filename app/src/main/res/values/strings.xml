@@ -419,6 +419,8 @@
     <string name="friend_groups_name_label">Group name</string>
     <string name="friend_groups_create">Create</string>
     <string name="friend_groups_create_failed">The group could not be created. Retry.</string>
+    <string name="friend_groups_loading">Loading your groups…</string>
+    <string name="friend_groups_load_failed">Your groups could not be loaded.</string>
     <string name="friend_groups_empty">No groups yet. Tap + to start one, then add friends from the members button.</string>
     <string name="friend_groups_yours">Your group</string>
     <string name="friend_groups_shared">Shared with you</string>
@@ -482,6 +484,8 @@
     <string name="agent_skills">Skills</string>
     <string name="agent_skills_active_one">%1$d active skill</string>
     <string name="agent_skills_active_other">%1$d active skills</string>
+    <string name="agent_skills_empty_title">No skills yet</string>
+    <string name="agent_skills_empty_body">Add a skill to teach this agent something new.</string>
     <string name="agent_add_skill">+  Add Skill</string>
     <string name="agent_connectors">Connectors</string>
     <string name="agent_connectors_connected">2 apps connected</string>

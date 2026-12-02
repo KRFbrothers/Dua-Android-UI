@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -87,6 +88,11 @@ fun FriendGroupsScreen(
     onOpenGroup: (ConversationItem) -> Unit,
     /** Creates the group on the server and returns it, or throws. */
     onCreateGroup: suspend (String) -> ConversationItem,
+    /** True while the group list is still loading: show progress, not "no groups". */
+    loading: Boolean = false,
+    /** Set when the list failed to load: show the message and a Retry button. */
+    loadError: String? = null,
+    onRetry: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
@@ -117,7 +123,38 @@ fun FriendGroupsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
-            if (groups.isEmpty()) {
+            if (groups.isEmpty() && loading) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(spacing.gutter),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = stringResource(R.string.friend_groups_loading),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else if (groups.isEmpty() && loadError != null) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(spacing.gutter),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        Text(
+                            text = loadError.ifBlank { stringResource(R.string.friend_groups_load_failed) },
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Button(onClick = onRetry, modifier = Modifier.minTouchTarget()) {
+                            Text(stringResource(R.string.action_retry))
+                        }
+                    }
+                }
+            } else if (groups.isEmpty()) {
                 item {
                     Text(
                         text = stringResource(R.string.friend_groups_empty),
