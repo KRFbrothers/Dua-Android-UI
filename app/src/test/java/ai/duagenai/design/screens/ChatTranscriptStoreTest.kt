@@ -1182,34 +1182,40 @@ class ChatTranscriptStoreTest {
             diff = "+ Added live progress",
             diffTruncated = false,
         )
-        compose.setContent {
-            DuaGenAITheme(darkTheme = true) {
-                ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = AGENT_CHAT_ID,
-                        chatTitle = "Dua Work",
-                        isStreaming = true,
-                        progressStatus = "Searching notes…",
-                        pendingApprovals = listOf(approval),
-                        isOfficialAgent = true,
-                    ),
-                    draftState = TextFieldState(),
-                    snackbarHostState = SnackbarHostState(),
-                    onApproveAction = { approved += it },
-                    onRejectAction = { rejected += it },
-                )
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = true) {
+                    ChatScreen(
+                        uiState = ChatUiState(
+                            chatId = AGENT_CHAT_ID,
+                            chatTitle = "Dua Work",
+                            isStreaming = true,
+                            progressStatus = "Searching notes…",
+                            pendingApprovals = listOf(approval),
+                            isOfficialAgent = true,
+                        ),
+                        draftState = TextFieldState(),
+                        snackbarHostState = SnackbarHostState(),
+                        onApproveAction = { approved += it },
+                        onRejectAction = { rejected += it },
+                    )
+                }
             }
-        }
-        compose.onNodeWithText("Searching notes…").assertIsDisplayed()
-        compose.onNodeWithTag("chat_approval_card_act_ui_1234567890").assertIsDisplayed()
-        compose.onNodeWithText("Update release notes").assertIsDisplayed()
-        compose.onNodeWithTag("chat_approval_diff_toggle_act_ui_1234567890").performClick()
-        compose.onNodeWithTag("chat_approval_diff_act_ui_1234567890").assertIsDisplayed()
-        compose.onNodeWithTag("chat_approval_approve_act_ui_1234567890").performClick()
-        compose.onNodeWithTag("chat_approval_reject_act_ui_1234567890").performClick()
-        compose.runOnIdle {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithText("Searching notes…").assertIsDisplayed()
+            compose.onNodeWithTag("chat_approval_card_act_ui_1234567890").assertIsDisplayed()
+            compose.onNodeWithText("Update release notes").assertIsDisplayed()
+            compose.onNodeWithTag("chat_approval_diff_toggle_act_ui_1234567890").performClick()
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithTag("chat_approval_diff_act_ui_1234567890").assertIsDisplayed()
+            compose.onNodeWithTag("chat_approval_approve_act_ui_1234567890").performClick()
+            compose.onNodeWithTag("chat_approval_reject_act_ui_1234567890").performClick()
+            compose.mainClock.advanceTimeByFrame()
             assertEquals(listOf("act_ui_1234567890"), approved)
             assertEquals(listOf("act_ui_1234567890"), rejected)
+        } finally {
+            compose.mainClock.autoAdvance = true
         }
     }
 }
