@@ -1,38 +1,19 @@
-# Checks the machine-checkable claims in AGENTS.md against the repo.
-#
-# Why this exists: AGENTS.md section 6.8 used to say "Nothing validates this
-# file but a human", and that is exactly how it drifted twice (a stale
-# "no CONTRIBUTING.md" claim, and two counts that no longer matched the code).
-# A wrong edit here fails nothing and misleads every agent that reads it, so
-# this job turns those claims into assertions.
-#
-# Why a separate file and not a step in pr-checks.yml: pr-checks.yml sets up
-# the Android SDK and runs Gradle, which takes minutes. This check is a single
-# Node script that reads files, so it runs in seconds and fails fast, before
-# the expensive job even starts.
-#
-# Why `push` to main as well as `pull_request`: a direct push to main skips the
-# PR gate, and AGENTS.md 6.4 says a direct push is how unreviewed code lands.
-# Running on main catches drift that arrived that way.
-#
-# No `npm install` step: the script uses only Node built-ins (fs, path,
-# child_process), so there is no package.json and no lockfile to install.
+# Validates all machine-checkable claims in AGENTS.md and enforces the
+# Anti-Duplicate Guard (Rule 6.9) on every PR and push to `main`.
+# Runs in ~10 seconds using Node built-ins only (no npm install).
 
 name: AGENTS.md check
 
 on:
   pull_request:
     branches: [main]
-    # `edited` also catches a PR retargeted to main (see pr-checks.yml).
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
-# Read-only: this job only checks out code and reads files.
 permissions:
   contents: read
 
-# A new push to the same PR cancels the previous run.
 concurrency:
   group: agents-md-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -47,14 +28,10 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      # Node 24 is the current LTS (Node 20 reached end of life). The script
-      # uses only Node built-ins and no newer syntax, so it runs unchanged.
       - name: Set up Node 24
         uses: actions/setup-node@v7
         with:
           node-version: "24"
 
-      # --verbose prints every passing claim too, so the log shows what was
-      # actually checked, not only what failed.
       - name: Check AGENTS.md claims
         run: node scripts/check-agents-md.mjs --verbose
