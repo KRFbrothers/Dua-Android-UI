@@ -7,8 +7,10 @@ import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.FRIEND_GROUP_AGENT_ID
 import ai.duagenai.design.data.InMemoryAgentsDataSource
 import ai.duagenai.design.data.InMemoryConversationsDataSource
 import ai.duagenai.design.data.InMemorySkillsDataSource
@@ -22,6 +24,7 @@ import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.home.HomeFilter
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryUiEvent
 import ai.duagenai.design.feature.memory.MemoryViewModel
@@ -110,6 +113,48 @@ class CoreTabViewModelsTest {
         assertEquals(HomeMode.Agent, vm.uiState.value.mode)
         vm.setPublicProfileOpen(true)
         assertTrue(vm.uiState.value.publicProfileOpen)
+    }
+
+    @Test
+    fun `home search and filter narrow visibleConversations and merge remote query hits`() = runTest(dispatcher) {
+        val initial = listOf(
+            ConversationItem(id = "c1", title = "Sprint planning", pinned = true),
+            ConversationItem(id = "c2", title = "Design sync", agentId = FRIEND_GROUP_AGENT_ID),
+            ConversationItem(id = "c3", title = "Release checklist", lastMessagePreview = "Deploy build"),
+        )
+        val extraServerMatch = ConversationItem(id = "c4", title = "Old sprint retro")
+        val delegate = InMemoryConversationsDataSource(initial)
+        val source = object : ConversationsDataSource by delegate {
+            override suspend fun fetch(query: String?): List<ConversationItem> =
+                delegate.fetch(query) + if (query.equals("sprint", ignoreCase = true)) listOf(extraServerMatch) else emptyList()
+        }
+        val repo = ConversationsRepository(dataSource = source)
+        val vm = remember { HomeViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(listOf("c1", "c2", "c3"), vm.uiState.value.visibleConversations.map { it.id })
+
+        vm.setFilter(HomeFilter.Groups)
+        assertEquals(listOf("c2"), vm.uiState.value.visibleConversations.map { it.id })
+        assertEquals(3, vm.uiState.value.conversations.size)
+
+        vm.setFilter(HomeFilter.Pinned)
+        assertEquals(listOf("c1"), vm.uiState.value.visibleConversations.map { it.id })
+
+        vm.setFilter(HomeFilter.Agents)
+        assertEquals(listOf("c1", "c3"), vm.uiState.value.visibleConversations.map { it.id })
+
+        vm.setFilter(HomeFilter.All)
+        vm.setSearchQuery("sprint")
+        assertEquals(listOf("c1"), vm.uiState.value.visibleConversations.map { it.id })
+        advanceUntilIdle()
+        assertEquals(listOf("c1", "c4"), vm.uiState.value.visibleConversations.map { it.id })
+
+        vm.clearSearchAndFilter()
+        assertEquals("", vm.uiState.value.searchQuery)
+        assertEquals(HomeFilter.All, vm.uiState.value.filter)
+        assertEquals(listOf("c1", "c2", "c3"), vm.uiState.value.visibleConversations.map { it.id })
     }
 
     // ------------------------------------------------------------------ Agents
