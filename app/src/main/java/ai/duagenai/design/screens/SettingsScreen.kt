@@ -99,6 +99,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -631,6 +632,12 @@ fun LoginScreen(
                             .testTag("login_token_input"),
                         singleLine = true,
                         isError = validationError != null,
+                        visualTransformation = if (showTokenPlaintext) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         label = {
                             Text(text = stringResource(R.string.login_token_label))
                         },
@@ -928,8 +935,8 @@ internal fun AccountSignInDialog(
                     throw e
                 } catch (e: ApiError) {
                     onResult(e.userMessage, null)
-                } catch (e: Exception) {
-                    onResult(e.message?.takeIf { it.isNotBlank() } ?: noConnectionText, null)
+                } catch (_: Exception) {
+                    onResult(noConnectionText, null)
                 }
             }
         },
@@ -943,8 +950,8 @@ internal fun AccountSignInDialog(
                     throw e
                 } catch (e: ApiError) {
                     onResult(e.userMessage)
-                } catch (e: Exception) {
-                    onResult(e.message?.takeIf { it.isNotBlank() } ?: noConnectionText)
+                } catch (_: Exception) {
+                    onResult(noConnectionText)
                 }
             }
         },
@@ -953,8 +960,12 @@ internal fun AccountSignInDialog(
                 try {
                     accountDataSource.resetPassword(email)
                     onResult(resetSentText)
-                } catch (e: Exception) {
-                    onResult(e.message ?: resetFailedText)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ApiError) {
+                    onResult(e.userMessage)
+                } catch (_: Exception) {
+                    onResult(resetFailedText)
                 }
             }
         },
@@ -1152,7 +1163,7 @@ internal fun FriendCircleDialog(
     var busy by remember { mutableStateOf(true) }
     var newCode by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRemove by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableStateOf(0) }
+    var reload by remember { mutableIntStateOf(0) }
     val shareText = newCode?.let { stringResource(R.string.friend_circle_share_text, it) }
     val copiedText = stringResource(R.string.friend_circle_copied)
 

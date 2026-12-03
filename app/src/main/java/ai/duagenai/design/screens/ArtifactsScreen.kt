@@ -2332,6 +2332,7 @@ private fun downloadThumbnail(url: String): ImageBitmap? {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 15_000
+            instanceFollowRedirects = false
         }
         try {
             if (connection.responseCode !in 200..299) return null
@@ -2355,7 +2356,9 @@ private fun downloadThumbnail(url: String): ImageBitmap? {
         } finally {
             connection.disconnect()
         }
-    } catch (e: Exception) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
         null
     }
 }
