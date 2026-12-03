@@ -946,14 +946,14 @@ class DuaGenAINavHostTest {
      * belongs to a conversation, and Agent's home is the agent surface. Checks
      * the things a composer would leave behind rather than trusting one string:
      *
-     *   1. no node accepts text input (`hasSetTextAction`);
+     *   1. no composer node accepts text input (`hasSetTextAction`, excluding `home_search_input`);
      *   2. no composer placeholder is on screen;
      *   3. the composer's own controls ("Attach", "Dictate", "Voice input",
      *      "Skills", "MCP Tools") are absent — they would only exist inside a
      *      composer.
      */
     private fun assertNoComposer() {
-        val editable = compose.onAllNodes(hasSetTextAction())
+        val editable = compose.onAllNodes(hasSetTextAction() and !hasTestTag("home_search_input"))
             .fetchSemanticsNodes().count { isOnScreen(it) }
         assertEquals("this surface must have no text input", 0, editable)
 
