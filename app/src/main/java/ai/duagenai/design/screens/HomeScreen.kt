@@ -18,6 +18,8 @@ import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.feature.agents.AgentsSort
 import ai.duagenai.design.feature.agents.AgentsTab
+import ai.duagenai.design.feature.home.HomeFilter
+import ai.duagenai.design.feature.home.visibleHomeConversations
 import ai.duagenai.design.data.AgentsUiState
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
@@ -80,10 +82,14 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Description
@@ -99,14 +105,20 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -124,7 +136,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -333,12 +344,17 @@ fun HomeScreen(
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
-    /**
-     * Search-row filter. When [onFilterActiveChange] is set, the host owns the
-     * flag (it also opens the public profile). Null keeps the local toggle.
-     */
-    filterActive: Boolean = false,
-    onFilterActiveChange: ((Boolean) -> Unit)? = null,
+    /** Agent-home conversation search query. Null handler keeps local state. */
+    searchQuery: String = "",
+    onSearchQueryChange: ((String) -> Unit)? = null,
+    /** Agent-home conversation filter. Null handler keeps local state. */
+    filter: HomeFilter = HomeFilter.All,
+    onFilterChange: ((HomeFilter) -> Unit)? = null,
+    /** Filtered conversations supplied by [HomeViewModel]; null filters [conversations] locally. */
+    visibleConversations: List<ConversationItem>? = null,
+    /** Optional public profile overlay state (kept for host/preview compatibility). */
+    publicProfileOpen: Boolean = false,
+    onPublicProfileOpenChange: ((Boolean) -> Unit)? = null,
     /** Public profile's top-right menu. */
     onPublicProfileSettings: () -> Unit = {},
     /** Public profile's identity: the signed-in user's name and handle. */
@@ -383,18 +399,20 @@ fun HomeScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
 ) {
-    // Local only when the host does not own the flag. On means the public
-    // profile covers this home.
-    var localFilter by rememberSaveable { mutableStateOf(false) }
-    val filterOn = if (onFilterActiveChange != null) filterActive else localFilter
-    val toggleFilter = {
-        if (onFilterActiveChange != null) onFilterActiveChange(!filterActive)
-        else localFilter = !localFilter
+    var localSearchQuery by rememberSaveable { mutableStateOf("") }
+    var localFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
+    var filterSheetOpen by rememberSaveable { mutableStateOf(false) }
+    val activeQuery = if (onSearchQueryChange != null) searchQuery else localSearchQuery
+    val activeFilter = if (onFilterChange != null) filter else localFilter
+    val updateQuery: (String) -> Unit = { query ->
+        if (onSearchQueryChange != null) onSearchQueryChange(query) else localSearchQuery = query
     }
-    val closeProfile = {
-        if (onFilterActiveChange != null) onFilterActiveChange(false)
-        else localFilter = false
+    val updateFilter: (HomeFilter) -> Unit = { selected ->
+        if (onFilterChange != null) onFilterChange(selected) else localFilter = selected
     }
+    val filterOn = activeFilter != HomeFilter.All
+    val hasActiveFilter = activeQuery.isNotBlank() || filterOn
+    val closeProfile = { onPublicProfileOpenChange?.invoke(false) ?: Unit }
 
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
@@ -412,6 +430,14 @@ fun HomeScreen(
 
     val effectiveConversationsState = conversationsState
         ?: ConversationsUiState.Loaded(conversations)
+    val loadedConversations = (effectiveConversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
+    val displayedConversations = if (visibleConversations != null && onSearchQueryChange != null && onFilterChange != null) {
+        visibleConversations
+    } else {
+        remember(loadedConversations, activeQuery, activeFilter) {
+            visibleHomeConversations(loadedConversations, activeQuery, activeFilter)
+        }
+    }
 
     val isLightAgentHome = mode == HomeMode.Agent && palette.borderStrong != null
     Box(
@@ -667,8 +693,10 @@ fun HomeScreen(
                     userAvatar = userAvatar,
                 )
                 SearchRow(
+                    query = activeQuery,
+                    onQueryChange = updateQuery,
                     filterActive = filterOn,
-                    onToggleFilter = toggleFilter,
+                    onOpenFilter = { filterSheetOpen = true },
                     modifier = Modifier.padding(
                         start = spacing.homeGutter,
                         end = spacing.homeGutter,
@@ -702,6 +730,14 @@ fun HomeScreen(
                     ) {
                         AgentHomeList(
                             conversationsState = effectiveConversationsState,
+                            filteredConversations = displayedConversations,
+                            hasActiveFilter = hasActiveFilter,
+                            activeQuery = activeQuery,
+                            activeFilter = activeFilter,
+                            onClearFilter = {
+                                updateQuery("")
+                                updateFilter(HomeFilter.All)
+                            },
                             onOpenListedChat = onOpenListedChat,
                             onStartChat = onNewChat,
                             onRetry = onRetryConversations,
@@ -719,7 +755,7 @@ fun HomeScreen(
                 }
             }
         }
-        if (mode == HomeMode.Agent && filterOn) {
+        if (mode == HomeMode.Agent && publicProfileOpen) {
             androidx.activity.compose.BackHandler(onBack = closeProfile)
             PublicProfileScreen(
                 displayName = profileName,
@@ -729,6 +765,27 @@ fun HomeScreen(
                 onOpenSettings = onPublicProfileSettings,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+        if (mode == HomeMode.Agent && filterSheetOpen) {
+            val sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
+            ModalBottomSheet(
+                onDismissRequest = { filterSheetOpen = false },
+                sheetState = sheetState,
+                containerColor = MaterialTheme.colorScheme.surface,
+            ) {
+                HomeFilterSheetContent(
+                    filter = activeFilter,
+                    onFilterChange = updateFilter,
+                    onClear = {
+                        updateFilter(HomeFilter.All)
+                        filterSheetOpen = false
+                    },
+                    onDone = { filterSheetOpen = false },
+                )
+            }
         }
     }
 }
@@ -1127,15 +1184,17 @@ private fun AppBadge(size: Dp) {
  * pill search bar (999dp). Borderless soft grey fills in light theme on the
  * white canvas, matching Teamily AI parity.
  *
- * FILTER (audit fix #7) — a real toggle; the active state uses `brandSoft` /
- * `onBrandSoft` and publishes `selected`.
- * SEARCH (audit fix #9) — a presentational placeholder: no click, `disabled()`.
+ * FILTER — opens [HomeFilterSheetContent]; the active state (`filter != All`)
+ * uses `brandSoft` / `onBrandSoft` and publishes `selected`.
+ * SEARCH — live title/preview filter with a 48dp clear button when non-empty.
  */
 @Composable
 private fun SearchRow(
     modifier: Modifier = Modifier,
+    query: String = "",
+    onQueryChange: (String) -> Unit = {},
     filterActive: Boolean = false,
-    onToggleFilter: () -> Unit = {},
+    onOpenFilter: () -> Unit = {},
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1143,6 +1202,7 @@ private fun SearchRow(
     val palette = teamilyPalette()
     val filterCd = stringResource(R.string.filter)
     val searchCd = stringResource(R.string.home_search_placeholder)
+    val clearCd = stringResource(R.string.home_search_clear_cd)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -1165,7 +1225,7 @@ private fun SearchRow(
                         Modifier
                     },
                 )
-                .clickable(role = Role.Button, onClick = onToggleFilter)
+                .clickable(role = Role.Button, onClick = onOpenFilter)
                 .semantics {
                     contentDescription = filterCd
                     if (filterActive) selected = true
@@ -1193,11 +1253,7 @@ private fun SearchRow(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .height(sizes.touchTarget)
-                .semantics {
-                    contentDescription = searchCd
-                    disabled()
-                },
+                .heightIn(min = sizes.touchTarget),
             shape = TeamilyShapes.capsule,
             color = palette.surfaceRecessed,
             border = if (palette.borderStrong == null) BorderStroke(sizes.strokeThin, palette.border) else null,
@@ -1205,8 +1261,11 @@ private fun SearchRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(sizes.touchTarget)
-                    .padding(horizontal = spacing.md),
+                    .heightIn(min = sizes.touchTarget)
+                    .padding(
+                        start = spacing.md,
+                        end = if (query.isNotEmpty()) spacing.xs else spacing.md,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -1216,10 +1275,180 @@ private fun SearchRow(
                     modifier = Modifier.size(sizes.iconBase),
                 )
                 Spacer(Modifier.width(spacing.sm))
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    textStyle = DuaGenAITextStyles.searchPlaceholder.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_search_input")
+                        .semantics { contentDescription = searchCd },
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.home_search_placeholder),
+                                    style = DuaGenAITextStyles.searchPlaceholder,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+                if (query.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onQueryChange("") },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("home_search_clear"),
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = clearCd,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeFilterSheetContent(
+    filter: HomeFilter,
+    onFilterChange: (HomeFilter) -> Unit,
+    onClear: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(bottom = spacing.lg),
+        ) {
+            Text(
+                text = stringResource(R.string.home_filter_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(
+                    start = spacing.gutter,
+                    end = spacing.gutter,
+                    bottom = spacing.sm,
+                ),
+            )
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = spacing.gutter),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                items(HomeFilter.entries.toList()) { entry ->
+                    val label = stringResource(entry.labelRes)
+                    val chipCd = stringResource(R.string.home_filter_chip_cd, label)
+                    FilterChip(
+                        selected = entry == filter,
+                        onClick = { onFilterChange(entry) },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .semantics { contentDescription = chipCd },
+                        label = { Text(label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = DuaGenAITheme.colors.brandSoft,
+                            selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
+                        ),
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = onClear, modifier = Modifier.minTouchTarget()) {
+                    Text(
+                        text = stringResource(R.string.artifacts_filter_clear),
+                        style = DuaGenAITextStyles.button,
+                    )
+                }
+                Spacer(Modifier.width(spacing.xs))
+                TextButton(onClick = onDone, modifier = Modifier.minTouchTarget()) {
+                    Text(
+                        text = stringResource(R.string.artifacts_filter_done),
+                        style = DuaGenAITextStyles.button,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeNoMatch(
+    query: String,
+    filter: HomeFilter,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val filterLabel = stringResource(filter.labelRes)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("home_no_match_state"),
+    ) {
+        Text(
+            text = if (query.isNotBlank()) {
+                stringResource(R.string.home_no_match_query, query.trim())
+            } else {
+                stringResource(R.string.home_no_match_filter, filterLabel)
+            },
+            style = DuaGenAITextStyles.emptyTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(spacing.xs))
+        Text(
+            text = stringResource(R.string.home_no_match_hint),
+            style = DuaGenAITextStyles.emptyBody,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(spacing.lg))
+        Surface(
+            onClick = onClear,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier
+                .heightIn(min = sizes.touchTarget)
+                .testTag("home_clear_filter_button"),
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = spacing.s20),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    text = stringResource(R.string.home_search_placeholder),
-                    style = DuaGenAITextStyles.searchPlaceholder,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = stringResource(R.string.artifacts_clear_filter_action),
+                    style = DuaGenAITextStyles.actionLabel.copy(
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1663,6 +1892,11 @@ private fun SectionHeader(
 private fun AgentHomeList(
     modifier: Modifier = Modifier,
     conversationsState: ConversationsUiState = ConversationsUiState.Loaded(emptyList()),
+    filteredConversations: List<ConversationItem> = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty(),
+    hasActiveFilter: Boolean = false,
+    activeQuery: String = "",
+    activeFilter: HomeFilter = HomeFilter.All,
+    onClearFilter: () -> Unit = {},
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     /** The empty state's "Start a chat" button. Same action as the header's "+". */
     onStartChat: () -> Unit = {},
@@ -1675,7 +1909,7 @@ private fun AgentHomeList(
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     var pinnedExpanded by rememberSaveable { mutableStateOf(true) }
     var chatsExpanded by rememberSaveable { mutableStateOf(true) }
-    val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
+    val conversations = filteredConversations
     val pinnedChats = remember(conversations) { conversations.filter { it.pinned } }
     val regularChats = remember(conversations) { conversations.filterNot { it.pinned } }
 
@@ -1716,14 +1950,24 @@ private fun AgentHomeList(
                 onOpenListedChat = onOpenListedChat,
             )
             if (chatsExpanded) {
-                EmptyChatsMessage(
-                    onStartChat = onStartChat,
-                    modifier = Modifier.padding(
-                        start = spacing.homeGutter,
-                        end = spacing.homeGutter,
-                        top = spacing.lg,
-                    ),
+                val emptyMod = Modifier.padding(
+                    start = spacing.homeGutter,
+                    end = spacing.homeGutter,
+                    top = spacing.lg,
                 )
+                if (hasActiveFilter) {
+                    HomeNoMatch(
+                        query = activeQuery,
+                        filter = activeFilter,
+                        onClear = onClearFilter,
+                        modifier = emptyMod,
+                    )
+                } else {
+                    EmptyChatsMessage(
+                        onStartChat = onStartChat,
+                        modifier = emptyMod,
+                    )
+                }
             }
         }
     } else {

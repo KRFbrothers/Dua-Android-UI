@@ -1,19 +1,20 @@
 package ai.duagenai.design.feature.home
 
 import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.screens.HomeMode
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,10 @@ class HomeViewModel(
             mode = saved.get<String>(KEY_MODE)?.let { name ->
                 HomeMode.entries.firstOrNull { it.name == name }
             } ?: HomeMode.Dua,
+            searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
+            filter = saved.get<String>(KEY_FILTER)?.let { name ->
+                HomeFilter.entries.firstOrNull { it.name == name }
+            } ?: HomeFilter.All,
             publicProfileOpen = saved.get<Boolean>(KEY_PROFILE) ?: false,
         ),
     )
@@ -53,11 +58,22 @@ class HomeViewModel(
     private var boundAgents: AgentsRepository? = null
     private var collectJob: Job? = null
     private var agentsRefreshJob: Job? = null
+    private var searchJob: Job? = null
+    private var remoteSearchQuery: String = ""
+    private var remoteSearchResults: List<ConversationItem> = emptyList()
     private var conversationsRefreshing = false
     private var agentsRefreshing = false
 
     init {
         initialRepository?.let { bind(it) }
+    }
+
+    private fun mergedConversations(base: List<ConversationItem>, query: String): List<ConversationItem> {
+        val needle = query.trim()
+        if (needle.isEmpty() || remoteSearchQuery != needle || remoteSearchResults.isEmpty()) return base
+        val seen = base.mapTo(HashSet()) { it.id }
+        val extras = remoteSearchResults.filter { it.id !in seen }
+        return if (extras.isEmpty()) base else base + extras
     }
 
     /**
@@ -68,15 +84,21 @@ class HomeViewModel(
     fun bind(repository: ConversationsRepository) {
         if (repository === bound) return
         bound = repository
+        remoteSearchQuery = ""
+        remoteSearchResults = emptyList()
+        searchJob?.cancel()
         collectJob?.cancel()
         collectJob = viewModelScope.launch {
             combine(repository.state, repository.isRefreshing) { state, refreshing ->
                 state to refreshing
             }.collect { (state, refreshing) ->
+                val conversations = (state as? ConversationsUiState.Loaded)?.conversations.orEmpty()
                 _uiState.update {
+                    val pool = mergedConversations(conversations, it.searchQuery)
                     it.copy(
                         conversationsState = state,
-                        conversations = (state as? ConversationsUiState.Loaded)?.conversations.orEmpty(),
+                        conversations = conversations,
+                        visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter),
                         isRefreshing = refreshing.also { conversationsRefreshing = it } || agentsRefreshing,
                     )
                 }
@@ -105,6 +127,68 @@ class HomeViewModel(
         _uiState.update { it.copy(mode = mode) }
     }
 
+    fun setSearchQuery(query: String) {
+        saved[KEY_QUERY] = query
+        val needle = query.trim()
+        if (needle.isEmpty()) {
+            remoteSearchQuery = ""
+            remoteSearchResults = emptyList()
+        }
+        _uiState.update {
+            val pool = mergedConversations(it.conversations, query)
+            it.copy(
+                searchQuery = query,
+                visibleConversations = visibleHomeConversations(pool, query, it.filter),
+            )
+        }
+        searchJob?.cancel()
+        val repo = bound ?: return
+        if (needle.isEmpty()) return
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            val remote = try {
+                repo.filter(needle)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch
+            }
+            if (_uiState.value.searchQuery.trim() != needle) return@launch
+            remoteSearchQuery = needle
+            remoteSearchResults = remote
+            _uiState.update {
+                val pool = mergedConversations(it.conversations, it.searchQuery)
+                it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter))
+            }
+        }
+    }
+
+    fun setFilter(filter: HomeFilter) {
+        saved[KEY_FILTER] = filter.name
+        _uiState.update {
+            val pool = mergedConversations(it.conversations, it.searchQuery)
+            it.copy(
+                filter = filter,
+                visibleConversations = visibleHomeConversations(pool, it.searchQuery, filter),
+            )
+        }
+    }
+
+    fun clearSearchAndFilter() {
+        saved[KEY_QUERY] = ""
+        saved[KEY_FILTER] = HomeFilter.All.name
+        remoteSearchQuery = ""
+        remoteSearchResults = emptyList()
+        searchJob?.cancel()
+        _uiState.update {
+            it.copy(
+                searchQuery = "",
+                filter = HomeFilter.All,
+                visibleConversations = it.conversations,
+            )
+        }
+    }
+
     fun setPublicProfileOpen(open: Boolean) {
         saved[KEY_PROFILE] = open
         _uiState.update { it.copy(publicProfileOpen = open) }
@@ -124,7 +208,10 @@ class HomeViewModel(
 
     companion object {
         private const val KEY_MODE = "home_mode"
+        private const val KEY_QUERY = "home_search_query"
+        private const val KEY_FILTER = "home_filter"
         private const val KEY_PROFILE = "home_public_profile"
+        private const val SEARCH_DEBOUNCE_MS = 300L
         val REPOSITORY_KEY = object : CreationExtras.Key<ConversationsRepository> {}
 
         fun create(extras: CreationExtras): HomeViewModel = HomeViewModel(

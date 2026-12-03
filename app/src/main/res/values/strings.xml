@@ -205,6 +205,16 @@
     <string name="drawer_see_all">See all</string>
     <string name="drawer_new_chat">Chat</string>
     <string name="home_search_placeholder">Search</string>
+    <string name="home_search_clear_cd">Clear search</string>
+    <string name="home_filter_title">Filter chats</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_agents">Agents</string>
+    <string name="home_filter_groups">Groups</string>
+    <string name="home_filter_pinned">Pinned</string>
+    <string name="home_filter_chip_cd">Filter: %1$s</string>
+    <string name="home_no_match_query">No chats match \u201c%1$s\u201d</string>
+    <string name="home_no_match_filter">No %1$s chats</string>
+    <string name="home_no_match_hint">Try a different search or clear the filter.</string>
     <string name="home_empty_chats_body">Chats you start will appear here.</string>
     <string name="home_empty_chats_action">Start a chat</string>
     <string name="agents_screen_title">Agents</string>
