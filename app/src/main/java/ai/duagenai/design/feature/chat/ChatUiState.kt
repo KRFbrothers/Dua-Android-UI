@@ -1,0 +1,77 @@
+package ai.duagenai.design.feature.chat
+
+import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.screens.SavedMessage
+import androidx.compose.runtime.Immutable
+
+/**
+ * Everything the chat thread draws, as one immutable snapshot.
+ *
+ * Produced only by [ChatViewModel] (a `MutableStateFlow<ChatUiState>`) and read
+ * by the stateless `ChatScreen`. Unidirectional data flow: the screen renders
+ * this and sends user intents back as lambdas; it never mutates it.
+ *
+ * @property isStreaming true while the reply is pending and no text has arrived
+ *   yet: the typing bubble shows and the composer's trailing control is Stop.
+ *   It drops to false on the first streamed chunk, exactly as the old
+ *   `agentTyping` flag in `ChatScreen` did.
+ * @property selectedMode one of [ChatModes]. State only for now: no control
+ *   draws it and the request payload does not read it (Phase 2 keeps the wire
+ *   format and the UI unchanged).
+ * @property failedPrompt the user prompt the error bubble's Retry resends, or
+ *   null when the failure is not retryable (or there is no failure).
+ * @property errorMessage the error bubble's sentence (from `strings.xml` or a
+ *   safe server message), or null when there is no failure.
+ * @property isOfficialAgent the Dua Work thread (home or a saved Dua Work
+ *   conversation): drives the header badge and the engine routing.
+ * @property remoteSkills the signed-in user's skills for the Skills sheet, or
+ *   null until fetched / when signed out.
+ */
+@Immutable
+data class ChatUiState(
+    val chatId: String,
+    val chatTitle: String,
+    val isGroup: Boolean = false,
+    val messages: List<SavedMessage> = emptyList(),
+    val isStreaming: Boolean = false,
+    val isLoadingHistory: Boolean = false,
+    val selectedMode: String = ChatModes.AUTO,
+    val contextChips: List<String> = emptyList(),
+    val failedPrompt: String? = null,
+    val errorMessage: String? = null,
+    val isOfficialAgent: Boolean = false,
+    val remoteSkills: List<SkillItem>? = null,
+) {
+    /** The error bubble shows only while no reply is pending. */
+    val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming
+}
+
+/** The chat modes [ChatUiState.selectedMode] can hold. */
+object ChatModes {
+    const val AUTO = "Auto"
+    const val INSTANT = "Instant"
+    const val AGENTIC = "Agentic"
+    val all: List<String> = listOf(AUTO, INSTANT, AGENTIC)
+}
+
+/**
+ * One-time side effects. Sent through a `Channel(BUFFERED)` and read with
+ * `receiveAsFlow()`, so each event is delivered once and never replays after a
+ * rotation (unlike state, which a new collector always re-reads).
+ */
+sealed interface ChatUiEvent {
+    data class ShowSnackbar(val message: String) : ChatUiEvent
+}
+
+/**
+ * A file, photo, video or camera capture attached to the composer before send.
+ *
+ * @property chipLabel the unique chip text shown in `ChatBar.contextChips`.
+ * @property promptBlock the text/metadata block merged into the outgoing user turn.
+ */
+@Immutable
+data class ChatAttachment(
+    val chipLabel: String,
+    val promptBlock: String,
+)
+

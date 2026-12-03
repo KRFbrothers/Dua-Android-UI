@@ -14,17 +14,34 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.feature.agents.AgentsSort
+import ai.duagenai.design.feature.agents.AgentsTab
+import ai.duagenai.design.data.AgentsUiState
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsUiState
+
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import ai.duagenai.design.feature.chat.ChatAttachment
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
-import ai.duagenai.design.theme.DemoBadge
-import ai.duagenai.design.theme.PandaMark
+import ai.duagenai.design.core.designsystem.DemoBadge
+import ai.duagenai.design.core.designsystem.PandaMark
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,15 +50,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,51 +71,56 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -106,20 +128,16 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -129,37 +147,47 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
+import androidx.annotation.StringRes
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.TeamilyMarks
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.TeamilyStroke
-import ai.duagenai.design.theme.teamilyCanvas
-import ai.duagenai.design.theme.teamilyPalette
-import ai.duagenai.design.theme.teamilyPressScale
-import ai.duagenai.design.theme.teamilyPrimaryGlow
-import ai.duagenai.design.theme.teamilyRestingShadow
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.TeamilyMotion
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.designsystem.teamilyCanvas
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyPressScale
+import ai.duagenai.design.core.designsystem.teamilyRestingShadow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
-import ai.duagenai.design.theme.MaxContentWidth
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.ui.MinTouchTarget
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.ComposerPlusSheet
+import ai.duagenai.design.core.ui.ComposerSheet
+import ai.duagenai.design.core.ui.QuickActionChips
+import ai.duagenai.design.core.ui.minTouchTarget
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
  *
- *  Dua Gen AI is one package: Dua AI, Dua Agent, and Dua Workspace.
+ *  Dua Gen AI is one package: Dua AI, Dua Work, and Dua Workspace.
  *  The Home UI has two modes:
  *
  *    DUA   = a chatbot. Simple chat, Q&A, no agent work.
@@ -185,10 +213,10 @@ import ai.duagenai.design.theme.MaxContentWidth
  *        badge + bold "Dua Gen AI" · 48dp circular plus (New chat). NO
  *        Dua | Agent toggle here: the drawer's "Dua" row switches back.
  *      • search row: 48dp circular filter button + full-width "Search" pill
- *      • ONE filled hero card: the user's personal agent (cardHeroColor);
- *        tapping it opens the Agent thread
- *      • canvas rows with no card boxes: "Pinned · 1" → Dua Agent ✓, a thin
- *        divider, then "Chats · 6"; both section headers collapse
+ *      • ONE filled hero card: Dua Work (cardHeroColor);
+ *        tapping it opens the Dua Work thread
+ *      • canvas rows with no card boxes: "Pinned · 1" → Dua Work ✓, a thin
+ *        divider, then "Chats · N"; both section headers collapse
  *      • bottom: floating 5-tab capsule dock (Chats · Agents · Discover ·
  *        Memory · Artifacts) drawn over the list, as in the reference.
  *
@@ -242,16 +270,23 @@ data class ChatRow(
  * [Managed] keeps its identifier and its destination (the agents route) but
  * its visible label is "Agents", as in the reference dock.
  */
-enum class HomeTab(val label: String) {
-    Chats("Chats"),
-    Managed("Agents"),
-    Discover("Discover"),
-    Memory("Memory"),
-    Artifacts("Artifacts"),
+enum class HomeTab(@param:StringRes val labelRes: Int) {
+    Chats(R.string.home_tab_chats),
+    Managed(R.string.home_tab_agents),
+    Discover(R.string.home_tab_discover),
+    /**
+     * The artifact library. Named "Space" to match the reference dock; the
+     * screen behind it is still [ArtifactsScreen] and its route is still
+     * `artifacts`, so nothing about the content moved.
+     */
+    Space(R.string.home_tab_space),
+    /** The user's own profile. Opens the existing `profile` route. */
+    Me(R.string.home_tab_me),
 }
 
 @Composable
 fun HomeScreen(
+    modifier: Modifier = Modifier,
     /** Opens the sidebar drawer. The host owns the drawer state. */
     onOpenDrawer: () -> Unit = {},
     /**
@@ -275,16 +310,10 @@ fun HomeScreen(
      */
     selectedTab: HomeTab = HomeTab.Chats,
     /**
-     * Opens the Personal Agent thread. The hero card is the entry point, and
-     * the host routes [PERSONAL_AGENT_CHAT_ID] through the same `chat/{chatId}`
-     * path every other thread uses.
+     * Opens Dua Work's thread. Both the hero card and the pinned "Dua Work" row
+     * route [AGENT_CHAT_ID] through the same `chat/{chatId}` path.
      */
-    onOpenPersonalAgentChat: () -> Unit = {},
-    /**
-     * Opens Dua Agent's thread. The pinned "Dua Agent" row is the entry point.
-     * The host routes [AGENT_CHAT_ID] through the same chat path.
-     */
-    onOpenDuaAgentChat: () -> Unit = {},
+    onOpenDuaWorkChat: () -> Unit = {},
     /**
      * Opens one of the chat rows. Each row already has a stable id; the
      * host uses the same chat route as the drawer history. No rows exist
@@ -312,18 +341,47 @@ fun HomeScreen(
     onFilterActiveChange: ((Boolean) -> Unit)? = null,
     /** Public profile's top-right menu. */
     onPublicProfileSettings: () -> Unit = {},
+    /** Public profile's identity: the signed-in user's name and handle. */
+    profileName: String = "",
+    profileUsername: String = "",
+    /** Public profile's AGENTS list: the user's real agents, by name. */
+    profileAgents: List<String> = emptyList(),
     /**
      * Agent home's header photo. Null draws `dua_user_avatar` in the 48.dp
      * circle. A 10.dp `#42D982` online dot with a 2.dp `#1D2220` ring sits on
      * that circle's top-right rim. The green app badge is [AppBadge].
      */
     userAvatar: Painter? = null,
-    hasUnreadMemory: Boolean = true,
+    /**
+     * Whether Space has unread updates. There is no real unread source yet, so
+     * it defaults to false: no dot, and TalkBack says just "Space".
+     */
+    hasUnreadSpace: Boolean = false,
+    /**
+     * The Me tab's avatar photo. Null draws the panda mark, exactly like the
+     * Profile screen's own avatar.
+     */
+    userPhotoPath: String? = null,
     conversations: List<ConversationItem> = emptyList(),
+    /**
+     * Load state for the agent-home conversation list and the drawer.
+     *
+     * Null keeps the previous behaviour for previews and tests that only pass
+     * [conversations]: that list is treated as already loaded. The nav host
+     * always passes the real [ConversationsUiState] so a first load can show
+     * a spinner and a failure can show Retry, instead of looking empty.
+     */
+    conversationsState: ConversationsUiState? = null,
+    /** Retry a failed conversations load. The host re-runs `load()`. */
+    onRetryConversations: () -> Unit = {},
+    /**
+     * Sign-in path for a non-retryable (401/403) conversations failure.
+     * The host opens Settings, the same destination Artifacts and Memory use.
+     */
+    onSignIn: () -> Unit = {},
     /** Pull-to-refresh state and callback for refreshing the agent & conversation list. */
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     // Local only when the host does not own the flag. On means the public
     // profile covers this home.
@@ -339,6 +397,7 @@ fun HomeScreen(
     }
 
     val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
     // Dua home's draft: one short string, so rememberSaveable (rotation-safe).
     val duaDraftState = rememberSaveable(saver = TextFieldState.Saver) { TextFieldState("") }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -350,6 +409,9 @@ fun HomeScreen(
             snackbarHostState.showSnackbar(comingSoon)
         }
     }
+
+    val effectiveConversationsState = conversationsState
+        ?: ConversationsUiState.Loaded(conversations)
 
     val isLightAgentHome = mode == HomeMode.Agent && palette.borderStrong != null
     Box(
@@ -399,6 +461,79 @@ fun HomeScreen(
                         // Attach / Voice taps explain themselves here.
                         SnackbarHost(snackbarHostState)
                         var sheet by rememberSaveable { mutableStateOf(ComposerSheet.None) }
+                        var duaAttachments by remember { mutableStateOf<List<ChatAttachment>>(emptyList()) }
+                        val context = LocalContext.current
+                        val defaultPhotoName = stringResource(R.string.chat_attachment_photo_default)
+                        val defaultVideoName = stringResource(R.string.chat_attachment_video_default)
+                        val defaultFileName = stringResource(R.string.chat_attachment_file_default)
+                        val cameraPhotoPrefix = stringResource(R.string.chat_attachment_camera_chip)
+                        val cameraDeniedMsg = stringResource(R.string.profile_camera_denied)
+                        val cameraUnavailableMsg = stringResource(R.string.profile_camera_unavailable)
+                        val attachmentReadFailedMsg = stringResource(R.string.chat_attachment_read_failed)
+                        fun showDuaSnack(msg: String) {
+                            snackbarScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(msg)
+                            }
+                        }
+                        fun addDuaAttachment(attachment: ChatAttachment) {
+                            duaAttachments = duaAttachments.filterNot { it.chipLabel == attachment.chipLabel } + attachment
+                        }
+                        fun handleDuaPickedUri(uri: Uri?, fallbackName: String, forcedMimePrefix: String? = null) {
+                            if (uri == null) return
+                            snackbarScope.launch {
+                                val attachment = withContext(Dispatchers.IO) {
+                                    readChatAttachmentFromUri(
+                                        context = context,
+                                        uri = uri,
+                                        fallbackName = fallbackName,
+                                        forcedMimePrefix = forcedMimePrefix,
+                                    )
+                                }
+                                if (attachment != null) {
+                                    addDuaAttachment(attachment)
+                                } else {
+                                    showDuaSnack(attachmentReadFailedMsg)
+                                }
+                            }
+                        }
+                        val duaDocumentLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.OpenDocument(),
+                        ) { uri -> handleDuaPickedUri(uri, fallbackName = defaultFileName) }
+                        val duaPhotoLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.PickVisualMedia(),
+                        ) { uri -> handleDuaPickedUri(uri, fallbackName = defaultPhotoName, forcedMimePrefix = "image/") }
+                        val duaVideoLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.PickVisualMedia(),
+                        ) { uri -> handleDuaPickedUri(uri, fallbackName = defaultVideoName, forcedMimePrefix = "video/") }
+                        val duaCameraPreviewLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.TakePicturePreview(),
+                        ) { bitmap ->
+                            if (bitmap != null) {
+                                val chipLabel = "$cameraPhotoPrefix (${bitmap.width}\u00d7${bitmap.height}).jpg"
+                                addDuaAttachment(
+                                    ChatAttachment(
+                                        chipLabel = chipLabel,
+                                        promptBlock = "[Attached camera photo: $chipLabel (${bitmap.width}x${bitmap.height} px)]",
+                                    ),
+                                )
+                            }
+                        }
+                        val duaCameraPermissionLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.RequestPermission(),
+                        ) { granted ->
+                            if (!granted) {
+                                showDuaSnack(cameraDeniedMsg)
+                                return@rememberLauncherForActivityResult
+                            }
+                            try {
+                                duaCameraPreviewLauncher.launch(null)
+                            } catch (_: ActivityNotFoundException) {
+                                showDuaSnack(cameraUnavailableMsg)
+                            } catch (_: Exception) {
+                                showDuaSnack(cameraUnavailableMsg)
+                            }
+                        }
                         val dictatePrompt = stringResource(R.string.voice_dictate_prompt)
                         val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
                         val dictateLauncher = rememberLauncherForActivityResult(
@@ -419,9 +554,16 @@ fun HomeScreen(
                             hasMessages = false,
                             onSend = {
                                 val text = duaDraftState.text.toString().trim()
-                                if (text.isNotEmpty()) {
+                                val attachmentBlocks = duaAttachments.joinToString("\n\n") { it.promptBlock }
+                                val combined = when {
+                                    attachmentBlocks.isEmpty() -> text
+                                    text.isEmpty() -> attachmentBlocks
+                                    else -> "$attachmentBlocks\n\n$text"
+                                }
+                                if (combined.isNotEmpty()) {
                                     duaDraftState.edit { replace(0, length, "") }
-                                    onSendDuaMessage(text)
+                                    duaAttachments = emptyList()
+                                    onSendDuaMessage(combined)
                                 }
                             },
                             placeholder = stringResource(R.string.chat_dua_placeholder),
@@ -434,20 +576,18 @@ fun HomeScreen(
                                 try {
                                     dictateLauncher.launch(intent)
                                 } catch (_: ActivityNotFoundException) {
-                                    snackbarScope.launch {
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        snackbarHostState.showSnackbar(dictateUnavailable)
-                                    }
+                                    showDuaSnack(dictateUnavailable)
                                 } catch (_: Exception) {
-                                    snackbarScope.launch {
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        snackbarHostState.showSnackbar(dictateUnavailable)
-                                    }
+                                    showDuaSnack(dictateUnavailable)
                                 }
                             },
                             onVoiceMessageClick = onOpenVoiceLive,
                             voiceContentDescription = voiceInputCd,
-                            modifier = Modifier.padding(bottom = 16.dp),
+                            contextChips = duaAttachments.map { it.chipLabel },
+                            onDismissChip = { label ->
+                                duaAttachments = duaAttachments.filterNot { it.chipLabel == label }
+                            },
+                            modifier = Modifier.padding(bottom = spacing.lg),
                         )
                         if (sheet == ComposerSheet.Plus) {
                             ComposerPlusSheet(
@@ -464,11 +604,48 @@ fun HomeScreen(
                                     sheet = ComposerSheet.None
                                     onOpenCreate?.invoke(key)
                                 },
-                                onUpload = { sheet = ComposerSheet.None; showComingSoon() },
-                                onPhotos = { sheet = ComposerSheet.None; showComingSoon() },
-                                onCamera = { sheet = ComposerSheet.None; showComingSoon() },
-                                onVideos = { sheet = ComposerSheet.None; showComingSoon() },
-                                onVoiceCall = { sheet = ComposerSheet.None; showComingSoon() },
+                                onUpload = {
+                                    sheet = ComposerSheet.None
+                                    try {
+                                        duaDocumentLauncher.launch(arrayOf("*/*"))
+                                    } catch (_: Exception) {
+                                        showDuaSnack(attachmentReadFailedMsg)
+                                    }
+                                },
+                                onPhotos = {
+                                    sheet = ComposerSheet.None
+                                    try {
+                                        duaPhotoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    } catch (_: Exception) {
+                                        showDuaSnack(attachmentReadFailedMsg)
+                                    }
+                                },
+                                onCamera = {
+                                    sheet = ComposerSheet.None
+                                    val granted = context.checkSelfPermission(Manifest.permission.CAMERA) ==
+                                        PackageManager.PERMISSION_GRANTED
+                                    if (!granted) {
+                                        duaCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    } else {
+                                        try {
+                                            duaCameraPreviewLauncher.launch(null)
+                                        } catch (_: Exception) {
+                                            showDuaSnack(cameraUnavailableMsg)
+                                        }
+                                    }
+                                },
+                                onVideos = {
+                                    sheet = ComposerSheet.None
+                                    try {
+                                        duaVideoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                                    } catch (_: Exception) {
+                                        showDuaSnack(attachmentReadFailedMsg)
+                                    }
+                                },
+                                onVoiceCall = {
+                                    sheet = ComposerSheet.None
+                                    onOpenVoiceLive()
+                                },
                                 onAutomate = { sheet = ComposerSheet.None; showComingSoon() },
                                 onContext = { sheet = ComposerSheet.None; showComingSoon() },
                                 onExploreMore = { sheet = ComposerSheet.None; showComingSoon() },
@@ -493,20 +670,22 @@ fun HomeScreen(
                     filterActive = filterOn,
                     onToggleFilter = toggleFilter,
                     modifier = Modifier.padding(
-                        start = LocalDuaGenAISpacing.current.gutter,
-                        end = LocalDuaGenAISpacing.current.gutter,
-                        top = 4.dp,
-                        bottom = 8.dp,
+                        start = spacing.homeGutter,
+                        end = spacing.homeGutter,
+                        top = spacing.xs,
+                        bottom = spacing.smd,
                     ),
                 )
-                // Personal Agent is FIXED: remains pinned at top during scroll
-                PersonalAgentHeroCard(
-                    onClick = onOpenPersonalAgentChat,
+                // Dua Work hero card is FIXED: remains pinned at top during scroll
+                DuaWorkHeroCard(
+                    onClick = onOpenDuaWorkChat,
+                    // Same screen-edge inset as the top bar and the search row
+                    // above it, so the card's left edge lines up with them.
                     modifier = Modifier.padding(
-                        start = 10.dp,
-                        end = 10.dp,
-                        top = 8.dp,
-                        bottom = 6.dp,
+                        start = spacing.homeGutter,
+                        end = spacing.homeGutter,
+                        top = spacing.smd,
+                        bottom = spacing.sm,
                     ),
                 )
                 Box(
@@ -522,16 +701,19 @@ fun HomeScreen(
                             .testTag("home_pull_to_refresh"),
                     ) {
                         AgentHomeList(
-                            onOpenDuaAgentChat = onOpenDuaAgentChat,
-                            conversations = conversations,
+                            conversationsState = effectiveConversationsState,
                             onOpenListedChat = onOpenListedChat,
+                            onStartChat = onNewChat,
+                            onRetry = onRetryConversations,
+                            onSignIn = onSignIn,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
                     HomeBottomNav(
                         selected = selectedTab,
                         onSelect = onSelectTab,
-                        hasUnreadMemory = hasUnreadMemory,
+                        hasUnreadSpace = hasUnreadSpace,
+                        userPhotoPath = userPhotoPath,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
@@ -540,6 +722,9 @@ fun HomeScreen(
         if (mode == HomeMode.Agent && filterOn) {
             androidx.activity.compose.BackHandler(onBack = closeProfile)
             PublicProfileScreen(
+                displayName = profileName,
+                username = profileUsername,
+                agents = profileAgents,
                 onBack = closeProfile,
                 onOpenSettings = onPublicProfileSettings,
                 modifier = Modifier.fillMaxSize(),
@@ -569,14 +754,15 @@ private fun HomeTopBar(
     onOpenSettings: () -> Unit,
     onNewChat: () -> Unit,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = spacing.gutter,
-                end = spacing.gutter,
+                start = spacing.homeGutter,
+                end = spacing.homeGutter,
                 top = spacing.md,
                 bottom = spacing.sm,
             ),
@@ -585,13 +771,13 @@ private fun HomeTopBar(
     ) {
         CircleIconButton(
             onClick = onOpenDrawer,
-            contentDescription = "Open menu",
+            contentDescription = stringResource(R.string.home_open_menu_cd),
         ) {
             Icon(
                 Icons.Filled.Menu,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(sizes.iconBase),
             )
         }
 
@@ -606,7 +792,11 @@ private fun HomeTopBar(
         val isPlus = mode == HomeMode.Agent
         CircleIconButton(
             onClick = if (mode == HomeMode.Dua) onOpenSettings else onNewChat,
-            contentDescription = if (mode == HomeMode.Dua) "Settings" else "New chat",
+            contentDescription = if (mode == HomeMode.Dua) {
+                stringResource(R.string.settings_title)
+            } else {
+                stringResource(R.string.home_new_chat_cd)
+            },
             fill = if (isPlus) teamilyPalette().plusFill else null,
         ) {
             Icon(
@@ -614,7 +804,7 @@ private fun HomeTopBar(
                 contentDescription = null,
                 tint = if (isPlus) teamilyPalette().plusIcon
                 else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(sizes.iconBase),
             )
         }
     }
@@ -642,6 +832,7 @@ private fun CircleIconButton(
     fill: Color? = null,
     content: @Composable () -> Unit,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val colors = DuaGenAITheme.colors
     val palette = teamilyPalette()
     Surface(
@@ -650,7 +841,7 @@ private fun CircleIconButton(
         // touch target to the M3 48dp minimum without changing the circle.
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .size(44.dp)
+            .size(sizes.controlButton)
             .semantics {
                 this.contentDescription = contentDescription
                 if (active) selected = true
@@ -679,6 +870,7 @@ private fun ModeToggle(
     onModeChange: (HomeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val isDark = DuaGenAITheme.isDark
@@ -689,11 +881,13 @@ private fun ModeToggle(
         modifier = modifier
             .clip(DuaGenAITheme.shapes.pill)
             .background(trackColor)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(spacing.s3)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
     ) {
         HomeMode.entries.forEach { entry ->
             val active = entry == mode
+            val modeCd = stringResource(R.string.home_mode_cd, entry.label)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -705,11 +899,11 @@ private fun ModeToggle(
                     // list; this makes the control unambiguous to a screen
                     // reader ("Agent mode, selected") and to a test.
                     .semantics {
-                        contentDescription = "${entry.label} mode"
+                        contentDescription = modeCd
                         role = Role.Tab
                         selected = active
                     }
-                    .sizeIn(minHeight = 38.dp)
+                    .sizeIn(minHeight = sizes.controlChip)
                     // Audit fix #10: the cell is drawn 38dp tall inside the
                     // pill's 3dp padding, which is 44dp — under the M3 minimum.
                     // `minTouchTarget()` raises the tappable box to 48dp; the
@@ -737,25 +931,25 @@ private fun ModeToggle(
  *  AGENT HOME — the Teamily chat-list layout (agent-home-reference.jpg)
  *
  *  Header (avatar · badge + "Dua Gen AI" · plus) → filter + Search pill →
- *  ONE filled hero card (the personal agent) → canvas rows with no card boxes
- *  (Pinned · 1 → Dua Agent ✓, divider, Chats · 6 → the listed chats) → floating
- *  5-tab dock drawn OVER the list, so the last row sits under it.
+ *  ONE filled hero card (Dua Work) → canvas rows with no card boxes
+ *  (Pinned · N → Dua Work ✓ + pinned chats, divider, Chats · N → listed chats) →
+ *  floating 5-tab dock drawn OVER the list, so the last row sits under it.
  * ==========================================================================*/
 
-/** Hero card title. The thread opened from the card uses the same string. */
-internal const val PERSONAL_AGENT_TITLE = "fareed's Personal Agent"
-/** Honest hero subtitle — a description of what the card opens, not a fake chat line. */
-internal const val PERSONAL_AGENT_PREVIEW = "Your own assistant — tap to chat"
-internal const val PERSONAL_AGENT_DATE = "Mon"
+/** Official pinned agent identity (Dua Work). Copy in UI reads from `strings.xml`. */
+internal const val DUA_WORK_TITLE = "Dua Work"
+/** Mirrors `R.string.dua_work_hero_subtitle`; the UI reads the resource. */
+internal const val DUA_WORK_HERO_SUBTITLE = "[Custom Message]"
+internal const val DUA_WORK_PINNED_SUBTITLE = "I'm Dua Work \u2014 the official agent of Dua Gen AI"
 
-/** The pinned official agent row. Matches Teamily AI mobile app parity. */
-internal const val DUA_AGENT_TITLE = "Dua Agent"
-internal const val DUA_AGENT_SUBTITLE = "I'm Dua Agent \u2014 the official agent of Dua Gen AI"
-/** Timestamp on the pinned row: "Mon" right-aligned matching Teamily parity. */
-internal const val DUA_AGENT_TIME = "Mon"
-
-/** Header brand text. Matches Teamily AI mobile app parity. */
-internal const val APP_NAME = "Dua Gen AI"
+/**
+ * The section header's leading glyph size and `CanvasChatRow`'s horizontal
+ * padding used to live here as two `internal val`s. They are now
+ * `sizes.iconSection` and `spacing.s20` on the theme scales, so the screen has
+ * one source for every measurement instead of a local constant that could drift
+ * from the scale. The divider's inset is still derived from the icon size:
+ * `gutter + header inner padding + iconSection + xs`.
+ */
 
 /**
  * Agent home's header: 48dp circular user avatar (opens the drawer) · 28dp
@@ -769,27 +963,29 @@ private fun AgentHomeTopBar(
     onNewGroup: () -> Unit,
     userAvatar: Painter?,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.gutter, end = spacing.gutter, top = 8.dp, bottom = 6.dp),
+            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.smd, bottom = spacing.sm),
     ) {
         // LEFT — the user's photo: 42.dp clean visual circle inside 48.dp touch target (no online dot, matching Teamily AI).
         val photo = userAvatar ?: painterResource(R.drawable.dua_user_avatar)
+        val openMenuCd = stringResource(R.string.home_open_menu_cd)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .size(48.dp)
+                .size(sizes.touchTarget)
                 .clickable(role = Role.Button, onClick = onOpenDrawer)
-                .semantics { contentDescription = "Open menu" },
+                .semantics { contentDescription = openMenuCd },
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(sizes.avatarTopBar)
                     .clip(CircleShape)
                     .background(palette.chromeFill),
             ) {
@@ -802,39 +998,43 @@ private fun AgentHomeTopBar(
             }
         }
 
-        // CENTER — badge + app name. Compact, with 8dp between them.
+        // CENTER — badge + app name. The row fills the bar and keeps 48dp clear
+        // on both sides, so the title stays centred and a large font stops
+        // before the avatar and the plus. 8dp between badge and name is the
+        // measured gap, now named `spacing.smd`.
         Row(
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = spacing.huge),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppBadge(size = 28.dp)
-            Spacer(Modifier.width(8.dp))
+            AppBadge(size = sizes.iconXxl)
+            Spacer(Modifier.width(spacing.smd))
             Text(
-                text = APP_NAME,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 20.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.01).em,
-                ),
+                text = stringResource(R.string.app_name),
+                style = DuaGenAITextStyles.appTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
         // RIGHT — 44dp green circle inside a 48dp hit box. Opens the real-action menu.
         var menuOpen by remember { mutableStateOf(false) }
+        val newChatCd = stringResource(R.string.home_new_chat_cd)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .size(48.dp)
+                .size(sizes.touchTarget)
                 .clickable(role = Role.Button) { menuOpen = true }
-                .semantics { contentDescription = "New chat" },
+                .semantics { contentDescription = newChatCd },
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(sizes.controlButton)
                     .teamilyRestingShadow(palette, CircleShape)
                     .clip(CircleShape)
                     .background(palette.plusFill),
@@ -844,19 +1044,19 @@ private fun AgentHomeTopBar(
                     Icons.Filled.Add,
                     contentDescription = null,
                     tint = palette.plusIcon,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(sizes.iconLg),
                 )
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Create Agent") },
+                    text = { Text(stringResource(R.string.create_agent_title)) },
                     onClick = {
                         menuOpen = false
                         onCreateAgent()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("New Group") },
+                    text = { Text(stringResource(R.string.menu_new_group)) },
                     onClick = {
                         menuOpen = false
                         onNewGroup()
@@ -876,6 +1076,7 @@ private fun DuaHomeWelcome(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val starters = listOf(
         stringResource(R.string.dua_home_starter_explain),
@@ -889,10 +1090,10 @@ private fun DuaHomeWelcome(
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.gutter),
+                .padding(horizontal = spacing.homeGutter),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BotBadge(56.dp)
+            BotBadge(sizes.avatarWelcome)
             Spacer(Modifier.height(spacing.md))
             Text(
                 text = stringResource(R.string.dua_home_greeting),
@@ -906,7 +1107,7 @@ private fun DuaHomeWelcome(
                 label = null,
                 actions = starters,
                 onPick = onPick,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.CenterHorizontally),
             )
         }
     }
@@ -932,13 +1133,16 @@ private fun AppBadge(size: Dp) {
  */
 @Composable
 private fun SearchRow(
+    modifier: Modifier = Modifier,
     filterActive: Boolean = false,
     onToggleFilter: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val palette = teamilyPalette()
+    val filterCd = stringResource(R.string.filter)
+    val searchCd = stringResource(R.string.home_search_placeholder)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -947,13 +1151,13 @@ private fun SearchRow(
     ) {
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(sizes.touchTarget)
                 .clip(CircleShape)
                 .background(if (filterActive) colors.brandSoft else palette.surfaceRecessed)
                 .then(
                     if (palette.borderStrong == null) {
                         Modifier.border(
-                            width = 1.dp,
+                            width = sizes.strokeThin,
                             color = if (filterActive) colors.brandSoft else palette.border,
                             shape = CircleShape,
                         )
@@ -963,7 +1167,7 @@ private fun SearchRow(
                 )
                 .clickable(role = Role.Button, onClick = onToggleFilter)
                 .semantics {
-                    contentDescription = "Filter"
+                    contentDescription = filterCd
                     if (filterActive) selected = true
                 },
             contentAlignment = Alignment.Center,
@@ -971,14 +1175,14 @@ private fun SearchRow(
             // Three centred bars, longest on top — the reference's filter glyph.
             val ink = if (filterActive) colors.onBrandSoft else MaterialTheme.colorScheme.onSurface
             Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.s3),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                listOf(15.dp, 10.dp, 5.dp).forEach { w ->
+                listOf(sizes.filterBarLong, sizes.filterBarMid, sizes.filterBarShort).forEach { w ->
                     Box(
                         modifier = Modifier
                             .width(w)
-                            .height(2.dp)
+                            .height(sizes.strokeBar)
                             .clip(CircleShape)
                             .background(ink),
                     )
@@ -989,19 +1193,19 @@ private fun SearchRow(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .height(sizes.touchTarget)
                 .semantics {
-                    contentDescription = "Search"
+                    contentDescription = searchCd
                     disabled()
                 },
             shape = TeamilyShapes.capsule,
             color = palette.surfaceRecessed,
-            border = if (palette.borderStrong == null) BorderStroke(1.dp, palette.border) else null,
+            border = if (palette.borderStrong == null) BorderStroke(sizes.strokeThin, palette.border) else null,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(sizes.touchTarget)
                     .padding(horizontal = spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1009,14 +1213,12 @@ private fun SearchRow(
                     Icons.Filled.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(sizes.iconBase),
                 )
                 Spacer(Modifier.width(spacing.sm))
                 Text(
-                    text = "Search",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 16.sp,
-                    ),
+                    text = stringResource(R.string.home_search_placeholder),
+                    style = DuaGenAITextStyles.searchPlaceholder,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -1025,26 +1227,31 @@ private fun SearchRow(
 }
 
 /**
- * The ONE filled card on Agent home: the user's personal agent.
+ * The ONE filled card on Agent home: the official Dua Work agent.
  *
  * `cardHeroColor` fill, 12dp corners, a soft floating shadow and the 0.97 press
  * scale. Rendered height stays in 76–80dp (the reference's 95px card, not the
  * 129px overflow). The 46dp avatar is the panda mark.
  */
 @Composable
-internal fun PersonalAgentHeroCard(
+internal fun DuaWorkHeroCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
     val heroShape = TeamilyShapes.md
     val lightCard = palette.borderStrong != null
+    val heroTitle = stringResource(R.string.dua_work_title)
+    val heroSubtitle = stringResource(R.string.dua_work_hero_subtitle)
+    val heroTimestamp = stringResource(R.string.dua_work_hero_timestamp)
+    val heroCd = stringResource(R.string.home_hero_cd, heroTitle, heroSubtitle)
     // Light: soft 4dp shadow. Colors stay the palette's low-alpha tokens.
     // Dark keeps elevation 4dp and the reduced alphas already set below.
-    val heroElevation = if (lightCard) palette.restingShadowElevation else 4.dp
+    val heroElevation = if (lightCard) palette.restingShadowElevation else sizes.elevationCard
     val heroAmbient = if (lightCard) {
         palette.restingShadowAmbient
     } else {
@@ -1059,7 +1266,8 @@ internal fun PersonalAgentHeroCard(
         modifier = modifier
             .fillMaxWidth()
             // Reference card is 95px (76–80dp). This stops the fill growing to 129px.
-            .heightIn(min = 76.dp, max = 80.dp)
+            .heightIn(min = sizes.heroMin, max = sizes.heroMax)
+            .testTag("home_hero_card")
             .teamilyPressScale(interactionSource, targetScale = 0.97f)
             .shadow(
                 elevation = heroElevation,
@@ -1079,63 +1287,56 @@ internal fun PersonalAgentHeroCard(
                 },
             )
             .semantics {
-                contentDescription = "$PERSONAL_AGENT_TITLE, $PERSONAL_AGENT_PREVIEW, $PERSONAL_AGENT_DATE"
+                contentDescription = heroCd
             },
         shape = heroShape,
         color = palette.cardHeroColor,
-        border = BorderStroke(0.5.dp, palette.heroCardBorder),
+        border = BorderStroke(sizes.strokeHairline, palette.heroCardBorder),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChatAvatar(
                 ring = if (palette.borderStrong == null) palette.cardHeroColor else TeamilyMarks.paper,
-                miniBadge = false,
-                size = 46.dp,
+                // The reference puts a verified badge on the hero avatar's
+                // bottom-end rim, so the official agent reads as verified.
+                miniBadge = true,
+                size = sizes.avatarRow,
+                mini = { VerifiedCheck() },
             ) {
-                PandaMark(size = 46.dp)
+                PandaMark(size = sizes.avatarRow)
             }
             Spacer(Modifier.width(spacing.md))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = PERSONAL_AGENT_TITLE,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.5.sp,
-                            lineHeight = 22.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (PERSONAL_AGENT_DATE.isNotEmpty()) {
-                        Spacer(Modifier.width(spacing.sm))
-                        Text(
-                            text = PERSONAL_AGENT_DATE,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 12.5.sp,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
+                // The card carries the title only — no trailing label.
                 Text(
-                    text = PERSONAL_AGENT_PREVIEW,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
-                    ),
+                    text = heroTitle,
+                    style = DuaGenAITextStyles.heroTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("home_hero_title"),
+                )
+                Spacer(Modifier.height(spacing.xs))
+                Text(
+                    text = heroSubtitle,
+                    style = DuaGenAITextStyles.supportingText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            // Right-aligned timestamp, 1:1 with the reference card.
+            Spacer(Modifier.width(spacing.sm))
+            Text(
+                text = heroTimestamp,
+                style = DuaGenAITextStyles.chatRowTime,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("home_hero_timestamp"),
+            )
         }
     }
 }
@@ -1148,12 +1349,18 @@ internal fun PersonalAgentHeroCard(
 private fun ChatAvatar(
     ring: Color,
     miniBadge: Boolean,
-    size: Dp = 40.dp,
-    mini: @Composable () -> Unit = { AppBadge(size = 14.dp) },
+    size: Dp,
+    mini: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val badgeSize = if (size > 44.dp) 18.dp else 17.dp
-    Box(Modifier.size(size + 4.dp)) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    // The default badge is resolved HERE, not in the parameter list: a default
+    // argument cannot read a composition local, so `sizes` is not in scope
+    // there. Null means "use the standard badge".
+    val badge: @Composable () -> Unit = mini ?: { AppBadge(size = sizes.avatarBadge) }
+    val badgeSize = if (size > sizes.controlButton) sizes.avatarBadgeLg else sizes.avatarBadgeSm
+    Box(Modifier.size(size + spacing.xs)) {
         Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
         if (miniBadge) {
             Box(
@@ -1162,18 +1369,17 @@ private fun ChatAvatar(
                     .size(badgeSize)
                     .clip(CircleShape)
                     .background(ring)
-                    .padding(1.dp),
+                    .padding(spacing.xxxs),
                 contentAlignment = Alignment.Center,
             ) {
-                mini()
+                badge()
             }
         }
     }
 }
 
 /**
- * Personal Agent avatar: the panda mark. Decorative: the row already names
- * the agent.
+ * Dua welcome avatar: the panda mark.
  */
 @Composable
 internal fun BotBadge(size: Dp) {
@@ -1181,11 +1387,11 @@ internal fun BotBadge(size: Dp) {
 }
 
 /**
- * Dua Agent's official row avatar: the panda mark, at [size]. The panda
+ * Dua Work's official row avatar: the panda mark, at [size]. The panda
  * already fills the circle, so this does not add a green disc behind it.
  */
 @Composable
-internal fun SignalBotBadge(size: Dp = 46.dp) {
+internal fun SignalBotBadge(size: Dp) {
     PandaMark(size = size)
 }
 
@@ -1193,13 +1399,14 @@ internal fun SignalBotBadge(size: Dp = 46.dp) {
 /**
  * One canvas row — no card box: avatar · title (+ verified ✓) / 1-line
  * subtitle · right-aligned time. 20dp side padding to align 46dp avatar with
- * the Personal Agent hero card's 46dp avatar (10dp outer + 10dp inner).
+ * the Dua Work hero card's 46dp avatar (10dp outer + 10dp inner).
  */
 @Composable
 private fun CanvasChatRow(
     title: String,
     subtitle: String,
     time: String,
+    modifier: Modifier = Modifier,
     verified: Boolean = false,
     onClick: () -> Unit,
     avatar: @Composable () -> Unit,
@@ -1207,7 +1414,7 @@ private fun CanvasChatRow(
     val spacing = LocalDuaGenAISpacing.current
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
-    val rowModifier = Modifier
+    val rowModifier = modifier
         .fillMaxWidth()
         .teamilyPressScale(interactionSource, targetScale = 0.97f)
         .clickable(
@@ -1219,7 +1426,7 @@ private fun CanvasChatRow(
                 onClick()
             },
         )
-        .padding(horizontal = 20.dp, vertical = 10.dp)
+        .padding(horizontal = spacing.s20, vertical = spacing.md)
     Row(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -1231,18 +1438,14 @@ private fun CanvasChatRow(
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 17.sp,
-                            lineHeight = 22.sp,
-                        ),
+                        style = DuaGenAITextStyles.chatRowTitle,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (verified) {
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(spacing.xs))
                         VerifiedCheck()
                     }
                 }
@@ -1250,22 +1453,15 @@ private fun CanvasChatRow(
                     Spacer(Modifier.width(spacing.sm))
                     Text(
                         text = time,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 13.sp,
-                        ),
+                        style = DuaGenAITextStyles.chatRowTime,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(spacing.xs))
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                ),
+                style = DuaGenAITextStyles.supportingText,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1274,15 +1470,71 @@ private fun CanvasChatRow(
     }
 }
 
-/** The dark emerald green verified check with white tick next to "Dua Agent", matching Teamily AI. */
+@Composable
+private fun EmptyChatsMessage(
+    onStartChat: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    // Tagged because the drawer renders the same "No conversations yet"
+    // string while closed, so a text lookup matches two nodes.
+    Column(
+        modifier
+            .fillMaxWidth()
+            .testTag("home_empty_chats_state"),
+    ) {
+        Text(
+            text = stringResource(R.string.agent_no_conversations),
+            style = DuaGenAITextStyles.emptyTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(spacing.xs))
+        Text(
+            text = stringResource(R.string.home_empty_chats_body),
+            style = DuaGenAITextStyles.emptyBody,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // The empty state used to be a dead end: it said "Chats you start will
+        // appear here" and gave no way to start one. This is the same action
+        // the header's "+" already runs (`onNewChat`), so there is one new-chat
+        // path in the app, not two.
+        Spacer(Modifier.height(spacing.lg))
+        Surface(
+            onClick = onStartChat,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.heightIn(min = sizes.touchTarget),
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = spacing.s20),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_empty_chats_action),
+                    style = DuaGenAITextStyles.actionLabel.copy(
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** The dark emerald green verified check with white tick next to "Dua Work", matching Teamily AI. */
 @Composable
 internal fun VerifiedCheck() {
     val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    val verifiedCd = stringResource(R.string.home_verified_cd)
     Canvas(
         Modifier
             // Reference measures 14×13 px (11–12dp). 12dp is the 4dp-grid size.
-            .size(12.dp)
-            .semantics { contentDescription = "Verified" },
+            .size(sizes.iconVerified)
+            .semantics { contentDescription = verifiedCd },
     ) {
         val w = size.width
         val h = size.height
@@ -1295,7 +1547,7 @@ internal fun VerifiedCheck() {
         drawPath(
             p,
             color = TeamilyMarks.paper,
-            style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 }
@@ -1315,21 +1567,42 @@ private fun SectionHeader(
     /** Shows the small "Demo" label after [label] (sample rows). */
     demo: Boolean = false,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val expandedState = stringResource(R.string.home_section_expanded)
+    val collapsedState = stringResource(R.string.home_section_collapsed)
+    val reduceMotion = rememberReduceMotion()
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 0f else -90f,
+        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, TeamilyMotion.durationSmall),
+        label = "chevron",
+    )
     Row(
         modifier = Modifier
-            .padding(horizontal = spacing.sm)
+            // The whole row is the tap target, not just the ~100dp of content.
+            // `fillMaxWidth` comes BEFORE the outer padding so the row spans the
+            // list's full width and the padding insets the capsule inside it.
+            // The outer inset is the screen gutter, not `spacing.sm`: the header
+            // label then starts on the same vertical line as the hero card, the
+            // top bar and the search row.
+            .fillMaxWidth()
+            .padding(horizontal = spacing.homeGutter)
             .clip(TeamilyShapes.capsule)
             .clickable(role = Role.Button, onClick = onToggle)
-            .sizeIn(minHeight = 34.dp)
+            // 48dp is the Material 3 / WCAG 2.5.8 minimum touch target. The
+            // content is only ~16dp tall, so the extra height is absorbed by
+            // `verticalAlignment = CenterVertically` and the text stays centred.
+            // The vertical padding is 0 so the 48dp is the row's real height and
+            // the gap to the rows below does not grow.
+            .sizeIn(minHeight = sizes.touchTarget)
             .padding(horizontal = spacing.sm)
             .semantics(mergeDescendants = true) {
-                stateDescription = if (expanded) "Expanded" else "Collapsed"
+                stateDescription = if (expanded) expandedState else collapsedState
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(13.dp)) {
+        Canvas(Modifier.size(sizes.iconSection)) {
             val w = size.width
             val h = size.height
             val stroke = Stroke(width = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -1360,11 +1633,7 @@ private fun SectionHeader(
         Spacer(Modifier.width(spacing.xs))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-            ),
+            style = DuaGenAITextStyles.sectionLabel,
             color = ink,
         )
         if (demo) {
@@ -1372,7 +1641,7 @@ private fun SectionHeader(
             DemoBadge()
         }
         Spacer(Modifier.width(spacing.xs))
-        Canvas(Modifier.size(11.dp).rotate(if (expanded) 0f else -90f)) {
+        Canvas(Modifier.size(sizes.iconChevron).rotate(rotation)) {
             val w = size.width
             val h = size.height
             val p = Path().apply {
@@ -1386,123 +1655,211 @@ private fun SectionHeader(
 }
 
 /**
- * Agent home's scrolling body: Pinned section (Teamily Agent) and Chats section
- * (Frontend Developer), matching the exact Teamily AI mobile app hierarchy.
- * Personal Agent hero card remains fixed at the top during scroll.
+ * Agent home's scrolling body: Pinned section (only the user's real pinned
+ * chats, hidden when there are none) and Chats section, matching the exact Teamily AI mobile app hierarchy.
+ * The Dua Work hero card remains fixed at the top during scroll.
  */
 @Composable
 private fun AgentHomeList(
-    onOpenDuaAgentChat: () -> Unit,
-    conversations: List<ConversationItem> = emptyList(),
-    onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
+    conversationsState: ConversationsUiState = ConversationsUiState.Loaded(emptyList()),
+    onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    /** The empty state's "Start a chat" button. Same action as the header's "+". */
+    onStartChat: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
+    val tapToOpen = stringResource(R.string.home_tap_to_open)
     var pinnedExpanded by rememberSaveable { mutableStateOf(true) }
     var chatsExpanded by rememberSaveable { mutableStateOf(true) }
+    val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
+    val pinnedChats = remember(conversations) { conversations.filter { it.pinned } }
+    val regularChats = remember(conversations) { conversations.filterNot { it.pinned } }
 
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 2.dp, bottom = 112.dp),
-    ) {
-        item {
-            Column {
-                SectionHeader(
-                    icon = SectionIcon.Pin,
-                    label = "Pinned \u00b7 1",
-                    expanded = pinnedExpanded,
-                    onToggle = { pinnedExpanded = !pinnedExpanded },
+    if (conversationsState is ConversationsUiState.Loading) {
+        ListLoadingState(
+            contentDescription = stringResource(R.string.conversations_loading_cd),
+            modifier = modifier.fillMaxSize(),
+            testTag = "home_conversations_loading",
+        )
+        return
+    }
+    if (conversationsState is ConversationsUiState.Error) {
+        ListErrorState(
+            message = conversationsState.message,
+            onRetry = onRetry,
+            retryable = conversationsState.retryable,
+            onSignIn = onSignIn,
+            retryContentDescription = stringResource(R.string.conversations_retry_cd),
+            signInContentDescription = stringResource(R.string.conversations_sign_in_cd),
+            modifier = modifier.fillMaxSize(),
+            testTag = "home_conversations_error",
+        )
+        return
+    }
+
+    if (conversations.isEmpty()) {
+        // Nothing to scroll. The empty copy sits under the Chats header with
+        // one section gap. Centring it in the leftover height left a large
+        // blank under the header and parked the message above the dock.
+        Column(modifier = modifier.fillMaxWidth()) {
+            AgentHomeHeaderBlock(
+                pinnedExpanded = pinnedExpanded,
+                chatsExpanded = chatsExpanded,
+                pinnedChats = emptyList(),
+                regularCount = 0,
+                onTogglePinned = { pinnedExpanded = !pinnedExpanded },
+                onToggleChats = { chatsExpanded = !chatsExpanded },
+                onOpenListedChat = onOpenListedChat,
+            )
+            if (chatsExpanded) {
+                EmptyChatsMessage(
+                    onStartChat = onStartChat,
+                    modifier = Modifier.padding(
+                        start = spacing.homeGutter,
+                        end = spacing.homeGutter,
+                        top = spacing.lg,
+                    ),
                 )
             }
         }
-        if (pinnedExpanded) {
+    } else {
+        LazyColumn(
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(top = spacing.xxs, bottom = spacing.s112),
+        ) {
             item {
-                CanvasChatRow(
-                    title = DUA_AGENT_TITLE,
-                    subtitle = DUA_AGENT_SUBTITLE,
-                    time = DUA_AGENT_TIME,
-                    verified = true,
-                    onClick = onOpenDuaAgentChat,
-                ) {
-                    ChatAvatar(
-                        ring = if (palette.borderStrong == null) palette.bgCanvas else palette.bgSurface,
-                        miniBadge = false,
-                        size = 46.dp,
-                    ) {
-                        SignalBotBadge(46.dp)
+                AgentHomeHeaderBlock(
+                    pinnedExpanded = pinnedExpanded,
+                    chatsExpanded = chatsExpanded,
+                    pinnedChats = pinnedChats,
+                    regularCount = regularChats.size,
+                    onTogglePinned = { pinnedExpanded = !pinnedExpanded },
+                    onToggleChats = { chatsExpanded = !chatsExpanded },
+                    onOpenListedChat = onOpenListedChat,
+                )
+            }
+            if (chatsExpanded) {
+                if (regularChats.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = spacing.homeGutter, vertical = spacing.xxl),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            EmptyChatsMessage(onStartChat = onStartChat)
+                        }
+                    }
+                } else {
+                    items(regularChats.size, key = { regularChats[it].id }) { index ->
+                        val item = regularChats[index]
+                        CanvasChatRow(
+                            title = item.title,
+                            subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
+                            time = item.lastMessageAt,
+                            onClick = { onOpenListedChat(item.id, item.title) },
+                        ) {
+                            ChatAvatar(
+                                ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
+                                miniBadge = false,
+                                size = sizes.avatarRow,
+                            ) {
+                                PandaMark(
+                                    size = sizes.avatarRow,
+                                    contentDescription = item.title,
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
-        item {
-            Column {
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
-                    thickness = 0.5.dp,
-                    color = palette.border,
-                )
-                SectionHeader(
-                    icon = SectionIcon.Chat,
-                    label = "Chats \u00b7 ${conversations.size}",
-                    expanded = chatsExpanded,
-                    onToggle = { chatsExpanded = !chatsExpanded },
-                )
-            }
-        }
-        if (chatsExpanded) {
-            if (conversations.isEmpty()) {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.gutter)
-                            .padding(top = 12.dp, bottom = 16.dp),
-                    ) {
-                        Text(
-                            text = "No conversations yet",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 14.5.sp,
-                                lineHeight = 20.sp,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Chats you start will appear here.",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            } else {
-                items(conversations.size, key = { conversations[it].id }) { index ->
-                    val item = conversations[index]
+    }
+}
+
+/**
+ * The Pinned and Chats header block: "Pinned · N" → the user's pinned chats →
+ * a thin divider → "Chats · N". The divider is part of the Pinned block, so it
+ * is absent when nothing is pinned. Dua Work is not repeated here: it lives on
+ * the hero card only, and the Pinned section is drawn only when real pinned
+ * chats exist, so its count is always the real one. Shared by the scrolling
+ * list and the empty layout so the two cannot drift apart.
+ */
+@Composable
+private fun AgentHomeHeaderBlock(
+    pinnedExpanded: Boolean,
+    chatsExpanded: Boolean,
+    pinnedChats: List<ConversationItem>,
+    regularCount: Int,
+    onTogglePinned: () -> Unit,
+    onToggleChats: () -> Unit,
+    onOpenListedChat: (chatId: String, title: String) -> Unit,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val tapToOpen = stringResource(R.string.home_tap_to_open)
+    // One root Column: a LazyColumn `item {}` places its content in a single
+    // slot, so emitting three siblings here would stack them on top of each
+    // other instead of one below the next.
+    Column {
+        if (pinnedChats.isNotEmpty()) {
+            SectionHeader(
+                icon = SectionIcon.Pin,
+                label = stringResource(R.string.home_section_pinned, pinnedChats.size),
+                expanded = pinnedExpanded,
+                onToggle = onTogglePinned,
+            )
+            if (pinnedExpanded) {
+                pinnedChats.forEach { item ->
                     CanvasChatRow(
                         title = item.title,
-                        subtitle = item.lastMessagePreview.ifBlank { "Tap to open chat" },
+                        subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
                         time = item.lastMessageAt,
                         onClick = { onOpenListedChat(item.id, item.title) },
                     ) {
                         ChatAvatar(
                             ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
                             miniBadge = false,
-                            size = 46.dp,
+                            size = sizes.avatarRow,
                         ) {
                             PandaMark(
-                                size = 46.dp,
+                                size = sizes.avatarRow,
                                 contentDescription = item.title,
                             )
                         }
                     }
                 }
             }
+            // The divider belongs to the Pinned block. With nothing pinned it
+            // used to sit alone between the hero card and "Chats · N".
+            //
+            // Inset is symmetric, on the section header's TEXT edge:
+            //   gutter (14) + header inner padding (6) + icon (13) + xs (4) = 37dp
+            val dividerInset = spacing.homeGutter + spacing.sm + sizes.iconSection + spacing.xs
+            HorizontalDivider(
+                modifier = Modifier
+                    .padding(
+                        start = dividerInset,
+                        end = dividerInset,
+                        top = spacing.sm,
+                        bottom = spacing.xxs,
+                    )
+                    .testTag("home_section_divider"),
+                thickness = sizes.strokeHairline,
+                color = palette.border,
+            )
         }
+        SectionHeader(
+            icon = SectionIcon.Chat,
+            label = stringResource(R.string.home_section_chats, regularCount),
+            expanded = chatsExpanded,
+            onToggle = onToggleChats,
+        )
     }
 }
 
@@ -1520,19 +1877,22 @@ internal fun HomeBottomNav(
     onSelect: (HomeTab) -> Unit,
     modifier: Modifier = Modifier,
     /**
-     * Whether Memory has unread updates. There is no real unread-memory source
-     * yet, so it defaults to false: no dot, and TalkBack says just "Memory".
+     * Whether Space has unread updates. There is no real unread source yet, so
+     * it defaults to false: no dot, and TalkBack says just "Space".
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
-    hasUnreadMemory: Boolean = true,
+    hasUnreadSpace: Boolean = false,
+    /** The Me tab's avatar photo. Null draws the panda mark. */
+    userPhotoPath: String? = null,
 ) {
+    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
 
     val lightDock = palette.borderStrong != null
     // Lower than the shared resting elevation, and tinted by the palette so
     // Light stays glassy. Dark uses the same tokens at a lower alpha.
-    val dockElevation = if (lightDock) 3.dp else 4.dp
+    val dockElevation = if (lightDock) sizes.elevationDock else sizes.elevationCard
     val dockAmbient = if (lightDock) {
         palette.restingShadowAmbient
     } else {
@@ -1549,7 +1909,7 @@ internal fun HomeBottomNav(
             // Edge-to-edge: clear the gesture bar, then 4dp. A 12dp margin
             // sat the capsule about 12dp above the Teamily reference.
             .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
+            .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xs)
             .shadow(
                 elevation = dockElevation,
                 shape = TeamilyShapes.capsule,
@@ -1559,7 +1919,7 @@ internal fun HomeBottomNav(
             ),
         shape = TeamilyShapes.capsule,
         color = palette.bottomnavBg,
-        border = BorderStroke(1.dp, palette.borderGradient),
+        border = BorderStroke(sizes.strokeThin, palette.borderGradient),
     ) {
         Row(
             // `selectableGroup()` makes the five tabs one tab list for TalkBack
@@ -1569,6 +1929,12 @@ internal fun HomeBottomNav(
         ) {
             HomeTab.entries.forEach { tab ->
                 val active = tab == selected
+                val tabLabel = stringResource(tab.labelRes)
+                val spaceCd = if (hasUnreadSpace) {
+                    stringResource(R.string.home_tab_space_updates, tabLabel)
+                } else {
+                    tabLabel
+                }
                 val tint = if (active) palette.navSelectedContent
                 else palette.iconIdle
                 Box(
@@ -1590,7 +1956,7 @@ internal fun HomeBottomNav(
                             }
                             // 72dp tab. The selected pill is inset 6dp, so it draws at 60dp
                             // (reference 75px) instead of the old ~66dp.
-                            .height(72.dp)
+                            .height(sizes.dockTab)
                             .fillMaxWidth()
                             .semantics {
                                 role = Role.Tab
@@ -1598,9 +1964,8 @@ internal fun HomeBottomNav(
                                 this.selected = active
                                 // Matches Teamily mobile app accessibility label.
                                 // "New updates" only with a real unread source.
-                                if (tab == HomeTab.Memory) {
-                                    contentDescription =
-                                        if (hasUnreadMemory) "${tab.label}, New updates" else tab.label
+                                if (tab == HomeTab.Space) {
+                                    contentDescription = spaceCd
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -1608,7 +1973,7 @@ internal fun HomeBottomNav(
                         Box(
                             Modifier
                                 .matchParentSize()
-                                .padding(horizontal = 4.dp, vertical = 6.dp)
+                                .padding(horizontal = spacing.xs, vertical = spacing.sm)
                                 .clip(TeamilyShapes.capsule)
                                 .background(if (active) palette.navSelected else Color.Transparent)
                                 .indication(interaction, LocalIndication.current),
@@ -1616,36 +1981,41 @@ internal fun HomeBottomNav(
                         Column(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .padding(horizontal = spacing.xs, vertical = 6.dp),
+                                .padding(horizontal = spacing.xs, vertical = spacing.sm),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Box {
-                                TabGlyph(tab = tab, tint = tint, strong = active)
-                                if (tab == HomeTab.Memory && hasUnreadMemory) {
+                                TabGlyph(
+                                    tab = tab,
+                                    tint = tint,
+                                    strong = active,
+                                    userPhotoPath = userPhotoPath,
+                                )
+                                if (tab == HomeTab.Space && hasUnreadSpace) {
                                     // The reference's unread dot: 13.dp pale-green dot (#A2E4B6 fill with 2.dp #141816 outline ring)
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
-                                            .offset(x = 16.dp, y = (-5).dp)
-                                            .size(13.dp)
+                                            .offset(x = spacing.lg, y = -spacing.s5)
+                                            .size(sizes.iconSection)
                                             .clip(CircleShape)
                                             .background(palette.notificationOutline)
-                                            .padding(2.dp)
+                                            .padding(spacing.xxs)
                                             .clip(CircleShape)
                                             .background(palette.notificationDot),
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(3.dp))
+                            Spacer(Modifier.height(spacing.s3))
                             Text(
-                                text = tab.label,
+                                text = tabLabel,
                                 style = DuaGenAITextStyles.navLabel.copy(
-                                    fontSize = 12.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                 ),
                                 color = tint,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -1658,16 +2028,35 @@ internal fun HomeBottomNav(
 /**
  * One 24dp glyph per tab, drawn with [Canvas] (the kit ships
  * `material-icons-core` only). The preview page draws the same five shapes.
+ *
+ * The Me tab is the exception: it draws the user's own avatar photo in a
+ * circle, falling back to the panda mark when no photo is saved.
  */
 @Composable
-private fun TabGlyph(tab: HomeTab, tint: Color, strong: Boolean = false) {
+private fun TabGlyph(
+    tab: HomeTab,
+    tint: Color,
+    strong: Boolean = false,
+    userPhotoPath: String? = null,
+) {
+    val sizes = LocalDuaGenAISizes.current
     // The chat list keeps Chats selected. That tab's glyph is the panda
     // mark, drawn untinted at 28dp.
     if (tab == HomeTab.Chats) {
-        PandaMark(size = 28.dp)
+        PandaMark(size = sizes.iconXxl)
         return
     }
-    Canvas(Modifier.size(22.dp)) {
+    // Me is the user's face, not a drawn glyph: the same avatar the Profile
+    // screen shows, at the dock's icon size.
+    if (tab == HomeTab.Me) {
+        ProfileOrCubeAvatar(
+            photoPath = userPhotoPath,
+            size = sizes.iconLg,
+            contentDescription = "",
+        )
+        return
+    }
+    Canvas(Modifier.size(sizes.iconLg)) {
         val w = size.width
         val h = size.height
         // `--nv-icon-stroke` 1.75; the active tab uses `--nv-icon-stroke-strong` 2.25.
@@ -1713,75 +2102,1143 @@ private fun TabGlyph(tab: HomeTab, tint: Color, strong: Boolean = false) {
                 drawPath(p, color = tint, style = stroke)
             }
 
-            // A brain: two lobes split down the middle.
-            HomeTab.Memory -> {
-                val brain = Path().apply {
-                    moveTo(w * 0.5f, h * 0.20f)
-                    cubicTo(w * 0.40f, h * 0.08f, w * 0.20f, h * 0.14f, w * 0.22f, h * 0.30f)
-                    cubicTo(w * 0.06f, h * 0.36f, w * 0.06f, h * 0.58f, w * 0.18f, h * 0.64f)
-                    cubicTo(w * 0.16f, h * 0.82f, w * 0.38f, h * 0.92f, w * 0.5f, h * 0.80f)
-                    cubicTo(w * 0.62f, h * 0.92f, w * 0.84f, h * 0.82f, w * 0.82f, h * 0.64f)
-                    cubicTo(w * 0.94f, h * 0.58f, w * 0.94f, h * 0.36f, w * 0.78f, h * 0.30f)
-                    cubicTo(w * 0.80f, h * 0.14f, w * 0.60f, h * 0.08f, w * 0.5f, h * 0.20f)
-                    close()
+            // Stacked layers: three rounded squares, each offset up and right
+            // of the one below, so the stack reads as depth. This is the
+            // reference's Space glyph.
+            HomeTab.Space -> {
+                val side = w * 0.50f
+                val radius = w * 0.11f
+                // Back to front: the lowest square is drawn first so the
+                // nearer ones overlap it.
+                for (i in 2 downTo 0) {
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = Offset(w * 0.10f + w * 0.07f * i, h * 0.10f + h * 0.11f * i),
+                        size = androidx.compose.ui.geometry.Size(side, side),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                        style = stroke,
+                    )
                 }
-                drawPath(brain, color = tint, style = stroke)
-                drawLine(tint, Offset(w * 0.5f, h * 0.20f), Offset(w * 0.5f, h * 0.80f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.30f, h * 0.46f), Offset(w * 0.40f, h * 0.52f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.70f, h * 0.46f), Offset(w * 0.60f, h * 0.52f), stroke.width, StrokeCap.Round)
             }
 
-            // Stacked layers: a diamond over two chevrons.
-            HomeTab.Artifacts -> {
-                val top = Path().apply {
-                    moveTo(w * 0.5f, h * 0.12f)
-                    lineTo(w * 0.90f, h * 0.32f)
-                    lineTo(w * 0.5f, h * 0.52f)
-                    lineTo(w * 0.10f, h * 0.32f)
-                    close()
+            // Drawn above as the avatar. This branch is only for exhaustiveness.
+            HomeTab.Me -> Unit
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Agents & Discover dock tab destinations
+// ---------------------------------------------------------------------------
+
+/**
+ * The Agents / Discover list card: `TeamilyShapes.card` on `bgSurface`, a 1dp
+ * `border` edge and the resting glass shadow, with a leading [avatar], a title
+ * and one subtitle line. The whole card is one 48dp+ button for TalkBack.
+ */
+@Composable
+internal fun TeamilyListCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = sizes.listCardMin)
+            .teamilyRestingShadow(palette, TeamilyShapes.card),
+        shape = TeamilyShapes.card,
+        color = palette.bgSurface,
+        border = BorderStroke(sizes.strokeThin, palette.border),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            avatar()
+            Spacer(Modifier.width(spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AgentsScreen(
+    modifier: Modifier = Modifier,
+    agents: List<AgentItem> = emptyList(),
+    /**
+     * Load state for the roster. Null treats [agents] as already loaded, so
+     * existing previews and tests keep working. The nav host passes the real
+     * [AgentsUiState].
+     */
+    agentsState: AgentsUiState? = null,
+    /** Retry a failed agents load. The host re-runs `load()`. */
+    onRetry: () -> Unit = {},
+    /** Sign-in path for a non-retryable (401/403) agents failure. */
+    onSignIn: () -> Unit = {},
+    /** Pull-to-refresh: the list stays visible while this is true. */
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    onCreateAgent: () -> Unit = {},
+    /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
+    bottomBar: @Composable () -> Unit = {},
+    /** Opens the agent's thread on the shared `chat/{chatId}?title=` route. */
+    onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    /**
+     * Hoisted sub-tab / search / sort. Null keeps the local `rememberSaveable`
+     * copies, so previews and existing callers stay unchanged.
+     */
+    selectedTab: AgentsTab? = null,
+    onSelectTab: ((AgentsTab) -> Unit)? = null,
+    query: String? = null,
+    onQueryChange: ((String) -> Unit)? = null,
+    sort: AgentsSort? = null,
+    onSortChange: ((AgentsSort) -> Unit)? = null,
+    visibleAgents: List<AgentItem>? = null,
+    /** Non-null shows the "Browse ready-made agents" row that opens the agent catalog. */
+    onBrowseCatalog: (() -> Unit)? = null,
+    /** Non-null shows one agent's schedules in place of the tab; the callbacks below drive it. */
+    automations: AgentAutomationsUi? = null,
+    /** Non-null makes each agent in the Automations tab open its schedules. */
+    onOpenAutomations: ((AgentItem) -> Unit)? = null,
+    onCloseAutomations: () -> Unit = {},
+    onSaveTrigger: (AgentTriggerItem?, String, String, Boolean) -> Unit = { _, _, _, _ -> },
+    onToggleTrigger: (AgentTriggerItem) -> Unit = {},
+    onRunTrigger: (AgentTriggerItem) -> Unit = {},
+    onDeleteTrigger: (AgentTriggerItem) -> Unit = {},
+) {
+    if (automations != null) {
+        AgentAutomationsScreen(
+            state = automations,
+            onBack = onCloseAutomations,
+            onSave = onSaveTrigger,
+            onToggle = onToggleTrigger,
+            onRun = onRunTrigger,
+            onDelete = onDeleteTrigger,
+            modifier = modifier,
+        )
+        return
+    }
+    val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    // `borderStrong` is the light-only token, so a null value means dark mode.
+    val isDark = palette.borderStrong == null
+    val effectiveAgentsState = agentsState ?: AgentsUiState.Loaded(agents)
+    val agents = (effectiveAgentsState as? AgentsUiState.Loaded)?.agents.orEmpty()
+
+    var localTab by rememberSaveable { mutableStateOf(AgentsTab.Agents) }
+    var localQuery by rememberSaveable { mutableStateOf("") }
+    var localSort by rememberSaveable { mutableStateOf(AgentsSort.Newest) }
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
+    val selectedTabState = selectedTab ?: localTab
+    val selectTab: (AgentsTab) -> Unit = onSelectTab ?: { localTab = it }
+    val queryState = query ?: localQuery
+    val changeQuery: (String) -> Unit = onQueryChange ?: { localQuery = it }
+    val sortState = sort ?: localSort
+    val changeSort: (AgentsSort) -> Unit = onSortChange ?: { localSort = it }
+
+    val computedVisible = remember(agents, queryState, sortState) {
+        val needle = queryState.trim()
+        val matched = if (needle.isEmpty()) {
+            agents
+        } else {
+            agents.filter { agent ->
+                agent.name.contains(needle, ignoreCase = true) ||
+                    agent.description.contains(needle, ignoreCase = true)
+            }
+        }
+        when (sortState) {
+            AgentsSort.Newest -> matched
+            AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
+        }
+    }
+    val visible = visibleAgents ?: computedVisible
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = bottomBar,
+        // The header applies its own `statusBarsPadding()`, so the Scaffold must
+        // not add the system-bar inset a second time. IME (and the nav bar when
+        // no dock is passed) are applied to the content below, not here.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { inner ->
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val bottomPadding = with(density) {
+            agentsContentBottomPx(
+                imeBottomPx = WindowInsets.ime.getBottom(this),
+                navigationBarBottomPx = WindowInsets.navigationBars.getBottom(this),
+                scaffoldInnerBottomPx = inner.calculateBottomPadding().roundToPx(),
+            ).toDp()
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = inner.calculateStartPadding(layoutDirection),
+                    end = inner.calculateEndPadding(layoutDirection),
+                    top = inner.calculateTopPadding(),
+                    bottom = bottomPadding,
+                ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxSize()
+                    .statusBarsPadding(),
+            ) {
+                AgentsHeader(onCreateAgent = onCreateAgent)
+
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .testTag("agents_pull_to_refresh"),
+                ) {
+                Column(Modifier.fillMaxSize()) {
+                AgentsTabSwitcher(
+                    selected = selectedTabState,
+                    isDark = isDark,
+                    onSelect = selectTab,
+                )
+
+                when (val load = effectiveAgentsState) {
+                    is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
+                        ListLoadingState(
+                            contentDescription = stringResource(R.string.agents_loading_cd),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            testTag = "agents_loading",
+                        )
+                    } else {
+                        AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                    }
+                    is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
+                        ListErrorState(
+                            message = load.message,
+                            onRetry = onRetry,
+                            retryable = load.retryable,
+                            onSignIn = onSignIn,
+                            retryContentDescription = stringResource(R.string.agents_retry_cd),
+                            signInContentDescription = stringResource(R.string.agents_sign_in_cd),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            testTag = "agents_error",
+                        )
+                    } else {
+                        AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                    }
+                    is AgentsUiState.Loaded -> when (selectedTabState) {
+                    AgentsTab.Agents -> {
+                        AgentsSearchRow(
+                            query = queryState,
+                            onQueryChange = changeQuery,
+                            filterOpen = filterOpen,
+                            onToggleFilter = { filterOpen = !filterOpen },
+                        )
+                        if (filterOpen) {
+                            AgentsSortChips(
+                                selected = sortState,
+                                onSelect = {
+                                    changeSort(it)
+                                    filterOpen = false
+                                },
+                            )
+                        }
+                        if (onBrowseCatalog != null) {
+                            AgentCatalogEntryRow(onClick = onBrowseCatalog)
+                        }
+                        if (visible.isEmpty()) {
+                            AgentsEmptyState(
+                                modifier = Modifier.weight(1f),
+                                title = stringResource(
+                                    if (agents.isEmpty()) R.string.public_profile_no_agents
+                                    else R.string.agents_no_results_title,
+                                ),
+                                body = stringResource(
+                                    if (agents.isEmpty()) R.string.agents_empty_body
+                                    else R.string.agents_no_results_body,
+                                ),
+                                actionLabel = if (agents.isEmpty()) {
+                                    stringResource(R.string.agents_empty_action)
+                                } else {
+                                    null
+                                },
+                                onAction = onCreateAgent,
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(spacing.s12),
+                                contentPadding = PaddingValues(
+                                    start = spacing.lg,
+                                    end = spacing.lg,
+                                    top = spacing.xs,
+                                    bottom = spacing.s108,
+                                ),
+                            ) {
+                                items(visible.size, key = { visible[it].id }) { idx ->
+                                    val agent = visible[idx]
+                                    AgentCard(
+                                        agent = agent,
+                                        onChat = { onOpenChat(agent.id, agent.name) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    AgentsTab.Teams -> AgentsEmptyState(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(R.string.agents_teams_empty_title),
+                        body = stringResource(R.string.agents_teams_empty_body),
+                        actionLabel = stringResource(R.string.agents_teams_action),
+                        onAction = onCreateAgent,
+                    )
+
+                    AgentsTab.Automations -> if (onOpenAutomations != null && agents.isNotEmpty()) {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.s12),
+                            contentPadding = PaddingValues(
+                                start = spacing.lg,
+                                end = spacing.lg,
+                                top = spacing.xs,
+                                bottom = spacing.s108,
+                            ),
+                        ) {
+                            items(agents.size, key = { agents[it].id }) { idx ->
+                                AgentAutomationRow(agent = agents[idx], onOpen = { onOpenAutomations(agents[idx]) })
+                            }
+                        }
+                    } else {
+                        AgentsEmptyState(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.agents_automations_empty_title),
+                            body = stringResource(R.string.agents_automations_empty_body),
+                            actionLabel = stringResource(R.string.agents_automations_action),
+                            onAction = onCreateAgent,
+                        )
+                    }
+                    }
+                    }
                 }
-                drawPath(top, color = tint, style = stroke)
-                val mid = Path().apply {
-                    moveTo(w * 0.10f, h * 0.50f)
-                    lineTo(w * 0.5f, h * 0.70f)
-                    lineTo(w * 0.90f, h * 0.50f)
                 }
-                drawPath(mid, color = tint, style = stroke)
-                val low = Path().apply {
-                    moveTo(w * 0.10f, h * 0.68f)
-                    lineTo(w * 0.5f, h * 0.88f)
-                    lineTo(w * 0.90f, h * 0.68f)
+            }
+        }
+    }
+}
+
+/** The row on the Agents tab that opens the agent catalog. At least 48dp tall. */
+@Composable
+private fun AgentCatalogEntryRow(onClick: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val cd = stringResource(R.string.agent_catalog_browse_cd)
+    Surface(
+        shape = TeamilyShapes.md,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.xs)
+            .heightIn(min = MinTouchTarget)
+            .clip(TeamilyShapes.md)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = cd }
+            .testTag("agents_browse_catalog"),
+    ) {
+        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md)) {
+            Text(
+                text = stringResource(R.string.agent_catalog_browse_title),
+                style = DuaGenAITextStyles.rowTitle,
+            )
+            Text(
+                text = stringResource(R.string.agent_catalog_browse_body),
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+    }
+}
+
+/**
+ * Bottom inset for the Agents search field and list.
+ *
+ * [AgentsScreen] zeroes [Scaffold] system-bar insets so the header can apply
+ * `statusBarsPadding()` itself. The dock already consumes the navigation bar,
+ * so stacking IME padding on top of the Scaffold inner bottom would leave a
+ * gap above the keyboard. Taking the largest of the IME, the navigation bar
+ * (for previews or a missing dock) and the Scaffold inner bottom lifts the
+ * search field and the last list items above the keyboard without that gap.
+ */
+internal fun agentsContentBottomPx(
+    imeBottomPx: Int,
+    navigationBarBottomPx: Int,
+    scaffoldInnerBottomPx: Int,
+): Int = maxOf(imeBottomPx, navigationBarBottomPx, scaffoldInnerBottomPx)
+
+/** The three segments of the Agents tab switcher. */
+/** The order the agent list is shown in. */
+/**
+ * Header: the "Agents" title and the soft tonal `+` that opens Create Agent.
+ * The circle is 44dp inside a 48dp touch target.
+ */
+@Composable
+private fun AgentsHeader(onCreateAgent: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val newAgentCd = stringResource(R.string.agents_new_cd)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.s12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.agents_screen_title),
+            style = DuaGenAITextStyles.screenTitle,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        Box(
+            modifier = Modifier
+                .size(sizes.touchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onCreateAgent)
+                .semantics { contentDescription = newAgentCd },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(sizes.controlButton)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(sizes.iconLg),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The underline tab switcher. The active label is bold and carries a 2.5dp
+ * rounded bar; the inactive ones stay `onSurfaceVariant` with a transparent
+ * bar so the row never shifts.
+ */
+@Composable
+private fun AgentsTabSwitcher(
+    selected: AgentsTab,
+    isDark: Boolean,
+    onSelect: (AgentsTab) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val underline = if (isDark) {
+        MaterialTheme.colorScheme.secondary
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s20),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AgentsTab.entries.forEach { tab ->
+            val active = tab == selected
+            val label = when (tab) {
+                AgentsTab.Agents -> stringResource(R.string.agents_tab_agents)
+                AgentsTab.Teams -> stringResource(R.string.agents_tab_teams)
+                AgentsTab.Automations -> stringResource(R.string.agents_tab_automations)
+            }
+            Column(
+                modifier = Modifier
+                    .width(IntrinsicSize.Min)
+                    .heightIn(min = sizes.touchTarget)
+                    .clickable(role = Role.Button, onClick = { onSelect(tab) })
+                    .semantics {
+                        contentDescription = label
+                        this.selected = active
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = DuaGenAITextStyles.tabLabel.copy(
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    ),
+                    color = if (active) {
+                        MaterialTheme.colorScheme.onBackground
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(spacing.sm))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(sizes.strokeBarThick)
+                        .clip(CircleShape)
+                        .background(if (active) underline else Color.Transparent),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The capsule search field plus the bare filter button. The field is a real
+ * input: it live-filters the list by name and description.
+ */
+@Composable
+private fun AgentsSearchRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filterOpen: Boolean,
+    onToggleFilter: () -> Unit,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val searchCd = stringResource(R.string.agents_search_cd)
+    val filterCd = stringResource(R.string.agents_filter_cd)
+    val spacing = LocalDuaGenAISpacing.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.s12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .height(sizes.touchTarget),
+            shape = RoundedCornerShape(sizes.radiusField),
+            color = Color.Transparent,
+            border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = spacing.lg),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(sizes.iconBase),
+                )
+                Spacer(Modifier.width(spacing.md))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.agents_search_hint),
+                            style = DuaGenAITextStyles.tabLabel,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        singleLine = true,
+                        textStyle = DuaGenAITextStyles.fieldText.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = searchCd },
+                    )
                 }
-                drawPath(low, color = tint, style = stroke)
+            }
+        }
+        Spacer(Modifier.width(spacing.smd))
+        Box(
+            modifier = Modifier
+                .size(sizes.touchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onToggleFilter)
+                .semantics {
+                    contentDescription = filterCd
+                    if (filterOpen) selected = true
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Tune,
+                contentDescription = null,
+                tint = if (filterOpen) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(sizes.iconXl),
+            )
+        }
+    }
+}
+
+/** The sort chips the filter button reveals. */
+@Composable
+private fun AgentsSortChips(
+    selected: AgentsSort,
+    onSelect: (AgentsSort) -> Unit,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.smd),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+    ) {
+        AgentsSort.entries.forEach { option ->
+            val active = option == selected
+            val label = when (option) {
+                AgentsSort.Newest -> stringResource(R.string.agents_sort_newest)
+                AgentsSort.Name -> stringResource(R.string.agents_sort_name)
+            }
+            Surface(
+                onClick = { onSelect(option) },
+                shape = CircleShape,
+                color = if (active) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.heightIn(min = sizes.touchTarget),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = spacing.lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = DuaGenAITextStyles.chipLabel.copy(
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        color = if (active) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One agent row: a 48dp tonal avatar, the name and a two-line description, and
+ * a compact "Chat" capsule. The capsule is 38dp tall inside a 48dp target.
+ */
+@Composable
+private fun AgentCard(
+    agent: AgentItem,
+    onChat: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val chatCd = stringResource(R.string.agents_chat_cd, agent.name)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = TeamilyShapes.card,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(sizes.touchTarget)
+                    .clip(CircleShape)
+                    .background(palette.primarySoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                PandaMark(size = sizes.iconXxl, contentDescription = agent.name)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = spacing.s14),
+            ) {
+                Text(
+                    text = agent.name,
+                    style = DuaGenAITextStyles.cardTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = agent.description.ifBlank { stringResource(R.string.agents_mode_label, agent.mode) },
+                    style = DuaGenAITextStyles.cardBody,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(sizes.touchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onChat)
+                    .semantics { contentDescription = chatCd },
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.height(sizes.controlChip),
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = spacing.lg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.agents_chat_action),
+                            style = DuaGenAITextStyles.actionLabel.copy(
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A centred empty state: a title, one supporting line and an optional quick
+ * action. Used by the empty agent list and by the Teams / Automations tabs.
+ */
+@Composable
+private fun AgentsEmptyState(
+    title: String,
+    body: String,
+    actionLabel: String?,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xxxl, vertical = spacing.huge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = title,
+            style = DuaGenAITextStyles.cardTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(spacing.sm))
+        Text(
+            text = body,
+            style = DuaGenAITextStyles.cardBody,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (actionLabel != null) {
+            Spacer(Modifier.height(spacing.lg))
+            Surface(
+                onClick = onAction,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.heightIn(min = sizes.touchTarget),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = spacing.s20),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = DuaGenAITextStyles.actionLabel.copy(
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One suggested starting point, with its leading glyph. */
+private data class DiscoverCard(val title: String, val subtitle: String, val icon: ImageVector)
+
+@Composable
+fun DiscoverScreen(
+    modifier: Modifier = Modifier,
+    /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
+    bottomBar: @Composable () -> Unit = {},
+    /**
+     * Starts a NEW thread from a card on the shared chat route. The nav host
+     * gives it a fresh id; the card title is the title and first message.
+     */
+    onStartChat: (prompt: String) -> Unit = {},
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val discoverCards = listOf(
+        DiscoverCard(
+            stringResource(R.string.discover_card_landing_title),
+            stringResource(R.string.discover_card_landing_subtitle),
+            Icons.Outlined.Web,
+        ),
+        DiscoverCard(
+            stringResource(R.string.discover_card_deck_title),
+            stringResource(R.string.discover_card_deck_subtitle),
+            Icons.Outlined.Slideshow,
+        ),
+        DiscoverCard(
+            stringResource(R.string.discover_card_reconcile_title),
+            stringResource(R.string.discover_card_reconcile_subtitle),
+            Icons.AutoMirrored.Outlined.ReceiptLong,
+        ),
+        DiscoverCard(
+            stringResource(R.string.discover_card_pdf_title),
+            stringResource(R.string.discover_card_pdf_subtitle),
+            Icons.Outlined.Description,
+        ),
+    )
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = bottomBar,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.discover_screen_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+    ) { inner ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxSize()
+                .padding(horizontal = spacing.homeGutter, vertical = spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.discover_section_start),
+                    style = DuaGenAITextStyles.eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // Sample cards, not a live catalogue yet.
+                Spacer(Modifier.width(spacing.xs))
+                DemoBadge()
+            }
+            discoverCards.forEach { card ->
+                TeamilyListCard(
+                    title = card.title,
+                    subtitle = card.subtitle,
+                    onClick = { onStartChat(card.title) },
+                    avatar = {
+                        val palette = teamilyPalette()
+                        Box(
+                            modifier = Modifier
+                                .size(sizes.avatarList)
+                                .clip(DuaGenAITheme.shapes.avatarList)
+                                .background(palette.primarySoft),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                card.icon,
+                                contentDescription = null,
+                                tint = palette.primaryInk,
+                                modifier = Modifier.size(sizes.iconLg),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.AgentsSecondaryTab(selectedTab: AgentsTab, onCreateAgent: () -> Unit) {
+    when (selectedTab) {
+        AgentsTab.Agents -> Unit
+        AgentsTab.Teams -> AgentsEmptyState(
+            modifier = Modifier.weight(1f),
+            title = stringResource(R.string.agents_teams_empty_title),
+            body = stringResource(R.string.agents_teams_empty_body),
+            actionLabel = stringResource(R.string.agents_teams_action),
+            onAction = onCreateAgent,
+        )
+        AgentsTab.Automations -> AgentsEmptyState(
+            modifier = Modifier.weight(1f),
+            title = stringResource(R.string.agents_automations_empty_title),
+            body = stringResource(R.string.agents_automations_empty_body),
+            actionLabel = stringResource(R.string.agents_automations_action),
+            onAction = onCreateAgent,
+        )
+    }
+}
+
+/** The first-load state: a centred spinner, announced to TalkBack. */
+@Composable
+internal fun ListLoadingState(
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    testTag: String? = null,
+) {
+    Box(
+        modifier = modifier
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/**
+ * The error state: the message plus Retry, or Sign in when a retry cannot help
+ * (the same 401/403 rule Artifacts and Memory use).
+ */
+@Composable
+internal fun ListErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    retryContentDescription: String,
+    signInContentDescription: String,
+    modifier: Modifier = Modifier,
+    retryable: Boolean = true,
+    onSignIn: () -> Unit = {},
+    testTag: String? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val actionCd = if (retryable) retryContentDescription else signInContentDescription
+    Box(
+        modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = spacing.gutter),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(spacing.lg))
+            Button(
+                onClick = if (retryable) onRetry else onSignIn,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = actionCd },
+                shape = DuaGenAITheme.shapes.pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (retryable) R.string.action_retry else R.string.action_sign_in,
+                    ),
+                    style = DuaGenAITextStyles.button,
+                )
             }
         }
     }
 }
 
 @Preview(name = "Home Dua — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Dua — light — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Dua — light — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeDuaLight() = DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) }
 
 @Preview(name = "Home Dua — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Dua — dark — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Dua — dark — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeDuaDark() = DuaGenAITheme(darkTheme = true) { HomeScreen(mode = HomeMode.Dua) }
 
 @Preview(name = "Home Agent — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Agent — light — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Agent — light — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeAgentLight() = DuaGenAITheme(darkTheme = false) {
     HomeScreen(mode = HomeMode.Agent)
 }
 
 @Preview(name = "Home Agent — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Preview(name = "Home Agent — dark — tablet", showBackground = true, widthDp = 800, heightDp = 1280)
-@Preview(name = "Home Agent — dark — foldable", showBackground = true, widthDp = 673, heightDp = 841)
 @Composable
 private fun HomeAgentDark() = DuaGenAITheme(darkTheme = true) {
     HomeScreen(mode = HomeMode.Agent)
 }
+
+@Preview(name = "Agents \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsLight() = DuaGenAITheme(darkTheme = false) {
+    AgentsScreen(agents = previewAgents)
+}
+
+@Preview(name = "Agents \u2014 dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsDark() = DuaGenAITheme(darkTheme = true) {
+    AgentsScreen(agents = previewAgents)
+}
+
+/** Sample rows for the Agents previews only; never rendered in the app. */
+private val previewAgents = listOf(
+    AgentItem(
+        id = "preview-content-creator",
+        name = "Content Creator",
+        description = "Writes posts, captions and long-form drafts in your voice.",
+    ),
+    AgentItem(
+        id = "preview-image-prompt",
+        name = "Image Prompt Engineer",
+        description = "Turns a rough idea into a precise image prompt.",
+    ),
+    AgentItem(
+        id = "preview-visual-storyteller",
+        name = "Visual Storyteller",
+        description = "Builds a shot list and a storyboard from a brief.",
+    ),
+    AgentItem(
+        id = "preview-short-video",
+        name = "Short-Video Editing",
+        description = "Cuts a long clip into short vertical edits.",
+    ),
+    AgentItem(
+        id = "preview-frontend",
+        name = "Frontend Developer",
+        description = "Scaffolds screens and components from a spec.",
+    ),
+)
+
+@Preview(name = "Home Agent — loading — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentLoadingLight() = DuaGenAITheme(darkTheme = false) {
+    HomeScreen(mode = HomeMode.Agent, conversationsState = ConversationsUiState.Loading)
+}
+
+@Preview(name = "Home Agent — loading — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentLoadingDark() = DuaGenAITheme(darkTheme = true) {
+    HomeScreen(mode = HomeMode.Agent, conversationsState = ConversationsUiState.Loading)
+}
+
+@Preview(name = "Home Agent — error — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentErrorLight() = DuaGenAITheme(darkTheme = false) {
+    HomeScreen(
+        mode = HomeMode.Agent,
+        conversationsState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+    )
+}
+
+@Preview(name = "Home Agent — error — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun HomeAgentErrorDark() = DuaGenAITheme(darkTheme = true) {
+    HomeScreen(
+        mode = HomeMode.Agent,
+        conversationsState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+    )
+}
+
+@Preview(name = "Agents — loading — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsLoadingLight() = DuaGenAITheme(darkTheme = false) {
+    AgentsScreen(agentsState = AgentsUiState.Loading)
+}
+
+@Preview(name = "Agents — loading — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsLoadingDark() = DuaGenAITheme(darkTheme = true) {
+    AgentsScreen(agentsState = AgentsUiState.Loading)
+}
+
+@Preview(name = "Agents — error — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsErrorLight() = DuaGenAITheme(darkTheme = false) {
+    AgentsScreen(agentsState = AgentsUiState.Error("Agents load nahi ho paye."))
+}
+
+@Preview(name = "Agents — error — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AgentsErrorDark() = DuaGenAITheme(darkTheme = true) {
+    AgentsScreen(agentsState = AgentsUiState.Error("Agents load nahi ho paye."))
+}
+
+@Preview(name = "Discover \u2014 light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun DiscoverLight() = DuaGenAITheme(darkTheme = false) { DiscoverScreen() }
+
+@Preview(name = "Discover \u2014 dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun DiscoverDark() = DuaGenAITheme(darkTheme = true) { DiscoverScreen() }

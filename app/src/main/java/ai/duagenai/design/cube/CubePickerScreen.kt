@@ -1,16 +1,16 @@
 package ai.duagenai.design.cube
 
 import ai.duagenai.design.R
-import ai.duagenai.design.screens.MinTouchTarget
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.TeamilyLightPalette
-import ai.duagenai.design.theme.TeamilyMarks
-import ai.duagenai.design.theme.TeamilyMotion
-import ai.duagenai.design.theme.TeamilyPalette
-import ai.duagenai.design.theme.rememberReduceMotion
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.ui.MinTouchTarget
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyLightPalette
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.TeamilyMotion
+import ai.duagenai.design.core.designsystem.TeamilyPalette
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
@@ -37,10 +37,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +56,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -63,8 +67,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -117,10 +124,12 @@ private const val CreateAgentShapeColumns = 5
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreateAgentScreen(
-    onCreate: (name: String, silhouette: AgentSilhouette, swatch: AgentSwatch) -> Unit =
-        { _, _, _ -> },
-    onCancel: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onCreate: (name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String) -> Unit =
+        { _, _, _, _, _ -> },
+    onCancel: () -> Unit = {},
+    /** Non-null shows "describe it in one line" and writes the agent's prompt with [name] and the description. */
+    onGeneratePrompt: (suspend (description: String, name: String) -> String)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -128,6 +137,11 @@ fun CreateAgentScreen(
     var name by rememberSaveable { mutableStateOf("") }
     var silhouette by rememberSaveable { mutableStateOf(AgentSilhouette.DEFAULT) }
     var swatch by rememberSaveable { mutableStateOf(AgentSwatch.DEFAULT) }
+    var description by rememberSaveable { mutableStateOf("") }
+    var prompt by rememberSaveable { mutableStateOf("") }
+    var generating by remember { mutableStateOf(false) }
+    var generateFailed by remember { mutableStateOf(false) }
+    val generateScope = rememberCoroutineScope()
     val canCreate = name.trim().isNotEmpty()
 
     Scaffold(
@@ -139,7 +153,7 @@ fun CreateAgentScreen(
                     IconButton(onClick = onCancel) {
                         Icon(
                             Icons.Filled.Close,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onBackground,
                         )
                     }
@@ -158,11 +172,13 @@ fun CreateAgentScreen(
         },
         bottomBar = {
             Button(
-                onClick = { onCreate(name.trim(), silhouette, swatch) },
+                onClick = { onCreate(name.trim(), silhouette, swatch, description.trim(), prompt.trim()) },
                 enabled = canCreate,
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.background)
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = spacing.gutter, vertical = spacing.md)
                     .sizeIn(minHeight = MinTouchTarget),
                 shape = DuaGenAITheme.shapes.pill,
@@ -207,7 +223,7 @@ fun CreateAgentScreen(
                 animationSpec = tween(TeamilyMotion.durationSmall),
                 label = "createAgentRingAlpha",
             )
-            val allSilhouettes = remember { AgentSilhouette.values().toList() }
+            val allSilhouettes = remember { AgentSilhouette.entries }
             val cycleSilhouette: () -> Unit = {
                 val nextIndex = (allSilhouettes.indexOf(silhouette) + 1) % allSilhouettes.size
                 silhouette = allSilhouettes[nextIndex]
@@ -241,7 +257,7 @@ fun CreateAgentScreen(
                     fill = swatch.color(palette),
                     size = 132.dp,
                     shape = RectangleShape,
-                    contentDescription = "Agent preview: ${silhouette.label}, ${swatch.label}",
+                    contentDescription = stringResource(R.string.create_agent_preview_cd, silhouette.label, swatch.label),
                     showEyes = true,
                     animateMorph = true,
                 )
@@ -275,7 +291,7 @@ fun CreateAgentScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.replace('\n', ' ') },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
                 singleLine = true,
                 shape = DuaGenAITheme.shapes.pill,
                 placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
@@ -285,11 +301,68 @@ fun CreateAgentScreen(
                 ),
             )
 
+            if (onGeneratePrompt != null) {
+                Spacer(Modifier.height(spacing.md))
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it.take(500) },
+                    modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
+                    minLines = 2,
+                    placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
+                )
+                Spacer(Modifier.height(spacing.xs))
+                OutlinedButton(
+                    onClick = {
+                        generating = true
+                        generateFailed = false
+                        generateScope.launch {
+                            try {
+                                prompt = onGeneratePrompt(description.trim(), name.trim())
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                generateFailed = true
+                            } finally {
+                                generating = false
+                            }
+                        }
+                    },
+                    enabled = description.isNotBlank() && !generating,
+                    modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
+                ) {
+                    Text(
+                        stringResource(if (generating) R.string.create_agent_generating else R.string.create_agent_generate),
+                        style = DuaGenAITextStyles.button,
+                    )
+                }
+                if (generateFailed) {
+                    Text(
+                        text = stringResource(R.string.create_agent_generate_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("create_agent_generate_failed"),
+                    )
+                }
+                if (prompt.isNotEmpty()) {
+                    Spacer(Modifier.height(spacing.xs))
+                    OutlinedTextField(
+                        value = prompt,
+                        onValueChange = { prompt = it.take(8000) },
+                        modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
+                        minLines = 4,
+                        label = { Text(stringResource(R.string.create_agent_prompt_label)) },
+                    )
+                }
+            }
+
             Spacer(Modifier.height(spacing.lg))
 
             // The 15 shapes, 5 per row. Thumbnails have no eyes.
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                AgentSilhouette.values().toList().chunked(CreateAgentShapeColumns).forEach { row ->
+            Column(
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                AgentSilhouette.entries.chunked(CreateAgentShapeColumns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         row.forEach { s ->
                             AgentShapeCell(
@@ -306,11 +379,13 @@ fun CreateAgentScreen(
 
             // The colour swatches, centred and wrapping on a narrow phone.
             FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                AgentSwatch.values().forEach { entry ->
+                AgentSwatch.entries.forEach { entry ->
                     AgentSwatchDot(
                         swatch = entry,
                         color = entry.color(palette),
@@ -330,6 +405,7 @@ private fun AgentShapeCell(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val shapeCd = stringResource(R.string.create_agent_shape_cd, silhouette.label)
     Box(
         modifier = Modifier
             .size(56.dp)
@@ -347,7 +423,7 @@ private fun AgentShapeCell(
             )
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
-                contentDescription = "Shape: ${silhouette.label}"
+                contentDescription = shapeCd
                 this.selected = selected
             },
         contentAlignment = Alignment.Center,
@@ -372,13 +448,14 @@ private fun AgentSwatchDot(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val colorCd = stringResource(R.string.create_agent_color_cd, swatch.label)
     Box(
         modifier = Modifier
             .size(MinTouchTarget)
             .clip(CircleShape)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
-                contentDescription = "Color: ${swatch.label}"
+                contentDescription = colorCd
                 this.selected = selected
             },
         contentAlignment = Alignment.Center,
@@ -438,7 +515,7 @@ enum class AgentSilhouette(val label: String) {
 
         /** Parses a stored key, falling back to [DEFAULT]. */
         fun fromKey(key: String?): AgentSilhouette =
-            values().firstOrNull { it.name == key } ?: DEFAULT
+            entries.firstOrNull { it.name == key } ?: DEFAULT
     }
 }
 
@@ -477,7 +554,7 @@ enum class AgentSwatch(val label: String) {
 
         /** Parses a stored key, falling back to [DEFAULT]. */
         fun fromKey(key: String?): AgentSwatch =
-            values().firstOrNull { it.name == key } ?: DEFAULT
+            entries.firstOrNull { it.name == key } ?: DEFAULT
     }
 }
 

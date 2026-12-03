@@ -8,10 +8,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -46,31 +49,50 @@ import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ai.duagenai.design.BuildConfig
-import ai.duagenai.design.screens.ApiConfig
-import ai.duagenai.design.screens.ApiError
-import ai.duagenai.design.screens.ArtifactItem
-import ai.duagenai.design.screens.ArtifactsDataSource
-import ai.duagenai.design.screens.ArtifactsRepository
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactsDataSource
+import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.BaseRemoteRepository
+import ai.duagenai.design.data.HttpClientProvider
+import ai.duagenai.design.data.HttpStatusException
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.MemoryDataSource
+import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.MemoryUiState
+import ai.duagenai.design.data.TokenProvider
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.data.RemoteArtifactsDataSource
+import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.data.RemoteMemoryDataSource
+import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.AgentsUiState
+import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.data.ConversationsRepository
+import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.InMemoryConversationsDataSource
+import ai.duagenai.design.data.AgentsDataSource
+import kotlinx.coroutines.CompletableDeferred
+import ai.duagenai.design.data.InMemoryAgentsDataSource
+import ai.duagenai.design.data.LEGACY_OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.data.parseMessages
 import ai.duagenai.design.screens.ArtifactsScreen
-import ai.duagenai.design.screens.ArtifactsUiState
-import ai.duagenai.design.screens.BaseRemoteRepository
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.screens.HttpClientProvider
-import ai.duagenai.design.screens.HttpStatusException
-import ai.duagenai.design.screens.HttpTransport
-import ai.duagenai.design.screens.Identifiable
-import ai.duagenai.design.screens.JsonHttpClient
-import ai.duagenai.design.screens.MemoryDataSource
-import ai.duagenai.design.screens.MemoryItem
-import ai.duagenai.design.screens.MemoryRepository
 import ai.duagenai.design.screens.MemoryScreen
 import ai.duagenai.design.screens.MemorySharer
-import ai.duagenai.design.screens.MemoryUiState
-import ai.duagenai.design.screens.TokenProvider
-import ai.duagenai.design.screens.TokenStore
 import ai.duagenai.design.screens.sampleMemories
-import ai.duagenai.design.screens.UrlLauncher
+import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.screens.linesOf
 import ai.duagenai.design.screens.madeAgentColorKey
 import ai.duagenai.design.screens.madeAgentLine
@@ -80,26 +102,20 @@ import ai.duagenai.design.screens.plusLine
 import ai.duagenai.design.screens.profileAgentRows
 import ai.duagenai.design.cube.AgentSilhouette
 import ai.duagenai.design.cube.AgentSwatch
-import ai.duagenai.design.screens.UrlOpener
-import ai.duagenai.design.screens.WriteResult
-import ai.duagenai.design.screens.DuaAgentSkills
+import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.ProfileScreen
-import ai.duagenai.design.screens.RemoteAccountDataSource
-import ai.duagenai.design.screens.RemoteArtifactsDataSource
-import ai.duagenai.design.screens.RemoteChatDataSource
-import ai.duagenai.design.screens.SETTINGS_ACCOUNT_HELPER
 import ai.duagenai.design.screens.SETTINGS_EDIT_PROFILE_LABEL
 import ai.duagenai.design.screens.SETTINGS_SIGN_IN_LABEL
 import ai.duagenai.design.screens.SETTINGS_SIGN_OUT_LABEL
 import ai.duagenai.design.screens.SettingsScreen
-import ai.duagenai.design.screens.RemoteDataSource
-import ai.duagenai.design.screens.RemoteMemoryDataSource
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AGENT_TITLE
-import ai.duagenai.design.screens.PERSONAL_AGENT_CHAT_ID
-import ai.duagenai.design.screens.PERSONAL_AGENT_TITLE
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.screens.DUA_WORK_HERO_SUBTITLE
+import ai.duagenai.design.screens.DUA_WORK_TITLE
+import ai.duagenai.design.screens.HomeScreen
+import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch as coroutineLaunch
 import kotlinx.coroutines.flow.first
@@ -113,6 +129,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG
 
 /* ============================================================================
  *  The chat route, driven through the REAL navigation graph.
@@ -176,11 +194,11 @@ import org.robolectric.annotation.Config
  *
  *  AGENT'S OWN THREAD
  *  ------------------
- *  Dua Agent has a conversation of its own. The pinned "Dua Agent" row opens
- *  it through the SAME `chat/{chatId}` route every other thread uses, with
- *  [AGENT_CHAT_ID]. The hero card opens the Personal Agent on
- *  [PERSONAL_AGENT_CHAT_ID]. No new route was invented. Dua Agent's pain area
- *  holds Agent's and the user's messages, and it carries the composer.
+ *  Dua Work has a conversation of its own (single official pinned agent).
+ *  Both the hero card and the pinned "Dua Work" row open it through the SAME
+ *  `chat/{chatId}` route every other thread uses, with [AGENT_CHAT_ID]. No
+ *  new route was invented. Dua Work's pain area holds Agent's and the user's
+ *  messages, and it carries the composer.
  *
  *  THE MEMORY TAB, THE FILTER AND THE INERT GUARD
  *  ----------------------------------------------
@@ -254,21 +272,27 @@ private const val COMPOSER_PLACEHOLDER = "Type a message..."
 private const val AGENT_COMPOSER_HINT = "Ask Dua..."
 
 /**
- * The Agent-home hero card's title (the user's personal agent).
- *
- * Used to FIND the card: it is the one filled card on Agent home and tapping
- * it opens the Personal Agent thread. The title is unique to the card.
+ * The Agent-home hero card's title and subtitle (Dua Work — the single
+ * official pinned agent).
  */
-private const val AGENT_ROLE_LINE = PERSONAL_AGENT_TITLE
+private const val AGENT_ROLE_LINE = DUA_WORK_TITLE
+private const val HERO_SUBTITLE = DUA_WORK_HERO_SUBTITLE
 
 /** Agent home's section headers and header brand. */
 private const val PINNED_HEADER = "Pinned \u00b7 1"
 private const val CHATS_HEADER = "Chats \u00b7 0"
 
+/**
+ * The screen-edge inset every Agent-home element shares: `DuaGenAISpacing.homeGutter`
+ * (10dp, measured from the Teamily AI reference). The top bar, the search row,
+ * the hero card, both section headers and the empty state all start on this one
+ * vertical line.
+ */
+private const val GUTTER_DP = 10f
+
 /** res/values/strings.xml demo_label. */
 private const val DEMO_LABEL = "Demo"
 private const val APP_NAME_TEXT = "Dua Gen AI"
-private const val DUA_AGENT_ROW = "Dua Agent"
 
 /* The composer's controls, by their TalkBack descriptions. */
 private const val ATTACH_LABEL = "Attach"
@@ -319,6 +343,9 @@ private const val COMING_SOON = "Jaldi aa raha hai"
  * tab's indicator moved.
  */
 private const val MEMORY_HEADING = "Memory"
+
+/** The Space screen's Artifact | Memory segmented control's Memory cell. */
+private const val MEMORY_PANE_LABEL = "Memory"
 private const val MEMORY_EMPTY = "Abhi koi memory nahi hai"
 
 /** The Artifacts placeholder screen's markers (`ArtifactsScreen.kt`). */
@@ -393,15 +420,17 @@ private const val ARTIFACTS_NO_MATCH_CLEAR = "Clear filter"
 private const val ARTIFACTS_IMAGE_ITEM = "Brand Hero Banner"
 
 /**
- * The preview caption's two states (audit fix #8).
+ * The row's own description (the reference's list anatomy).
  *
- * The caption is `"<title> · <type> · <size>"`, built from the artifact itself.
- * These are the distinctive halves of the first card's and the image card's
- * captions, so asserting one and then the other proves the caption FOLLOWS the
- * selection instead of being a fixed string.
+ * The reference draws each artifact as a ROW, not a card with a preview
+ * caption, so the caption these two constants used to assert is gone. The row
+ * publishes `"<title>, <type>"` as its content description, which is what the
+ * long-press and the tap are addressed by — so asserting the first row's and
+ * the image row's description proves the LIST rendered both, and that the
+ * description is built from the artifact rather than being a fixed string.
  */
-private const val ARTIFACTS_CAPTION_FIRST = "Q3 Launch Deck · Webpage"
-private const val ARTIFACTS_CAPTION_IMAGE = "Brand Hero Banner · Image"
+private const val ARTIFACTS_CAPTION_FIRST = "Q3 Launch Deck, Webpage"
+private const val ARTIFACTS_CAPTION_IMAGE = "Brand Hero Banner, Image"
 
 /**
  * The Memory filter's markers (the Artifacts pattern, applied to Memory).
@@ -431,9 +460,6 @@ private const val ARTIFACT_DELETE_CONFIRM = "Delete"
 private const val ARTIFACT_DELETE_CANCEL = "Cancel"
 private const val ARTIFACT_UNDO = "Undo"
 private const val ARTIFACT_DELETED_SNACK = "Artifact deleted"
-
-/** The pull-to-refresh indicator's description. */
-private const val ARTIFACTS_REFRESHING = "Refreshing artifacts"
 
 /**
  * The long-press context menu's three actions (this fix).
@@ -645,6 +671,40 @@ private class FailingWriteMemoryDataSource(
     }
 }
 
+
+/** A conversations source whose fetch never completes — used to pin the Loading UI. */
+private class HangingConversationsDataSource : ConversationsDataSource by InMemoryConversationsDataSource() {
+    override suspend fun fetch(): List<ConversationItem> {
+        CompletableDeferred<Unit>().await()
+        return emptyList()
+    }
+
+    override suspend fun fetch(query: String?): List<ConversationItem> = fetch()
+}
+
+/** A conversations source whose fetch always fails with [error]. */
+private class FailingConversationsDataSource(
+    private val error: ApiError,
+) : ConversationsDataSource by InMemoryConversationsDataSource() {
+    override suspend fun fetch(): List<ConversationItem> = throw error
+    override suspend fun fetch(query: String?): List<ConversationItem> = throw error
+}
+
+/** An agents source whose fetch never completes — used to pin the Loading UI. */
+private class HangingAgentsDataSource : AgentsDataSource by InMemoryAgentsDataSource() {
+    override suspend fun fetch(): List<AgentItem> {
+        CompletableDeferred<Unit>().await()
+        return emptyList()
+    }
+}
+
+/** An agents source whose fetch always fails with [error]. */
+private class FailingAgentsDataSource(
+    private val error: ApiError,
+) : AgentsDataSource by InMemoryAgentsDataSource() {
+    override suspend fun fetch(): List<AgentItem> = throw error
+}
+
 /**
  * A fake [HttpTransport] that records every call and returns a canned body.
  *
@@ -702,6 +762,10 @@ class DuaGenAINavHostTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    /** Dock tab copy, resolved from strings.xml so tests keep using HomeTab.label. */
+    private val HomeTab.label: String
+        get() = compose.activity.getString(labelRes)
+
     /**
      * Session and host overrides are process-wide. A test that signs in or
      * repoints [ApiConfig] must not leak into the next one: the UI tests depend
@@ -712,7 +776,7 @@ class DuaGenAINavHostTest {
         // Mute / Pin now persist in the process-wide DataStore: a test that
         // toggles a built-in agent must not leak it into the next one.
         runBlocking {
-            val settings = ai.duagenai.design.screens.SettingsStore(compose.activity.applicationContext)
+            val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
             BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) }
         }
         TokenStore.token = null
@@ -727,7 +791,10 @@ class DuaGenAINavHostTest {
     private lateinit var navController: NavHostController
 
     /** Launches the graph. Call at most once per test — see rule 1 above. */
-    private fun launch() {
+    private fun launch(
+        conversationsRepositoryOverride: ConversationsRepository? = null,
+        agentsRepositoryOverride: AgentsRepository? = null,
+    ) {
         navController = TestNavHostController(compose.activity).apply {
             // Navigation Compose needs its navigator registered before the graph
             // is attached; TestNavHostController does not do it for you.
@@ -743,6 +810,8 @@ class DuaGenAINavHostTest {
                     navController = navController,
                     signedOutArtifacts = demoArtifacts,
                     signedOutMemories = sampleMemories,
+                    conversationsRepositoryOverride = conversationsRepositoryOverride,
+                    agentsRepositoryOverride = agentsRepositoryOverride,
                 )
             }
         }
@@ -899,11 +968,11 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(MCP_LABEL, 0)
     }
 
-    /** Opens Dua Agent's thread the way a user does: Agent mode -> pinned row. */
+    /** Opens Dua Work's thread the way a user does: Agent mode -> pinned row. */
     private fun openAgentThread() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(DUA_AGENT_ROW).performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
     }
 
@@ -974,6 +1043,21 @@ class DuaGenAINavHostTest {
     }
 
     /**
+     * Opens the Memory screen the way a user now reaches it: the Space tab,
+     * then the Memory cell of the Artifact | Memory segmented control.
+     *
+     * Memory is no longer a dock tab (the reference dock is Chats / Agents /
+     * Discover / Space / Me), so a test that clicked a "Memory" dock item would
+     * be testing a control that no longer exists. This drives the real path.
+     */
+    private fun openMemoryFromSpace() {
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(MEMORY_PANE_LABEL).performClick()
+        compose.waitForIdle()
+    }
+
+    /**
      * Opens a conversation by navigating straight to its chat route — what a
      * real history row (or a deep link) does once conversations exist. The
      * drawer ships no sample rows, so the UI path has nothing to tap yet;
@@ -1006,14 +1090,14 @@ class DuaGenAINavHostTest {
 
     @Test
     fun colorSchemes_mapSurfaceRolesFromPalette_primaryUnchanged() {
-        val light = ai.duagenai.design.theme.DuaGenAITheme.lightScheme(
-            ai.duagenai.design.theme.TeamilyLightPalette,
+        val light = ai.duagenai.design.core.designsystem.DuaGenAITheme.lightScheme(
+            ai.duagenai.design.core.designsystem.TeamilyLightPalette,
         )
-        val dark = ai.duagenai.design.theme.DuaGenAITheme.darkScheme(
-            ai.duagenai.design.theme.TeamilyDarkPalette,
+        val dark = ai.duagenai.design.core.designsystem.DuaGenAITheme.darkScheme(
+            ai.duagenai.design.core.designsystem.TeamilyDarkPalette,
         )
-        val lp = ai.duagenai.design.theme.TeamilyLightPalette
-        val dp = ai.duagenai.design.theme.TeamilyDarkPalette
+        val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
+        val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
         // Freeze primary stays #087C45 in both schemes.
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), light.primary)
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), dark.primary)
@@ -1070,8 +1154,8 @@ class DuaGenAINavHostTest {
         assertNotVisible("Search")
         assertNotVisible(HomeTab.Managed.label)
         assertNotVisible(HomeTab.Discover.label)
-        assertNotVisible(HomeTab.Memory.label)
-        assertNotVisible(HomeTab.Artifacts.label)
+        assertNotVisible(HomeTab.Space.label)
+        assertNotVisible(HomeTab.Me.label)
 
         // No chat row either: Dua's home is empty, so no conversation title is
         // on screen and no per-chat cube is drawn.
@@ -1217,12 +1301,20 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        // The reference's chat-list home: search row, hero card, Pinned · 1
-        // with Dua Agent, the (empty) Chats section, and the floating dock.
+        // The reference's chat-list home: search row, hero card, the (empty)
+        // Chats section, and the floating dock. Dua Work appears once, on the
+        // hero card; the Pinned section is absent because nothing is pinned.
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
-        assertVisible(PINNED_HEADER)
-        assertVisible(DUA_AGENT_ROW)
+        assertVisible(HERO_SUBTITLE)
+        assertNotVisible(PINNED_HEADER)
+        assertEquals(
+            "Dua Work must render once, on the hero card only",
+            1,
+            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
+        )
+        compose.onNodeWithTag("home_hero_card").assertExists()
+        // The hero avatar carries the reference's verified badge.
         assertVisibleDescCount("Verified", 1)
         assertVisible(CHATS_HEADER)
         compose.onNodeWithTag("home_pull_to_refresh").assertExists()
@@ -1310,11 +1402,11 @@ class DuaGenAINavHostTest {
         openCreateAgent()
 
         createButton().assertIsNotEnabled()
-        compose.onNode(hasSetTextAction()).performTextInput("   ")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("   ")
         compose.waitForIdle()
         createButton().assertIsNotEnabled()
 
-        compose.onNode(hasSetTextAction()).performTextInput("Ava")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("Ava")
         compose.waitForIdle()
         createButton().assertIsEnabled()
     }
@@ -1324,7 +1416,7 @@ class DuaGenAINavHostTest {
     fun createSavesTheAgentAndLandsOnProfileAgents() {
         openCreateAgent()
 
-        compose.onNode(hasSetTextAction()).performTextInput("  Research Buddy ")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("  Research Buddy ")
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").performClick()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").performClick()
         compose.waitForIdle()
@@ -1349,7 +1441,7 @@ class DuaGenAINavHostTest {
     @Test
     fun closeFromCreateAgentSavesNothing() {
         openCreateAgent()
-        compose.onNode(hasSetTextAction()).performTextInput("Draft")
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput("Draft")
         compose.onNodeWithContentDescription("Close").performClick()
         compose.waitForIdle()
 
@@ -1396,14 +1488,16 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Agent mode").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.HOME, currentRoute())
-        // Agent home: avatar, brand, +, search, Personal Agent, Pinned, Chats, dock.
+        // Agent home: avatar, brand, +, search, Dua Work hero, Pinned, Chats, dock.
         assertVisibleDescCount("Open menu", 1)
         assertVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
-        assertVisible(PINNED_HEADER)
-        assertVisible(DUA_AGENT_ROW)
+        assertVisible(HERO_SUBTITLE)
+        // Dua Work lives on the hero card only; no Pinned section without
+        // real pinned chats.
+        assertNotVisible(PINNED_HEADER)
         assertVisible(CHATS_HEADER)
         for (tab in HomeTab.entries) assertVisible(tab.label)
         // Option D: no Dua | Agent pill on Agent home.
@@ -1429,18 +1523,14 @@ class DuaGenAINavHostTest {
         assertNotVisible(PINNED_HEADER)
     }
 
-    /** The Pinned and Chats section headers collapse and expand their rows. */
+    /** The Chats section header collapses and expands its rows. */
     @Test
     fun theSectionHeadersCollapseAndExpand() {
         launch()
         switchTo(HomeMode.Agent)
 
-        compose.onNodeWithText(PINNED_HEADER).performClick()
-        compose.waitForIdle()
-        assertNotVisible(DUA_AGENT_ROW)
-        compose.onNodeWithText(PINNED_HEADER).performClick()
-        compose.waitForIdle()
-        assertVisible(DUA_AGENT_ROW)
+        // No pinned chats exist, so the Pinned section is not drawn at all.
+        assertNotVisible(PINNED_HEADER)
 
         compose.onNodeWithText(CHATS_HEADER).performClick()
         compose.waitForIdle()
@@ -1510,7 +1600,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // Offline canned reply in a thread.
-        compose.onNodeWithText(DUA_AGENT_ROW).performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
         val before = demoCount()
         compose.onNode(hasSetTextAction()).performTextInput("Hi")
@@ -1578,8 +1668,8 @@ class DuaGenAINavHostTest {
         for ((tab, route) in listOf(
             HomeTab.Managed to DuaGenAIRoutes.AGENTS,
             HomeTab.Discover to DuaGenAIRoutes.DISCOVER,
-            HomeTab.Memory to DuaGenAIRoutes.MEMORY,
-            HomeTab.Artifacts to DuaGenAIRoutes.ARTIFACTS,
+            HomeTab.Space to DuaGenAIRoutes.ARTIFACTS,
+            HomeTab.Me to DuaGenAIRoutes.PROFILE,
         )) {
             compose.onAllNodes(hasText(tab.label) and hasClickAction()).onLast().performClick()
             compose.waitForIdle()
@@ -1611,40 +1701,315 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * No real unread-memory source yet: by default the Memory tab draws no
-     * dot and announces just "Memory". With hasUnreadMemory = true the old
-     * "Memory, New updates" label comes back.
+     * No real unread source yet: by default the Space tab draws no dot and
+     * announces just "Space". With hasUnreadSpace = true the
+     * "Space, New updates" label comes back.
      */
     @Test
-    fun memoryTabHasNoUnreadDotUntilARealSourceSaysSo() {
+    fun spaceTabHasNoUnreadDotUntilARealSourceSaysSo() {
         val unread = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ai.duagenai.design.screens.HomeBottomNav(
                     selected = HomeTab.Chats,
                     onSelect = {},
-                    hasUnreadMemory = unread.value,
+                    hasUnreadSpace = unread.value,
                 )
             }
         }
         compose.waitForIdle()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Memory")).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Space")).fetchSemanticsNodes().size)
         assertEquals(
             0,
-            compose.onAllNodes(hasContentDescription("Memory, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
         )
-        val bounds = compose.onNode(hasContentDescription("Memory")).fetchSemanticsNode().boundsInRoot
+        val bounds = compose.onNode(hasContentDescription("Space")).fetchSemanticsNode().boundsInRoot
 
         compose.runOnIdle { unread.value = true }
         compose.waitForIdle()
         assertEquals(
             1,
-            compose.onAllNodes(hasContentDescription("Memory, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
         )
         // Same tab size with or without the dot: the dock layout does not move.
         assertEquals(
             bounds,
-            compose.onNode(hasContentDescription("Memory, New updates")).fetchSemanticsNode().boundsInRoot,
+            compose.onNode(hasContentDescription("Space, New updates")).fetchSemanticsNode().boundsInRoot,
+        )
+    }
+
+    /**
+     * Both section headers ("Pinned · 1", "Chats · 0") must be a 48dp-tall,
+     * full-width tap target.
+     *
+     * They used to be `sizeIn(minHeight = 34.dp)` with no `fillMaxWidth`, so the
+     * clickable box was 34dp tall and only as wide as its content (~100dp). Two
+     * consequences, both pinned here:
+     *
+     *   1. 34dp is below the Material 3 / WCAG 2.5.8 48dp minimum touch target.
+     *   2. The empty space to the right of the label looked like part of the
+     *      header row but did nothing when tapped, because the Row wrapped its
+     *      content instead of filling the list width.
+     */
+    @Test
+    fun sectionHeadersAre48dpTallAndFullWidth() {
+        launch()
+        switchTo(HomeMode.Agent)
+
+        val density = compose.density.density
+        val minHeight = 48f * density - 1f
+        val rootWidth = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.width
+        // The row is inset by the screen gutter (14dp) on each side, so a
+        // full-width header is the root width minus 28dp. 1dp of tolerance for
+        // rounding.
+        val minWidth = rootWidth - 2f * GUTTER_DP * density - 1f
+
+        for (label in listOf(CHATS_HEADER)) {
+            val b = compose.onNode(hasText(label) and hasClickAction())
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "section header \"$label\" must be >= 48dp tall, was ${b.height / density}dp",
+                b.height >= minHeight,
+            )
+            assertTrue(
+                "section header \"$label\" must span the full row width, was " +
+                    "${b.width / density}dp of ${rootWidth / density}dp",
+                b.width >= minWidth,
+            )
+        }
+    }
+
+    /**
+     * Every Agent-home element starts on ONE left edge: the screen gutter.
+     *
+     * The hero card used to be inset 10dp, the section headers 6dp and the empty
+     * state 14dp, so the screen had three different left edges and read ragged.
+     * All three now use `DuaGenAISpacing.gutter` (14dp), which is what the top bar
+     * and the search row already used.
+     */
+    @Test
+    fun agentHomeElementsShareOneLeftGutter() {
+        launch()
+        switchTo(HomeMode.Agent)
+
+        val density = compose.density.density
+        val expected = GUTTER_DP * density
+        // 1dp of tolerance: the capsule clip and the avatar ring round by a
+        // fraction of a pixel, and the hero card carries a 0.5dp border.
+        val tolerance = 1f * density
+
+        val heroLeft = compose
+            .onNode(hasTestTag("home_hero_card") and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot.left
+        val chatsLeft = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot.left
+        val emptyLeft = compose.onNodeWithTag("home_empty_chats_state")
+            .fetchSemanticsNode().boundsInRoot.left
+
+        for ((name, left) in listOf(
+            "hero card" to heroLeft,
+            "Chats header" to chatsLeft,
+            "empty state" to emptyLeft,
+        )) {
+            assertTrue(
+                "$name must start at the ${GUTTER_DP}dp gutter, was ${left / density}dp",
+                kotlin.math.abs(left - expected) <= tolerance,
+            )
+        }
+    }
+
+    /**
+     * The empty Chats copy sits under the Chats header.
+     *
+     * Centring it in the leftover list height left a large blank between
+     * "Chats · 0" and the message, so the copy looked parked above the dock.
+     * It now follows the header by one section gap (`spacing.lg`, 16dp).
+     */
+    @Test
+    fun emptyChatsStateSitsUnderTheChatsHeader() {
+        launch()
+        switchTo(HomeMode.Agent)
+
+        val density = compose.density.density
+        val viewport = compose.onNodeWithTag("home_pull_to_refresh")
+            .fetchSemanticsNode().boundsInRoot
+        val headerBottom = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot.bottom
+        val empty = compose.onNodeWithTag("home_empty_chats_state")
+            .fetchSemanticsNode().boundsInRoot
+        val gap = empty.top - headerBottom
+
+        assertTrue(
+            "empty state must sit one section gap under the Chats header, gap was " +
+                "${gap / density}dp",
+            gap in (12f * density)..(24f * density),
+        )
+        assertTrue(
+            "empty state must stay in the top of the list, its top was " +
+                "${(empty.top - viewport.top) / density}dp of ${viewport.height / density}dp",
+            empty.top < viewport.top + viewport.height * 0.45f,
+        )
+    }
+
+    /**
+     * The section divider is part of the Pinned block.
+     *
+     * With no pinned chats it used to draw anyway, a rule with nothing above it
+     * between the hero card and "Chats · 0". It is absent in that state. When a
+     * real pinned chat exists it is inset symmetrically to the header text edge:
+     *
+     *   inset = gutter (14) + header inner padding (6) + icon (13) + xs (4) = 37dp
+     *
+     * Both sides use the same value. The inset is derived from the same constants
+     * the composable uses, so this test fails if either side drifts.
+     */
+    @Test
+    fun sectionDividerIsHiddenWhenNothingIsPinned() {
+        launch()
+        switchTo(HomeMode.Agent)
+        assertEquals(
+            "the divider must be absent when nothing is pinned",
+            0,
+            compose.onAllNodesWithTag("home_section_divider", useUnmergedTree = true)
+                .fetchSemanticsNodes().size,
+        )
+    }
+
+    @Test
+    fun sectionDividerIsInsetToTheContentNotFullBleed() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversations = listOf(
+                        ConversationItem(id = "chat_pin_1", title = "Launch Checklist", pinned = true),
+                    ),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        val density = compose.density.density
+        val rootWidth = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.width
+        val divider = compose
+            .onNodeWithTag("home_section_divider", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+
+        // 37dp: the "Pinned"/"Chats" label's left edge, used on BOTH sides.
+        val inset = (GUTTER_DP + 6f + 13f + 4f) * density
+        val expectedStart = inset
+        val expectedEnd = rootWidth - inset
+        val tolerance = 1.5f * density
+
+        assertTrue(
+            "divider must start on the header text edge (${expectedStart / density}dp), " +
+                "was ${divider.left / density}dp",
+            kotlin.math.abs(divider.left - expectedStart) <= tolerance,
+        )
+        assertTrue(
+            "divider must end symmetrically at ${expectedEnd / density}dp, " +
+                "was ${divider.right / density}dp",
+            kotlin.math.abs(divider.right - expectedEnd) <= tolerance,
+        )
+        // Symmetry is the point: both insets must be equal, not merely close to
+        // their own expected values.
+        val leftInset = divider.left
+        val rightInset = rootWidth - divider.right
+        assertTrue(
+            "divider insets must be symmetric, left ${leftInset / density}dp vs " +
+                "right ${rightInset / density}dp",
+            kotlin.math.abs(leftInset - rightInset) <= tolerance,
+        )
+        // And it must NOT be full-bleed any more.
+        assertTrue(
+            "divider must not span the full screen width, was " +
+                "${divider.width / density}dp of ${rootWidth / density}dp",
+            divider.width < rootWidth - 2f * GUTTER_DP * density,
+        )
+    }
+
+    /**
+     * The hero card carries its title only — no trailing label.
+     *
+     * The card used to render a right-aligned trailing label. That slot held a
+     * hardcoded fake timestamp ("Mon") with no real source behind it, and it
+     * competed with the title for width. It has been removed, so the title now
+     * owns the full content width and nothing sits on the card's right edge.
+     */
+    @Test
+    fun heroCardHasNoTrailingLabel() {
+        launch()
+        switchTo(HomeMode.Agent)
+
+        val density = compose.density.density
+        val card = compose
+            .onNode(hasTestTag("home_hero_card") and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot
+
+        // The old trailing-label slot must be gone entirely.
+        assertEquals(
+            "hero card must not render a trailing label any more",
+            0,
+            compose.onAllNodesWithTag("home_hero_trailing_label", useUnmergedTree = true)
+                .fetchSemanticsNodes().size,
+        )
+
+        val title = compose
+            .onNodeWithTag("home_hero_title", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "hero title must sit inside the card, title ${title.left / density}.." +
+                "${title.right / density}dp vs card ${card.left / density}.." +
+                "${card.right / density}dp",
+            title.left >= card.left - 1f * density && title.right <= card.right + 1f * density,
+        )
+
+        // The real check: on the title's own line, inside the card, the title is
+        // the ONLY text. A trailing label would be a second text node sitting to
+        // the right of the title on that same line.
+        //
+        // Note we deliberately do NOT assert on the title's measured width. A
+        // Compose Text reports its intrinsic (text) width, not the width it was
+        // offered, so a short title like "Dua Work" never fills
+        // the card even when nothing competes with it. Asserting a width
+        // fraction tests the string, not the layout.
+        val textNodesInCard = compose
+            .onAllNodes(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNodes()
+            .map { it.boundsInRoot }
+            .filter { it.left >= card.left - 1f * density && it.right <= card.right + 1f * density }
+            // The card's own node can carry a merged Text key; it is the card,
+            // not a label, so drop anything that spans the whole card.
+            .filter { it.width < card.width - 1f * density }
+
+        val titleLine = textNodesInCard.filter { node ->
+            val centreY = (node.top + node.bottom) / 2f
+            centreY >= title.top && centreY <= title.bottom
+        }
+        assertEquals(
+            "hero card title line must carry exactly one text node (the title), " +
+                "found ${titleLine.size}: " +
+                titleLine.joinToString { "${it.left / density}..${it.right / density}dp" },
+            1,
+            titleLine.size,
+        )
+        // …and that one node is the title itself, not something else.
+        assertTrue(
+            "the only text on the hero title line must be the title, was at " +
+                "${titleLine.first().left / density}dp vs title at ${title.left / density}dp",
+            kotlin.math.abs(titleLine.first().left - title.left) <= 1f * density,
+        )
+        // Nothing may sit to the right of the title on its line — that is exactly
+        // where the removed trailing label used to be.
+        val rightOfTitle = titleLine.filter { it.left >= title.right - 1f * density }
+        assertEquals(
+            "nothing may render to the right of the hero title any more, found " +
+                "${rightOfTitle.size} node(s)",
+            0,
+            rightOfTitle.size,
         )
     }
 
@@ -1653,10 +2018,26 @@ class DuaGenAINavHostTest {
         assertEquals(HomeTab.Chats, homeTabFor(DuaGenAIRoutes.HOME))
         assertEquals(HomeTab.Managed, homeTabFor(DuaGenAIRoutes.AGENTS))
         assertEquals(HomeTab.Discover, homeTabFor(DuaGenAIRoutes.DISCOVER))
-        assertEquals(HomeTab.Memory, homeTabFor(DuaGenAIRoutes.MEMORY))
-        assertEquals(HomeTab.Artifacts, homeTabFor(DuaGenAIRoutes.ARTIFACTS))
+        assertEquals(HomeTab.Space, homeTabFor(DuaGenAIRoutes.ARTIFACTS))
+        assertEquals(HomeTab.Me, homeTabFor(DuaGenAIRoutes.PROFILE))
+        // Memory is a real route but NOT a dock tab any more.
+        assertEquals(null, homeTabFor(DuaGenAIRoutes.MEMORY))
         assertEquals(null, homeTabFor(DuaGenAIRoutes.SETTINGS))
         assertEquals(5, HomeTab.entries.size)
+    }
+
+    /**
+     * The dock is the reference's five tabs, in the reference's order.
+     *
+     * Pinned as a list, not a count: a rename or a reorder is exactly the kind
+     * of change that would otherwise slip through a size assertion.
+     */
+    @Test
+    fun theDockIsChatsAgentsDiscoverSpaceMe() {
+        assertEquals(
+            listOf("Chats", "Agents", "Discover", "Space", "Me"),
+            HomeTab.entries.map { it.label },
+        )
     }
 
     @Test
@@ -1664,8 +2045,7 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         assertEquals(
             "the Memory tab must open the memory screen",
@@ -1693,8 +2073,7 @@ class DuaGenAINavHostTest {
     fun theMemoryScreenRendersTheMemoryList() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         assertVisible(MEMORY_FIRST_ITEM)
         assertVisible(MEMORY_LAST_ITEM)
@@ -1772,7 +2151,7 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         assertEquals(
@@ -1800,15 +2179,21 @@ class DuaGenAINavHostTest {
     fun theArtifactsScreenRendersTheArtifactGrid() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         assertVisible(ARTIFACTS_FIRST_ITEM)
-        assertVisible(ARTIFACTS_LAST_ITEM)
-        // A type chip and a timestamp from the first card.
+        // A type chip and a timestamp from the first row. The row renders the
+        // timestamp as "Created <when>", so the assertion is a substring.
         assertVisible("Webpage")
-        assertVisible("Aaj")
+        assertVisibleSubstring("Aaj")
         assertNotVisible(ARTIFACTS_EMPTY)
+
+        // The list is a LazyColumn, so the last row is reached by scrolling —
+        // asserting it proves the whole list is wired, not just the first screen.
+        compose.onNodeWithText(ARTIFACTS_LAST_ITEM).performScrollTo()
+        compose.waitForIdle()
+        assertVisible(ARTIFACTS_LAST_ITEM)
     }
 
     /**
@@ -1825,10 +2210,10 @@ class DuaGenAINavHostTest {
     fun theArtifactsFilterButtonOpensTheSheetAndFiltersTheGrid() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
-        // The unfiltered grid: a document and an image are both on screen.
+        // The unfiltered list: a webpage and an image are both on screen.
         assertVisible(ARTIFACTS_FIRST_ITEM)          // Q3 Launch Deck (Webpage)
         assertVisible(ARTIFACTS_IMAGE_ITEM)          // Brand Hero Banner (Image)
 
@@ -1838,15 +2223,16 @@ class DuaGenAINavHostTest {
         assertVisible(ARTIFACTS_FILTER_SHEET_TITLE)
         assertVisible(ARTIFACTS_FILTER_CLEAR)
 
-        // Applying "Image" narrows the grid: the image stays, the webpage goes.
-        // The chip is addressed by its own description, because the cards also
+        // Applying "Image" narrows the list: the image stays, the webpage goes.
+        // The chip is addressed by its own description, because the rows also
         // carry their type as text.
         compose.onNodeWithContentDescription("Filter: $ARTIFACTS_FILTER_IMAGE").performClick()
         compose.waitForIdle()
         assertVisible(ARTIFACTS_IMAGE_ITEM)
         assertNotVisible(ARTIFACTS_FIRST_ITEM)
 
-        // Clear restores the full grid.
+        // Clear restores the full list. The sheet's Clear also closes it, so the
+        // list underneath is what the assertion sees.
         compose.onNodeWithText(ARTIFACTS_FILTER_CLEAR).performClick()
         compose.waitForIdle()
         assertVisible(ARTIFACTS_FIRST_ITEM)
@@ -1863,12 +2249,16 @@ class DuaGenAINavHostTest {
     fun aFilterWithNoMatchesShowsTheNoMatchPanel() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Filter: Link").performClick()
+        compose.waitForIdle()
+        // The sheet stays open so several types can be picked; Done closes it and
+        // reveals the list underneath.
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
 
         // The panel names the filter and offers the way out — never a blank area.
@@ -1883,28 +2273,27 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Audit fix #8 — the preview caption describes the SELECTED artifact.
+     * The row's description is built from the artifact, not a fixed string.
      *
-     * The caption is built from the artifact's own name, type and size, so it
-     * must change when a different card is selected. Asserting the first card's
-     * caption, then a second card's, proves it follows the selection rather than
-     * being a fixed string.
+     * The reference draws artifacts as ROWS, so the old "preview caption" is
+     * gone. What replaces this assertion is the row's own content description:
+     * it must name the artifact AND its type, and it must differ per row. That
+     * is what the long-press and the tap are addressed by, so a description
+     * that was a constant would break both gestures.
      */
     @Test
-    fun thePreviewCaptionFollowsTheSelectedArtifact() {
+    fun theArtifactRowDescriptionIsBuiltFromTheArtifact() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
-        // The caption starts on the first card.
-        assertVisibleSubstring(ARTIFACTS_CAPTION_FIRST)
+        // The first row's description names its title and its type.
+        assertVisibleDescCount(ARTIFACTS_CAPTION_FIRST, 1)
 
-        // Selecting another card moves the caption to that card.
-        compose.onNodeWithText(ARTIFACTS_IMAGE_ITEM).performClick()
-        compose.waitForIdle()
-        assertVisibleSubstring(ARTIFACTS_CAPTION_IMAGE)
-        assertNotVisible(ARTIFACTS_CAPTION_FIRST)
+        // A different row carries a different description — so it is derived,
+        // not a constant.
+        assertVisibleDescCount(ARTIFACTS_CAPTION_IMAGE, 1)
     }
 
     /**
@@ -1950,8 +2339,7 @@ class DuaGenAINavHostTest {
     fun theMemoryFilterChipNarrowsTheList() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         // Unfiltered: a project memory and a preference memory are both there.
         assertVisible(MEMORY_PROJECT_ITEM)
@@ -1978,8 +2366,7 @@ class DuaGenAINavHostTest {
     fun theMemorySearchFiltersTheList() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         // The search field is there (its placeholder is showing)…
         assertVisible(MEMORY_SEARCH_HINT)
@@ -2004,8 +2391,7 @@ class DuaGenAINavHostTest {
     fun aMemoryFilterWithNoMatchesShowsTheNoMatchPanel() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Memory.label).performClick()
-        compose.waitForIdle()
+        openMemoryFromSpace()
 
         compose.onNodeWithContentDescription(MEMORY_CHIP_TASK).performClick()
         compose.waitForIdle()
@@ -2033,7 +2419,7 @@ class DuaGenAINavHostTest {
     fun swipingAnArtifactCardOpensTheDeleteConfirmation() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         assertVisible(ARTIFACTS_IMAGE_ITEM)
@@ -2064,7 +2450,7 @@ class DuaGenAINavHostTest {
     fun undoingADeleteRestoresTheArtifact() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText(ARTIFACTS_IMAGE_ITEM).performTouchInput { swipeLeft() }
@@ -2089,7 +2475,7 @@ class DuaGenAINavHostTest {
     fun cancellingTheDeleteConfirmationKeepsTheArtifact() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText(ARTIFACTS_IMAGE_ITEM).performTouchInput { swipeLeft() }
@@ -2138,25 +2524,21 @@ class DuaGenAINavHostTest {
     // ------------------------------------------- long-press context menu
 
     /**
-     * Long-pressing a card opens the CONTEXT MENU, and its Open action moves the
-     * preview caption to that card.
+     * Long-pressing a row opens the CONTEXT MENU with its actions.
      *
-     * The menu is the new surface: it used to be that a long-press opened the
-     * delete dialog directly. Now it opens a menu of three actions, and Open is
-     * the one that selects the card — which is what the caption follows. Both
-     * halves are asserted, so a menu that opened but did nothing would fail.
+     * The menu is the surface a long-press owns: Open, Open in new tab,
+     * Revisions, Share (disabled) and Delete. Asserting the three addressable
+     * ones proves the menu opened with its real items rather than an empty
+     * popup.
      */
     @Test
-    fun longPressOpensTheContextMenuAndOpenUpdatesTheCaption() {
+    fun longPressOpensTheContextMenu() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
-        // The caption starts on the first card.
-        assertVisibleSubstring(ARTIFACTS_CAPTION_FIRST)
-
-        // Long-press the image card: the menu opens with all three actions.
+        // Long-press the image row: the menu opens with its actions.
         compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
             .performTouchInput { longClick() }
         compose.waitForIdle()
@@ -2164,11 +2546,10 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(MENU_SHARE_IMAGE, 1)
         assertVisibleDescCount(MENU_DELETE_IMAGE, 1)
 
-        // Open selects the card, so the caption follows it.
+        // Open closes the menu — the row is already the subject.
         compose.onNodeWithContentDescription(MENU_OPEN_IMAGE).performClick()
         compose.waitForIdle()
-        assertVisibleSubstring(ARTIFACTS_CAPTION_IMAGE)
-        assertNotVisible(ARTIFACTS_CAPTION_FIRST)
+        assertVisibleDescCount(MENU_OPEN_IMAGE, 0)
     }
 
     /**
@@ -2182,7 +2563,7 @@ class DuaGenAINavHostTest {
     fun theContextMenuShareItemIsDisabled() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
@@ -2210,7 +2591,7 @@ class DuaGenAINavHostTest {
     fun theContextMenuDeleteOpensTheConfirmation() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Artifacts.label).performClick()
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
@@ -3028,7 +3409,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("HISTORY")
         assertEquals(DuaGenAIRoutes.HOME, currentRoute())
         assertVisible(CHATS_HEADER)
-        assertVisible(PINNED_HEADER)
+        assertNotVisible(PINNED_HEADER)
         assertVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisibleDescCount("Dua mode", 0)
@@ -3179,7 +3560,7 @@ class DuaGenAINavHostTest {
         launch()
         openDrawer()
 
-        compose.onNodeWithTag(ai.duagenai.design.screens.DRAWER_AVATAR_TAG).assertExists()
+        compose.onNodeWithTag(ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG).assertExists()
     }
 
     // ------------------------------------------------- drawer avatar -> Settings
@@ -3433,11 +3814,11 @@ class DuaGenAINavHostTest {
     // ------------------------------------------------- Agent's own thread
 
     /**
-     * The hero card opens the Personal Agent thread.
+     * The hero card opens Dua Work's official thread.
      *
-     * That thread is a normal chat ([PERSONAL_AGENT_CHAT_ID]), so a signed-in
-     * send posts `mode: "auto"` to the API. It uses the same `chat/{chatId}`
-     * route as every other conversation.
+     * That thread is [AGENT_CHAT_ID], so a signed-in send posts `mode: "agent"`
+     * and the skill ids to the engine. It uses the same `chat/{chatId}` route
+     * as every other conversation.
      */
     @Test
     fun tappingThePinnedAgentCardOpensAgentsOwnThread() {
@@ -3445,8 +3826,9 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Agent)
 
         assertVisible(AGENT_ROLE_LINE)
+        assertVisible(HERO_SUBTITLE)
 
-        compose.onNodeWithText(AGENT_ROLE_LINE).performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
         assertEquals(
@@ -3455,29 +3837,30 @@ class DuaGenAINavHostTest {
             currentRoute(),
         )
         val args = navController.currentBackStackEntry?.arguments
-        assertEquals(PERSONAL_AGENT_CHAT_ID, args?.getString("chatId"))
-        assertEquals(PERSONAL_AGENT_TITLE, args?.getString("title"))
+        assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
+        assertEquals(DUA_WORK_TITLE, args?.getString("title"))
     }
 
     /**
-     * The pinned Dua Agent row opens Dua Agent's thread.
+     * The hero card opens Dua Work's thread.
      *
      * The id is [AGENT_CHAT_ID], which is what sends `mode: "agent"` and the
-     * skill ids to the engine. The row stays the same visual; it is now a button.
+     * skill ids to the engine. The Pinned section no longer carries a second
+     * Dua Work row, so the hero card is the one entry point.
      */
     @Test
-    fun tappingTheDuaAgentRowOpensTheAgentThread() {
+    fun tappingTheDuaWorkHeroCardOpensTheAgentThread() {
         launch()
         switchTo(HomeMode.Agent)
 
-        assertVisible(DUA_AGENT_ROW)
-        compose.onNodeWithText(DUA_AGENT_ROW).performClick()
+        assertVisible(HERO_SUBTITLE)
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
         assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
         val args = navController.currentBackStackEntry?.arguments
         assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
-        assertEquals(DUA_AGENT_TITLE, args?.getString("title"))
+        assertEquals(DUA_WORK_TITLE, args?.getString("title"))
     }
 
     /** One of the listed chats opens its own existing thread id. */
@@ -3509,14 +3892,14 @@ class DuaGenAINavHostTest {
     fun agentsThreadShowsTheConversationAndTheComposer() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(DUA_AGENT_ROW).performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
         // The thread is open…
         assertOnChat()
 
-        // …it is Dua Agent's, so its top bar carries that name…
-        assertVisible(DUA_AGENT_TITLE)
+        // …it is Dua Work's, so its top bar carries that name…
+        assertVisible(DUA_WORK_TITLE)
 
         // …and the pain area is the honest empty thread, not a scripted
         // dialogue. Saying something fills it — that flow has its own test.
@@ -3538,7 +3921,7 @@ class DuaGenAINavHostTest {
     fun sendingAMessageAddsItToTheThreadAndAgentReplies() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(DUA_AGENT_ROW).performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
         // Type into the composer's field: the trailing control turns from the
@@ -3711,7 +4094,7 @@ class DuaGenAINavHostTest {
     fun backFromAgentsThreadReturnsToAgentsHome() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(DUA_AGENT_ROW).performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
         assertOnChat()
 
@@ -3782,7 +4165,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(failWith = 500)
         val client = JsonHttpClient(transport = transport, label = "Memory request")
 
-        val error = runCatching { client.requestOrThrow("GET", "https://api.example/v1/memories") }
+        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/memories") } }
             .exceptionOrNull()
 
         assertTrue("a non-2xx must throw an ApiError", error is ApiError)
@@ -3811,7 +4194,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(failWith = 401)
         val client = JsonHttpClient(transport = transport, label = "Artifacts request")
 
-        val error = runCatching { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
+        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
             .exceptionOrNull() as ApiError
 
         assertEquals(401, error.status)
@@ -3834,7 +4217,7 @@ class DuaGenAINavHostTest {
         val transport = HttpTransport { _, _, _, _ -> throw java.io.IOException("no route to host") }
         val client = JsonHttpClient(transport = transport, label = "Artifacts request")
 
-        val error = runCatching { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
+        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
             .exceptionOrNull() as ApiError
 
         assertEquals("a network failure has no status", null, error.status)
@@ -3869,7 +4252,7 @@ class DuaGenAINavHostTest {
             tokenProvider = TokenProvider { "tok-123" },
         )
 
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
         assertEquals("one call must reach the transport", 1, transport.tokens.size)
         assertEquals(
@@ -3891,7 +4274,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(response = "[]")
         val client = JsonHttpClient(transport = transport, label = "Request")
 
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
         assertEquals("the default must be anonymous", null, transport.tokens[0])
     }
@@ -3913,9 +4296,9 @@ class DuaGenAINavHostTest {
             tokenProvider = TokenProvider { current },
         )
 
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
         current = "second"
-        client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+        runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
         assertEquals(
             "each request must read the provider again",
@@ -4527,7 +4910,7 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * A normal thread posts `mode: "auto"` to the API. Dua Agent posts
+     * A normal thread posts `mode: "auto"` to the API. Dua Work posts
      * `mode: "agent"` plus the skill ids to the engine, and SSE text chunks
      * are joined. A non-SSE agent body falls back to `{"text":"..."}`.
      */
@@ -4543,7 +4926,7 @@ class DuaGenAINavHostTest {
             "",
         ).joinToString("\n")
         val transport = RecordingTransport { url ->
-            if (url.startsWith("https://engine.example")) sse else """{"text":"from api"}"""
+            if (url.endsWith("/api/agent/chat")) sse else """{"text":"from api"}"""
         }
         val source = RemoteChatDataSource(
             client = JsonHttpClient(transport = transport, label = "Chat request"),
@@ -4551,7 +4934,7 @@ class DuaGenAINavHostTest {
         val skills = DuaAgentSkills.ids.toSet()
 
         val auto = kotlinx.coroutines.runBlocking {
-            source.sendMessage(PERSONAL_AGENT_CHAT_ID, "Hi there", skills)
+            source.sendMessage("chat_david_park", "Hi there", skills)
         }
         val agent = kotlinx.coroutines.runBlocking {
             source.sendMessage(AGENT_CHAT_ID, "Build it", skills)
@@ -4560,7 +4943,8 @@ class DuaGenAINavHostTest {
         assertEquals("from api", auto)
         assertEquals("Hello world", agent)
         assertEquals("https://api.example/api/chat", transport.calls[0].second)
-        assertEquals("https://engine.example/api/chat", transport.calls[1].second)
+        // Dua Work goes through the Node agent gateway (friend circle + daily quota), not the engine host.
+        assertEquals("https://api.example/api/agent/chat", transport.calls[1].second)
 
         val autoBody = JSONObject(transport.bodies[0]!!)
         assertEquals("Dua", autoBody.getString("model"))
@@ -4697,21 +5081,26 @@ class DuaGenAINavHostTest {
 
     // ------------------------------------------- genuine Teamily UI wiring
 
-    /** Personal Agent's thread: its quick-action chips are live and send like typing. */
+    /** The hero card opens Dua Work's official thread, where sending yields an agent reply. */
     @Test
-    fun personalAgentThreadShowsTheQuickActionChips() {
+    fun heroCardOpensDuaWorkOfficialThreadAndSendsMessage() {
         TokenStore.token = null
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithText(AGENT_ROLE_LINE).performClick()
+        compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
         assertEquals(
-            ai.duagenai.design.screens.PERSONAL_AGENT_CHAT_ID,
+            AGENT_CHAT_ID,
             navController.currentBackStackEntry?.arguments?.getString("chatId"),
         )
-        assertVisible("Try asking:")
-        val chip = ai.duagenai.design.screens.PERSONAL_AGENT_QUICK_ACTIONS.first()
-        compose.onNodeWithText(chip).performClick()
+        assertEquals(
+            DUA_WORK_TITLE,
+            navController.currentBackStackEntry?.arguments?.getString("title"),
+        )
+        assertVisible(DUA_WORK_TITLE)
+        assertVisible("No messages yet")
+        compose.onNode(hasSetTextAction()).performTextInput("Plan our sprint")
+        compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasText("I've picked that up", substring = true))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
@@ -4719,22 +5108,22 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Dua Agent's thread header pill: verified check; avatar/name open Dua
-     * Agent's profile, whose robot action opens the workspace.
+     * Dua Work's thread header pill: verified check; avatar/name open Dua
+     * Work's profile, whose robot action opens the workspace.
      */
     @Test
     fun duaAgentThreadHeaderWorkspaceOpensTheWorkspace() {
         openAgentThread()
         assertVisibleDescCount("Verified", 1)
         assertVisible("Invite")
-        clickVisibleText(DUA_AGENT_TITLE)
+        clickVisibleText(DUA_WORK_TITLE)
         assertEquals(DuaGenAIRoutes.AGENT_PROFILE, currentRoute())
         assertEquals(AGENT_CHAT_ID, navController.currentBackStackEntry?.arguments?.getString("agentId"))
         compose.onNodeWithContentDescription("Open agent workspace").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.AGENT_WORKSPACE, currentRoute())
         assertVisible("Agent workspace")
-        assertVisible(DUA_AGENT_TITLE)
+        assertVisible(DUA_WORK_TITLE)
     }
 
     // ------------------------------------- every agent: profile & workspace
@@ -4755,7 +5144,7 @@ class DuaGenAINavHostTest {
         clickVisibleText("Webpage Developer")
     }
 
-    /** A regular agent's header pill opens THAT agent's profile, not Dua Agent's. */
+    /** A regular agent's header pill opens THAT agent's profile, not Dua Work's. */
     @Test
     fun aRegularAgentsHeaderOpensItsOwnProfile() {
         launch()
@@ -4769,8 +5158,90 @@ class DuaGenAINavHostTest {
         assertEquals("chat_webpage_developer", args?.getString("agentId"))
         assertEquals("Webpage Developer", args?.getString("name"))
         assertTrue(compose.onAllNodesWithText("Webpage Developer").fetchSemanticsNodes().count { isOnScreen(it) } >= 2)
-        assertNotVisible(DUA_AGENT_TITLE)
+        assertNotVisible(DUA_WORK_TITLE)
         assertVisible("AI")
+    }
+
+    /**
+     * The Space dot is FED, not just drawn.
+     *
+     * The defect this pins: `hasUnreadSpace` was fully implemented — 13dp dot,
+     * 2dp ring, "Space, New updates" label, two palette tokens, a test — but
+     * `DuaGenAINavHost` never passed it. The flag was permanently false, so the
+     * dot could never appear, and the existing test passed because it asserted
+     * the dot's ABSENCE.
+     *
+     * Here the host is launched with artifacts the user has not seen, so the
+     * dot must be there; opening Space marks them seen, so it must go away.
+     */
+    @Test
+    fun theSpaceDotAppearsForUnseenArtifactsAndClearsWhenSpaceIsOpened() {
+        launch()
+        switchTo(HomeMode.Agent)
+        // The artifacts load is asynchronous (the in-memory source has a delay),
+        // so the dot cannot be asserted on the first frame: wait for the load to
+        // land, which is exactly when the flag becomes true.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Space, New updates"))
+                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+        }
+
+        // Opening Space is what marks them read.
+        compose.onAllNodes(hasText(HomeTab.Space.label) and hasClickAction()).onLast().performClick()
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.ARTIFACTS, currentRoute())
+
+        // Back on Home the dot is gone: the user has now seen the list.
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Space, New updates"))
+                .fetchSemanticsNodes().count { isOnScreen(it) } == 0
+        }
+    }
+
+    /**
+     * A group the user created shows the name they typed in the header.
+     *
+     * The defect this pins: New Group's `onCreate` passed the typed name into
+     * the route, but nothing proved the header actually rendered it — the
+     * screen's own default was a hardcoded "Webpage Developer", so a group
+     * could open titled with an unrelated agent's name and every test would
+     * still pass.
+     */
+    @Test
+    fun aCreatedGroupShowsItsTypedNameInTheHeader() {
+        launch()
+        compose.runOnUiThread {
+            navController.navigate(DuaGenAIRoutes.chat("group_abc123", "Q4 Planning"))
+        }
+        compose.waitForIdle()
+
+        assertVisible("Q4 Planning")
+        assertNotVisible("Webpage Developer")
+        // The group's own subtitle, not the agent claim.
+        assertVisible("Group · members")
+        assertNotVisible(CHAT_MARKER)
+    }
+
+    /**
+     * A group is not an agent: no "Agent · always on" claim, and no agent pill.
+     *
+     * The header used to say "Agent · always on" for EVERY non-agent thread,
+     * including a group the user made — a claim about an agent that does not
+     * exist behind that thread.
+     */
+    @Test
+    fun aGroupThreadDoesNotClaimToBeAnAgent() {
+        launch()
+        compose.runOnUiThread {
+            navController.navigate(DuaGenAIRoutes.chat("group_abc123", "Q4 Planning"))
+        }
+        compose.waitForIdle()
+
+        assertNotVisible(CHAT_MARKER)
+        assertNotVisible("Invite")
+        assertVisible("Group · members")
     }
 
     /** A person's or group's thread keeps the plain header: no pill, no Invite. */
@@ -4852,7 +5323,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Pin to Top").assertIsOn()
     }
 
-    /** The agent's workspace and Overview carry its name, not "Dua Agent". */
+    /** The agent's workspace and Overview carry its name, not "Dua Work". */
     @Test
     fun workspaceAndOverviewShowTheAgentsName() {
         openWebpageDeveloperProfile()
@@ -4861,14 +5332,14 @@ class DuaGenAINavHostTest {
         assertEquals(DuaGenAIRoutes.AGENT_WORKSPACE, currentRoute())
         assertVisible("Agent workspace")
         assertVisible("Webpage Developer")
-        assertNotVisible(DUA_AGENT_TITLE)
+        assertNotVisible(DUA_WORK_TITLE)
 
         compose.onNodeWithText("Overview").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.AGENT_OVERVIEW, currentRoute())
         assertVisible("Pick up where Webpage Developer left off")
         assertVisible("Webpage Developer")
-        assertNotVisible("Pick up where Dua Agent left off")
+        assertNotVisible("Pick up where Dua Work left off")
     }
 
     /** Waits for the switch labelled [label] to read On (Mute / Pin persist asynchronously). */
@@ -4887,7 +5358,7 @@ class DuaGenAINavHostTest {
             compose.runOnUiThread { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) }
             compose.waitForIdle()
         }
-        compose.onNode(hasSetTextAction()).performTextInput(name)
+        compose.onNode(hasTestTag("create_agent_name")).performTextInput(name)
         compose.waitForIdle()
         createButton().performClick()
         compose.waitForIdle()
@@ -4925,13 +5396,13 @@ class DuaGenAINavHostTest {
 
         // Each agent's own data: a transcript line and its flags.
         val transcripts = androidx.lifecycle.ViewModelProvider(compose.activity)[
-            ai.duagenai.design.screens.ChatTranscriptStore::class.java,
+            ai.duagenai.design.data.ChatTranscriptStore::class.java,
         ]
         compose.runOnUiThread {
             transcripts.append(beta, ai.duagenai.design.screens.SavedMessage(ai.duagenai.design.screens.SavedMessage.USER, "beta-only", "now"))
             transcripts.append(gamma, ai.duagenai.design.screens.SavedMessage(ai.duagenai.design.screens.SavedMessage.USER, "gamma-only", "now"))
         }
-        val settings = ai.duagenai.design.screens.SettingsStore(compose.activity.applicationContext)
+        val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
         runBlocking {
             settings.setAgentMuted(beta, true)
             settings.setAgentPinned(beta, true)
@@ -5045,7 +5516,7 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun muteAndPinStayPerAgentAndSurviveHostRecreation() {
-        val settings = ai.duagenai.design.screens.SettingsStore(compose.activity.applicationContext)
+        val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
         runBlocking { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
         navController = TestNavHostController(compose.activity).apply {
             navigatorProvider.addNavigator(ComposeNavigator())
@@ -5097,7 +5568,7 @@ class DuaGenAINavHostTest {
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun theProfilePhotoSaveReplaceAndClearUpdateVersionAndPath() {
         val context = compose.activity.applicationContext
-        val settings = ai.duagenai.design.screens.SettingsStore(context)
+        val settings = ai.duagenai.design.data.SettingsStore(context)
         runBlocking {
             settings.clearProfilePhoto()
             val v0 = settings.profilePhotoVersion.first()
@@ -5109,7 +5580,7 @@ class DuaGenAINavHostTest {
             val v1 = settings.profilePhotoVersion.first()
             assertTrue(v1 > v0)
             assertEquals(p1, settings.profilePhotoPath.first())
-            val shown = ai.duagenai.design.screens.SettingsStore.decodeSampledFile(p1)
+            val shown = ai.duagenai.design.data.SettingsStore.decodeSampledFile(p1)
             assertTrue("decoded=${shown?.width}x${shown?.height} file=${java.io.File(p1).length()}", shown != null && maxOf(shown.width, shown.height) <= 512)
 
             // Replace (gallery path): a NEW file, a higher version, the old file gone.
@@ -5121,7 +5592,7 @@ class DuaGenAINavHostTest {
             assertTrue(v2 > v1)
             assertEquals(p2, settings.profilePhotoPath.first())
             assertFalse(java.io.File(p1).exists())
-            val replaced = ai.duagenai.design.screens.SettingsStore.decodeSampledFile(p2!!)
+            val replaced = ai.duagenai.design.data.SettingsStore.decodeSampledFile(p2!!)
             assertTrue(replaced != null && maxOf(replaced.width, replaced.height) <= 1024)
 
             // An unreadable uri saves nothing.
@@ -5135,9 +5606,9 @@ class DuaGenAINavHostTest {
             assertTrue(settings.profilePhotoVersion.first() > v2)
         }
         // The sample size keeps the longest side at or above the target.
-        assertEquals(1, ai.duagenai.design.screens.SettingsStore.sampleSizeFor(500, 300, 512))
-        assertEquals(2, ai.duagenai.design.screens.SettingsStore.sampleSizeFor(1500, 800, 512))
-        assertEquals(8, ai.duagenai.design.screens.SettingsStore.sampleSizeFor(4096, 3072, 512))
+        assertEquals(1, ai.duagenai.design.data.SettingsStore.sampleSizeFor(500, 300, 512))
+        assertEquals(2, ai.duagenai.design.data.SettingsStore.sampleSizeFor(1500, 800, 512))
+        assertEquals(8, ai.duagenai.design.data.SettingsStore.sampleSizeFor(4096, 3072, 512))
     }
 
     /**
@@ -5192,7 +5663,7 @@ class DuaGenAINavHostTest {
     @Test
     fun theSessionPersistenceSavesAndClearsTheToken() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.screens.SessionPersistence.get(context)
+        val persistence = ai.duagenai.design.data.SessionPersistence.get(context)
         runBlocking {
             persistence.write("tok-saved")
             assertEquals("tok-saved", persistence.read())
@@ -5201,7 +5672,7 @@ class DuaGenAINavHostTest {
         }
         // noBackupFilesDir is `<data>/no_backup`, which Auto Backup never includes.
         assertEquals(context.noBackupFilesDir.name, persistence.file.parentFile?.name)
-        assertEquals(ai.duagenai.design.screens.SessionPersistence.FILE_NAME, persistence.file.name)
+        assertEquals(ai.duagenai.design.data.SessionPersistence.FILE_NAME, persistence.file.name)
         assertTrue("the session file must exist after a write", persistence.file.exists())
     }
 
@@ -5209,7 +5680,7 @@ class DuaGenAINavHostTest {
     @Test
     fun persistToRestoresTheSavedTokenAndSignOutClearsIt() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.screens.SessionPersistence.get(context)
+        val persistence = ai.duagenai.design.data.SessionPersistence.get(context)
         runBlocking { persistence.write("tok-restored") }
         TokenStore.token = null
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
@@ -5231,6 +5702,282 @@ class DuaGenAINavHostTest {
             scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
             TokenStore.token = null
         }
+    }
+
+    /**
+     * HomeScreen renders Dua Work once (the hero card), includes pinned
+     * conversations in `Pinned \u00b7 <count>`, renders non-pinned conversations
+     * in `Chats \u00b7 <count>`, preserves collapse/expand, and wires the hero
+     * and regular-row clicks.
+     */
+    @Test
+    fun homeScreenRendersDuaWorkHeroPinnedAndRegularChatsAndCollapse() {
+        var duaWorkClicks = 0
+        val listedClicks = mutableListOf<Pair<String, String>>()
+        val items = listOf(
+            ConversationItem(id = "chat_pin_1", title = "Launch Checklist", pinned = true),
+            ConversationItem(id = "chat_reg_1", title = "Research Notes", pinned = false),
+            ConversationItem(id = "chat_reg_2", title = "Design Review", pinned = false),
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversations = items,
+                    onOpenDuaWorkChat = { duaWorkClicks++ },
+                    onOpenListedChat = { chatId, title -> listedClicks += chatId to title },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        assertVisible(AGENT_ROLE_LINE)
+        assertVisible(HERO_SUBTITLE)
+        // Dua Work appears exactly once: the hero card. The Pinned section
+        // holds only real pinned chats, so its count is the real one.
+        assertEquals(
+            "Dua Work must render once, on the hero card only",
+            1,
+            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
+        )
+        assertVisible("Pinned \u00b7 1")
+        assertVisible("Launch Checklist")
+        assertVisible("Chats \u00b7 2")
+        assertVisible("Research Notes")
+        assertVisible("Design Review")
+        assertNotVisible("No conversations yet")
+
+        compose.onNodeWithTag("home_hero_card").performClick()
+        compose.onNodeWithText("Research Notes").performClick()
+        compose.waitForIdle()
+        assertEquals(1, duaWorkClicks)
+        assertEquals(listOf("chat_reg_1" to "Research Notes"), listedClicks)
+
+        compose.onNodeWithText("Pinned \u00b7 1").performClick()
+        compose.waitForIdle()
+        assertNotVisible("Launch Checklist")
+        assertVisible("Research Notes")
+
+        compose.onNodeWithText("Pinned \u00b7 1").performClick()
+        compose.waitForIdle()
+        assertVisible("Launch Checklist")
+    }
+
+    /**
+     * Official agent helpers recognize `"dua-work"` and fallback `"dua-agent"`
+     * while rejecting non-official agent ids, map backend agentIds cleanly,
+     * route official chats to the engine, and protect official agents from
+     * deletion.
+     */
+    @Test
+    fun officialAgentMappingSupportsDuaWorkAndLegacyFallback() {
+        val customAgentId = "custom-agent"
+        assertTrue(isOfficialAgentId(OFFICIAL_AGENT_ID))
+        assertTrue(isOfficialAgentId(LEGACY_OFFICIAL_AGENT_ID))
+        assertFalse(isOfficialAgentId(customAgentId))
+
+        assertTrue(isOfficialAgentThread(AGENT_CHAT_ID))
+        assertTrue(isOfficialAgentThread(OFFICIAL_AGENT_ID))
+        assertTrue(isOfficialAgentThread(LEGACY_OFFICIAL_AGENT_ID))
+        assertFalse(isOfficialAgentThread(customAgentId))
+
+        val body = """
+            {"messages":[
+              {"role":"assistant","content":"hi","agentId":"dua-work","createdAt":"1"},
+              {"role":"assistant","content":"legacy","agentId":"dua-agent","createdAt":"2"},
+              {"role":"assistant","content":"custom","agentId":"$customAgentId","createdAt":"3"}
+            ]}
+        """.trimIndent()
+        val parsed = parseMessages(body)
+        assertEquals(3, parsed.size)
+        assertEquals(DUA_WORK_TITLE, parsed[0].agentName)
+        assertEquals(DUA_WORK_TITLE, parsed[1].agentName)
+        assertEquals(customAgentId, parsed[2].agentName)
+
+        val prevApi = ApiConfig.overrideBaseUrl
+        val prevEngine = ApiConfig.overrideEngineBaseUrl
+        try {
+            ApiConfig.overrideBaseUrl = "https://api.example"
+            ApiConfig.overrideEngineBaseUrl = "https://engine.example"
+            val transport = RecordingTransport { url ->
+                if (url.endsWith("/api/agent/chat")) {
+                    "data: {\"type\":\"text\",\"text\":\"ok\"}\n\n"
+                } else {
+                    """{"text":"auto"}"""
+                }
+            }
+            val source = RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
+            runBlocking {
+                source.sendMessage(OFFICIAL_AGENT_ID, "a", emptySet())
+                source.sendMessage(LEGACY_OFFICIAL_AGENT_ID, "b", emptySet())
+                source.sendMessage(customAgentId, "c", emptySet())
+            }
+            assertEquals("https://api.example/api/agent/chat", transport.calls[0].second)
+            assertEquals("https://api.example/api/agent/chat", transport.calls[1].second)
+            assertEquals("https://api.example/api/chat", transport.calls[2].second)
+        } finally {
+            ApiConfig.overrideBaseUrl = prevApi
+            ApiConfig.overrideEngineBaseUrl = prevEngine
+        }
+
+        val ds = InMemoryAgentsDataSource(
+            seed = listOf(
+                AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_WORK_TITLE),
+                AgentItem(id = LEGACY_OFFICIAL_AGENT_ID, name = DUA_WORK_TITLE),
+                AgentItem(id = customAgentId, name = "Custom"),
+            ),
+        )
+        runBlocking {
+            val duaWorkBlocked = runCatching { ds.delete(OFFICIAL_AGENT_ID) }.isFailure
+            val legacyBlocked = runCatching { ds.delete(LEGACY_OFFICIAL_AGENT_ID) }.isFailure
+            assertTrue(duaWorkBlocked)
+            assertTrue(legacyBlocked)
+            ds.delete(customAgentId)
+            assertEquals(listOf(OFFICIAL_AGENT_ID, LEGACY_OFFICIAL_AGENT_ID), ds.fetch().map { it.id })
+        }
+    }
+
+
+    // ------------------------------------------- Loading / Error are not empty
+
+    @Test
+    fun agentHomeShowsASpinnerWhileConversationsLoadAndNotTheEmptyCta() {
+        launch(conversationsRepositoryOverride = ConversationsRepository(HangingConversationsDataSource()))
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithTag("home_conversations_loading").assertExists()
+        assertNotVisible("No conversations yet")
+        assertNotVisible("Start a chat")
+    }
+
+    @Test
+    fun agentHomeShowsRetryWhenConversationsFailAndNotTheEmptyCta() {
+        val repo = ConversationsRepository(
+            FailingConversationsDataSource(
+                ApiError(status = 500, retryable = true, userMessage = "Conversations load nahi ho paye."),
+            ),
+        )
+        launch(conversationsRepositoryOverride = repo)
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithTag("home_conversations_error").assertExists()
+        assertVisible("Conversations load nahi ho paye.")
+        assertVisible("Retry")
+        assertNotVisible("No conversations yet")
+        assertNotVisible("Start a chat")
+        assertEquals(1, repo.loadCount)
+        clickVisibleText("Retry")
+        compose.waitForIdle()
+        assertEquals(2, repo.loadCount)
+        compose.onNodeWithTag("home_conversations_error").assertExists()
+    }
+
+    @Test
+    fun agentHomeShowsSignInWhenConversationsFailWithAuthError() {
+        launch(
+            conversationsRepositoryOverride = ConversationsRepository(
+                FailingConversationsDataSource(
+                    ApiError(status = 401, retryable = false, userMessage = "Conversations: sign-in required."),
+                ),
+            ),
+        )
+        switchTo(HomeMode.Agent)
+        assertVisible("Conversations: sign-in required.")
+        assertVisible("Sign in")
+        assertNotVisible("Retry")
+        clickVisibleText("Sign in")
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+    }
+
+    @Test
+    fun drawerShowsASpinnerWhileConversationsLoadAndNotTheEmptyHistory() {
+        launch(conversationsRepositoryOverride = ConversationsRepository(HangingConversationsDataSource()))
+        openDrawer()
+        compose.onNodeWithTag("drawer_history_loading").assertExists()
+        // The closed drawer is still composed, so the loading tag is enough.
+        // The empty copy must not be the thing on the open sheet.
+        assertEquals(
+            "empty history must not show while loading",
+            0,
+            compose.onAllNodesWithText("No conversations yet").fetchSemanticsNodes().count { isOnScreen(it) },
+        )
+    }
+
+    @Test
+    fun drawerShowsRetryWhenConversationsFail() {
+        launch(
+            conversationsRepositoryOverride = ConversationsRepository(
+                FailingConversationsDataSource(
+                    ApiError(status = 500, retryable = true, userMessage = "Conversations load nahi ho paye."),
+                ),
+            ),
+        )
+        openDrawer()
+        compose.onNodeWithTag("drawer_history_error").assertExists()
+        assertVisible("Conversations load nahi ho paye.")
+        assertVisible("Retry")
+        assertEquals(
+            "empty history must not replace an error",
+            0,
+            compose.onAllNodesWithText("No conversations yet").fetchSemanticsNodes().count { isOnScreen(it) },
+        )
+    }
+
+    @Test
+    fun agentsScreenShowsASpinnerWhileAgentsLoadAndNotTheEmptyCta() {
+        launch(agentsRepositoryOverride = AgentsRepository(HangingAgentsDataSource()))
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText(HomeTab.Managed.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("agents_loading").assertExists()
+        compose.onNodeWithContentDescription("Loading agents").assertExists()
+        assertNotVisible("No agents yet")
+        assertNotVisible("Create an agent")
+    }
+
+    @Test
+    fun agentsScreenShowsRetryWhenAgentsFailAndNotTheEmptyCta() {
+        val repo = AgentsRepository(
+            FailingAgentsDataSource(
+                ApiError(status = 500, retryable = true, userMessage = "Agents load nahi ho paye."),
+            ),
+        )
+        launch(agentsRepositoryOverride = repo)
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText(HomeTab.Managed.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("agents_error").assertExists()
+        assertVisible("Agents load nahi ho paye.")
+        assertVisible("Retry")
+        assertNotVisible("No agents yet")
+        assertEquals(1, repo.loadCount)
+        compose.onNodeWithText("Retry").performClick()
+        compose.waitForIdle()
+        assertEquals(2, repo.loadCount)
+    }
+
+    @Test
+    fun homeKeepsLoadedConversationsVisibleWhileRefreshing() {
+        val items = listOf(
+            ConversationItem(id = "chat_reg_1", title = "Research Notes", pinned = false),
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversationsState = ConversationsUiState.Loaded(items),
+                    isRefreshing = true,
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertVisible("Research Notes")
+        assertEquals(
+            0,
+            compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size,
+        )
+        assertNotVisible("No conversations yet")
     }
 
     // ------------------------------------------------------------- labels

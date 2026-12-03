@@ -1,0 +1,276 @@
+package ai.duagenai.design.feature
+
+import ai.duagenai.design.data.InMemoryMemoryDataSource
+import ai.duagenai.design.data.MemoryDataSource
+import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryReorganizeResult
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.data.PROFILE_MEMORY_ID
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.feature.memory.MemoryBadge
+import ai.duagenai.design.feature.memory.MemoryTopicCount
+import ai.duagenai.design.feature.memory.MemoryUiEvent
+import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.memory.memoryBadge
+import ai.duagenai.design.feature.memory.memoryGraph
+import ai.duagenai.design.feature.memory.memoryGraphPositions
+import ai.duagenai.design.feature.memory.memoryTopics
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Memory pages on the Memory tab: topic chips, the page editor's open / save / close, and the badges. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class MemoryPagesViewModelTest {
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private val viewModelStore = ViewModelStore()
+    private var created = 0
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        Dispatchers.resetMain()
+    }
+
+    private inline fun <reified T : ViewModel> remember(crossinline create: () -> T): T {
+        val factory = viewModelFactory { initializer { create() } }
+        return ViewModelProvider(viewModelStore, factory)["vm-${created++}", T::class.java]
+    }
+
+    private val seed = listOf(
+        MemoryItem("a1", "Launch plan", "Q3", "", "Project", topic = "Dua App", tags = listOf("launch")),
+        MemoryItem("a2", "Colours", "Green", "", "Preference", topic = "Dua App", body = "Primary #087C45"),
+        MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
+        MemoryItem("n1", "Loose fact", "", "", "Note"),
+    )
+
+    @Test
+    fun `topic chips count per topic and a topic filters the list`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(listOf(MemoryTopicCount("Dua App", 2), MemoryTopicCount("Health", 1)), vm.uiState.value.topics)
+        vm.setTopic("Health")
+        assertEquals(listOf("h1"), vm.uiState.value.visibleMemories.map { it.id })
+        vm.setQuery("sleep")
+        assertEquals(listOf("h1"), vm.uiState.value.visibleMemories.map { it.id })
+        vm.setTopic(null)
+        vm.setQuery("")
+        assertEquals(4, vm.uiState.value.visibleMemories.size)
+    }
+
+    @Test
+    fun `search also finds a memory by its page body or a tag`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        vm.setQuery("087c45")
+        assertEquals(listOf("a2"), vm.uiState.value.visibleMemories.map { it.id })
+        vm.setQuery("LAUNCH")
+        assertEquals(listOf("a1"), vm.uiState.value.visibleMemories.map { it.id })
+    }
+
+    @Test
+    fun `saving a page updates the row, closes the editor and confirms`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        vm.openPage("n1")
+        assertEquals("n1", vm.uiState.value.openPageId)
+        vm.savePage("n1", body = "Now a page", tags = listOf("misc"), topic = "Health", savedMessage = "Page saved")
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.openPageId)
+        assertFalse(vm.uiState.value.pageSaving)
+        assertEquals(MemoryUiEvent.ShowSnackbar("Page saved"), vm.events.first())
+        val row = vm.uiState.value.memories.first { it.id == "n1" }
+        assertEquals("Now a page", row.body)
+        assertEquals(listOf("misc"), row.tags)
+        assertEquals(MemoryTopicCount("Health", 2), vm.uiState.value.topics.first { it.topic == "Health" })
+    }
+
+    @Test
+    fun `a failed save keeps the editor open and says why`() = runTest(dispatcher) {
+        val failing = object : MemoryDataSource by InMemoryMemoryDataSource(seed = seed, loadDelayMs = 0) {
+            override suspend fun updatePage(id: String, body: String?, tags: List<String>?, topic: String?): MemoryItem =
+                throw ApiError(status = 502, retryable = true, userMessage = "Server busy hai.")
+        }
+        val repo = MemoryRepository(dataSource = failing)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        vm.openPage("a1")
+        vm.savePage("a1", body = "Draft", tags = emptyList(), topic = "Dua App", savedMessage = "Page saved")
+        advanceUntilIdle()
+
+        assertEquals("a1", vm.uiState.value.openPageId)
+        assertFalse(vm.uiState.value.pageSaving)
+        assertEquals(MemoryUiEvent.ShowSnackbar("Server busy hai.", longDuration = true), vm.events.first())
+        assertEquals("", vm.uiState.value.memories.first { it.id == "a1" }.body)
+
+        vm.closePage()
+        assertNull(vm.uiState.value.openPageId)
+    }
+
+    @Test
+    fun `a topic chip turns itself off when its last memory goes`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        vm.setTopic("Health")
+        vm.delete(seed.first { it.id == "h1" }, deletedMessage = "Memory deleted", undoFailedMessage = "")
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.topic)
+        assertEquals(3, vm.uiState.value.visibleMemories.size)
+    }
+
+    @Test
+    fun `badges mark new and recently updated memories for a day`() {
+        val now = 10L * 24 * 60 * 60 * 1000
+        val hour = 60L * 60 * 1000
+        fun item(created: Long, updated: Long) = MemoryItem("m", "T", "", "", "Note", createdAtMs = created, updatedAtMs = updated)
+        assertEquals(MemoryBadge.New, memoryBadge(item(now - hour, now - hour), now))
+        assertEquals(MemoryBadge.Updated, memoryBadge(item(now - 5 * 24 * hour, now - hour), now))
+        assertNull(memoryBadge(item(now - 5 * 24 * hour, now - 5 * 24 * hour), now))
+        assertNull(memoryBadge(item(now - 5 * 24 * hour, now - 25 * hour), now))
+        assertNull(memoryBadge(item(0, 0), now))
+        // A save in the same minute as the create is still just New.
+        assertEquals(MemoryBadge.New, memoryBadge(item(now - hour, now - hour + 1_000), now))
+    }
+
+    @Test
+    fun `memoryTopics skips blank topics and orders by count then name`() {
+        val topics = memoryTopics(
+            listOf(
+                MemoryItem("1", "", "", "", "", topic = "b"),
+                MemoryItem("2", "", "", "", "", topic = "A"),
+                MemoryItem("3", "", "", "", "", topic = "b"),
+                MemoryItem("4", "", "", "", "", topic = " "),
+            ),
+        )
+        assertEquals(listOf(MemoryTopicCount("b", 2), MemoryTopicCount("A", 1)), topics)
+        assertTrue(memoryTopics(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `reorganize reloads, shows the generated pages in the overview, not the list`() = runTest(dispatcher) {
+        val inner = InMemoryMemoryDataSource(seed = seed, loadDelayMs = 0)
+        var runs = 0
+        val source = object : MemoryDataSource by inner {
+            override suspend fun reorganize(): MemoryReorganizeResult {
+                runs++
+                inner.add(MemoryItem(PROFILE_MEMORY_ID, "My profile", "Builds Dua.", "", "profile", body = "## Projects\n\n- Dua"))
+                inner.add(MemoryItem(NEXT_ACTIONS_MEMORY_ID, "Next actions", "2 suggestions", "", "next_actions", body = "- Ship"))
+                return MemoryReorganizeResult(merged = 1, topicsRenamed = 2)
+            }
+        }
+        val repo = MemoryRepository(dataSource = source)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.profilePage)
+
+        val messages = mutableListOf<String>()
+        vm.reorganize { "merged ${it.merged}, fixed ${it.topicsRenamed}" }
+        // A second tap while the first runs does nothing.
+        vm.reorganize { "again" }
+        assertTrue(vm.uiState.value.reorganizing)
+        advanceUntilIdle()
+        messages += (vm.events.first() as MemoryUiEvent.ShowSnackbar).message
+
+        assertEquals(1, runs)
+        assertFalse(vm.uiState.value.reorganizing)
+        assertEquals(listOf("merged 1, fixed 2"), messages)
+        assertEquals("Builds Dua.", vm.uiState.value.profilePage?.summary)
+        assertEquals("- Ship", vm.uiState.value.nextActionsPage?.body)
+        assertEquals(4, vm.uiState.value.pageCount)
+        // The list keeps showing only the owner's memories.
+        assertEquals(4, vm.uiState.value.visibleMemories.size)
+        assertTrue(vm.uiState.value.visibleMemories.none { it.id == PROFILE_MEMORY_ID || it.id == NEXT_ACTIONS_MEMORY_ID })
+    }
+
+    @Test
+    fun `a failed reorganize shows the reason and turns the spinner off`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        vm.reorganize { "done" }
+        advanceUntilIdle()
+        val event = vm.events.first() as MemoryUiEvent.ShowSnackbar
+        assertEquals("Memory reorganize yahan available nahi hai.", event.message)
+        assertTrue(event.longDuration)
+        assertFalse(vm.uiState.value.reorganizing)
+    }
+
+    @Test
+    fun `the graph links pages that share a topic or a tag and leaves out the generated pages`() {
+        fun page(id: String, topic: String = "", tags: List<String> = emptyList(), at: Long = 1) =
+            MemoryItem(id, id, "", "", "Note", topic = topic, tags = tags, updatedAtMs = at)
+        val graph = memoryGraph(
+            listOf(
+                page("a", topic = "Dua App", at = 5),
+                page("b", topic = "dua app", at = 4),
+                page("c", tags = listOf("Android"), at = 3),
+                page("d", tags = listOf("android", "ui"), at = 2),
+                page("e", topic = "Health", at = 1),
+                MemoryItem(PROFILE_MEMORY_ID, "Profile", "", "", "profile", topic = "Dua App", updatedAtMs = 9),
+            ),
+        )
+        val ids = graph.nodes.map { it.id }
+        assertFalse(PROFILE_MEMORY_ID in ids)
+        assertEquals(setOf("a", "b", "c", "d", "e"), ids.toSet())
+        val links = graph.edges.map { (x, y) -> setOf(ids[x], ids[y]) }.toSet()
+        assertEquals(setOf(setOf("a", "b"), setOf("c", "d")), links)
+    }
+
+    @Test
+    fun `the graph keeps only the newest pages and places every dot inside the box`() {
+        val many = (1..60).map { MemoryItem("m$it", "m$it", "", "", "Note", topic = "T", updatedAtMs = it.toLong()) }
+        val graph = memoryGraph(many)
+        assertEquals(40, graph.nodes.size)
+        assertTrue(graph.nodes.none { it.id == "m1" })
+        val spots = memoryGraphPositions(graph.nodes.size)
+        assertEquals(40, spots.size)
+        assertTrue(spots.all { (x, y) -> x in 0f..1f && y in 0f..1f })
+        assertEquals(listOf(0.5f to 0.5f), memoryGraphPositions(1))
+        assertTrue(memoryGraphPositions(0).isEmpty())
+    }
+}

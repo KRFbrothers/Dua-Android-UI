@@ -1,12 +1,39 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CHAT_ERROR_MESSAGE_MAX_CHARS
+import ai.duagenai.design.data.CHAT_HISTORY_MAX_CHARS
+import ai.duagenai.design.data.CHAT_HISTORY_MAX_TURNS
+import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
+import ai.duagenai.design.data.ChatReplyException
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.HttpStatusException
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.data.chatHistoryBefore
+import ai.duagenai.design.data.parseAgentReply
+import ai.duagenai.design.data.safeChatErrorMessage
+import ai.duagenai.design.data.streamErrorOf
+import ai.duagenai.design.data.TokenStore
+
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.net.SocketTimeoutException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -25,6 +52,10 @@ import org.robolectric.annotation.Config
 // targetSdk (36) and fail. Same pin as DuaGenAINavHostTest.
 @Config(sdk = [34])
 class ChatTranscriptStoreTest {
+
+    /** Drives the real ChatScreen for the error-bubble tests below. */
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun `reads delta from a streamed text event`() {
@@ -96,8 +127,10 @@ class ChatTranscriptStoreTest {
     fun `a read timeout is not an offline failure`() {
         val timeout = HttpTransport { _, _, _, _ -> throw SocketTimeoutException("Read timed out") }
         val timedOut = runCatching {
-            JsonHttpClient(transport = timeout, label = "Chat request")
-                .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            runBlocking {
+                JsonHttpClient(transport = timeout, label = "Chat request")
+                    .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            }
         }.exceptionOrNull() as ApiError
 
         assertTrue(timedOut.timedOut)
@@ -108,8 +141,10 @@ class ChatTranscriptStoreTest {
 
         val offline = HttpTransport { _, _, _, _ -> throw java.io.IOException("no route to host") }
         val disconnected = runCatching {
-            JsonHttpClient(transport = offline, label = "Chat request")
-                .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            runBlocking {
+                JsonHttpClient(transport = offline, label = "Chat request")
+                    .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+            }
         }.exceptionOrNull() as ApiError
 
         assertFalse(disconnected.timedOut)
@@ -121,11 +156,940 @@ class ChatTranscriptStoreTest {
     fun `a streamed read timeout uses the same timeout error`() {
         val timeout = HttpTransport { _, _, _, _ -> throw SocketTimeoutException("timeout") }
         val error = runCatching {
-            JsonHttpClient(transport = timeout, label = "Chat request")
-                .stream("POST", "https://api.example/api/chat", "{}") { }
+            runBlocking {
+                JsonHttpClient(transport = timeout, label = "Chat request")
+                    .stream("POST", "https://api.example/api/chat", "{}") { }
+            }
         }.exceptionOrNull() as ApiError
 
         assertTrue(error.timedOut)
         assertEquals("Chat request: the response took too long.", error.userMessage)
+    }
+
+    /**
+     * Cancelling a stream must not send the message a second time.
+     *
+     * `streamMessage` used to fall back to a non-streaming POST when the stream
+     * failed before any chunk arrived (that fallback is now gone entirely). A
+     * `CancellationException` is not a failure — it means the caller went away
+     * (screen left, scope cleared) — so it is rethrown untouched. Without the
+     * guard the user's abandoned message was posted again, and the thread
+     * showed a duplicate reply.
+     */
+    @Test
+    fun `a cancelled stream is rethrown and never falls back to a second post`() {
+        var posts = 0
+        val cancelling = HttpTransport { _, _, _, _ ->
+            posts++
+            throw CancellationException("scope cleared")
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = cancelling, label = "Chat request"),
+        )
+
+        val thrown = runCatching {
+            runBlocking {
+                source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+            }
+        }.exceptionOrNull()
+
+        assertTrue(
+            "the CancellationException must reach the caller, got $thrown",
+            thrown is CancellationException,
+        )
+        assertEquals("exactly one POST — no fallback retry", 1, posts)
+    }
+
+    /**
+     * The same guard on the non-cancellation path: a real failure before any
+     * chunk is surfaced as the error and is NOT re-posted.
+     *
+     * This test used to assert the opposite (a second, non-streaming POST
+     * after the stream broke). That fallback was removed on purpose: the
+     * server may already have started the model and tools for the first
+     * POST, so a blind re-post could double the cost and the actions. The
+     * user retries by hand from the error bubble instead.
+     */
+    @Test
+    fun `a genuine stream failure is surfaced and never re-posted`() {
+        var posts = 0
+        val failing = HttpTransport { _, _, _, _ ->
+            posts++
+            if (posts == 1) throw java.io.IOException("stream broke")
+            "{\"text\":\"fallback answer\"}"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = failing, label = "Chat request"),
+        )
+
+        val thrown = runCatching {
+            runBlocking {
+                source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+            }
+        }.exceptionOrNull()
+
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals("Chat request: no connection.", (thrown as ApiError).userMessage)
+        assertTrue((thrown as ApiError).retryable)
+        assertEquals("only the stream POST, no fallback POST", 1, posts)
+    }
+
+    /**
+     * The server's `event: error` must reach the UI.
+     *
+     * Both servers end a failed reply with
+     * `{"type":"error","message":"...","status":502}`. The parser used to skip
+     * it, so a failed reply showed as a blank or cut-off answer with no error.
+     */
+    @Test
+    fun `a streamed error event becomes an api error with the server message`() {
+        val body = buildString {
+            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Partial\"}\n\n")
+            append("event: error\ndata: {\"type\":\"error\",\"message\":\"Model stopped mid-reply. Partial reply kept; retry.\",\"status\":502}\n\n")
+        }
+        val error = runCatching { parseAgentReply(body) }.exceptionOrNull() as ApiError
+
+        assertEquals(502, error.status)
+        assertTrue(error.retryable)
+        assertEquals("Model stopped mid-reply. Partial reply kept; retry.", error.userMessage)
+    }
+
+    @Test
+    fun `an error event with the error key and no status still has a message`() {
+        val error = streamErrorOf(JSONObject("{\"type\":\"error\",\"error\":\"Engine busy.\"}"))
+        assertEquals(null, error.status)
+        assertEquals("Engine busy.", error.userMessage)
+
+        val bare = streamErrorOf(JSONObject("{\"type\":\"error\",\"status\":504}"))
+        assertEquals("Chat request: the server is unavailable.", bare.userMessage)
+    }
+
+    @Test
+    fun `a stream that ends in an error keeps the partial text and throws once`() {
+        var posts = 0
+        val transport = HttpTransport { _, _, _, _ ->
+            posts++
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"Half \"}\n\n" +
+                "event: error\ndata: {\"type\":\"error\",\"message\":\"Reply hit the server time limit.\",\"status\":504}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        val shown = StringBuilder()
+
+        val thrown = runCatching {
+            runBlocking {
+                source.streamMessage(
+                    chatId = "chat_1",
+                    text = "hello",
+                    skills = emptySet(),
+                    onChunk = { _, _, delta -> shown.append(delta) },
+                )
+            }
+        }.exceptionOrNull()
+
+        assertEquals("Half ", shown.toString())
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals("Reply hit the server time limit.", (thrown as ApiError).userMessage)
+        assertEquals("no fallback POST after a server error", 1, posts)
+    }
+
+    @Test
+    fun `dua work never falls back to the non-streaming post the engine rejects`() {
+        var posts = 0
+        val failing = HttpTransport { _, _, _, _ ->
+            posts++
+            throw java.io.IOException("stream broke")
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = failing, label = "Chat request"),
+        )
+
+        val thrown = runCatching {
+            runBlocking {
+                source.streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet())
+            }
+        }.exceptionOrNull()
+
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals("Chat request: no connection.", (thrown as ApiError).userMessage)
+        assertEquals("only the stream POST", 1, posts)
+    }
+
+    // ---- Dua Work history (the engine thread used to get only 1 message) ----
+
+    /** Captures every request body; replies with one SSE text chunk. */
+    private fun recordingSource(bodies: MutableList<String?>): RemoteChatDataSource {
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        return RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+    }
+
+    @Test
+    fun `dua work sends prior turns in order as user and model with the new turn last`() {
+        val bodies = mutableListOf<String?>()
+        val history = listOf(
+            SavedMessage(SavedMessage.USER, "mera naam Fareed hai", "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, "Hi Fareed!", "9:00 PM", agentId = "dua-work"),
+            SavedMessage(SavedMessage.AGENT, "   ", "9:00 PM"),
+            SavedMessage("system", "not a chat turn", "9:00 PM"),
+        )
+
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "mera naam kya hai?",
+                skills = emptySet(),
+                history = history,
+            )
+        }
+
+        val messages = JSONObject(bodies.single()!!).getJSONArray("messages")
+        assertEquals(3, messages.length())
+        assertEquals("user", messages.getJSONObject(0).getString("role"))
+        assertEquals("mera naam Fareed hai", messages.getJSONObject(0).getString("text"))
+        assertEquals("model", messages.getJSONObject(1).getString("role"))
+        assertEquals("Hi Fareed!", messages.getJSONObject(1).getString("text"))
+        assertEquals("user", messages.getJSONObject(2).getString("role"))
+        assertEquals("mera naam kya hai?", messages.getJSONObject(2).getString("text"))
+    }
+
+    @Test
+    fun `dua work history keeps the newest 20 turns within the 24000 char cap`() {
+        val many = (1..30).map { i ->
+            SavedMessage(if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT, "turn $i", "9:00 PM")
+        }
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "new", skills = emptySet(), history = many,
+            )
+        }
+        val byCount = JSONObject(bodies.single()!!).getJSONArray("messages")
+        assertEquals(CHAT_HISTORY_MAX_TURNS + 1, byCount.length())
+        assertEquals("turn 11", byCount.getJSONObject(0).getString("text"))
+        assertEquals("turn 30", byCount.getJSONObject(CHAT_HISTORY_MAX_TURNS - 1).getString("text"))
+        assertEquals("new", byCount.getJSONObject(CHAT_HISTORY_MAX_TURNS).getString("text"))
+
+        val big = CHAT_HISTORY_MAX_CHARS / 2 - 100
+        val long = listOf(
+            SavedMessage(SavedMessage.USER, "a".repeat(big), "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, "b".repeat(big), "9:00 PM"),
+            SavedMessage(SavedMessage.USER, "c".repeat(big), "9:00 PM"),
+        )
+        bodies.clear()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "new", skills = emptySet(), history = long,
+            )
+        }
+        val byChars = JSONObject(bodies.single()!!).getJSONArray("messages")
+        assertEquals("oldest turn dropped to fit the cap", 3, byChars.length())
+        assertTrue(byChars.getJSONObject(0).getString("text").startsWith("b"))
+        assertTrue(byChars.getJSONObject(1).getString("text").startsWith("c"))
+        assertEquals("new", byChars.getJSONObject(2).getString("text"))
+    }
+
+    @Test
+    fun `a normal node thread sends the earlier turns before the new one`() {
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = "chat_1",
+                text = "hello",
+                skills = setOf("code-reviewer"),
+                history = listOf(SavedMessage(SavedMessage.USER, "earlier", "9:00 PM")),
+            )
+        }
+        assertEquals(
+            "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
+                "\"messages\":[{\"role\":\"user\",\"text\":\"earlier\"}," +
+                "{\"role\":\"user\",\"text\":\"hello\"}]}",
+            bodies.single(),
+        )
+    }
+
+    @Test
+    fun `retry does not send the failed user turn twice and skips the offline reply`() {
+        val canned = "offline canned reply"
+        val transcript = listOf(
+            SavedMessage(SavedMessage.USER, "first", "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, canned, "9:00 PM"),
+            SavedMessage(SavedMessage.AGENT, "real answer", "9:00 PM"),
+            SavedMessage(SavedMessage.USER, "try again", "9:01 PM"),
+        )
+
+        val onRetry = chatHistoryBefore(transcript, "try again", alreadyRecorded = true, skipAgentText = canned)
+        assertEquals(listOf("first", "real answer"), onRetry.map { it.text })
+
+        // A normal send reads the store before its bubble is appended: nothing is dropped.
+        val onSend = chatHistoryBefore(transcript, "try again", alreadyRecorded = false, skipAgentText = canned)
+        assertEquals(listOf("first", "real answer", "try again"), onSend.map { it.text })
+
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "try again", skills = emptySet(), history = onRetry,
+            )
+        }
+        val messages = JSONObject(bodies.single()!!).getJSONArray("messages")
+        val texts = (0 until messages.length()).map { messages.getJSONObject(it).getString("text") }
+        assertEquals(listOf("first", "real answer", "try again"), texts)
+    }
+
+    // ---- conversation_id, SSE errors, no blind re-post ----
+
+    private val conversationUuid = "3f2b8c1e-9a4d-4e7f-b1c2-5d6e7f8a9b0c"
+
+    @Test
+    fun `python engine payload carries conversation_id only when a thread uuid is active`() {
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = conversationUuid,
+            )
+        }
+        assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("conversation_id"))
+
+        // New / unpersisted chats: null, blank, or a local route id → key omitted.
+        for (absent in listOf(null, "", "   ", AGENT_CHAT_ID, "not-a-uuid")) {
+            bodies.clear()
+            runBlocking {
+                recordingSource(bodies).streamMessage(
+                    chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = absent,
+                )
+            }
+            assertFalse(
+                "conversation_id must be omitted for '$absent'",
+                JSONObject(bodies.single()!!).has("conversation_id"),
+            )
+        }
+
+        // The overload without an id (what older callers use) omits it too.
+        bodies.clear()
+        runBlocking { recordingSource(bodies).streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet()) }
+        assertFalse(JSONObject(bodies.single()!!).has("conversation_id"))
+
+        // sendMessage builds the same engine payload.
+        bodies.clear()
+        runBlocking {
+            recordingSource(bodies).sendMessage(
+                chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = conversationUuid,
+            )
+        }
+        assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("conversation_id"))
+    }
+
+    @Test
+    fun `node payload is byte identical without a conversation and adds only a passed uuid`() {
+        val bodies = mutableListOf<String?>()
+        runBlocking {
+            recordingSource(bodies).streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+        }
+        assertEquals(
+            "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
+                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]}",
+            bodies.single(),
+        )
+
+        // Code review #9: a persisted thread's UUID is no longer dropped on the
+        // Node path; it is the only extra key.
+        bodies.clear()
+        runBlocking {
+            recordingSource(bodies).streamMessage(
+                chatId = "chat_1", text = "hello", skills = emptySet(), conversationId = conversationUuid,
+            )
+        }
+        assertEquals(
+            "{\"model\":\"Dua\",\"mode\":\"auto\",\"stream\":true," +
+                "\"messages\":[{\"role\":\"user\",\"text\":\"hello\"}]," +
+                "\"conversation_id\":\"$conversationUuid\"}",
+            bodies.single(),
+        )
+    }
+
+    /** Streams [body] once for every POST and counts the POSTs. */
+    private class CountingTransport(private val reply: () -> String) : HttpTransport {
+        var posts = 0
+        override fun execute(method: String, url: String, body: String?, token: String?): String {
+            if (method == "POST") posts++
+            return reply()
+        }
+    }
+
+    private fun failureOf(transport: HttpTransport, chatId: String, shown: StringBuilder = StringBuilder()): Throwable? =
+        runCatching {
+            runBlocking {
+                RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+                    .streamMessage(
+                        chatId = chatId,
+                        text = "hello",
+                        skills = emptySet(),
+                        onChunk = { _, _, delta -> shown.append(delta) },
+                    )
+            }
+        }.exceptionOrNull()
+
+    @Test
+    fun `an sse error event with no text is an error and never an empty success`() {
+        for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
+            val bodies = listOf(
+                // engine / Node: `event: error` + typed payload
+                "event: error\ndata: {\"type\":\"error\",\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                // `event: error` whose JSON has no type
+                "event: error\ndata: {\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                // no event line, payload with only an `error` field
+                "data: {\"error\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                // `error` as an object with its own message
+                "data: {\"type\":\"error\",\"error\":{\"message\":\"Engine busy, try again.\"},\"status\":503}\n\n",
+            )
+            for (body in bodies) {
+                val transport = CountingTransport { body }
+                val shown = StringBuilder()
+                val thrown = failureOf(transport, chatId, shown)
+                assertTrue("expected ApiError for $body, got $thrown", thrown is ApiError)
+                assertEquals("Engine busy, try again.", (thrown as ApiError).userMessage)
+                assertEquals(503, thrown.status)
+                assertTrue(thrown.retryable)
+                assertEquals("nothing rendered as a reply", "", shown.toString())
+                assertEquals("one POST only", 1, transport.posts)
+            }
+        }
+    }
+
+    @Test
+    fun `a stream that ends with no text surfaces an empty reply error`() {
+        for (body in listOf(
+            "event: done\ndata: {\"type\":\"done\"}\n\n",
+            ": heartbeat\n\nevent: thinking\ndata: {\"type\":\"thinking\",\"delta\":\"hmm\"}\n\n",
+            "",
+        )) {
+            val transport = CountingTransport { body }
+            val thrown = failureOf(transport, AGENT_CHAT_ID)
+            assertTrue("expected ChatReplyException for '$body', got $thrown", thrown is ChatReplyException)
+            assertEquals(ChatReplyException.Reason.EMPTY_REPLY, (thrown as ChatReplyException).reason)
+            assertEquals(1, transport.posts)
+        }
+        val empty = runCatching { parseAgentReply("event: done\ndata: {\"type\":\"done\"}\n\n") }.exceptionOrNull()
+        assertTrue("parseAgentReply must not return an empty success, got $empty", empty is ChatReplyException)
+    }
+
+    @Test
+    fun `server error text that looks like a stack trace or a token never reaches the ui`() {
+        val unsafe = listOf(
+            "Traceback (most recent call last) in handler",
+            "java.lang.IllegalStateException: boom",
+            "ValueError: bad input",
+            "at ai.duagenai.Engine.run(Engine.kt:42)",
+            "File \"app.py\", line 12, in api_chat",
+            "Upstream rejected Bearer abc.def.ghi",
+            "key AIzaSyA1234567890abcdefghijklmnopqrs leaked",
+            "token=dua_secret_token_987654321",
+            "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig",
+            "sk-live_abcdefghijklmnop",
+            "two\nlines",
+        )
+        for (message in unsafe) {
+            assertNull("must reject: $message", safeChatErrorMessage(message))
+            val error = streamErrorOf(JSONObject().put("type", "error").put("message", message).put("status", 502))
+            assertEquals("Chat request: the server is unavailable.", error.userMessage)
+        }
+
+        val long = "Reply failed. " + "x ".repeat(200)
+        val capped = safeChatErrorMessage(long)!!
+        assertEquals(CHAT_ERROR_MESSAGE_MAX_CHARS, capped.length)
+        assertTrue(capped.endsWith("\u2026"))
+
+        // An unsafe HTTP error body is replaced by the curated sentence too.
+        val transport = HttpTransport { _, _, _, _ ->
+            throw HttpStatusException(500, "{\"error\":\"psycopg2.OperationalError: password=hunter2\"}")
+        }
+        val thrown = failureOf(transport, AGENT_CHAT_ID) as ApiError
+        assertEquals("Chat request: the server is unavailable.", thrown.userMessage)
+    }
+
+    @Test
+    fun `a read timeout, socket drop or server error never triggers a second post`() {
+        val failures: List<Pair<String, () -> Nothing>> = listOf(
+            "read timeout" to { throw SocketTimeoutException("Read timed out") },
+            "socket drop" to { throw java.net.SocketException("Connection reset") },
+            "server 502" to { throw HttpStatusException(502, "{\"error\":\"Bad gateway\"}") },
+            "server 500 no body" to { throw HttpStatusException(500, null) },
+        )
+        for (chatId in listOf("chat_1", "dua-3f2b8c1e", AGENT_CHAT_ID)) {
+            for ((name, fail) in failures) {
+                val transport = CountingTransport { fail() }
+                val thrown = failureOf(transport, chatId)
+                assertTrue("$name on $chatId: expected ApiError, got $thrown", thrown is ApiError)
+                assertEquals("$name on $chatId: exactly one POST /api/chat", 1, transport.posts)
+            }
+        }
+        val timedOut = failureOf(CountingTransport { throw SocketTimeoutException("t") }, "chat_1") as ApiError
+        assertTrue(timedOut.timedOut)
+    }
+
+    @Test
+    fun `a socket drop after partial text keeps the text and does not re-post`() {
+        var posts = 0
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
+            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit) {
+                posts++
+                onLine("event: text")
+                onLine("data: {\"type\":\"text\",\"delta\":\"Half \"}")
+                onLine("")
+                throw java.io.IOException("unexpected end of stream")
+            }
+        }
+        val shown = StringBuilder()
+        val thrown = failureOf(transport, "chat_1", shown)
+        assertEquals("Half ", shown.toString())
+        assertTrue("expected ApiError, got $thrown", thrown is ApiError)
+        assertEquals(1, posts)
+    }
+
+    @Test
+    fun `an explicit non sse json reply is parsed from the same response without a second post`() {
+        val ok = CountingTransport { "{\"text\":\"plain answer\"}" }
+        val shown = StringBuilder()
+        val reply = runBlocking {
+            RemoteChatDataSource(client = JsonHttpClient(transport = ok, label = "Chat request"))
+                .streamMessage(
+                    chatId = "chat_1", text = "hello", skills = emptySet(),
+                    onChunk = { _, _, delta -> shown.append(delta) },
+                )
+        }
+        assertEquals("plain answer", reply)
+        assertEquals("plain answer", shown.toString())
+        assertEquals(1, ok.posts)
+
+        val failed = CountingTransport { "{\"error\":\"Sign in again.\"}" }
+        val thrown = failureOf(failed, "chat_1") as ApiError
+        assertEquals("Sign in again.", thrown.userMessage)
+        assertEquals(1, failed.posts)
+
+        val garbage = CountingTransport { "<html>oops</html>" }
+        val malformed = failureOf(garbage, "chat_1") as ApiError
+        assertEquals("Chat request: unexpected response.", malformed.userMessage)
+        assertEquals(1, garbage.posts)
+    }
+
+    /** Opens a Dua Work thread whose first send gets [body] from the "server". */
+    private fun showThreadReplying(body: String): Pair<ChatTranscriptStore, CountingTransport> {
+        val store = ChatTranscriptStore()
+        val transport = CountingTransport { body }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    chatId = AGENT_CHAT_ID,
+                    chatTitle = "Dua Work",
+                    transcriptStore = store,
+                    chatDataSource = source,
+                    conversationId = conversationUuid,
+                    initialMessage = "hello",
+                )
+            }
+        }
+        return store to transport
+    }
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `an sse error event shows the error bubble with retry and no empty reply`() {
+        val (store, transport) = showThreadReplying(
+            "event: error\ndata: {\"type\":\"error\",\"message\":\"The Dua AI engine could not answer right now. Please try again.\",\"status\":502}\n\n",
+        )
+        waitForText("The Dua AI engine could not answer right now. Please try again.")
+        waitForText("Retry")
+        val thread = store.threads.value[AGENT_CHAT_ID].orEmpty()
+        assertEquals(listOf(SavedMessage.USER), thread.map { it.who })
+        assertEquals(1, transport.posts)
+    }
+
+    @Test
+    fun `an empty stream shows the strings xml empty reply error with retry`() {
+        val (store, transport) = showThreadReplying("event: done\ndata: {\"type\":\"done\"}\n\n")
+        waitForText("Dua sent an empty reply. Tap Retry.")
+        waitForText("Retry")
+        assertEquals(listOf(SavedMessage.USER), store.threads.value[AGENT_CHAT_ID].orEmpty().map { it.who })
+        assertEquals(1, transport.posts)
+    }
+
+    /**
+     * Server history fetched for a saved conversation must replace the empty
+     * seed the screen wrote first. `ensure` used to drop it, so a signed-in
+     * user opened a saved chat and saw an empty thread.
+     */
+    @Test
+    fun `fetched history replaces an empty seed but never a live thread`() {
+        val store = ChatTranscriptStore()
+        val history = listOf(
+            SavedMessage(who = SavedMessage.USER, text = "pehla sawaal", time = "10:00"),
+            SavedMessage(who = SavedMessage.AGENT, text = "pehla jawab", time = "10:01"),
+        )
+
+        store.ensure("conv-1", emptyList())
+        store.replaceIfEmpty("conv-1", history)
+        assertEquals(history, store.threads.value["conv-1"])
+
+        // The user already sent a message while the fetch ran: keep it.
+        val live = listOf(SavedMessage(who = SavedMessage.USER, text = "naya", time = "10:05"))
+        store.ensure("conv-2", live)
+        store.replaceIfEmpty("conv-2", history)
+        assertEquals(live, store.threads.value["conv-2"])
+    }
+
+    /**
+     * Stop cancels the reply job. The blocking SSE read loop must notice and
+     * end the stream, so no delta after the cancel reaches the thread.
+     */
+    @Test
+    fun `a cancelled stream stops delivering deltas`() {
+        val shown = StringBuilder()
+        var job: kotlinx.coroutines.Job? = null
+        val cancelled = java.util.concurrent.CountDownLatch(1)
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
+            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit) {
+                onLine("data: {\"type\":\"text\",\"delta\":\"Pehle \"}")
+                // The user taps Stop while the server is still sending.
+                job?.cancel()
+                cancelled.countDown()
+                onLine("data: {\"type\":\"text\",\"delta\":\"baad mein\"}")
+            }
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+
+        var thrown: Throwable? = null
+        runBlocking {
+            val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+            job = launch(kotlinx.coroutines.Dispatchers.IO) {
+                started.await()
+                thrown = runCatching {
+                    source.streamMessage(
+                        chatId = "chat_1", text = "hello", skills = emptySet(),
+                        onChunk = { _, _, delta -> synchronized(shown) { shown.append(delta) } },
+                    )
+                }.exceptionOrNull()
+            }
+            started.complete(Unit)
+            job!!.join()
+        }
+
+        assertEquals(0L, cancelled.count)
+        assertEquals("Pehle ", synchronized(shown) { shown.toString() })
+        assertTrue("expected CancellationException, got $thrown", thrown is CancellationException)
+    }
+
+    /**
+     * The non-stream Node path must treat a 200 `{"error":...}` as the
+     * server's error and a reply with no text as EMPTY_REPLY, the same way the
+     * stream path does. It used to return "" — an empty bubble, no Retry.
+     */
+    @Test
+    fun `node sendMessage never turns an error body or missing text into an empty reply`() {
+        fun send(reply: String): Throwable? = runCatching {
+            runBlocking {
+                RemoteChatDataSource(
+                    client = JsonHttpClient(transport = HttpTransport { _, _, _, _ -> reply }, label = "Chat request"),
+                ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+            }
+        }.exceptionOrNull()
+
+        val error = send("{\"error\":\"Sign in again.\"}")
+        assertTrue("expected ApiError, got $error", error is ApiError)
+        assertEquals("Sign in again.", (error as ApiError).userMessage)
+
+        val empty = send("{\"ok\":true}")
+        assertTrue("expected ChatReplyException, got $empty", empty is ChatReplyException)
+        assertEquals(ChatReplyException.Reason.EMPTY_REPLY, (empty as ChatReplyException).reason)
+
+        val ok = runBlocking {
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = HttpTransport { _, _, _, _ -> "{\"text\":\"jawab\"}" }, label = "Chat request"),
+            ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+        }
+        assertEquals("jawab", ok)
+    }
+
+    /**
+     * A GET that fails with a retryable 503 waits before the next attempt.
+     * Cancelling the caller during that wait must end it at once and send no
+     * further request; `Thread.sleep` used to finish the wait and fire again.
+     */
+    @Test
+    fun `a cancelled caller sends no retry after the backoff`() {
+        val calls = java.util.concurrent.atomic.AtomicInteger(0)
+        val firstFailed = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val failing = HttpTransport { _, _, _, _ ->
+            calls.incrementAndGet()
+            firstFailed.complete(Unit)
+            throw HttpStatusException(503, null)
+        }
+        val client = JsonHttpClient(
+            transport = failing,
+            label = "Artifacts request",
+            retryPolicy = ai.duagenai.design.data.RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
+        )
+
+        val started = System.currentTimeMillis()
+        runBlocking {
+            val job = launch(kotlinx.coroutines.Dispatchers.IO) {
+                client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+            }
+            firstFailed.await()
+            job.cancel()
+            job.join()
+        }
+
+        assertEquals("no retry after cancel", 1, calls.get())
+        assertTrue(
+            "the 10s backoff must end on cancel",
+            System.currentTimeMillis() - started < 5_000,
+        )
+    }
+
+    /**
+     * Node `/api/chat` answers a non-UUID `conversation_id` with 400
+     * "Invalid conversation_id." (`UUID` in dua-backend
+     * apps/api/src/core/conversations.mjs). A new Home chat (`dua-<uuid>`), a
+     * group (`group_<uuid>`) or a made agent must therefore omit the key, and a
+     * server conversation UUID must still be sent.
+     */
+    @Test
+    fun `node payload sends conversation_id only as a uuid`() {
+        val bodies = mutableListOf<String?>()
+        fun sent(chatId: String, conversationId: String? = null): String? {
+            bodies.clear()
+            runBlocking {
+                recordingSource(bodies).streamMessage(
+                    chatId = chatId, text = "hello", skills = emptySet(), conversationId = conversationId,
+                )
+            }
+            val body = JSONObject(bodies.single()!!)
+            return if (body.has("conversation_id")) body.getString("conversation_id") else null
+        }
+
+        for (local in listOf("dua-$conversationUuid", "group_$conversationUuid", "made_agent_x", "chat_1")) {
+            assertNull("no conversation_id for $local", sent(local))
+        }
+        assertEquals(conversationUuid, sent(conversationUuid))
+        assertEquals(conversationUuid, sent("chat_1", conversationId = conversationUuid))
+        assertEquals(conversationUuid, sent("dua-$conversationUuid", conversationId = conversationUuid))
+    }
+
+    /**
+     * P2/P3: a thread the app made locally is saved on the server under the
+     * UUID after its prefix, and only a real conversation id is ever sent.
+     */
+    @Test
+    fun `server conversation id reads the uuid of a local thread`() {
+        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId(conversationUuid))
+        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("dua-$conversationUuid"))
+        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("group_$conversationUuid"))
+        for (none in listOf("chat_1", AGENT_CHAT_ID, "dua-work", "made_agent_x", "group_x", "dua-")) {
+            assertNull("no server id for $none", ai.duagenai.design.data.serverConversationId(none))
+        }
+    }
+
+    /** Creating a group used to send `group_<uuid>` and get 400 "Invalid id.". */
+    @Test
+    fun `creating a local thread on the server sends only its uuid`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "{\"conversation\":{\"id\":\"$conversationUuid\",\"title\":\"Team\"}}"
+        }
+        val source = ai.duagenai.design.data.RemoteConversationsDataSource(
+            client = JsonHttpClient(transport = transport, label = "Create conversation"),
+        )
+
+        val stored = runBlocking {
+            source.add(ai.duagenai.design.data.ConversationItem(id = "group_$conversationUuid", title = "Team"))
+        }
+        assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("id"))
+        assertEquals(conversationUuid, stored.id)
+
+        bodies.clear()
+        runBlocking { source.add(ai.duagenai.design.data.ConversationItem(id = "chat_1", title = "Local")) }
+        assertFalse("a chat_ id is never sent", JSONObject(bodies.single()!!).has("id"))
+    }
+
+    /**
+     * P2: a new Home chat (`dua-<uuid>`) of a signed-in user creates its server
+     * conversation before the first send, and that send carries the UUID, so
+     * the backend saves the messages and the chat survives an app restart.
+     */
+    @Test
+    fun `a new signed in home chat is saved on the server before its first send`() {
+        val chatId = "dua-$conversationUuid"
+        val created = mutableListOf<String>()
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                created += item.id
+                return item.copy(id = ai.duagenai.design.data.serverConversationId(item.id)!!)
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        var saved = 0
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = chatId,
+                        chatTitle = "Plan my week",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        onConversationSaved = { saved++ },
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            assertEquals(listOf(chatId), created)
+            assertEquals(1, saved)
+            assertEquals(conversationUuid, JSONObject(bodies.first()!!).getString("conversation_id"))
+        } finally {
+            TokenStore.token = null
+        }
+    }
+
+    /**
+     * P4: the Dua Work thread of a signed-in user gets a server conversation
+     * (agentId `dua-work`) before its first send, and the engine request
+     * carries its UUID, so the engine saves the turn in dua_messages.
+     */
+    @Test
+    fun `a signed in dua work thread sends its server conversation uuid to the engine`() {
+        val added = mutableListOf<ai.duagenai.design.data.ConversationItem>()
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                added += item
+                return item
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua Work",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            val created = added.single()
+            assertEquals(ai.duagenai.design.data.OFFICIAL_AGENT_ID, created.agentId)
+            assertEquals(created.id, JSONObject(bodies.first()!!).getString("conversation_id"))
+        } finally {
+            TokenStore.token = null
+        }
+    }
+
+    /** An existing dua-work conversation is reused, not created again. */
+    @Test
+    fun `a dua work thread reuses the owners existing dua work conversation`() {
+        val existing = ai.duagenai.design.data.ConversationItem(
+            id = conversationUuid, title = "Dua Work", agentId = ai.duagenai.design.data.OFFICIAL_AGENT_ID,
+        )
+        var adds = 0
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource(listOf(existing)) {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                adds++
+                return item
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua Work",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            assertEquals(0, adds)
+            assertEquals(conversationUuid, JSONObject(bodies.first()!!).getString("conversation_id"))
+        } finally {
+            TokenStore.token = null
+        }
+    }
+
+    /**
+     * A saved Dua Work conversation opened from History (a UUID chat id with
+     * agentId dua-work) is answered by the engine with its own UUID, not by
+     * the Node chat, and no new conversation is created.
+     */
+    @Test
+    fun `a dua work conversation opened from history stays on the engine`() {
+        var adds = 0
+        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
+            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+                adds++
+                return item
+            }
+        }
+        val bodies = mutableListOf<String?>()
+        val store = ChatTranscriptStore()
+        TokenStore.token = "signed-in"
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        chatId = conversationUuid,
+                        chatTitle = "Dua Work",
+                        transcriptStore = store,
+                        chatDataSource = recordingSource(bodies),
+                        conversationsSource = conversations,
+                        isDuaWorkConversation = true,
+                        initialMessage = "hello",
+                    )
+                }
+            }
+            compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
+
+            val sent = JSONObject(bodies.first()!!)
+            assertEquals("the engine payload", "agent", sent.getString("mode"))
+            assertEquals(conversationUuid, sent.getString("conversation_id"))
+            assertEquals(0, adds)
+            assertTrue("the reply lands in this thread", store.threads.value[conversationUuid].orEmpty().isNotEmpty())
+        } finally {
+            TokenStore.token = null
+        }
     }
 }

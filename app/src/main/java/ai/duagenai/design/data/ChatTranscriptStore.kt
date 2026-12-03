@@ -1,0 +1,789 @@
+package ai.duagenai.design.data
+
+import ai.duagenai.design.core.ui.DuaAgentSkills
+import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
+import ai.duagenai.design.screens.SavedMessage
+import ai.duagenai.design.screens.isOfficialAgentThread
+
+import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/* ============================================================================
+ *  ChatTranscriptStore — where a thread's messages LIVE.
+ *
+ *  WHY THIS FILE EXISTS (audit blocker: "chat transcript in rememberSaveable")
+ *  ------------------------------------------------------------------------
+ *  `ChatScreen` used to hold the whole message list in `rememberSaveable`. That
+ *  puts EVERY message of EVERY visited thread into the Activity's saved-instance
+ *  Bundle. A Bundle is a Binder transaction with a ~1 MB budget: a long
+ *  conversation — or simply a few threads' worth — overflows it and the process
+ *  dies with `TransactionTooLargeException` while backgrounding, which the user
+ *  sees as "the app crashes when I switch away".
+ *
+ *  A transcript is APPLICATION STATE, not UI state. It belongs in something that
+ *  is RETAINED across a configuration change and is never serialised into the
+ *  Bundle. A [ViewModel] is exactly that: it survives rotation and theme
+ *  changes, it is cleared when the host really goes away, and nothing in it is
+ *  written to the Bundle.
+ *
+ *  WHAT STAYS IN rememberSaveable
+ *  ------------------------------
+ *  Only the DRAFT — one short string per thread. That is the state a user would
+ *  actually be upset to lose on rotation, and it is small enough that the Bundle
+ *  budget is a non-issue. The typing indicator is transient, so it is plain
+ *  `remember`: it must not come back after a rotation, because the coroutine
+ *  that would clear it died with the old composition.
+ *
+ *  THREAD SAFETY
+ *  -------------
+ *  Every mutation goes through a `MutableStateFlow` update, so two threads
+ *  (Agent's and a chat's) appending at once cannot lose a message.
+ * ==========================================================================*/
+
+/**
+ * The message store for every open thread, keyed by chat id.
+ *
+ * Created once by the nav host (`viewModel()`) and passed down, so all threads
+ * share one retained instance — the same shape as the repositories.
+ */
+class ChatTranscriptStore : ViewModel() {
+
+    private val _threads = MutableStateFlow<Map<String, List<SavedMessage>>>(emptyMap())
+
+    /** Every thread's transcript. Read by the screen; written only here. */
+    val threads: StateFlow<Map<String, List<SavedMessage>>> = _threads.asStateFlow()
+
+    /**
+     * The messages of [chatId], seeded with [seed] the first time the thread is
+     * opened.
+     *
+     * Seeding happens on FIRST READ, not in the constructor: a thread the user
+     * never opened costs nothing, and re-entering an open thread keeps whatever
+     * was said in it rather than resetting to the sample history.
+     */
+    fun transcript(chatId: String, seed: List<SavedMessage>): List<SavedMessage> {
+        _threads.value[chatId]?.let { return it }
+        // `update` rather than a plain write: two composables can ask for the
+        // same thread in the same frame, and only one seed may win.
+        _threads.update { current -> if (current.containsKey(chatId)) current else current + (chatId to seed) }
+        return _threads.value[chatId].orEmpty()
+    }
+
+    /**
+     * Seeds [chatId] with [seed] if it has no transcript yet.
+     *
+     * Called from a `LaunchedEffect`, so the screen can render the seed on its
+     * very first frame (a pure read) and only then commit it — mutating state
+     * during composition is not allowed.
+     */
+    fun ensure(chatId: String, seed: List<SavedMessage>) {
+        _threads.update { current ->
+            if (current.containsKey(chatId)) current else current + (chatId to seed)
+        }
+    }
+
+    /**
+     * Sets [chatId] to [messages] only while its transcript is missing or
+     * still empty.
+     *
+     * Used for history fetched from the server: [ensure] cannot do this,
+     * because the screen has already seeded the thread (often with an empty
+     * list) by the time the fetch returns. A thread that already holds
+     * messages — the user sent one while the fetch was running — is left
+     * alone rather than overwritten.
+     */
+    fun replaceIfEmpty(chatId: String, messages: List<SavedMessage>) {
+        _threads.update { current ->
+            if (current[chatId].isNullOrEmpty()) current + (chatId to messages) else current
+        }
+    }
+
+    /** Appends one message to [chatId]. */
+    fun append(chatId: String, message: SavedMessage) {
+        _threads.update { current ->
+            val existing = current[chatId].orEmpty()
+            current + (chatId to (existing + message))
+        }
+    }
+
+    /**
+     * Appends a chunk to the active streaming agent message for [agentId], or starts a new
+     * message if the last message in the thread is from another role or a different agent.
+     */
+    fun appendOrUpdateStreaming(
+        chatId: String,
+        agentId: String?,
+        agentName: String?,
+        delta: String,
+        time: String,
+    ) {
+        _threads.update { current ->
+            val existing = current[chatId].orEmpty()
+            val last = existing.lastOrNull()
+            if (last != null && last.who == SavedMessage.AGENT && last.agentId == agentId) {
+                val updatedLast = last.copy(text = last.text + delta)
+                current + (chatId to (existing.dropLast(1) + updatedLast))
+            } else {
+                val newMsg = SavedMessage(
+                    who = SavedMessage.AGENT,
+                    text = delta,
+                    time = time,
+                    agentId = agentId,
+                    agentName = agentName,
+                )
+                current + (chatId to (existing + newMsg))
+            }
+        }
+    }
+
+    /**
+     * Empties a thread's transcript (the agent profile's "Clear Chat History").
+     * The key stays, mapped to an empty list, so [ensure] does not re-seed
+     * the sample conversation the next time the thread opens.
+     */
+    fun clear(chatId: String) {
+        _threads.update { current -> current + (chatId to emptyList()) }
+    }
+
+    /** `MutableStateFlow.update` without pulling in the coroutines `update` ext. */
+    private fun MutableStateFlow<Map<String, List<SavedMessage>>>.update(
+        transform: (Map<String, List<SavedMessage>>) -> Map<String, List<SavedMessage>>,
+    ) {
+        while (true) {
+            val current = value
+            val next = transform(current)
+            if (compareAndSet(current, next)) return
+        }
+    }
+}
+
+/* ============================================================================
+ *  Live chat — one turn against dua-backend.
+ *
+ *  A normal thread goes to the Node API (`mode: "auto"`, `stream: false`).
+ *  Dua Work ([AGENT_CHAT_ID] / [OFFICIAL_AGENT_ID]) goes to the Python engine
+ *  (`mode: "agent"`, `stream: true`) with the enabled skill ids. The screen
+ *  stays on the canned offline reply until a session token exists, unless a
+ *  caller injects a source.
+ * ==========================================================================*/
+
+/**
+ * Sends one user turn and returns the assistant text.
+ *
+ * @param skills the enabled Dua Work skill ids. A normal thread ignores them.
+ * @param history the turns the user saw BEFORE [text], oldest first. Only the
+ *   Dua Work engine thread sends them (see [chatHistoryTurns]); a normal Node
+ *   thread ignores them, so its payload is unchanged. Defaults to empty.
+ *
+ * The overloads that take a `conversationId` are what the chat screen calls.
+ * Their default bodies drop the id and delegate to the original methods, so a
+ * fake source that overrides only the original methods keeps working.
+ */
+interface ChatDataSource {
+    suspend fun sendMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage> = emptyList(),
+    ): String
+
+    /**
+     * [sendMessage] for a thread with a persisted conversation.
+     *
+     * @param conversationId the server conversation UUID of this thread, or null
+     *   for a new or unpersisted chat. [RemoteChatDataSource] sends it to the
+     *   Python engine as `conversation_id`; the default drops it.
+     */
+    suspend fun sendMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage> = emptyList(),
+        conversationId: String?,
+    ): String = sendMessage(chatId, text, skills, history)
+
+    suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage> = emptyList(),
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
+    ): String {
+        val reply = sendMessage(chatId, text, skills, history)
+        onChunk(null, null, reply)
+        onAgentDone(null, null)
+        return reply
+    }
+
+    /** [streamMessage] with the thread's conversation UUID; see the [sendMessage] overload. */
+    suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage> = emptyList(),
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
+    ): String = streamMessage(chatId, text, skills, history, onChunk, onAgentDone)
+}
+
+/**
+ * A reply that failed without an HTTP or server error to show: the stream
+ * ended with no text, or broke in a way that is not an [ApiError].
+ *
+ * The data layer has no `Context`, so it carries a [reason] and the chat
+ * screen picks the sentence from `strings.xml` (`chat_reply_empty`,
+ * `chat_reply_interrupted`). The exception message is the reason name only,
+ * never a server body, a stack trace or a token.
+ */
+class ChatReplyException(
+    val reason: Reason,
+    cause: Throwable? = null,
+) : Exception(reason.name, cause) {
+    enum class Reason {
+        /** The server finished (or closed the stream) without any answer text. */
+        EMPTY_REPLY,
+
+        /** The stream broke with a failure that is neither HTTP nor network. */
+        INTERRUPTED,
+    }
+}
+
+/**
+ * The live `POST /api/chat` source.
+ *
+ * @param client where the request goes. Defaults to a client that reads
+ *   [TokenStore] and waits [CHAT_READ_TIMEOUT_MS] (3 minutes). A long document
+ *   or agent turn on Cloud Run outlives the old 2 minute read, and that
+ *   timeout looked like a dead connection. A test injects a fake-transport client.
+ *
+ * ONE request per turn. `POST /api/chat` is never sent a second time by this
+ * class: once the request left the phone the server may already be running
+ * the model and tools, so a blind re-post after a server error, a read
+ * timeout or a dropped socket could double the cost and the actions. The only
+ * non-stream fallback is parsing the SAME response when the server answered
+ * with plain JSON instead of SSE; anything else surfaces as an error and the
+ * user decides with the chat screen's manual Retry.
+ */
+class RemoteChatDataSource(
+    private val client: JsonHttpClient = JsonHttpClient(
+        transport = UrlConnectionTransport(readTimeoutMs = CHAT_READ_TIMEOUT_MS),
+        label = "Chat request",
+        tokenProvider = TokenStore.provider,
+    ),
+) : ChatDataSource {
+
+    override suspend fun sendMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+    ): String = sendMessage(chatId, text, skills, history, conversationId = null)
+
+    override suspend fun sendMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+    ): String = withContext(Dispatchers.IO) {
+        val isEngine = isOfficialAgentThread(chatId)
+        val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
+        val payload = buildChatPayload(chatId, text, skills, history, stream = isEngine, conversationId = conversationId)
+        val body = client.requestOrThrow("POST", url, payload.toString(), label = "Chat request")
+        if (isEngine) parseAgentReply(body) else plainChatText(body)
+    }
+
+    override suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+    ): String = streamMessage(chatId, text, skills, history, conversationId = null, onChunk = onChunk, onAgentDone = onAgentDone)
+
+    override suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+    ): String = withContext(Dispatchers.IO) {
+        val isEngine = isOfficialAgentThread(chatId)
+        val payload = buildChatPayload(chatId, text, skills, history, stream = true, conversationId = conversationId)
+        val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
+
+        // The server's own `event: error` (always the LAST event of a failed
+        // reply) is kept by the parser and thrown after the stream ends, so the
+        // partial text already shown stays and the UI gets the server's message.
+        val parser = ChatStreamParser(onText = onChunk, onAgentDone = onAgentDone)
+
+        try {
+            client.stream("POST", url, payload.toString(), label = "Chat request") { line ->
+                // The read loop is blocking and never checks for cancellation
+                // on its own. Check before every line, so Stop (or leaving the
+                // screen) ends the stream: no more deltas reach the UI, and the
+                // transport's `finally` disconnects so the server stops too.
+                ensureActive()
+                parser.accept(line)
+            }
+        } catch (e: CancellationException) {
+            // A cancelled stream is not a failed stream (screen left, scope
+            // cleared): rethrow it untouched.
+            throw e
+        } catch (e: ApiError) {
+            // HTTP status, network drop or read timeout. NO second POST: the
+            // server may already be running this turn. A server error event
+            // that arrived before the drop wins, since it says more.
+            parser.error?.let { throw it }
+            throw e.scrubbedForChat()
+        } catch (e: Exception) {
+            parser.error?.let { throw it }
+            throw ChatReplyException(ChatReplyException.Reason.INTERRUPTED, e)
+        }
+
+        parser.finish()
+    }
+
+    private fun buildChatPayload(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        stream: Boolean,
+        conversationId: String?,
+    ): JSONObject {
+        val isEngine = isOfficialAgentThread(chatId)
+        // The prior turns go first on both processes: neither backend loads the
+        // earlier turns from storage, so a request without them has no memory of
+        // the thread.
+        val messages = chatHistoryTurns(history)
+        messages.put(
+            JSONObject()
+                .put("role", "user")
+                .put("text", text),
+        )
+        val payload = JSONObject()
+            .put("model", "Dua")
+            .put("mode", if (isEngine) "agent" else "auto")
+            .put("stream", stream)
+            .put("messages", messages)
+
+        // Both processes accept `conversation_id` only as a UUID and answer
+        // anything else with 400 "Invalid conversation_id." (Node:
+        // `UUID` in apps/api/src/core/conversations.mjs; engine: API_CONTRACT.md).
+        // So only a real conversation UUID goes out, the caller's
+        // [conversationId] first. A new or local thread (`chat_…`, `dua-<uuid>`,
+        // `group_<uuid>`, `made_agent_…`) omits the key instead of failing.
+        chatConversationId(conversationId, chatId)?.let { payload.put("conversation_id", it) }
+
+        if (isEngine) {
+            payload.put("skills", skillIds(skills))
+        }
+        return payload
+    }
+}
+
+/**
+ * Dua Work's chat route: the Node API's agent gateway, not the engine.
+ *
+ * dua-api checks the session, friend-circle membership and the daily quota
+ * there, then forwards the same body to the Python engine's `/api/chat`
+ * (Dua-Backend `handleNativeAgentChat` in `service-handler.mjs`). Calling the
+ * engine directly works only for the owner, so friends need this route.
+ */
+internal const val AGENT_GATEWAY_PATH: String = "/api/agent/chat"
+
+private val CONVERSATION_UUID =
+    Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+/**
+ * The `conversation_id` for a `/api/chat` request (Node API or Python engine),
+ * or null to omit it.
+ *
+ * [conversationId] (the caller's active thread UUID) wins; otherwise the
+ * [chatId] is used when it is itself a UUID. Null, blank and non-UUID values
+ * (local route ids such as `chat_agent`, `dua-work`, `dua-<uuid>`,
+ * `group_<uuid>`, `made_agent_…`) give null, and the key is omitted.
+ */
+/** Route-id prefixes the app gives a thread it creates locally, each followed by a UUID. */
+private val LOCAL_CONVERSATION_PREFIXES = listOf("dua-", GROUP_CHAT_PREFIX)
+
+/**
+ * The server conversation UUID that belongs to [chatId], or null when there is none.
+ *
+ * - a UUID [chatId] (a conversation from the server list) is its own id;
+ * - a thread the app made (`dua-<uuid>` from Home, `group_<uuid>` from New
+ *   Group) keeps the UUID after its prefix, so it is saved on the server under
+ *   that UUID while the route id keeps its prefix for the UI;
+ * - anything else (`chat_…`, `dua-work`, `made_agent_…`) has none.
+ *
+ * Only for creating or loading the server row. A request sends this id as
+ * `conversation_id` only once the row exists ([chatConversationId] never
+ * strips a prefix), because the backend rejects an unknown conversation.
+ */
+fun serverConversationId(chatId: String): String? {
+    val id = chatId.trim()
+    if (CONVERSATION_UUID.matches(id)) return id
+    for (prefix in LOCAL_CONVERSATION_PREFIXES) {
+        if (id.startsWith(prefix)) {
+            val rest = id.removePrefix(prefix)
+            if (CONVERSATION_UUID.matches(rest)) return rest
+        }
+    }
+    return null
+}
+
+internal fun chatConversationId(conversationId: String?, chatId: String): String? =
+    listOfNotNull(conversationId?.trim(), chatId.trim())
+        .firstOrNull { CONVERSATION_UUID.matches(it) }
+
+/** At most this many prior turns go to the engine with a Dua Work message. */
+internal const val CHAT_HISTORY_MAX_TURNS = 20
+
+/** Longest prior user turn the Node API accepts. */
+internal const val CHAT_USER_TURN_MAX_CHARS = 8_000
+
+/** The prior turns' combined text is capped here; the oldest are dropped first. */
+internal const val CHAT_HISTORY_MAX_CHARS = 24_000
+
+/**
+ * The engine `messages` turns for [history] (oldest first), WITHOUT the new
+ * user turn — the caller appends that last, so it is always the final item.
+ *
+ * - [SavedMessage.USER] -> `"user"`, [SavedMessage.AGENT] -> `"model"` (the
+ *   only roles the engine accepts, `apps/ai-engine/app.py` `build_contents`).
+ *   Any other `who` is skipped.
+ * - Blank text is skipped.
+ * - Keeps the newest [CHAT_HISTORY_MAX_TURNS] turns whose combined text fits
+ *   [CHAT_HISTORY_MAX_CHARS]; older turns are dropped first.
+ *
+ * Two user turns in a row (a failed reply) are fine: the engine merges
+ * same-role neighbours and drops a leading model turn itself.
+ */
+internal fun chatHistoryTurns(history: List<SavedMessage>): JSONArray {
+    val usable = history.mapNotNull { message ->
+        val role = when (message.who) {
+            SavedMessage.USER -> "user"
+            SavedMessage.AGENT -> "model"
+            else -> return@mapNotNull null
+        }
+        // The Node API refuses a user turn over 8000 characters.
+        if (message.text.isBlank()) null else role to (if (role == "user") message.text.take(CHAT_USER_TURN_MAX_CHARS) else message.text)
+    }
+    val kept = ArrayDeque<Pair<String, String>>()
+    var chars = 0
+    for (turn in usable.asReversed()) {
+        if (kept.size >= CHAT_HISTORY_MAX_TURNS) break
+        if (chars + turn.second.length > CHAT_HISTORY_MAX_CHARS) break
+        chars += turn.second.length
+        kept.addFirst(turn)
+    }
+    val array = JSONArray()
+    kept.forEach { (role, text) -> array.put(JSONObject().put("role", role).put("text", text)) }
+    return array
+}
+
+/**
+ * The turns the user saw before [text], for the next Dua Work request.
+ *
+ * [transcript] is the thread as it is in the store when the reply starts.
+ * - A normal send ([alreadyRecorded] = false) reads the store BEFORE the new
+ *   user bubble is appended, so nothing needs dropping.
+ * - A Retry ([alreadyRecorded] = true) finds the failed user bubble already at
+ *   the end; it is dropped here so the engine never gets that turn twice.
+ * - Agent messages whose text is [skipAgentText] (the offline canned reply)
+ *   were never a real answer, so they are left out.
+ */
+internal fun chatHistoryBefore(
+    transcript: List<SavedMessage>,
+    text: String,
+    alreadyRecorded: Boolean,
+    skipAgentText: String? = null,
+): List<SavedMessage> {
+    val last = transcript.lastOrNull()
+    val prior = if (alreadyRecorded && last != null && last.who == SavedMessage.USER && last.text == text) {
+        transcript.dropLast(1)
+    } else {
+        transcript
+    }
+    return if (skipAgentText == null) {
+        prior
+    } else {
+        prior.filterNot { it.who == SavedMessage.AGENT && it.text == skipAgentText }
+    }
+}
+
+/**
+ * Skill ids in catalog order, then any extra id the caller enabled.
+ *
+ * The engine rejects unknown ids, and a stable order keeps the request body
+ * comparable. Catalog order matches the contract's skill table.
+ */
+private fun skillIds(enabled: Set<String>): JSONArray {
+    val ordered = ArrayList<String>(enabled.size)
+    for (id in DuaAgentSkills.ids) {
+        if (id in enabled) ordered += id
+    }
+    for (id in enabled) {
+        if (id !in ordered) ordered += id
+    }
+    return JSONArray().apply { ordered.forEach { put(it) } }
+}
+
+/**
+ * Reads one chat reply, SSE or plain JSON, line by line.
+ *
+ * SSE lines of the form `data: {"type":"text","delta":"..."}` are concatenated.
+ * `delta` is the field the servers actually send (see the backend's
+ * `apps/api/src/core/sse.mjs` wire-format comment and the engine's
+ * `app.py` `sse({"type": "text", "delta": ...})`). `text` is still accepted as a
+ * fallback so an older server that used that key keeps working.
+ *
+ * Errors: an `event: error` block, a `{"type":"error",...}` payload, or a
+ * payload with no `type` but an `error` field all become [error]
+ * (see [streamErrorOf]). After the first error the rest of the stream is
+ * ignored.
+ *
+ * A body with no `data:` line is the server answering with plain JSON instead
+ * of SSE (`{"text":"..."}` or `{"error":"..."}`); [finish] parses that same
+ * body. Nothing here ever sends a request.
+ */
+internal class ChatStreamParser(
+    private val onText: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
+    private val onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
+) {
+    /** The server's error, once one arrived. */
+    var error: ApiError? = null
+        private set
+
+    private val text = StringBuilder()
+    private val plainBody = StringBuilder()
+    private var sawData = false
+    private var sawDone = false
+    private var event: String? = null
+
+    fun accept(rawLine: String) {
+        if (error != null) return
+        val line = rawLine.trim()
+        when {
+            line.isEmpty() -> {
+                // A blank line ends an SSE event block.
+                event = null
+                if (!sawData) plainBody.append('\n')
+            }
+            line.startsWith(":") -> Unit // heartbeat / comment
+            line.startsWith("event:") -> event = line.removePrefix("event:").trim()
+            line.startsWith("data:") -> {
+                sawData = true
+                onData(line.removePrefix("data:").trim())
+            }
+            !sawData && plainBody.length < PLAIN_BODY_MAX_CHARS -> plainBody.append(line).append('\n')
+        }
+    }
+
+    private fun onData(payload: String) {
+        if (payload.isEmpty()) return
+        if (payload == "[DONE]") {
+            sawDone = true
+            return
+        }
+        val obj = runCatching { JSONObject(payload) }.getOrNull()
+        if (obj == null) {
+            // `event: error` with a plain-text body: still an error.
+            if (event == "error") error = streamErrorOf(JSONObject().put("message", payload))
+            return
+        }
+        val declared = obj.optString("type")
+        val type = when {
+            declared == "error" || event == "error" -> "error"
+            declared.isEmpty() && obj.has("error") && !obj.isNull("error") -> "error"
+            declared.isEmpty() -> event.orEmpty()
+            else -> declared
+        }
+        val agentId = obj.optString("agentId").takeIf { it.isNotBlank() && it != "null" }
+        val agentName = obj.optString("agentName").takeIf { it.isNotBlank() && it != "null" }
+        when (type) {
+            "text" -> {
+                val delta = obj.optString("delta").ifEmpty { obj.optString("text") }
+                if (delta.isNotEmpty()) {
+                    text.append(delta)
+                    onText(agentId, agentName, delta)
+                }
+            }
+            "agent_done" -> onAgentDone(agentId, agentName)
+            "done" -> {
+                sawDone = true
+                onAgentDone(agentId, agentName)
+            }
+            "error" -> error = streamErrorOf(obj)
+        }
+    }
+
+    /**
+     * The whole reply, or a throw.
+     *
+     * - a server error event: that [ApiError] (partial text stays shown);
+     * - no `data:` line: the same body parsed as plain JSON;
+     * - SSE with no answer text: [ChatReplyException] `EMPTY_REPLY`, never an
+     *   empty success. (A stream with partial text and no `done` is kept as
+     *   the reply: a socket drop mid-stream already throws in the transport.)
+     */
+    fun finish(): String {
+        error?.let { throw it }
+        if (!sawData) {
+            val reply = plainReply(plainBody.toString())
+            onText(null, null, reply)
+            onAgentDone(null, null)
+            return reply
+        }
+        if (text.isEmpty()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+        return text.toString()
+    }
+
+    /** A non-SSE body: `{"text":"..."}`, or `{"error":"..."}` from the server. */
+    private fun plainReply(body: String): String {
+        val trimmed = body.trim()
+        if (trimmed.isEmpty()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+        val obj = runCatching { JSONObject(trimmed) }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("Chat request")
+        if (obj.optString("type") == "error" || (obj.has("error") && !obj.isNull("error"))) {
+            throw streamErrorOf(obj)
+        }
+        val reply = obj.optString("text")
+        if (reply.isBlank()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+        return reply
+    }
+
+    private companion object {
+        /** A plain JSON reply larger than this is not a chat reply. */
+        const val PLAIN_BODY_MAX_CHARS = 1_000_000
+    }
+}
+
+/**
+ * Reads an agent reply from a whole response body (see [ChatStreamParser]).
+ * A body with no `data:` line is treated as a plain `{"text":"..."}` JSON
+ * response, which is what the engine returns when streaming did not happen.
+ */
+internal fun parseAgentReply(body: String): String {
+    val parser = ChatStreamParser()
+    body.lineSequence().forEach(parser::accept)
+    return parser.finish()
+}
+
+/**
+ * Turns a server `event: error` into an [ApiError] the chat screen can show.
+ *
+ * Both servers send `{"type":"error","message":"...","status":502}` (Node:
+ * `apps/api/src/core/sse.mjs`, `providers.mjs`; engine: `chat/routes.py`).
+ * `error` is accepted as a fallback key, as a string or as an object with its
+ * own `message`. The message goes through [safeChatErrorMessage]; an unsafe or
+ * missing one falls back to the curated sentence for the status.
+ */
+internal fun streamErrorOf(event: JSONObject): ApiError {
+    val nested = event.optJSONObject("error")?.optString("message")
+    val candidates = listOfNotNull(
+        event.optString("message"),
+        nested,
+        if (nested == null) event.optString("error") else null,
+    )
+    val message = candidates.firstNotNullOfOrNull { safeChatErrorMessage(it) }
+    val status = event.optInt("status", 0).takeIf { it in 400..599 }
+    return if (status != null) {
+        ApiError.forStatus(status, "Chat request", message)
+    } else {
+        ApiError.forMalformedResponse("Chat request", message)
+    }
+}
+
+/** A server error message shown in the chat is cut to this many characters. */
+internal const val CHAT_ERROR_MESSAGE_MAX_CHARS = 160
+
+private val STACK_TRACE_HINTS = listOf(
+    Regex("Traceback \\(most recent call last\\)"),
+    Regex("\\bat [\\w$.<>]+\\("), // JVM / JS frame: `at foo.Bar(`
+    Regex("File \"[^\"]*\", line \\d+"), // Python frame
+    Regex("\\.(kt|java|py|js|mjs|ts):\\d+"),
+    Regex("\\b\\w*(Exception|Error)\\s*:"), // `ValueError: ...`, `java.io.IOException: ...`
+    Regex("node_modules|site-packages"),
+)
+
+private val SECRET_HINTS = listOf(
+    Regex("(?i)\\bbearer\\s+\\S+"),
+    Regex("(?i)\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|authorization)\\s*[=:]"),
+    Regex("eyJ[\\w-]{8,}\\.[\\w-]{8,}"), // JWT
+    Regex("\\b(sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs])[-_][A-Za-z0-9_-]{8,}"),
+    Regex("\\bAIza[0-9A-Za-z_-]{20,}"),
+    Regex("[A-Za-z0-9+/_=-]{32,}"), // any long opaque key-like run
+)
+
+/**
+ * A server error message that is safe to put in a chat bubble, or null.
+ *
+ * Rejected (so the caller uses its curated sentence instead): blank, the
+ * literal `null`, multi-line text, anything that looks like a stack trace,
+ * and anything that looks like a token or key. A long message is cut to
+ * [CHAT_ERROR_MESSAGE_MAX_CHARS] with an ellipsis.
+ */
+internal fun safeChatErrorMessage(raw: String?): String? {
+    val text = raw?.trim() ?: return null
+    if (text.isEmpty() || text == "null") return null
+    if (text.any { it == '\n' || it == '\r' || it == '\t' }) return null
+    if (STACK_TRACE_HINTS.any { it.containsMatchIn(text) }) return null
+    if (SECRET_HINTS.any { it.containsMatchIn(text) }) return null
+    return if (text.length > CHAT_ERROR_MESSAGE_MAX_CHARS) {
+        text.take(CHAT_ERROR_MESSAGE_MAX_CHARS - 1).trimEnd() + "\u2026"
+    } else {
+        text
+    }
+}
+
+/**
+ * This error with a message that passed [safeChatErrorMessage]. An HTTP error
+ * body that fails the check is replaced by the curated sentence for the same
+ * status, so the chat never renders a raw trace or a token.
+ */
+internal fun ApiError.scrubbedForChat(): ApiError {
+    if (safeChatErrorMessage(userMessage) == userMessage) return this
+    val curated = status?.let { ApiError.forStatus(it, "Chat request").userMessage }
+        ?: if (timedOut) ApiError.forReadTimeout("Chat request").userMessage
+        else ApiError.forNetworkFailure("Chat request").userMessage
+    return copy(userMessage = curated)
+}
+
+/**
+ * Reads `{"text":"..."}`. A body that is not that object is a malformed reply.
+ *
+ * Same rules as `ChatStreamParser.plainReply`: a 200 that carries
+ * `{"error":"..."}` is the server's error, not an empty answer, and a reply
+ * with no text is [ChatReplyException.Reason.EMPTY_REPLY]. Returning "" used
+ * to put an empty agent bubble in the thread with no error and no Retry.
+ */
+private fun plainChatText(body: String): String {
+    val trimmed = body.trim()
+    if (trimmed.isEmpty()) throw ApiError.forMalformedResponse("Chat request")
+    val obj = try {
+        JSONObject(trimmed)
+    } catch (e: org.json.JSONException) {
+        throw ApiError.forMalformedResponse("Chat request")
+    }
+    if (obj.optString("type") == "error" || (obj.has("error") && !obj.isNull("error"))) {
+        throw streamErrorOf(obj)
+    }
+    val reply = obj.optString("text")
+    if (reply.isBlank()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+    return reply
+}

@@ -1,8 +1,9 @@
 package ai.duagenai.design.nav
 
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,9 +26,30 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
+import ai.duagenai.design.feature.agents.AgentsRoute
+import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ArtifactsRoute
+import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.chat.ChatRoute
+import ai.duagenai.design.feature.home.HomeRoute
+import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.memory.MemoryRoute
+import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.settings.AppearanceRoute
+import ai.duagenai.design.feature.settings.NotificationsRoute
+import ai.duagenai.design.feature.settings.ProfileRoute
+import ai.duagenai.design.feature.settings.SettingsRoute
+import ai.duagenai.design.feature.settings.SettingsUiEvent
+import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.settings.StorageRoute
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -40,21 +62,37 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ai.duagenai.design.cube.CreateAgentScreen
-import ai.duagenai.design.screens.PersonalAgentDemoScreen
-import ai.duagenai.design.screens.DuaAgentDemoScreen
-import ai.duagenai.design.screens.AgentsScreen
-import ai.duagenai.design.screens.AppearanceScreen
-import ai.duagenai.design.screens.ArtifactsRepository
-import ai.duagenai.design.screens.ArtifactItem
-import ai.duagenai.design.screens.MemoryItem
-import ai.duagenai.design.screens.ArtifactsScreen
-import ai.duagenai.design.screens.ChatScreen
+import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.AgentsUiState
+import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsRepository
+import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.RemoteAgentsDataSource
+import ai.duagenai.design.data.RemoteArtifactsDataSource
+import ai.duagenai.design.data.RemoteConversationsDataSource
+import ai.duagenai.design.data.RemoteMemoryDataSource
+import ai.duagenai.design.data.RemoteSkillsDataSource
+import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.data.SkillsUiState
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.screens.FriendGroupScreen
+import ai.duagenai.design.screens.FriendGroupsScreen
+import android.widget.Toast
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AGENT_TITLE
-import ai.duagenai.design.screens.PERSONAL_AGENT_CHAT_ID
-import ai.duagenai.design.screens.PERSONAL_AGENT_TITLE
+import ai.duagenai.design.screens.DUA_WORK_TITLE
 import ai.duagenai.design.screens.DiscoverScreen
-import ai.duagenai.design.screens.DrawerDestination
+import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.screens.AgentWorkspaceDestination
 import ai.duagenai.design.screens.DuaAgentApiScreen
 import ai.duagenai.design.screens.DuaAgentArtifactsScreen
@@ -65,34 +103,15 @@ import ai.duagenai.design.screens.DuaAgentNewGroupScreen
 import ai.duagenai.design.screens.DuaAgentOverviewScreen
 import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
-import ai.duagenai.design.screens.ConversationsRepository
-import ai.duagenai.design.screens.ConversationsUiState
-import ai.duagenai.design.screens.ConversationItem
-import ai.duagenai.design.screens.RemoteConversationsDataSource
-import ai.duagenai.design.screens.AgentsRepository
-import ai.duagenai.design.screens.AgentsUiState
-import ai.duagenai.design.screens.AgentItem
-import ai.duagenai.design.screens.RemoteAgentsDataSource
-import ai.duagenai.design.screens.SkillsRepository
-import ai.duagenai.design.screens.SkillsUiState
-import ai.duagenai.design.screens.SkillItem
-import ai.duagenai.design.screens.RemoteSkillsDataSource
 import ai.duagenai.design.screens.ChatRow
-import ai.duagenai.design.screens.DuaAgentSkills
-import ai.duagenai.design.screens.ChatTranscriptStore
+import ai.duagenai.design.core.ui.DuaAgentSkills
+import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.isAgentChatId
+import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.HomeBottomNav
-import ai.duagenai.design.screens.MemoryRepository
-import ai.duagenai.design.screens.MemoryScreen
-import ai.duagenai.design.screens.RemoteArtifactsDataSource
-import ai.duagenai.design.screens.RemoteMemoryDataSource
-import ai.duagenai.design.screens.TokenStore
-import ai.duagenai.design.screens.NotificationsScreen
-import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.AddConnectorScreen
 import ai.duagenai.design.screens.ChannelsScreen
 import ai.duagenai.design.screens.ConnectorsScreen
@@ -100,14 +119,16 @@ import ai.duagenai.design.screens.CreateKindScreen
 import ai.duagenai.design.screens.DEFAULT_CHANNEL_STATE
 import ai.duagenai.design.screens.DEFAULT_CONNECTOR_STATE
 import ai.duagenai.design.screens.LanguageScreen
+import ai.duagenai.design.screens.LoginScreen
 import ai.duagenai.design.screens.ProfileListScreen
 import ai.duagenai.design.screens.RuntimesScreen
-import ai.duagenai.design.screens.SettingsScreen
-import ai.duagenai.design.screens.SettingsStore
-import ai.duagenai.design.screens.SidebarDrawer
+import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.screens.SkillConfigScreen
-import ai.duagenai.design.screens.StorageScreen
-import ai.duagenai.design.screens.VoiceLiveScreen
+import ai.duagenai.design.feature.voice.VoiceLiveRoute
+import ai.duagenai.design.screens.SkillLibraryScreen
+import ai.duagenai.design.data.RemoteBuildApi
+import ai.duagenai.design.data.RemoteImagineApi
+import ai.duagenai.design.screens.AgentCatalogScreen
 import ai.duagenai.design.screens.decodeChannels
 import ai.duagenai.design.screens.decodeConnectors
 import ai.duagenai.design.screens.encodeChannels
@@ -124,12 +145,10 @@ import ai.duagenai.design.screens.APP_LANGUAGES
 import ai.duagenai.design.screens.CatalogApp
 import ai.duagenai.design.screens.ConnectorRow
 import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.defaultNotificationState
-import ai.duagenai.design.screens.notificationSummary
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
-import ai.duagenai.design.theme.DuaGenAITheme
-import kotlin.math.round
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import kotlinx.coroutines.launch
 
 /* ============================================================================
@@ -194,6 +213,9 @@ object DuaGenAIRoutes {
     const val ARTIFACTS = "artifacts"
     const val PROFILE = "profile"
     const val SETTINGS = "settings"
+    /** Settings → Friend groups (Phase 2). */
+    const val FRIEND_GROUPS = "friend_groups"
+    const val LOGIN = "login"
     const val APPEARANCE = "appearance"
     const val STORAGE = "storage"
     const val NOTIFICATIONS = "notifications"
@@ -206,6 +228,12 @@ object DuaGenAIRoutes {
     const val SETTINGS_LANGUAGE = "settings/language"
     const val SETTINGS_CHANNELS = "settings/channels"
     const val SETTINGS_SKILLS = "settings/skills"
+    /** Skill Library: browse / upload / create / installed. `readOnly` is a friend's agent. */
+    const val SKILL_LIBRARY = "skills/library?readOnly={readOnly}"
+    /** Agent catalog: ready-made agents with a Chat button (`/api/agents/catalog`). */
+    const val AGENT_CATALOG = "agents/catalog"
+
+    fun skillLibrary(readOnly: Boolean = false): String = "skills/library?readOnly=$readOnly"
     const val VOICE_LIVE = "voice/live"
     const val CREATE = "create/{kind}"
 
@@ -213,7 +241,7 @@ object DuaGenAIRoutes {
 
     // Agent profile & workspace (approved SVG set dua-agent-01..13), reused
     // for EVERY agent: each route carries the agent's chat id and display
-    // name. Both default to Dua Agent, so Dua Agent behaves exactly as before.
+    // name. Both default to Dua Work, so Dua Work behaves consistently across tabs.
     private const val AGENT_ARGS = "?agentId={agentId}&name={name}"
     const val AGENT_PROFILE = "agent/profile$AGENT_ARGS"
     const val AGENT_CONNECT_APP = "agent/connect_app$AGENT_ARGS"
@@ -229,16 +257,14 @@ object DuaGenAIRoutes {
      * Builds one of the AGENT_* routes for [agentId] / [name]. Both are
      * URL-encoded, like [chat], because a name can hold `/`, `?` or `&`.
      */
-    fun agent(route: String): String = agent(route, AGENT_CHAT_ID, DUA_AGENT_TITLE)
-    fun agent(route: String, agentId: String): String = agent(route, agentId, DUA_AGENT_TITLE)
+    fun agent(route: String): String = agent(route, AGENT_CHAT_ID, DUA_WORK_TITLE)
+    fun agent(route: String, agentId: String): String = agent(route, agentId, DUA_WORK_TITLE)
     fun agent(route: String, agentId: String, name: String): String {
         val base = route.substringBefore('?')
         return "$base?agentId=${Uri.encode(agentId)}&name=${Uri.encode(name)}"
     }
     /** Create Agent: opened only from Agent home's plus menu. */
     const val CREATE_AGENT = "agent/create"
-    const val PERSONAL_AGENT_DEMO = "agent/personal_demo"
-    const val DUA_AGENT_DEMO = "agent/dua_demo"
 
     /**
      * `chat/{chatId}?title={title}&message={message}` — the title is optional
@@ -266,7 +292,7 @@ object DuaGenAIRoutes {
     fun newDuaChatId(): String = "dua-${java.util.UUID.randomUUID()}"
 }
 
-/** The `agentId` / `name` arguments every AGENT_* route declares (Dua Agent by default). */
+/** The `agentId` / `name` arguments every AGENT_* route declares (Dua Work by default). */
 private val agentArguments = listOf(
     navArgument("agentId") {
         type = NavType.StringType
@@ -274,7 +300,7 @@ private val agentArguments = listOf(
     },
     navArgument("name") {
         type = NavType.StringType
-        defaultValue = DUA_AGENT_TITLE
+        defaultValue = DUA_WORK_TITLE
     },
 )
 
@@ -282,7 +308,7 @@ private fun NavBackStackEntry.agentId(): String =
     arguments?.getString("agentId").orEmpty().ifBlank { AGENT_CHAT_ID }
 
 private fun NavBackStackEntry.agentName(): String =
-    arguments?.getString("name").orEmpty().ifBlank { DUA_AGENT_TITLE }
+    arguments?.getString("name").orEmpty().ifBlank { DUA_WORK_TITLE }
 
 /**
  * The dock tab a route belongs to, or null when the route is not one of the
@@ -292,8 +318,10 @@ internal fun homeTabFor(route: String?): HomeTab? = when (route) {
     DuaGenAIRoutes.HOME -> HomeTab.Chats
     DuaGenAIRoutes.AGENTS -> HomeTab.Managed
     DuaGenAIRoutes.DISCOVER -> HomeTab.Discover
-    DuaGenAIRoutes.MEMORY -> HomeTab.Memory
-    DuaGenAIRoutes.ARTIFACTS -> HomeTab.Artifacts
+    // The Space tab is the artifact library: same route, same screen, new name.
+    DuaGenAIRoutes.ARTIFACTS -> HomeTab.Space
+    // The Me tab is the existing profile screen.
+    DuaGenAIRoutes.PROFILE -> HomeTab.Me
     else -> null
 }
 
@@ -311,8 +339,8 @@ internal fun NavController.navigateToTab(tab: HomeTab) {
         }
         HomeTab.Managed -> DuaGenAIRoutes.AGENTS
         HomeTab.Discover -> DuaGenAIRoutes.DISCOVER
-        HomeTab.Memory -> DuaGenAIRoutes.MEMORY
-        HomeTab.Artifacts -> DuaGenAIRoutes.ARTIFACTS
+        HomeTab.Space -> DuaGenAIRoutes.ARTIFACTS
+        HomeTab.Me -> DuaGenAIRoutes.PROFILE
     }
     navigate(route) {
         popUpTo(DuaGenAIRoutes.HOME) { saveState = true }
@@ -342,9 +370,32 @@ fun DuaGenAINavHost(
     signedOutArtifacts: List<ArtifactItem> = emptyList(),
     /** Seed for the signed-out in-memory Memory source. Empty by default. */
     signedOutMemories: List<MemoryItem> = emptyList(),
+    /**
+     * Test seam: when set, the host uses this conversations repository instead
+     * of building one from [TokenStore]. Production never passes it.
+     */
+    conversationsRepositoryOverride: ConversationsRepository? = null,
+    /** Account calls (name sync); a test passes one with a fake transport. */
+    accountDataSourceOverride: RemoteAccountDataSource? = null,
+    /** Test seam for the agents repository. Production never passes it. */
+    agentsRepositoryOverride: AgentsRepository? = null,
+    /** Test seam for the skills repository. Production never passes it. */
+    skillsRepositoryOverride: SkillsRepository? = null,
 ) {
     val context = LocalContext.current
-    val settings = remember(context) { SettingsStore(context.applicationContext) }
+    // The app-scoped dependencies (Phase 1 DI). Null under `@Preview` and any
+    // host whose Application is not DuaGenAIApplication; every use below then
+    // falls back to building the dependency here, exactly as before.
+    val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
+    val settings = remember(context, container) {
+        container?.settingsStore ?: SettingsStore(context.applicationContext)
+    }
+    val accountDataSource = remember(accountDataSourceOverride, container) {
+        accountDataSourceOverride ?: container?.accountDataSource ?: RemoteAccountDataSource()
+    }
+    val groupsDataSource = remember { RemoteGroupsDataSource() }
+    val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
+    val agentTeamDefaultTitle = stringResource(R.string.agent_team_default_title)
     // The Artifacts data source. Created once here and passed into the screen,
     // so the screen holds no data of its own.
     //
@@ -360,8 +411,12 @@ fun DuaGenAINavHost(
     // next process start. `TokenStore.session` is a StateFlow, collected here,
     // so a sign-in rebuilds both repositories immediately.
     val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-    val artifactsRepository = remember(sessionToken, signedOutArtifacts) {
-        ArtifactsRepository(
+    //
+    // The container owns the production repositories and rebuilds them when the
+    // token changes, the same contract as `remember(sessionToken)`. A non-empty
+    // signed-out seed (tests, previews) still gets its own repository here.
+    val artifactsRepository = remember(sessionToken, signedOutArtifacts, container) {
+        container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
             dataSource = if (sessionToken != null) RemoteArtifactsDataSource() else null,
             // Signed out: no fake rows. The empty state is the truth.
             seed = signedOutArtifacts,
@@ -370,69 +425,130 @@ fun DuaGenAINavHost(
     // The Memory data source, the same shape as the Artifacts one: created once
     // here and passed down, so the screen holds no data of its own and
     // pull-to-refresh has a `load()` to re-run.
-    val memoryRepository = remember(sessionToken, signedOutMemories) {
-        MemoryRepository(
+    val memoryRepository = remember(sessionToken, signedOutMemories, container) {
+        container?.takeIf { signedOutMemories.isEmpty() }?.memoryRepository ?: MemoryRepository(
             dataSource = if (sessionToken != null) RemoteMemoryDataSource() else null,
             seed = signedOutMemories,
         )
     }
-    val conversationsRepository = remember(sessionToken) {
-        ConversationsRepository(
+    val builtConversationsRepository = remember(sessionToken, container) {
+        container?.conversationsRepository ?: ConversationsRepository(
             dataSource = if (sessionToken != null) RemoteConversationsDataSource() else null,
         )
     }
-    val agentsRepository = remember(sessionToken) {
-        AgentsRepository(
+    val conversationsRepository = conversationsRepositoryOverride ?: builtConversationsRepository
+    val builtAgentsRepository = remember(sessionToken, container) {
+        container?.agentsRepository ?: AgentsRepository(
             dataSource = if (sessionToken != null) RemoteAgentsDataSource() else null,
         )
     }
-    val skillsRepository = remember(sessionToken) {
-        SkillsRepository(
+    val agentsRepository = agentsRepositoryOverride ?: builtAgentsRepository
+    val builtSkillsRepository = remember(sessionToken, container) {
+        container?.skillsRepository ?: SkillsRepository(
             dataSource = if (sessionToken != null) RemoteSkillsDataSource() else null,
         )
     }
+    val skillsRepository = skillsRepositoryOverride ?: builtSkillsRepository
 
-    LaunchedEffect(conversationsRepository) { conversationsRepository.load() }
-    LaunchedEffect(agentsRepository) { agentsRepository.load() }
-    LaunchedEffect(skillsRepository) { skillsRepository.load() }
+    // Phase 3: the four tab ViewModels are activity-scoped (same owner as this
+    // host and as ChatTranscriptStore) so the drawer, the dock's Space dot and
+    // the tab screens share one snapshot. [bind] is called whenever Phase 1
+    // hands us a new repository after a sign-in or sign-out.
+    val tabFactory = remember(context) {
+        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
+    }
+    val homeViewModel: HomeViewModel = viewModel(factory = tabFactory ?: HomeViewModel.Factory)
+    val agentsViewModel: AgentsViewModel = viewModel(factory = tabFactory ?: AgentsViewModel.Factory)
+    val memoryViewModel: MemoryViewModel = viewModel(factory = tabFactory ?: MemoryViewModel.Factory)
+    val tabOwner = checkNotNull(LocalViewModelStoreOwner.current)
+    val tabExtras = MutableCreationExtras(
+        if (tabOwner is HasDefaultViewModelProviderFactory) {
+            tabOwner.defaultViewModelCreationExtras
+        } else {
+            CreationExtras.Empty
+        },
+    ).apply { set(ArtifactsViewModel.SETTINGS_KEY, settings) }
+    val artifactsViewModel: ArtifactsViewModel = viewModel(
+        factory = tabFactory ?: ArtifactsViewModel.Factory,
+        extras = tabExtras,
+    )
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = tabFactory ?: SettingsViewModel.Factory,
+    )
+    LaunchedEffect(settings, accountDataSource) {
+        settingsViewModel.bind(
+            settings = settings,
+            account = accountDataSource,
+            clearSession = { TokenStore.clearEncryptedToken(context.applicationContext) },
+            isSignedIn = { TokenStore.isSignedIn },
+        )
+    }
+    LaunchedEffect(conversationsRepository) {
+        homeViewModel.bind(conversationsRepository)
+        conversationsRepository.load()
+    }
+    LaunchedEffect(agentsRepository) {
+        agentsViewModel.bindAgents(agentsRepository)
+        homeViewModel.bindAgents(agentsRepository)
+        agentsRepository.load()
+    }
+    LaunchedEffect(skillsRepository) {
+        agentsViewModel.bindSkills(skillsRepository)
+        skillsRepository.load()
+    }
+    LaunchedEffect(artifactsRepository) {
+        artifactsViewModel.bind(artifactsRepository)
+        artifactsRepository.load()
+    }
 
-    val conversationsState by conversationsRepository.state.collectAsStateWithLifecycle()
-    val conversations = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
-    val conversationsRefreshing by conversationsRepository.isRefreshing.collectAsStateWithLifecycle()
+    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val conversationsState = homeState.conversationsState
+    val conversations = homeState.conversations
+    val mode = homeState.mode
 
-    val agentsState by agentsRepository.state.collectAsStateWithLifecycle()
-    val remoteAgents = (agentsState as? AgentsUiState.Loaded)?.agents.orEmpty()
-    val agentsRefreshing by agentsRepository.isRefreshing.collectAsStateWithLifecycle()
+    val agentsTabState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+    val remoteAgents = agentsTabState.agents
+    val remoteSkills = agentsTabState.skills
 
-    val skillsState by skillsRepository.state.collectAsStateWithLifecycle()
-    val remoteSkills = (skillsState as? SkillsUiState.Loaded)?.skills.orEmpty()
+    val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+    val hasUnreadSpace = artifactsTabState.hasUnreadSpace
 
     val scope = rememberCoroutineScope()
+    val retryConversations: () -> Unit = homeViewModel::retry
+    val openSignIn: () -> Unit = { navController.navigate(DuaGenAIRoutes.SETTINGS) }
     // ONE transcript store for every thread, scoped to the host (not to a
     // chat's back-stack entry), so an agent profile's "Clear Chat History"
     // clears the same transcript the thread shows.
     val transcriptStore: ChatTranscriptStore = viewModel()
 
-    // The Profile settings, collected once here. Each has an explicit initial
-    // value because the `Flow<T>` overload of `collectAsStateWithLifecycle` has
-    // no default — the same reason `savedCubeId` passes one above.
-    val themeMode by settings.themeMode.collectAsStateWithLifecycle(ThemeMode.System)
-    val storageUsedGb by settings.storageUsedGb
-        .collectAsStateWithLifecycle(SettingsStore.DEFAULT_STORAGE_USED_GB)
-    val storageTotalGb by settings.storageTotalGb
-        .collectAsStateWithLifecycle(SettingsStore.DEFAULT_STORAGE_TOTAL_GB)
-    val notifications by settings.notifications
-        .collectAsStateWithLifecycle(defaultNotificationState)
-    val profilePhotoPath by settings.profilePhotoPath.collectAsStateWithLifecycle(null)
-    val profilePhotoVersion by settings.profilePhotoVersion.collectAsStateWithLifecycle(0L)
-    // Agent profile Mute / Pin, persisted per STABLE agent id.
-    val mutedAgents by settings.mutedAgents.collectAsStateWithLifecycle(emptySet())
-    val pinnedAgents by settings.pinnedAgents.collectAsStateWithLifecycle(emptySet())
-    val profileName by settings.profileName.collectAsStateWithLifecycle("")
-    val profileAbout by settings.profileAbout.collectAsStateWithLifecycle("")
-    val profileUsername by settings.profileUsername.collectAsStateWithLifecycle("")
-    val profilePhone by settings.profilePhone.collectAsStateWithLifecycle("")
-    val profileLinks by settings.profileLinks.collectAsStateWithLifecycle("")
+    // Settings / Profile / Appearance / Notifications / Storage, collected once
+    // from the activity-scoped ViewModel so the drawer, the theme wrapper and
+    // every settings destination share one snapshot.
+    val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val themeMode = settingsState.themeMode
+    val profilePhotoPath = settingsState.profilePhotoPath
+    val profilePhotoVersion = settingsState.profilePhotoVersion
+    val mutedAgents = settingsState.mutedAgents
+    val pinnedAgents = settingsState.pinnedAgents
+    val profileName = settingsState.profileName
+    val profileAbout = settingsState.profileAbout
+    val profileUsername = settingsState.profileUsername
+    val profilePhone = settingsState.profilePhone
+    val profileLinks = settingsState.profileLinks
+
+    LaunchedEffect(settingsViewModel) {
+        settingsViewModel.events.collect { event ->
+            when (event) {
+                is SettingsUiEvent.ShowMessage ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                SettingsUiEvent.SignedOut ->
+                    navController.navigate(DuaGenAIRoutes.HOME) {
+                        popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
+                        launchSingleTop = true
+                    }
+            }
+        }
+    }
 
     // Drawer state — hoisted so the drawer can cover the whole app surface and
     // survive a Home recomposition. `rememberDrawerState` is M3's own holder; it
@@ -442,13 +558,15 @@ fun DuaGenAINavHost(
     // The app launches into Dua home (greeting, starters, composer, pill).
     // Dua home's top bar has the Dua | Agent switch; from Agent home the
     // drawer's Dua | Agent toggle (TalkBack: "Switch to Dua mode") switches back.
-    var mode by rememberSaveable { mutableStateOf(HomeMode.Dua) }
 // The thread composer's agent tools — which Dua Agent skills are on and
     // whether MCP tools are enabled. Hoisted here (not per thread) so the choice
     // is one app-wide setting every thread's composer reads. Default: all five
-    // skills on, MCP on. Saved as a List so it survives rotation.
-    var enabledSkills by rememberSaveable { mutableStateOf(DuaAgentSkills.ids) }
-    var mcpEnabled by rememberSaveable { mutableStateOf(true) }
+    // skills on, MCP on. Persisted, so it survives rotation and a restart.
+    var enabledSkillsRaw by rememberPersistedString("enabled_skills", DuaAgentSkills.ids.joinToString(","))
+    val enabledSkills: List<String> = enabledSkillsRaw.split(',').filter { it.isNotEmpty() }
+    val setEnabledSkills: (List<String>) -> Unit = { enabledSkillsRaw = it.joinToString(",") }
+    var mcpEnabledRaw by rememberPersistedString("mcp_enabled", "1")
+    val mcpEnabled: Boolean = mcpEnabledRaw == "1"
 
     // Which bottom-nav item is highlighted. DERIVED from the current back
     // stack entry, not stored: the dock can never claim a tab the NavHost is
@@ -461,24 +579,27 @@ fun DuaGenAINavHost(
         HomeBottomNav(
             selected = selectedTab,
             onSelect = { tab -> navController.navigateToTab(tab) },
+            // The Me tab shows the user's own photo, the same one the Profile
+            // screen shows. Null draws the panda mark.
+            userPhotoPath = profilePhotoPath,
+            // The Space dot. It was drawn but never fed, so it could not appear.
+            hasUnreadSpace = hasUnreadSpace,
         )
     }
 
-    // Agent-home filter. True covers Home with the public profile.
-    var publicProfileOpen by rememberSaveable { mutableStateOf(false) }
     // Agents the user made in Create Agent. Newline-separated so
     // rememberSaveable can keep them.
-    var madeAgents by rememberSaveable { mutableStateOf("") }
+    var madeAgents by rememberPersistedString("made_agents", "")
     // A madeAgents string restored from an older build has lines without a
     // stable id: write their derived ids in once, so they never shift again.
     LaunchedEffect(madeAgents) {
         val migrated = withMadeAgentIds(madeAgents)
         if (migrated != madeAgents) madeAgents = migrated
     }
-    var connectorState by rememberSaveable { mutableStateOf(DEFAULT_CONNECTOR_STATE) }
-    var recentConnectors by rememberSaveable { mutableStateOf("") }
-    var channelState by rememberSaveable { mutableStateOf(DEFAULT_CHANNEL_STATE) }
-    var languageId by rememberSaveable { mutableStateOf("en") }
+    var connectorState by rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
+    var recentConnectors by rememberPersistedString("recent_connectors", "")
+    var channelState by rememberPersistedString("channel_state", DEFAULT_CHANNEL_STATE)
+    var languageId by rememberPersistedString("language_id", "en")
     val connectors = decodeConnectors(connectorState)
     val channels = decodeChannels(channelState)
     val languageLabel = APP_LANGUAGES.firstOrNull { it.id == languageId }?.label ?: "English"
@@ -513,6 +634,9 @@ fun DuaGenAINavHost(
                 history = remember(conversations) {
                     conversations.map { ChatRow(it.id, it.title) }
                 },
+                historyState = conversationsState,
+                onRetryHistory = retryConversations,
+                onSignIn = openSignIn,
                 onSelect = { destination ->
                     scope.launch { drawerState.close() }
                     when (destination) {
@@ -522,6 +646,8 @@ fun DuaGenAINavHost(
                             popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
                             launchSingleTop = true
                         }
+                        DrawerDestination.FriendGroups ->
+                            navController.navigate(DuaGenAIRoutes.FRIEND_GROUPS) { launchSingleTop = true }
                         // Library / Images / Computer / Videos have no screen
                         // yet. The drawer answers them itself with the "Jaldi
                         // aa raha hai" snackbar and never calls onSelect.
@@ -536,7 +662,7 @@ fun DuaGenAINavHost(
                 // no pill, so this is its way back to Dua.
                 onModeChange = { target ->
                     scope.launch { drawerState.close() }
-                    mode = target
+                    homeViewModel.setMode(target)
                     navController.navigate(DuaGenAIRoutes.HOME) {
                         popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
                         launchSingleTop = true
@@ -559,10 +685,9 @@ fun DuaGenAINavHost(
     ) {
         val navGraph: NavGraphBuilder.() -> Unit = {
             composable(DuaGenAIRoutes.HOME) {
-                HomeScreen(
+                HomeRoute(
+                    viewModel = homeViewModel,
                     onOpenDrawer = { scope.launch { drawerState.open() } },
-                    mode = mode,
-                    onModeChange = { mode = it },
                     // Dua home's composer: every Send starts a NEW Dua thread
                     // (fresh chat id) carrying that first message.
                     onSendDuaMessage = { text ->
@@ -587,64 +712,45 @@ fun DuaGenAINavHost(
                     // agents route. Home is the Chats tab.
                     onSelectTab = { tab -> navController.navigateToTab(tab) },
                     selectedTab = selectedTab,
-                    // Personal Agent (the hero) is a normal thread: auto mode on
-                    // the API. Dua Agent (the pinned row) is the engine thread.
+                    userPhotoPath = profilePhotoPath,
+                    // Home's own dock is a second HomeBottomNav, so it needs the
+                    // same flag or the dot would appear on four tabs and not here.
+                    hasUnreadSpace = hasUnreadSpace,
+                    // Both the hero card and the pinned "Dua Work" row open the
+                    // single official Dua Work engine thread ([AGENT_CHAT_ID]).
                     // The listed chats below use the same chat route as the drawer.
-                    onOpenPersonalAgentChat = {
+                    onOpenDuaWorkChat = {
                         navController.navigate(
-                            DuaGenAIRoutes.chat(PERSONAL_AGENT_CHAT_ID, PERSONAL_AGENT_TITLE),
-                        )
-                    },
-                    onOpenDuaAgentChat = {
-                        navController.navigate(
-                            DuaGenAIRoutes.chat(AGENT_CHAT_ID, DUA_AGENT_TITLE),
+                            DuaGenAIRoutes.chat(AGENT_CHAT_ID, DUA_WORK_TITLE),
                         )
                     },
                     onOpenListedChat = { chatId, title ->
                         navController.navigate(DuaGenAIRoutes.chat(chatId, title))
                     },
-                    conversations = conversations,
-                    isRefreshing = conversationsRefreshing || agentsRefreshing,
-                    onRefresh = {
-                        scope.launch {
-                            conversationsRepository.refresh()
-                            agentsRepository.refresh()
-                        }
-                    },
+                    onSignIn = openSignIn,
                     onCreateAgent = { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) },
                     onNewGroup = { navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_NEW_GROUP)) },
-                    filterActive = publicProfileOpen,
-                    onFilterActiveChange = { publicProfileOpen = it },
                     onPublicProfileSettings = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
+                    profileName = profileName,
+                    profileUsername = profileUsername,
+                    profileAgents = remoteAgents.map { it.name },
                 )
             }
 
             composable(DuaGenAIRoutes.PROFILE) {
-                ProfileScreen(
-                    photoPath = profilePhotoPath,
-                    photoVersion = profilePhotoVersion,
-                    displayName = profileName,
-                    about = profileAbout,
-                    username = profileUsername,
-                    phone = profilePhone,
-                    links = profileLinks,
+                ProfileRoute(
+                    viewModel = settingsViewModel,
+                    nameSyncFailedMessage = nameSyncFailedText,
                     onBack = { navController.popBackStack() },
-                    onPhotoChosen = { bitmap -> scope.launch { settings.saveProfilePhoto(bitmap) } },
-                    // Decoded + downsampled on IO inside the store.
-                    onPhotoUriChosen = { uri -> settings.saveProfilePhotoFromUri(uri) != null },
-                    onClearPhoto = { scope.launch { settings.clearProfilePhoto() } },
-                    onSaveName = { value -> scope.launch { settings.setProfileName(value) } },
-                    onSaveAbout = { value -> scope.launch { settings.setProfileAbout(value) } },
-                    onSaveUsername = { value -> scope.launch { settings.setProfileUsername(value) } },
-                    onSavePhone = { value -> scope.launch { settings.setProfilePhone(value) } },
-                    onSaveLinks = { value -> scope.launch { settings.setProfileLinks(value) } },
-                    signedIn = sessionToken != null,
                     chatCount = profileChatRows().size,
                     agentCount = profileAgentRows(linesOf(madeAgents)).size,
                     artifactCount = profileArtifactRows().size,
                     onOpenChats = { navController.navigate(DuaGenAIRoutes.PROFILE_CHATS) },
                     onOpenAgents = { navController.navigate(DuaGenAIRoutes.PROFILE_AGENTS) },
                     onOpenArtifacts = { navController.navigate(DuaGenAIRoutes.PROFILE_ARTIFACTS) },
+                    // Me is a dock tab, so the profile screen carries the same
+                    // dock as every other tab screen.
+                    bottomBar = tabDock,
                 )
             }
 
@@ -682,49 +788,37 @@ fun DuaGenAINavHost(
             }
 
             composable(DuaGenAIRoutes.APPEARANCE) {
-                AppearanceScreen(
-                    selected = themeMode,
-                    // Persist through the existing store; the Flow re-emits and
-                    // the Profile row's subtitle updates on its own.
-                    onSelect = { mode -> scope.launch { settings.setThemeMode(mode) } },
+                AppearanceRoute(
+                    viewModel = settingsViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }
 
             composable(DuaGenAIRoutes.STORAGE) {
-                StorageScreen(
-                    usedGb = storageUsedGb,
-                    totalGb = storageTotalGb,
-                    // "Clear cache" writes the post-clear value; the Flow
-                    // re-emits and both this screen and the Profile row update.
-                    onClearCache = {
-                        scope.launch {
-                            settings.setStorageUsedGb(SettingsStore.CLEARED_STORAGE_USED_GB)
-                        }
-                    },
+                StorageRoute(
+                    viewModel = settingsViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }
 
             composable(DuaGenAIRoutes.NOTIFICATIONS) {
-                NotificationsScreen(
-                    enabled = notifications,
-                    onToggle = { setting, enabled ->
-                        scope.launch { settings.setNotification(setting, enabled) }
-                    },
+                NotificationsRoute(
+                    viewModel = settingsViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }
 
             composable(DuaGenAIRoutes.CREATE_AGENT) {
                 CreateAgentScreen(
-                    onCreate = { name, silhouette, swatch ->
+                    onGeneratePrompt = { description, name -> agentsRepository.generatePrompt(description, name) },
+                    onCreate = { name, silhouette, swatch, description, prompt ->
                         scope.launch {
                             agentsRepository.add(
                                 AgentItem(
                                     id = "agent_${java.util.UUID.randomUUID()}",
                                     name = name,
-                                    description = "Custom Agent ($name)",
+                                    description = description.ifBlank { "Custom Agent ($name)" },
+                                    systemPrompt = prompt,
                                     mode = "agent",
                                     icon = silhouette.name,
                                     color = swatch.name,
@@ -763,21 +857,46 @@ fun DuaGenAINavHost(
                 val title = entry.arguments?.getString("title").orEmpty()
                 val firstMessage = entry.arguments?.getString("message").orEmpty()
                 val shownTitle = title.ifBlank { stringResource(R.string.chat_default_title) }
-                ChatScreen(
+                val friendGroup = (conversationsState as? ConversationsUiState.Loaded)
+                    ?.conversations?.firstOrNull { it.id == chatId }?.takeIf { it.isFriendGroup }
+                // A friend group (Phase 2) opens the group screen, not the AI chat.
+                if (friendGroup != null) {
+                    FriendGroupScreen(
+                        conversationId = chatId,
+                        title = friendGroup.title,
+                        dataSource = groupsDataSource,
+                        onBack = { navController.popBackStack() },
+                        onLeft = {
+                            scope.launch { conversationsRepository.refresh() }
+                            navController.popBackStack()
+                        },
+                    )
+                } else ChatRoute(
                     chatId = chatId,
                     initialMessage = firstMessage.ifBlank { null },
+                    // A new thread saved on the server appears in History.
+                    onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
+                    // A saved Dua Work conversation opened from History stays on the engine.
+                    isDuaWorkConversation = isOfficialAgentId(
+                        (conversationsState as? ConversationsUiState.Loaded)
+                            ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
+                    ),
                     chatTitle = shownTitle,
+                    // A group the user made is not an agent: its header must not
+                    // claim "Agent · always on".
+                    isGroup = isGroupChatId(chatId),
                     // Back returns to whatever opened the thread — Home, in the
                     // normal flow. popBackStack() is a no-op if the stack is
                     // empty, so a deep link into a chat cannot crash on back.
                     onBack = { navController.popBackStack() },
                     enabledSkillIds = enabledSkills.toSet(),
                     onToggleSkill = { id ->
-                        enabledSkills =
-                            if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                        setEnabledSkills(
+                            if (id in enabledSkills) enabledSkills - id else enabledSkills + id,
+                        )
                     },
                     mcpEnabled = mcpEnabled,
-                    onToggleMcp = { mcpEnabled = it },
+                    onToggleMcp = { mcpEnabledRaw = if (it) "1" else "0" },
                     dynamicSkills = remoteSkills,
                     transcriptStore = transcriptStore,
                     // EVERY agent thread has a profile: the header pill's avatar
@@ -792,20 +911,42 @@ fun DuaGenAINavHost(
                         navController.navigate(DuaGenAIRoutes.create(kind))
                     },
                     onOpenVoiceLive = { navController.navigate(DuaGenAIRoutes.VOICE_LIVE) },
+                    skillsRepository = skillsRepository,
+                    onOpenSkillLibrary = { navController.navigate(DuaGenAIRoutes.skillLibrary()) },
                 )
             }
 
-            composable(DuaGenAIRoutes.PERSONAL_AGENT_DEMO) {
-                PersonalAgentDemoScreen(
+            composable(
+                route = DuaGenAIRoutes.SKILL_LIBRARY,
+                arguments = listOf(
+                    navArgument("readOnly") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    },
+                ),
+            ) { entry ->
+                SkillLibraryScreen(
+                    repository = skillsRepository,
+                    isReadOnly = entry.arguments?.getBoolean("readOnly") ?: false,
                     onBack = { navController.popBackStack() },
                 )
             }
 
-            composable(DuaGenAIRoutes.DUA_AGENT_DEMO) {
-                DuaAgentDemoScreen(
+            composable(DuaGenAIRoutes.FRIEND_GROUPS) {
+                FriendGroupsScreen(
+                    groups = (conversationsState as? ConversationsUiState.Loaded)
+                        ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
+                    loading = conversationsState is ConversationsUiState.Loading,
+                    loadError = (conversationsState as? ConversationsUiState.Error)?.message,
+                    onRetry = retryConversations,
                     onBack = { navController.popBackStack() },
-                    onOpenWorkspace = { navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_WORKSPACE)) },
-                    onOpenProfile = { navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_PROFILE)) },
+                    onOpenGroup = { group -> navController.navigate(DuaGenAIRoutes.chat(group.id, group.title)) },
+                    onCreateGroup = { name ->
+                        val group = groupsDataSource.create(name)
+                        // The chat route opens the group screen only once the list knows the row.
+                        conversationsRepository.refresh()
+                        group
+                    },
                 )
             }
 
@@ -824,11 +965,12 @@ fun DuaGenAINavHost(
                     onOpenOverview = { go(DuaGenAIRoutes.AGENT_OVERVIEW) },
                     onOpenNewGroup = { go(DuaGenAIRoutes.AGENT_NEW_GROUP) },
                     onOpenConnectApp = { go(DuaGenAIRoutes.AGENT_CONNECT_APP) },
+                    onOpenVoiceCall = { navController.navigate(DuaGenAIRoutes.VOICE_LIVE) },
                     muted = id in mutedAgents,
-                    onMutedChange = { on -> scope.launch { settings.setAgentMuted(id, on) } },
+                    onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
                     pinned = id in pinnedAgents,
-                    onPinnedChange = { on -> scope.launch { settings.setAgentPinned(id, on) } },
-                    skillsList = remoteSkills,
+                    onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
+                    skillsList = remoteSkills.orEmpty(),
                     onAddSkill = { navController.navigate(DuaGenAIRoutes.SETTINGS_SKILLS) },
                     onClearHistory = { transcriptStore.clear(id) },
                     canDelete = isUserMadeAgent(id),
@@ -839,18 +981,26 @@ fun DuaGenAINavHost(
                         scope.launch { agentsRepository.delete(id) }
                         madeAgents = withoutMadeAgent(madeAgents, id)
                         transcriptStore.clear(id)
-                        scope.launch { settings.forgetAgent(id) }
+                        settingsViewModel.forgetAgent(id)
                         navController.popBackStack(DuaGenAIRoutes.HOME, inclusive = false)
                     },
                 )
             }
             composable(DuaGenAIRoutes.AGENT_CONNECT_APP, arguments = agentArguments) {
-                DuaAgentConnectAppScreen(onClose = { navController.popBackStack() })
+                DuaAgentConnectAppScreen(
+                    onClose = { navController.popBackStack() },
+                    // Connecting an app is configured in Settings > Connectors.
+                    onConnect = { navController.navigate(DuaGenAIRoutes.SETTINGS_CONNECTORS) },
+                )
             }
             composable(DuaGenAIRoutes.AGENT_WORKSPACE, arguments = agentArguments) { entry ->
                 val id = entry.agentId()
                 val name = entry.agentName()
                 DuaAgentWorkspaceScreen(
+                    conversations = conversations,
+                    onOpenConversation = { chatId, title ->
+                        navController.navigate(DuaGenAIRoutes.chat(chatId, title))
+                    },
                     agentId = id,
                     agentName = name,
                     onBack = { navController.popBackStack() },
@@ -874,6 +1024,10 @@ fun DuaGenAINavHost(
             }
             composable(DuaGenAIRoutes.AGENT_OVERVIEW, arguments = agentArguments) { entry ->
                 DuaAgentOverviewScreen(
+                    conversations = conversations,
+                    onOpenConversation = { chatId, title ->
+                        navController.navigate(DuaGenAIRoutes.chat(chatId, title))
+                    },
                     agentId = entry.agentId(),
                     agentName = entry.agentName(),
                     onBack = { navController.popBackStack() },
@@ -896,19 +1050,24 @@ fun DuaGenAINavHost(
                     agentId = entry.agentId(),
                     agentName = entry.agentName(),
                     onClose = { navController.popBackStack() },
-                    onCreate = {
-                        val newGroupId = java.util.UUID.randomUUID().toString()
+                    onCreate = { typedName ->
+                        // The name the user typed, or the old default when they
+                        // left the field empty (it is labelled Optional).
+                        val title = typedName.ifBlank { agentTeamDefaultTitle }
+                        // Prefixed, so the chat header can tell a group from an
+                        // agent without guessing from what the id is NOT.
+                        val newGroupId = GROUP_CHAT_PREFIX + java.util.UUID.randomUUID().toString()
                         scope.launch {
                             conversationsRepository.add(
                                 ConversationItem(
                                     id = newGroupId,
-                                    title = "Agent Team",
+                                    title = title,
                                     isGroup = true,
                                 )
                             )
                         }
                         navController.popBackStack()
-                        navController.navigate(DuaGenAIRoutes.chat(newGroupId, "Agent Team"))
+                        navController.navigate(DuaGenAIRoutes.chat(newGroupId, title))
                     },
                 )
             }
@@ -917,13 +1076,30 @@ fun DuaGenAINavHost(
             // can always switch tabs; Back from any of them returns Home.
             // Agents: each card opens that agent's thread on the shared chat route.
             composable(DuaGenAIRoutes.AGENTS) {
-                AgentsScreen(
-                    agents = remoteAgents,
+                AgentsRoute(
+                    viewModel = agentsViewModel,
+                    onSignIn = openSignIn,
                     onCreateAgent = { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) },
                     bottomBar = tabDock,
                     onOpenChat = { chatId, title ->
                         navController.navigate(DuaGenAIRoutes.chat(chatId, title))
                     },
+                    onBrowseCatalog = { navController.navigate(DuaGenAIRoutes.AGENT_CATALOG) },
+                )
+            }
+            composable(DuaGenAIRoutes.AGENT_CATALOG) {
+                AgentCatalogScreen(
+                    repository = agentsRepository,
+                    onBack = { navController.popBackStack() },
+                    onOpenChat = { chatId, title ->
+                        // A new team is a saved conversation; History picks it up on refresh.
+                        scope.launch { conversationsRepository.refresh() }
+                        navController.navigate(DuaGenAIRoutes.chat(chatId, title)) {
+                            popUpTo(DuaGenAIRoutes.AGENT_CATALOG) { inclusive = true }
+                        }
+                    },
+                    loadCircle = { groupsDataSource.circle() },
+                    loadAccountId = { groupsDataSource.accountId() },
                 )
             }
             composable(DuaGenAIRoutes.DISCOVER) {
@@ -938,9 +1114,14 @@ fun DuaGenAINavHost(
                     },
                 )
             }
+            // Memory is no longer a dock tab (the reference dock is Chats /
+            // Agents / Discover / Space / Me), but it is still a real
+            // destination: the Space screen's Artifact | Memory segmented
+            // control navigates here. It is registered as a plain route, so
+            // Back from it returns to Space.
             composable(DuaGenAIRoutes.MEMORY) {
-                // The screen reads from the repository, not a hardcoded list.
-                MemoryScreen(
+                MemoryRoute(
+                    viewModel = memoryViewModel,
                     repository = memoryRepository,
                     // A 401 is not retryable: the honest action is to sign in,
                     // not to tap Retry forever. Sign in lives only in Settings.
@@ -949,24 +1130,32 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.ARTIFACTS) {
-                // The screen reads from the repository, not a hardcoded list.
-                ArtifactsScreen(
-                    repository = artifactsRepository,
+                ArtifactsRoute(
+                    viewModel = artifactsViewModel,
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                     bottomBar = tabDock,
+                    // The drawer button in the screen's header. The host owns
+                    // the drawer state, so the screen only asks for it.
+                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                    // The segmented control's Memory cell is a real destination,
+                    // so it navigates there instead of drawing a second copy of
+                    // the Memory list inside this screen. Memory no longer has a
+                    // dock tab, so it is reached from here.
+                    onOpenMemory = { navController.navigate(DuaGenAIRoutes.MEMORY) },
+                    // Step 6: the owner shares an artifact into a friend group they are in.
+                    shareGroups = (conversationsState as? ConversationsUiState.Loaded)
+                        ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
+                    groupsDataSource = groupsDataSource,
                 )
             }
             composable(DuaGenAIRoutes.SETTINGS) {
-                SettingsScreen(
-                    photoPath = profilePhotoPath,
-                    photoVersion = profilePhotoVersion,
-                    displayName = profileName,
+                SettingsRoute(
+                    viewModel = settingsViewModel,
+                    accountDataSource = accountDataSource,
                     connectorSummary = "${connectors.count { it.connected }}/${connectors.size}",
                     languageLabel = languageLabel,
-                    themeModeLabel = themeMode.label,
-                    storageLabel = storageLabel(storageUsedGb, storageTotalGb),
-                    notificationsLabel = notificationSummary(notifications),
                     onOpenProfile = { navController.navigate(DuaGenAIRoutes.PROFILE) },
+                    onOpenLogin = { navController.navigate(DuaGenAIRoutes.LOGIN) },
                     onBack = { navController.popBackStack() },
                     onOpenConnectors = { navController.navigate(DuaGenAIRoutes.SETTINGS_CONNECTORS) },
                     onOpenRuntimes = { navController.navigate(DuaGenAIRoutes.SETTINGS_RUNTIMES) },
@@ -974,16 +1163,16 @@ fun DuaGenAINavHost(
                     onOpenLanguage = { navController.navigate(DuaGenAIRoutes.SETTINGS_LANGUAGE) },
                     onOpenChannels = { navController.navigate(DuaGenAIRoutes.SETTINGS_CHANNELS) },
                     onOpenAgentApi = { navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_API)) },
+                    onOpenFriendGroups = { navController.navigate(DuaGenAIRoutes.FRIEND_GROUPS) },
                     onOpenAppearance = { navController.navigate(DuaGenAIRoutes.APPEARANCE) },
                     onOpenStorage = { navController.navigate(DuaGenAIRoutes.STORAGE) },
                     onOpenNotifications = { navController.navigate(DuaGenAIRoutes.NOTIFICATIONS) },
-                    // The one Sign out: confirm -> server logout -> Home.
-                    onSignedOut = {
-                        navController.navigate(DuaGenAIRoutes.HOME) {
-                            popUpTo(DuaGenAIRoutes.HOME) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
+                )
+            }
+            composable(DuaGenAIRoutes.LOGIN) {
+                LoginScreen(
+                    onBack = { navController.popBackStack() },
+                    onAuthenticated = { navController.popBackStack() },
                 )
             }
             composable(DuaGenAIRoutes.SETTINGS_CONNECTORS) {
@@ -1033,7 +1222,7 @@ fun DuaGenAINavHost(
                 SkillConfigScreen(
                     enabledIds = enabledSkills.toSet(),
                     onToggle = { id ->
-                        enabledSkills = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                        setEnabledSkills(if (id in enabledSkills) enabledSkills - id else enabledSkills + id)
                     },
                     onBack = { navController.popBackStack() },
                 )
@@ -1047,13 +1236,16 @@ fun DuaGenAINavHost(
                     onBack = { navController.popBackStack() },
                     signedIn = sessionToken != null,
                     onBanao = { prompt -> artifactsRepository.createDocument(prompt) },
-                    onOpenLibrary = { navController.navigateToTab(HomeTab.Artifacts) },
+                    onOpenLibrary = { navController.navigateToTab(HomeTab.Space) },
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
+                    imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
+                    build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
                 )
             }
             composable(DuaGenAIRoutes.VOICE_LIVE) {
-                VoiceLiveScreen(
+                VoiceLiveRoute(
                     onBack = { navController.popBackStack() },
+                    signedIn = sessionToken != null,
                     userName = profileName,
                 )
             }
@@ -1062,6 +1254,7 @@ fun DuaGenAINavHost(
         val isRobolectric = runCatching {
             Class.forName("org.robolectric.Robolectric")
         }.isSuccess
+        val reduceMotion = rememberReduceMotion()
 
         if (isRobolectric) {
             NavHost(
@@ -1076,28 +1269,44 @@ fun DuaGenAINavHost(
                 startDestination = DuaGenAIRoutes.HOME,
                 modifier = Modifier.fillMaxSize(),
                 enterTransition = {
-                    slideIntoContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                        animationSpec = tween(250),
-                    ) + fadeIn(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(250),
+                        ) + fadeIn(animationSpec = tween(250))
+                    }
                 },
                 exitTransition = {
-                    slideOutOfContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                        animationSpec = tween(250),
-                    ) + fadeOut(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        ExitTransition.None
+                    } else {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = tween(250),
+                        ) + fadeOut(animationSpec = tween(250))
+                    }
                 },
                 popEnterTransition = {
-                    slideIntoContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.End,
-                        animationSpec = tween(250),
-                    ) + fadeIn(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(250),
+                        ) + fadeIn(animationSpec = tween(250))
+                    }
                 },
                 popExitTransition = {
-                    slideOutOfContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.End,
-                        animationSpec = tween(250),
-                    ) + fadeOut(animationSpec = tween(250))
+                    if (reduceMotion) {
+                        ExitTransition.None
+                    } else {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(250),
+                        ) + fadeOut(animationSpec = tween(250))
+                    }
                 },
                 builder = navGraph,
             )
@@ -1107,19 +1316,6 @@ fun DuaGenAINavHost(
     }
 }
 
-/**
- * `3.2` / `15.0` -> `"3.2 GB of 15 GB"` — the Profile row's Storage subtitle.
- *
- * Kept here (not in the screen) because the ROW shows it, and the row is drawn
- * by ProfileScreen from a value the host passes in.
- */
-private fun storageLabel(usedGb: Double, totalGb: Double): String {
-    fun fmt(v: Double): String {
-        val r = round(v * 10) / 10.0
-        return if (r % 1.0 == 0.0) "${r.toInt()} GB" else "$r GB"
-    }
-    return "${fmt(usedGb)} of ${fmt(totalGb)}"
-}
 
 @Preview(name = "DuaGenAI nav host — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable

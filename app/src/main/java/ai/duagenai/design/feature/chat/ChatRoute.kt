@@ -1,0 +1,194 @@
+package ai.duagenai.design.feature.chat
+
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.R
+import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.screens.ChatScreen
+import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
+import ai.duagenai.design.screens.SavedMessage
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+
+/**
+ * The chat destination: obtains the thread's [ChatViewModel], collects its
+ * state and one-time events, and renders the stateless [ChatScreen].
+ *
+ * The parameters are the ones `ChatScreen(chatId = …)` always took, so the nav
+ * host and every existing caller pass the same things. The ViewModel comes
+ * from `AppContainer.viewModelFactory` when the app is [DuaGenAIApplication],
+ * else from [ChatViewModel.Factory] (`@Preview`, a test harness Application).
+ * The injected sources ([chatDataSource], [conversationsSource]) reach the
+ * ViewModel through [CreationExtras], so a test seam still works.
+ *
+ * What stays here, not in the ViewModel: the composer draft (a
+ * `rememberSaveable` TextFieldState the text field edits directly), the
+ * preview-only local skill / MCP fallback, and the [SnackbarHostState].
+ */
+@Composable
+fun ChatRoute(
+    chatId: String,
+    modifier: Modifier = Modifier,
+    chatTitle: String = "Webpage Developer",
+    isGroup: Boolean = false,
+    onBack: () -> Unit = {},
+    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    onToggleSkill: ((String) -> Unit)? = null,
+    mcpEnabled: Boolean = true,
+    onToggleMcp: ((Boolean) -> Unit)? = null,
+    onOpenAgentProfile: (() -> Unit)? = null,
+    onOpenCreate: ((String) -> Unit)? = null,
+    onOpenVoiceLive: () -> Unit = {},
+    onInvite: () -> Unit = {},
+    transcriptStore: ChatTranscriptStore = viewModel(),
+    chatDataSource: ChatDataSource? = null,
+    conversationsSource: ConversationsDataSource? = null,
+    onConversationSaved: () -> Unit = {},
+    isDuaWorkConversation: Boolean = false,
+    conversationId: String? = null,
+    initialMessage: String? = null,
+    seed: List<SavedMessage> = emptyList(),
+    dynamicSkills: List<SkillItem>? = null,
+    /** With [onOpenSkillLibrary], shows the ChatBar skills icon and its Quick Skills sheet. */
+    skillsRepository: SkillsRepository? = null,
+    onOpenSkillLibrary: (() -> Unit)? = null,
+) {
+    val strings = ChatStrings(
+        timeout = stringResource(R.string.chat_request_timeout),
+        emptyReply = stringResource(R.string.chat_reply_empty),
+        interrupted = stringResource(R.string.chat_reply_interrupted),
+        replyFailed = stringResource(R.string.chat_reply_failed),
+        defaultConversationTitle = stringResource(R.string.chat_default_title),
+    )
+    val context = LocalContext.current
+    val factory = remember(context) {
+        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
+            ?: ChatViewModel.Factory
+    }
+    val owner = checkNotNull(LocalViewModelStoreOwner.current) { "ChatRoute needs a ViewModelStoreOwner" }
+    val defaultExtras = if (owner is HasDefaultViewModelProviderFactory) {
+        owner.defaultViewModelCreationExtras
+    } else {
+        CreationExtras.Empty
+    }
+    // Read only when the ViewModel is first created for this key.
+    val extras = MutableCreationExtras(defaultExtras).apply {
+        set(
+            ChatViewModel.ARGS_KEY,
+            ChatArgs(
+                chatId = chatId,
+                chatTitle = chatTitle,
+                isGroup = isGroup,
+                isDuaWorkConversation = isDuaWorkConversation,
+                conversationId = conversationId,
+                initialMessage = initialMessage,
+                seed = seed,
+            ),
+        )
+        set(ChatViewModel.TRANSCRIPT_STORE_KEY, transcriptStore)
+        set(ChatViewModel.STRINGS_KEY, strings)
+        chatDataSource?.let { set(ChatViewModel.CHAT_DATA_SOURCE_KEY, it) }
+        conversationsSource?.let { set(ChatViewModel.CONVERSATIONS_SOURCE_KEY, it) }
+    }
+    val viewModel: ChatViewModel = viewModel(
+        viewModelStoreOwner = owner,
+        key = "chat:$chatId",
+        factory = factory,
+        extras = extras,
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // The composer's draft, keyed on chatId so drafts do not leak between
+    // threads. ONE short string, so it belongs in the saved-instance Bundle.
+    val draftState: TextFieldState =
+        rememberSaveable(chatId, saver = TextFieldState.Saver) { TextFieldState("") }
+
+    // Local fallback for the agent tools when no caller hoists them (previews).
+    var localSkills by rememberSaveable { mutableStateOf(enabledSkillIds.toList()) }
+    var localMcp by rememberSaveable { mutableStateOf(mcpEnabled) }
+    val skills: Set<String> = if (onToggleSkill != null) enabledSkillIds else localSkills.toSet()
+    val toggleSkill: (String) -> Unit = onToggleSkill ?: { id ->
+        localSkills = if (id in localSkills) localSkills - id else localSkills + id
+    }
+    val mcp = if (onToggleMcp != null) mcpEnabled else localMcp
+    val toggleMcp: (Boolean) -> Unit = onToggleMcp ?: { localMcp = it }
+    val currentSkills by rememberUpdatedState(skills)
+
+    // Nav callback, not state: attached while this route is composed.
+    val currentOnConversationSaved by rememberUpdatedState(onConversationSaved)
+    DisposableEffect(viewModel) {
+        viewModel.onConversationSaved = { currentOnConversationSaved() }
+        onDispose { viewModel.onConversationSaved = null }
+    }
+    LaunchedEffect(viewModel, chatTitle, isGroup, isDuaWorkConversation, conversationId) {
+        viewModel.updateArgs(chatTitle, isGroup, isDuaWorkConversation, conversationId)
+    }
+    LaunchedEffect(viewModel) { viewModel.start(currentSkills) }
+
+    // One-time events. Each snackbar replaces the one showing, as before.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is ChatUiEvent.ShowSnackbar -> scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(event.message)
+                }
+            }
+        }
+    }
+
+    ChatScreen(
+        uiState = uiState,
+        draftState = draftState,
+        snackbarHostState = snackbarHostState,
+        modifier = modifier,
+        onSend = {
+            if (viewModel.send(draftState.text.toString(), skills)) {
+                draftState.edit { replace(0, length, "") }
+            }
+        },
+        onStop = viewModel::onStop,
+        onRetry = { viewModel.retryLastFailed(skills) },
+        onAddContextChip = viewModel::addContextChip,
+        onAddAttachment = viewModel::addAttachment,
+        onRemoveContextChip = viewModel::removeContextChip,
+        onShowSnackbar = viewModel::showSnackbar,
+        onBack = onBack,
+        enabledSkillIds = skills,
+        onToggleSkill = toggleSkill,
+        mcpEnabled = mcp,
+        onToggleMcp = toggleMcp,
+        onOpenAgentProfile = onOpenAgentProfile,
+        onOpenCreate = onOpenCreate,
+        onOpenVoiceLive = onOpenVoiceLive,
+        onInvite = onInvite,
+        dynamicSkills = dynamicSkills,
+        skillsRepository = skillsRepository,
+        onOpenSkillLibrary = onOpenSkillLibrary,
+    )
+}

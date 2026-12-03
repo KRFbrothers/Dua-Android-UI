@@ -1,4 +1,21 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.duagenai.design.screens
+
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryReorganizeResult
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.MemoryUiState
+import ai.duagenai.design.data.MemoryVersion
+import ai.duagenai.design.feature.memory.MemoryRoute
+import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.memory.MemoryUiState as MemoryTabState
+import ai.duagenai.design.feature.memory.MemoryBadge
+import ai.duagenai.design.feature.memory.memoryBadge
+import ai.duagenai.design.feature.memory.memoryGraph
+import ai.duagenai.design.feature.memory.memoryGraphPositions
+import ai.duagenai.design.R
 
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -9,6 +26,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,9 +77,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +90,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -76,6 +99,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,15 +108,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.TeamilyStroke
-import ai.duagenai.design.theme.teamilyPalette
-import ai.duagenai.design.theme.teamilyRestingShadow
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.teamilyRestingShadow
 import androidx.compose.foundation.layout.widthIn
-import ai.duagenai.design.theme.MaxContentWidth
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.ui.UrlLauncher
+import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberUrlOpener
 
 /* ============================================================================
  *  Memory — M3 components used:
@@ -279,21 +307,93 @@ fun MemoryScreen(
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
 ) {
+    val viewModel: MemoryViewModel = viewModel(
+        key = "memory:${System.identityHashCode(repository)}",
+        factory = MemoryViewModel.Factory,
+        extras = MutableCreationExtras().apply {
+            set(MemoryViewModel.REPOSITORY_KEY, repository)
+        },
+    )
+    androidx.compose.runtime.LaunchedEffect(repository) {
+        viewModel.bind(repository)
+        repository.load()
+    }
+    MemoryRoute(
+        viewModel = viewModel,
+        modifier = modifier,
+        onOpenInNewTab = onOpenInNewTab,
+        onShare = onShare,
+        onSignIn = onSignIn,
+        bottomBar = bottomBar,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MemoryScreen(
+    uiState: MemoryTabState,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    onQueryChange: (String) -> Unit = {},
+    onCategoryChange: (MemoryCategory) -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    onDelete: (MemoryItem, String, String) -> Unit = { _, _, _ -> },
+    onToggleScope: (MemoryItem) -> Unit = {},
+    onShowSnackbar: (String) -> Unit = {},
+    onOpenInNewTab: ((String) -> Unit)? = null,
+    onShare: ((String, String?) -> Unit)? = null,
+    onSignIn: () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    onTopicChange: (String?) -> Unit = {},
+    onOpenPage: (MemoryItem) -> Unit = {},
+    onClosePage: () -> Unit = {},
+    onSavePage: (MemoryItem, MemoryPageEdit, String) -> Unit = { _, _, _ -> },
+    /** Runs a reorganize pass; the argument turns its result into the snackbar text. */
+    onReorganize: ((MemoryReorganizeResult) -> String) -> Unit = {},
+    onOpenHistory: (MemoryItem) -> Unit = {},
+    onCloseHistory: () -> Unit = {},
+    onRestoreVersion: (MemoryItem, MemoryVersion, String) -> Unit = { _, _, _ -> },
+) {
+    // The memory page replaces the list in the same window while it is open.
+    uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
+        val savedMessage = stringResource(R.string.memory_page_saved)
+        val restoredMessage = stringResource(R.string.memory_history_restored)
+        MemoryPageScreen(
+            memory = page,
+            saving = uiState.pageSaving,
+            snackbarHostState = snackbarHostState,
+            onBack = onClosePage,
+            onSave = { edit -> onSavePage(page, edit, savedMessage) },
+            modifier = modifier,
+            history = MemoryPageHistory(
+                open = uiState.historyOpen,
+                loading = uiState.historyLoading,
+                versions = uiState.history,
+                restoring = uiState.restoring,
+            ),
+            onOpenHistory = { onOpenHistory(page) },
+            onCloseHistory = onCloseHistory,
+            onRestore = { version -> onRestoreVersion(page, version, restoredMessage) },
+        )
+        return
+    }
     val spacing = LocalDuaGenAISpacing.current
+    // Read once per composition: the New / Updated badges compare against it.
+    val nowMs = remember(uiState.memories) { System.currentTimeMillis() }
     // The shared opener. The null/blank guard and the "did it open?" answer live
     // in UrlOpener, not here.
     val urlOpener = rememberUrlOpener(onOpenInNewTab?.let { launcher -> UrlLauncher(launcher) })
     // The share seam. The default is the platform share sheet; a test injects
     // its own to observe the payload.
     val memorySharer = rememberMemorySharer(onShare?.let { MemorySharer(it) })
-    val state by repository.state.collectAsStateWithLifecycle()
-    // Pull-to-refresh's in-flight flag. Separate from `state` on purpose: a
-    // refresh must not blank the list, so it cannot go through Loading.
-    val isRefreshing by repository.isRefreshing.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    // The undo snackbar's host. The detail dialog's "Copied" feedback shares
-    // this SAME host, so the two snackbars are one surface with one style.
-    val snackbarHostState = remember { SnackbarHostState() }
+    val state = uiState.loadState
+    val isRefreshing = uiState.isRefreshing
+    val all = uiState.memories
+    val visible = uiState.visibleMemories
+    val query = uiState.searchQuery
+    val category = uiState.category
+
     // The clipboard, for the detail dialog's "Copy text" action. The platform
     // service, not a new dependency.
     val clipboard = LocalClipboardManager.current
@@ -309,22 +409,6 @@ fun MemoryScreen(
     // menu's "Open" uses when the memory has no URL to hand to the platform.
     var detailFor by remember { mutableStateOf<MemoryItem?>(null) }
 
-    // Load once when the screen first appears. Re-running on Retry is the
-    // repository's own `load()`, called from the error state's button.
-    LaunchedEffect(repository) { repository.load() }
-
-    // The search text and the active category chip. Both rememberSaveable, the
-    // same pattern the picker's search uses, so a rotation keeps the user's
-    // search. They only affect WHICH memories are shown, and a refresh never
-    // resets them.
-    var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf(MemoryCategory.All) }
-
-    val loaded = state as? MemoryUiState.Loaded
-    val all = loaded?.memories.orEmpty()
-    // The visible memories: text AND chip, applied together. Derived, never
-    // stored, so it cannot go stale against the loaded list.
-    val visible = all.filter { category.matches(it) && matchesMemoryQuery(it, query) }
 
     Scaffold(
         modifier = modifier,
@@ -335,7 +419,7 @@ fun MemoryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Memory",
+                        text = stringResource(R.string.memory_screen_title),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -363,13 +447,13 @@ fun MemoryScreen(
             if (all.isNotEmpty()) {
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = it },
+                    onValueChange = { onQueryChange(it) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                     singleLine = true,
                     shape = DuaGenAITheme.shapes.pill,
-                    placeholder = { Text("Search memories") },
+                    placeholder = { Text(stringResource(R.string.memory_search_placeholder)) },
                     leadingIcon = {
                         Icon(
                             Icons.Filled.Search,
@@ -380,12 +464,12 @@ fun MemoryScreen(
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(
-                                onClick = { query = "" },
+                                onClick = { onQueryChange("") },
                                 modifier = Modifier.minTouchTarget(),
                             ) {
                                 Icon(
                                     Icons.Filled.Close,
-                                    contentDescription = "Clear search",
+                                    contentDescription = stringResource(R.string.memory_clear_search_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -401,10 +485,11 @@ fun MemoryScreen(
                     contentPadding = PaddingValues(horizontal = spacing.gutter),
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
-                    items(MemoryCategory.values().toList()) { entry ->
+                    items(MemoryCategory.entries) { entry ->
+                        val filterCd = stringResource(R.string.memory_filter_cd, entry.label)
                         FilterChip(
                             selected = entry == category,
-                            onClick = { category = entry },
+                            onClick = { onCategoryChange(entry) },
                             // A distinct description per chip: the cards also
                             // carry their category as text ("Project"), so a bare
                             // text match would be ambiguous.
@@ -416,7 +501,7 @@ fun MemoryScreen(
                                 // filter surfaces agree.
                                 .minTouchTarget()
                                 .semantics {
-                                    contentDescription = "Filter: ${entry.label}"
+                                    contentDescription = filterCd
                                 },
                             label = { Text(entry.label) },
                             colors = FilterChipDefaults.filterChipColors(
@@ -424,6 +509,47 @@ fun MemoryScreen(
                                 selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
                             ),
                         )
+                    }
+                }
+
+                // The topic chips: only when at least one memory has a topic. "All topics" first,
+                // then each topic with its count, most used first.
+                if (uiState.topics.isNotEmpty()) {
+                    val allTopicsCd = stringResource(R.string.memory_topics_all_cd)
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = spacing.gutter),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        item(key = "all-topics") {
+                            FilterChip(
+                                selected = uiState.topic == null,
+                                onClick = { onTopicChange(null) },
+                                modifier = Modifier
+                                    .minTouchTarget()
+                                    .semantics { contentDescription = allTopicsCd },
+                                label = { Text(stringResource(R.string.memory_topics_all)) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = DuaGenAITheme.colors.brandSoft,
+                                    selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
+                                ),
+                            )
+                        }
+                        items(uiState.topics, key = { "topic:" + it.topic }) { entry ->
+                            val topicCd = stringResource(R.string.memory_topic_cd, entry.topic)
+                            FilterChip(
+                                selected = uiState.topic == entry.topic,
+                                onClick = { onTopicChange(if (uiState.topic == entry.topic) null else entry.topic) },
+                                modifier = Modifier
+                                    .minTouchTarget()
+                                    .semantics { contentDescription = topicCd },
+                                label = { Text(stringResource(R.string.memory_topic_chip, entry.topic, entry.count)) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = DuaGenAITheme.colors.brandSoft,
+                                    selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -436,7 +562,7 @@ fun MemoryScreen(
             // stays visible while a refresh runs.
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
-                onRefresh = { scope.launch { repository.refresh() } },
+                onRefresh = onRefresh,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 when (val s = state) {
@@ -448,7 +574,7 @@ fun MemoryScreen(
                         ScrollableCentered {
                             MemoryError(
                                 message = s.message,
-                                onRetry = { scope.launch { repository.load() } },
+                                onRetry = onRetry,
                                 // A 401/403 is not retryable — see ArtifactsScreen.
                                 retryable = s.retryable,
                                 onSignIn = onSignIn,
@@ -472,8 +598,9 @@ fun MemoryScreen(
                             visible.isEmpty() -> ScrollableCentered {
                                 MemoryNoMatch(
                                     onClear = {
-                                        query = ""
-                                        category = MemoryCategory.All
+                                        onQueryChange("")
+                                        onCategoryChange(MemoryCategory.All)
+                                        onTopicChange(null)
                                     },
                                     modifier = Modifier.padding(horizontal = spacing.gutter),
                                 )
@@ -489,9 +616,25 @@ fun MemoryScreen(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
                             ) {
+                                // The overview sits above the list only while nothing is filtered, so a
+                                // search result is never pushed down by it.
+                                if (query.isEmpty() && category == MemoryCategory.All && uiState.topic == null) {
+                                    item(key = "memory_overview") {
+                                        MemoryOverview(
+                                            uiState = uiState,
+                                            onReorganize = onReorganize,
+                                            onOpenPage = onOpenPage,
+                                        )
+                                    }
+                                }
                                 items(visible, key = { it.id }) { memory ->
                                     SwipeToDeleteMemoryRow(
                                         memory = memory,
+                                        badge = memoryBadge(memory, nowMs),
+                                        onEditPage = {
+                                            menuFor = null
+                                            onOpenPage(memory)
+                                        },
                                         onSwipeDelete = { pendingDeleteId = memory.id },
                                         menuOpen = menuFor?.id == memory.id,
                                         onLongPress = { menuFor = memory },
@@ -513,9 +656,7 @@ fun MemoryScreen(
                                         },
                                         onToggleScope = {
                                             menuFor = null
-                                            scope.launch {
-                                                repository.toggleScope(memory.id, memory.scope)
-                                            }
+                                            onToggleScope(memory)
                                         },
                                         // A plain tap opens the detail dialog,
                                         // which is where the "Open source" button
@@ -539,33 +680,24 @@ fun MemoryScreen(
     pendingDelete?.let { memory ->
         AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
-            title = { Text("Delete memory?") },
-            text = { Text("\"${memory.title}\" hamesha ke liye hat jayegi.") },
+            title = { Text(stringResource(R.string.memory_delete_title)) },
+            text = { Text(stringResource(R.string.memory_delete_body, memory.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         pendingDeleteId = null
-                        scope.launch {
-                            // The ONE delete + undo + failure flow, shared with
-                            // Artifacts (see WriteFeedback.kt). The success
-                            // snackbar and its Undo appear ONLY when the source
-                            // accepted the delete; a refused delete says so and
-                            // offers no Undo, because there is nothing to undo.
-                            repository.deleteWithUndo(
-                                item = memory,
-                                snackbarHostState = snackbarHostState,
-                                deletedMessage = "Memory deleted",
-                                undoFailedMessage = "Memory restore nahi ho payi.",
-                            )
-                        }
+                        // The ONE delete + undo + failure flow, shared with
+                        // Artifacts: the ViewModel deletes and the route shows
+                        // the snackbar / Undo. Same contract as deleteWithUndo.
+                        onDelete(memory, "Memory deleted", "Memory restore nahi ho payi.")
                     },
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeleteId = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )
@@ -616,6 +748,7 @@ fun MemoryScreen(
                 // routes through the SHARED [UrlOpener], the same helper the
                 // context menu's "Open" uses, so there is no second opening path.
                 if (!memory.url.isNullOrBlank()) {
+                    val openSourceCd = stringResource(R.string.memory_open_source_cd)
                     Button(
                         onClick = {
                             // The helper guards null/blank itself; the check above
@@ -627,10 +760,10 @@ fun MemoryScreen(
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
-                                contentDescription = "Open source in browser"
+                                contentDescription = openSourceCd
                             },
                     ) {
-                        Text("Open source", style = DuaGenAITextStyles.button)
+                        Text(stringResource(R.string.memory_action_open_source), style = DuaGenAITextStyles.button)
                     }
                 }
             },
@@ -640,29 +773,29 @@ fun MemoryScreen(
                 // "Open source" and the text "Close". It copies the whole
                 // memory (title + summary) and confirms with the SAME snackbar
                 // the undo flow uses, so the two read alike.
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val copiedText = stringResource(R.string.memory_copied_toast)
+                val copyMemoryCd = stringResource(R.string.memory_copy_text_cd)
+                val shareMemoryCd = stringResource(R.string.memory_share_cd)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
+                ) {
                     OutlinedButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(memory.title + "\n\n" + memory.summary))
                             detailFor = null
-                            scope.launch {
-                                snackbarHostState.showSnackbar(
-                                    message = "Copied",
-                                    duration = SnackbarDuration.Short,
-                                )
-                            }
+                            onShowSnackbar(copiedText)
                         },
                         shape = DuaGenAITheme.shapes.pill,
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
-                                contentDescription = "Copy memory text"
+                                contentDescription = copyMemoryCd
                             },
                     ) {
-                        Text("Copy text", style = DuaGenAITextStyles.button)
+                        Text(stringResource(R.string.memory_action_copy_text), style = DuaGenAITextStyles.button)
                     }
-                    Spacer(Modifier.width(spacing.sm))
-                    // "Share" \u2014 the platform's OWN share sheet (an ACTION_SEND
+                    // "Share" — the platform's OWN share sheet (an ACTION_SEND
                     // intent), beside "Copy text". Tonal/outlined, the same
                     // secondary weight as Copy text. It hands the memory's text
                     // (plus its URL when it has one) to the chooser; no custom
@@ -679,17 +812,16 @@ fun MemoryScreen(
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
-                                contentDescription = "Share memory"
+                                contentDescription = shareMemoryCd
                             },
                     ) {
-                        Text("Share", style = DuaGenAITextStyles.button)
+                        Text(stringResource(R.string.memory_action_share), style = DuaGenAITextStyles.button)
                     }
-                    Spacer(Modifier.width(spacing.sm))
                     TextButton(
                         onClick = { detailFor = null },
                         modifier = Modifier.minTouchTarget(),
                     ) {
-                        Text("Close")
+                        Text(stringResource(R.string.memory_action_close))
                     }
                 }
             },
@@ -747,6 +879,7 @@ private fun MemoryLoading(modifier: Modifier = Modifier) {
 private fun MemoryError(
     message: String,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
     /**
      * Whether trying again could plausibly succeed.
      *
@@ -756,7 +889,6 @@ private fun MemoryError(
      */
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -818,6 +950,8 @@ private fun MemoryError(
 @Composable
 private fun SwipeToDeleteMemoryRow(
     memory: MemoryItem,
+    badge: MemoryBadge?,
+    onEditPage: () -> Unit,
     onSwipeDelete: () -> Unit,
     menuOpen: Boolean,
     onLongPress: () -> Unit,
@@ -865,6 +999,7 @@ private fun SwipeToDeleteMemoryRow(
         Box {
             MemoryCard(
                 memory = memory,
+                badge = badge,
                 onLongPress = onLongPress,
                 // A plain tap opens the DETAIL dialog — the same surface the
                 // menu's URL-less "Open" falls back to. It is the one place the
@@ -879,6 +1014,7 @@ private fun SwipeToDeleteMemoryRow(
                 onOpen = onOpen,
                 onDelete = onDelete,
                 onToggleScope = onToggleScope,
+                onEditPage = onEditPage,
             )
         }
     }
@@ -901,20 +1037,32 @@ private fun MemoryContextMenu(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     onToggleScope: () -> Unit = {},
+    onEditPage: () -> Unit = {},
 ) {
+    val openCd = stringResource(R.string.memory_open_cd, memory.title)
+    val editPageCd = stringResource(R.string.memory_edit_page_cd, memory.title)
+    val deleteCd = stringResource(R.string.memory_delete_cd, memory.title)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         DropdownMenuItem(
-            text = { Text("Open", style = DuaGenAITextStyles.rowTitle) },
+            text = { Text(stringResource(R.string.memory_open), style = DuaGenAITextStyles.rowTitle) },
             onClick = onOpen,
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "Open ${memory.title}" },
+                .semantics { contentDescription = openCd },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.memory_action_edit_page), style = DuaGenAITextStyles.rowTitle) },
+            onClick = onEditPage,
+            modifier = Modifier
+                .minTouchTarget()
+                .semantics { contentDescription = editPageCd },
         )
         val scopeLabel = if (memory.scope.startsWith("group")) "Make Global" else "Make Group"
+        val scopeCd = stringResource(R.string.memory_scope_cd, scopeLabel, memory.title)
         DropdownMenuItem(
             text = { Text(scopeLabel, style = DuaGenAITextStyles.rowTitle) },
             onClick = {
@@ -923,14 +1071,14 @@ private fun MemoryContextMenu(
             },
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "$scopeLabel ${memory.title}" },
+                .semantics { contentDescription = scopeCd },
         )
         // The destructive action is separated from the safe one, per M3.
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         DropdownMenuItem(
             text = {
                 Text(
-                    text = "Delete",
+                    text = stringResource(R.string.action_delete),
                     style = DuaGenAITextStyles.rowTitle,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -938,7 +1086,7 @@ private fun MemoryContextMenu(
             onClick = onDelete,
             modifier = Modifier
                 .minTouchTarget()
-                .semantics { contentDescription = "Delete ${memory.title}" },
+                .semantics { contentDescription = deleteCd },
         )
     }
 }
@@ -989,14 +1137,178 @@ private fun MemoryDeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
  * long-press is wired.
  */
 @OptIn(ExperimentalFoundationApi::class)
+/**
+ * The Memory overview: page and topic counts, the Reorganize button, and the Profile and Next
+ * actions pages the reorganize pass writes from global memories. Tapping a page opens it in the
+ * page editor like any other memory.
+ */
+@Composable
+private fun MemoryOverview(
+    uiState: MemoryTabState,
+    onReorganize: ((MemoryReorganizeResult) -> String) -> Unit,
+    onOpenPage: (MemoryItem) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val done = stringResource(R.string.memory_reorganize_done)
+    val doneNoAi = stringResource(R.string.memory_reorganize_done_no_ai)
+    val reorganizeCd = stringResource(R.string.memory_reorganize_cd)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("memory_overview"),
+        shape = TeamilyShapes.card,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, teamilyPalette().borderGradient),
+    ) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.memory_overview_title),
+                        style = DuaGenAITextStyles.rowTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.memory_overview_counts, uiState.pageCount, uiState.topics.size),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        onReorganize { result ->
+                            val fixed = result.topicsRenamed + result.topicsAssigned
+                            String.format(java.util.Locale.getDefault(), if (result.aiSkipped) doneNoAi else done, result.merged, fixed)
+                        }
+                    },
+                    enabled = !uiState.reorganizing,
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .testTag("memory_reorganize")
+                        .semantics { contentDescription = reorganizeCd },
+                ) {
+                    if (uiState.reorganizing) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.memory_reorganize))
+                    }
+                }
+            }
+            val profile = uiState.profilePage
+            val nextActions = uiState.nextActionsPage
+            if (profile == null && nextActions == null) {
+                Text(
+                    text = stringResource(R.string.memory_overview_hint),
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            profile?.let { MemoryOverviewPage(stringResource(R.string.memory_profile_title), it, onOpenPage) }
+            nextActions?.let { MemoryOverviewPage(stringResource(R.string.memory_next_actions_title), it, onOpenPage) }
+            MemoryGraphView(uiState.memories, onOpenPage)
+        }
+    }
+}
+
+/**
+ * The memory graph: pages as dots on a circle, a line between two pages that share a topic or a tag.
+ * A tap on a dot opens that page; the list below stays the accessible way to every page. Shown only
+ * with two or more pages. Colours come from the theme.
+ */
+@Composable
+private fun MemoryGraphView(memories: List<MemoryItem>, onOpenPage: (MemoryItem) -> Unit) {
+    val graph = remember(memories) { memoryGraph(memories) }
+    if (graph.nodes.size < 2) return
+    val spacing = LocalDuaGenAISpacing.current
+    val positions = remember(graph) { memoryGraphPositions(graph.nodes.size) }
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val dotColor = MaterialTheme.colorScheme.primary
+    val cd = stringResource(R.string.memory_graph_cd, graph.nodes.size, graph.edges.size)
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        Text(
+            text = stringResource(R.string.memory_graph_title),
+            style = DuaGenAITextStyles.rowTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .testTag("memory_graph")
+                .semantics { contentDescription = cd }
+                .pointerInput(graph) {
+                    detectTapGestures { tap ->
+                        // The nearest dot within a 24dp reach (48dp wide) opens its page.
+                        val reach = 24.dp.toPx()
+                        val hit = positions.indices.minByOrNull { i ->
+                            val dx = positions[i].first * size.width - tap.x
+                            val dy = positions[i].second * size.height - tap.y
+                            dx * dx + dy * dy
+                        }?.takeIf { i ->
+                            val dx = positions[i].first * size.width - tap.x
+                            val dy = positions[i].second * size.height - tap.y
+                            dx * dx + dy * dy <= reach * reach
+                        }
+                        if (hit != null) onOpenPage(graph.nodes[hit])
+                    }
+                },
+        ) {
+            fun at(i: Int) = Offset(positions[i].first * size.width, positions[i].second * size.height)
+            graph.edges.forEach { (a, b) -> drawLine(lineColor, at(a), at(b), strokeWidth = 1.dp.toPx()) }
+            graph.nodes.indices.forEach { i -> drawCircle(dotColor, radius = 5.dp.toPx(), center = at(i)) }
+        }
+        Text(
+            text = stringResource(R.string.memory_graph_hint),
+            style = DuaGenAITextStyles.snippet,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** One generated page in the overview: its heading and summary; a tap opens the page. */
+@Composable
+private fun MemoryOverviewPage(heading: String, page: MemoryItem, onOpenPage: (MemoryItem) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val openCd = stringResource(R.string.memory_overview_open_cd, heading)
+    Surface(
+        onClick = { onOpenPage(page) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .minTouchTarget()
+            .testTag("memory_overview_page_${page.id}")
+            .semantics { contentDescription = openCd },
+        shape = DuaGenAITheme.shapes.pill,
+        color = DuaGenAITheme.colors.brandSoft,
+    ) {
+        Column(Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {
+            Text(
+                text = heading,
+                style = DuaGenAITextStyles.rowTitle,
+                color = DuaGenAITheme.colors.onBrandSoft,
+            )
+            if (page.summary.isNotBlank()) {
+                Text(
+                    text = page.summary,
+                    style = DuaGenAITextStyles.snippet,
+                    color = DuaGenAITheme.colors.onBrandSoft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun MemoryCard(
     memory: MemoryItem,
+    badge: MemoryBadge?,
     onLongPress: () -> Unit,
     onClick: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
+    val cardCd = stringResource(R.string.memory_card_cd, memory.title)
 
     Surface(
         modifier = Modifier
@@ -1010,12 +1322,12 @@ private fun MemoryCard(
             // A stable handle for the swipe gesture: the row's own text is
             // several nodes, so a test (and a screen reader) needs one node that
             // IS the row.
-            .semantics { contentDescription = "Memory: ${memory.title}" },
+            .semantics { contentDescription = cardCd },
         // Forest-slate card: `cardGradient` fill, 1dp `borderGradient` edge,
         // 20dp corners. The Surface itself is the solid `bgCanvas` so the
         // translucent gradient never lets the swipe-to-delete red show through.
         shape = TeamilyShapes.card,
-        color = teamilyPalette().bgCanvas,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, teamilyPalette().borderGradient),
     ) {
         Row(
@@ -1070,6 +1382,33 @@ private fun MemoryCard(
                             color = colors.onBrandSoft,
                         )
                     }
+                    if (memory.topic.isNotBlank()) {
+                        Spacer(Modifier.width(spacing.sm))
+                        Text(
+                            text = memory.topic,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (badge != null) {
+                        Spacer(Modifier.width(spacing.sm))
+                        Box(
+                            modifier = Modifier
+                                .clip(DuaGenAITheme.shapes.pill)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (badge == MemoryBadge.New) R.string.memory_badge_new else R.string.memory_badge_updated,
+                                ),
+                                style = DuaGenAITextStyles.eyebrow,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        }
+                    }
                     Spacer(Modifier.width(spacing.sm))
                     Text(
                         text = memory.timestamp,
@@ -1103,14 +1442,14 @@ private fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "Koi memory nahi mili",
+                text = stringResource(R.string.memory_no_match),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.sm))
             Text(
-                text = "Search ya filter badal kar dekhein.",
+                text = stringResource(R.string.memory_no_match_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -1121,7 +1460,7 @@ private fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
                 shape = DuaGenAITheme.shapes.pill,
                 modifier = Modifier.minTouchTarget(),
             ) {
-                Text("Clear filters", style = DuaGenAITextStyles.button)
+                Text(stringResource(R.string.memory_clear_filters), style = DuaGenAITextStyles.button)
             }
         }
     }
@@ -1143,14 +1482,14 @@ private fun MemoryEmptyState(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "Abhi koi memory nahi hai",
+                text = stringResource(R.string.memory_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.sm))
             Text(
-                text = "Memories yahan dikhengi — jo cheezein Dua aur Agent yaad rakhenge.",
+                text = stringResource(R.string.memory_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

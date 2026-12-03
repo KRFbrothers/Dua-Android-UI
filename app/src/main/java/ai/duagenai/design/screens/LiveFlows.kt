@@ -2,6 +2,27 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.BuildApi
+import ai.duagenai.design.data.BuildPullRequest
+import ai.duagenai.design.data.BuildReply
+import ai.duagenai.design.data.ImagineApi
+import ai.duagenai.design.data.McpDiscoveryResult
+import ai.duagenai.design.data.McpToolDiscovery
+import ai.duagenai.design.data.McpToolInfo
+import ai.duagenai.design.data.RuntimeProbe
+import ai.duagenai.design.data.RuntimeStatus
+import ai.duagenai.design.data.WriteResult
+import android.content.Intent
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CancellationException
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -14,9 +35,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,7 +57,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DragHandle
@@ -42,15 +64,15 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Api
 import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Tune
@@ -75,10 +97,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,20 +115,26 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.TeamilyMarks
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.ui.DuaAgentSkills
+import ai.duagenai.design.core.ui.minTouchTarget
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -125,13 +157,12 @@ internal data class ProfileListRow(
 internal fun profileChatRows(): List<ProfileListRow> = emptyList()
 
 /**
- * The Profile "Agents" list: the two pinned built-in assistants plus the
- * agents the user really made in Create Agent. The sample guild chats that
- * used to fill this list are gone — they were not the user's agents.
+ * The Profile "Agents" list: the single official pinned agent ([DUA_WORK_TITLE])
+ * plus the agents the user really made in Create Agent. The sample guild chats
+ * that used to fill this list are gone — they were not the user's agents.
  */
 internal fun profileAgentRows(created: List<String>): List<ProfileListRow> = buildList {
-    add(ProfileListRow(PERSONAL_AGENT_CHAT_ID, PERSONAL_AGENT_TITLE, PERSONAL_AGENT_PREVIEW))
-    add(ProfileListRow(AGENT_CHAT_ID, DUA_AGENT_TITLE, DUA_AGENT_SUBTITLE, DUA_AGENT_TIME))
+    add(ProfileListRow(AGENT_CHAT_ID, DUA_WORK_TITLE, DUA_WORK_PINNED_SUBTITLE))
     created.forEachIndexed { index, line ->
         add(ProfileListRow(madeAgentId(line, index), madeAgentName(line), "Your agent"))
     }
@@ -227,9 +258,19 @@ internal data class ConnectorRow(
 
 internal data class CatalogApp(val key: String, val label: String, val subtitle: String)
 
+/**
+ * The connectors list a fresh install starts with: every row disconnected.
+ *
+ * An earlier revision shipped GitHub and Notion with `connected = true`, so a
+ * device that had never run an OAuth flow told the user it already had two
+ * accounts linked. Nothing in this module can complete an OAuth handshake, so
+ * there is no state a fresh install could honestly inherit from the server.
+ * The rows are the apps that *can* be added; none of them is live, and the
+ * count Settings shows is now `0/5` instead of `2/5`.
+ */
 internal fun defaultConnectors(): List<ConnectorRow> = listOf(
-    ConnectorRow("github", "GitHub", "Repos, pull requests, issues", true),
-    ConnectorRow("notion", "Notion", "Pages and databases", true),
+    ConnectorRow("github", "GitHub", "Repos, pull requests, issues", false),
+    ConnectorRow("notion", "Notion", "Pages and databases", false),
     ConnectorRow("drive", "Google Drive", "Files an agent can read", false),
     ConnectorRow("gmail", "Gmail", "Read and draft mail", false),
     ConnectorRow("slack", "Slack", "Channels and messages", false),
@@ -263,30 +304,51 @@ internal fun decodeConnectors(raw: String): List<ConnectorRow> =
 
 internal val DEFAULT_CONNECTOR_STATE: String = encodeConnectors(defaultConnectors())
 
+/**
+ * One reachable-channel row.
+ *
+ * The model carries no activity at all: no `whenLabel`, no `unread`, no
+ * `fresh` flag. Those three fields used to be part of this class and were
+ * filled with invented values ("2m", "18m", 3 unread, 1 unread, 2 unread) on
+ * a device that had never received a message. Removing the fields removes the
+ * possibility of the fabrication coming back, rather than zeroing it once.
+ *
+ * `on` is the user's own switch on this device, which is all this screen can
+ * honestly report.
+ */
 internal data class ChannelRow(
     val key: String,
     val label: String,
     val subtitle: String,
     val on: Boolean,
-    val whenLabel: String,
-    val unread: Int,
-    val fresh: Boolean,
 )
 
+/**
+ * The channels a fresh install starts with: every one switched off.
+ *
+ * WhatsApp, Telegram and Agent API used to start `on = true` with invented
+ * last-message times and unread badges, so the screen claimed three live
+ * channels and six unread messages on a device with no channel connected.
+ */
 internal fun defaultChannels(): List<ChannelRow> = listOf(
-    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua Agent", true, "2m", 3, true),
-    ChannelRow("telegram", "Telegram", "Bot handle se messages", true, "18m", 1, false),
-    ChannelRow("slack", "Slack", "Workspace channels me mention", false, "1h", 0, false),
-    ChannelRow("email", "Email", "Agent ka apna inbox address", false, "3h", 2, false),
-    ChannelRow("web", "Web widget", "Website pe embed chat box", false, "Yesterday", 0, false),
-    ChannelRow("api", "Agent API", "Apne apps se direct calls", true, "2d", 0, false),
+    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua Work", false),
+    ChannelRow("telegram", "Telegram", "Bot handle se messages", false),
+    ChannelRow("slack", "Slack", "Workspace channels me mention", false),
+    ChannelRow("email", "Email", "Agent ka apna inbox address", false),
+    ChannelRow("web", "Web widget", "Website pe embed chat box", false),
+    ChannelRow("api", "Agent API", "Apne apps se direct calls", false),
 )
 
 internal fun encodeChannels(rows: List<ChannelRow>): String =
-    rows.joinToString("\n") {
-        "${it.key}\t${it.label}\t${it.subtitle}\t${if (it.on) 1 else 0}\t${it.whenLabel}\t${it.unread}\t${if (it.fresh) 1 else 0}"
-    }
+    rows.joinToString("\n") { "${it.key}\t${it.label}\t${it.subtitle}\t${if (it.on) 1 else 0}" }
 
+/**
+ * Reads rows written in the current four-field shape and in the older
+ * seven-field shape, so a state string saved by a build before the activity
+ * fields were dropped still restores instead of resetting. The old
+ * `whenLabel`/`unread`/`fresh` columns are read and discarded: their values
+ * were invented, so carrying them forward would preserve the lie.
+ */
 internal fun decodeChannels(raw: String): List<ChannelRow> =
     if (raw.isBlank()) defaultChannels()
     else raw.lineSequence().filter { it.isNotBlank() }.map { line ->
@@ -296,9 +358,6 @@ internal fun decodeChannels(raw: String): List<ChannelRow> =
             label = p.getOrElse(1) { "" },
             subtitle = p.getOrElse(2) { "" },
             on = p.getOrElse(3) { "0" } == "1",
-            whenLabel = p.getOrElse(4) { "" },
-            unread = p.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
-            fresh = p.getOrElse(6) { "0" } == "1",
         )
     }.filter { it.key.isNotEmpty() }.toList()
 
@@ -356,6 +415,13 @@ internal val CREATE_TILES = listOf(
         TeamilyMarks.tileSheet,
     ),
     CreateTile(
+        "build", "Build", "Code badlo",
+        "Apni GitHub repo me change likhwao. PR tum approve karoge.",
+        "Repo me kya badalna hai? File ya feature bata do…",
+        listOf("Repo (owner/naam) likho", "Dua files padhkar change propose karega", "Tum review karke Create PR dabao"),
+        TeamilyMarks.tileSheet,
+    ),
+    CreateTile(
         "image", "Image", "Image banao",
         "Illustration, banner ya icon — prompt se.",
         "Kya dikhana hai? Style, mood aur ratio bata do…",
@@ -406,13 +472,13 @@ internal fun ProfileListScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "Abhi kuch nahi hai",
+                    text = stringResource(R.string.flow_empty_title),
                     style = DuaGenAITextStyles.rowTitle,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(LocalDuaGenAISpacing.current.xs))
                 Text(
-                    text = "Yahan jo aap banayenge wahi dikhega.",
+                    text = stringResource(R.string.flow_empty_body),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -424,7 +490,7 @@ internal fun ProfileListScreen(
             ) {
                 item {
                     Text(
-                        text = "$kicker · ${rows.size}",
+                        text = stringResource(R.string.flow_section_count, kicker, rows.size),
                         style = DuaGenAITextStyles.eyebrow,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(
@@ -453,21 +519,32 @@ internal fun PublicProfileScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    displayName: String = "",
+    username: String = "",
+    agents: List<String> = emptyList(),
 ) {
+    val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
-    var tab by rememberSaveable { mutableStateOf("Posts") }
+    val tabPosts = stringResource(R.string.public_profile_tab_posts)
+    val tabFavorites = stringResource(R.string.public_profile_tab_favorites)
+    val tabLikes = stringResource(R.string.public_profile_tab_likes)
+    var tab by rememberSaveable { mutableStateOf(tabPosts) }
     var following by rememberSaveable { mutableStateOf(false) }
     var alertsOn by rememberSaveable { mutableStateOf(false) }
-    val tabs = listOf("Posts", "Favorites", "Likes")
+    val tabs = listOf(tabPosts, tabFavorites, tabLikes)
     val empty = when (tab) {
-        "Favorites" -> "No favorites yet."
-        "Likes" -> "No likes yet."
-        else -> "No posts yet."
+        tabFavorites -> stringResource(R.string.public_profile_empty_favorites)
+        tabLikes -> stringResource(R.string.public_profile_empty_likes)
+        else -> stringResource(R.string.public_profile_empty_posts)
     }
+    val profileHandle = displayName.ifBlank { username.ifBlank { stringResource(R.string.app_name) } }
+    val shareTitle = stringResource(R.string.public_profile_share)
     Column(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
     ) {
         Row(
             modifier = Modifier
@@ -476,11 +553,11 @@ internal fun PublicProfileScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Settings")
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.settings_title))
             }
         }
         Column(
@@ -498,7 +575,7 @@ internal fun PublicProfileScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "f",
+                        text = displayName.trim().take(1).uppercase().ifBlank { "?" },
                         style = MaterialTheme.typography.headlineMedium,
                         color = DuaGenAITheme.colors.onLogoMint,
                     )
@@ -506,12 +583,12 @@ internal fun PublicProfileScreen(
                 Spacer(Modifier.width(spacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "fareed",
+                        text = displayName.ifBlank { stringResource(R.string.profile_not_signed_in) },
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = "Dua Gen AI",
+                        text = username.ifBlank { stringResource(R.string.app_name) },
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -519,14 +596,33 @@ internal fun PublicProfileScreen(
             }
             Spacer(Modifier.height(spacing.md))
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                TextButton(onClick = { following = !following }) {
-                    Text(if (following) "Following" else "Follow")
+                TextButton(
+                    onClick = { following = !following },
+                    modifier = Modifier.minTouchTarget(),
+                ) {
+                    Text(stringResource(if (following) R.string.public_profile_following else R.string.public_profile_follow))
                 }
-                TextButton(onClick = { alertsOn = !alertsOn }) {
-                    Text(if (alertsOn) "Alerts on" else "Notifications")
+                TextButton(
+                    onClick = { alertsOn = !alertsOn },
+                    modifier = Modifier.minTouchTarget(),
+                ) {
+                    Text(stringResource(if (alertsOn) R.string.public_profile_alerts_on else R.string.public_profile_notifications))
                 }
-                TextButton(onClick = { /* share stays on this screen */ }) {
-                    Text("Share")
+                TextButton(
+                    onClick = {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, profileHandle)
+                        }
+                        runCatching {
+                            context.startActivity(
+                                Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                    modifier = Modifier.minTouchTarget(),
+                ) {
+                    Text(stringResource(R.string.public_profile_share))
                 }
             }
             Spacer(Modifier.height(spacing.md))
@@ -536,25 +632,31 @@ internal fun PublicProfileScreen(
                 PublicStat("0", "Likes & Saves")
             }
             Spacer(Modifier.height(spacing.lg))
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
                 for (name in tabs) {
                     val selected = name == tab
-                    Text(
-                        text = name,
+                    Box(
                         modifier = Modifier
                             .weight(1f)
+                            .minTouchTarget()
                             .clip(DuaGenAITheme.shapes.pill)
                             .then(
                                 if (selected) Modifier.background(DuaGenAITheme.colors.brandSoft)
                                 else Modifier,
                             )
                             .clickable(role = Role.Tab) { tab = name }
+                            .semantics { this.selected = selected }
                             .padding(vertical = spacing.sm),
-                        textAlign = TextAlign.Center,
-                        style = DuaGenAITextStyles.button,
-                        color = if (selected) DuaGenAITheme.colors.onBrandSoft
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = name,
+                            textAlign = TextAlign.Center,
+                            style = DuaGenAITextStyles.button,
+                            color = if (selected) DuaGenAITheme.colors.onBrandSoft
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(spacing.lg))
@@ -567,13 +669,20 @@ internal fun PublicProfileScreen(
             )
             Spacer(Modifier.height(spacing.lg))
             Text(
-                text = "AGENTS",
+                text = stringResource(R.string.profile_stat_agents),
                 style = DuaGenAITextStyles.eyebrow,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(spacing.sm))
-            PublicAgentRow("Webpage Developer", TeamilyMarks.publicAgentMint)
-            PublicAgentRow("Feishu Integration Developer", TeamilyMarks.publicAgentLilac)
+            if (agents.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.public_profile_no_agents),
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                agents.forEach { name -> PublicAgentRow(name, TeamilyMarks.publicAgentMint) }
+            }
         }
     }
 }
@@ -650,11 +759,11 @@ internal fun SettingsDirectory(
     )
 
     val rows = listOfNotNull(
-        DirRow("AI & Agent Setup", "App Connectors", "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors),
+        DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors),
         DirRow("AI & Agent Setup", "Runtimes", "Python 3.11, Node 20, Chromium", icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
         DirRow("AI & Agent Setup", "Skill Configuration", icon = Icons.Outlined.Build, onClick = onOpenSkills),
         DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage),
-        DirRow("AI & Agent Setup", "Channels for Dua Agent", "Where Dua Agent can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels),
+        DirRow("AI & Agent Setup", "Channels for Dua Work", "Where Dua Work can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels),
         DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi),
         DirRow("Preferences & Security", "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }),
         DirRow("Preferences & Security", "Task completion alerts", checked = taskAlerts, onClick = { taskAlerts = !taskAlerts }),
@@ -684,25 +793,26 @@ internal fun SettingsDirectory(
             row.subtitle.lowercase().contains(needle)
     }
 
+    val settingsSearch = stringResource(R.string.settings_search)
     OutlinedTextField(
         value = query,
         onValueChange = { query = it },
         modifier = Modifier
             .fillMaxWidth()
             .then(if (searchFocusRequester != null) Modifier.focusRequester(searchFocusRequester) else Modifier)
-            .semantics { contentDescription = "Search settings" },
+            .semantics { contentDescription = settingsSearch },
         singleLine = true,
-        placeholder = { Text("Search settings") },
+        placeholder = { Text(settingsSearch) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     )
     if (visible.isEmpty()) {
         Text(
-            text = "Kuch nahi mila",
+            text = stringResource(R.string.flow_no_match),
             style = DuaGenAITextStyles.rowTitle,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = "Doosra shabd try karein.",
+            text = stringResource(R.string.flow_no_match_hint),
             style = DuaGenAITextStyles.snippet,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -738,10 +848,10 @@ internal fun SettingsDirectory(
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text("Sign out?") },
+            title = { Text(stringResource(R.string.settings_sign_out_title)) },
             text = {
                 Text(
-                    "Aap Dua Gen AI se sign out ho jayenge. Aapke chats, memories aur artifacts safe rahenge — dobara sign in karke wahi sab milega.",
+                    stringResource(R.string.settings_sign_out_body),
                 )
             },
             confirmButton = {
@@ -751,7 +861,7 @@ internal fun SettingsDirectory(
                 }) { Text(SETTINGS_SIGN_OUT_LABEL) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -787,119 +897,153 @@ internal fun ConnectorsScreen(
     onBack: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var confirm by rememberSaveable { mutableStateOf(false) }
     val connected = rows.count { it.connected }
-    FlowPage(title = "App Connectors", onBack = onBack, snackbar = snackbar) {
+    FlowPage(title = stringResource(R.string.connectors_title), onBack = onBack, snackbar = snackbar, centerTitle = true) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Third-party accounts your agents can use. A connected account lets an agent read and act in that service.")
+            Note(stringResource(R.string.connectors_intro))
+            if (connected == 0) {
+                Note(stringResource(R.string.connectors_none_connected))
+            }
             for ((index, row) in rows.withIndex()) {
-                Row(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .sizeIn(minHeight = 48.dp)
-                        .padding(horizontal = spacing.sm, vertical = spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = spacing.gutter, vertical = spacing.xs),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    Icon(
-                        Icons.Filled.DragHandle,
-                        contentDescription = "Reorder ${row.label}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Row(
                         modifier = Modifier
-                            .size(48.dp)
-                            .pointerInput(row.key, rows.size) {
-                                var accum = 0f
-                                detectDragGesturesAfterLongPress(
-                                    onDragEnd = { accum = 0f },
-                                    onDragCancel = { accum = 0f },
-                                    onDrag = { change, drag ->
-                                        change.consume()
-                                        accum += drag.y
-                                        val step = 56.dp.toPx()
-                                        val list = rows
-                                        val from = list.indexOfFirst { it.key == row.key }
-                                        if (from >= 0 && accum > step && from < list.lastIndex) {
-                                            onChange(list.moved(from, from + 1))
-                                            accum = 0f
-                                        } else if (accum < -step && from > 0) {
-                                            onChange(list.moved(from, from - 1))
-                                            accum = 0f
-                                        }
-                                    },
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = 48.dp)
+                            .padding(horizontal = spacing.lg, vertical = spacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Outlined.Extension,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(22.dp),
                                 )
-                            },
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(row.label, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface)
-                        Text(row.subtitle, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(
-                        text = if (row.connected) "Connected" else "Connect",
-                        modifier = Modifier
-                            .clip(DuaGenAITheme.shapes.pill)
-                            .background(
-                                if (row.connected) DuaGenAITheme.colors.brandSoft
-                                else MaterialTheme.colorScheme.surfaceVariant,
-                            )
-                            .clickable {
-                                onChange(rows.mapIndexed { i, item ->
-                                    if (i == index) item.copy(connected = !item.connected) else item
-                                })
                             }
-                            .padding(horizontal = spacing.md, vertical = spacing.sm)
-                            .semantics { contentDescription = if (row.connected) "Connected" else "Connect" },
-                        style = DuaGenAITextStyles.button,
-                        color = if (row.connected) DuaGenAITheme.colors.onBrandSoft
-                        else MaterialTheme.colorScheme.onSurface,
-                    )
+                        }
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .padding(horizontal = spacing.md),
+                        ) {
+                            Text(
+                                text = row.label,
+                                style = DuaGenAITextStyles.rowTitle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = row.subtitle,
+                                style = DuaGenAITextStyles.snippet,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        val connectLabel = stringResource(
+                            if (row.connected) R.string.connectors_connected else R.string.connectors_connect,
+                        )
+                        Surface(
+                            modifier = Modifier
+                                .sizeIn(minHeight = 48.dp)
+                                .clip(DuaGenAITheme.shapes.pill)
+                                .clickable {
+                                    onChange(rows.mapIndexed { i, item ->
+                                        if (i == index) item.copy(connected = !item.connected) else item
+                                    })
+                                }
+                                .semantics { contentDescription = connectLabel },
+                            shape = DuaGenAITheme.shapes.pill,
+                            color = if (row.connected) {
+                                palette.primarySoft
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            ) {
+                                Icon(
+                                    if (row.connected) Icons.Outlined.LinkOff else Icons.Outlined.Language,
+                                    contentDescription = null,
+                                    tint = if (row.connected) palette.primaryInk else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = connectLabel,
+                                    style = DuaGenAITextStyles.button,
+                                    color = if (row.connected) palette.primaryInk else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            SettingsRow(title = "Add connector", subtitle = "Koi naya app jodo", icon = null, onClick = onAdd)
+            SettingsRow(title = stringResource(R.string.connectors_add), subtitle = stringResource(R.string.connectors_add_subtitle), icon = null, onClick = onAdd)
             if (connected > 0) {
                 SettingsRow(
-                    title = "Disconnect all",
-                    subtitle = if (connected == 1) "1 app connected" else "$connected apps connected",
+                    title = stringResource(R.string.connectors_disconnect_all),
+                    subtitle = pluralStringResource(R.plurals.connectors_apps_connected, connected, connected),
                     icon = null,
                     onClick = { confirm = true },
                     titleColor = MaterialTheme.colorScheme.error,
                 )
             }
-            Note("Yeh list is device par rehti hai. Koi asli OAuth nahi hota.")
+            Note(stringResource(R.string.connectors_device_note))
         }
     }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Disconnect all?") },
+            title = { Text(stringResource(R.string.connectors_disconnect_all_title)) },
             text = {
                 Text(
-                    if (connected == 1) "1 app hat jayega. Aap baad me dobara connect kar sakte hain."
-                    else "$connected apps hat jayenge. Aap baad me dobara connect kar sakte hain.",
+                    pluralStringResource(R.plurals.connectors_disconnect_all_body, connected, connected),
                 )
             },
             confirmButton = {
+                val snackbarMessage = stringResource(R.string.connectors_disconnected_snackbar)
+                val undoLabel = stringResource(R.string.undo)
                 TextButton(onClick = {
                     confirm = false
                     val snapshot = rows
                     onChange(rows.map { it.copy(connected = false) })
                     scope.launch {
                         val result = snackbar.showSnackbar(
-                            message = "Saare apps disconnect ho gaye",
-                            actionLabel = "Undo",
+                            message = snackbarMessage,
+                            actionLabel = undoLabel,
                             duration = SnackbarDuration.Short,
                         )
                         if (result == SnackbarResult.ActionPerformed) onChange(snapshot)
                     }
-                }) { Text("Disconnect all") }
+                }) { Text(stringResource(R.string.connectors_disconnect_all)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = false }) { Text("Cancel") }
+                TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -920,14 +1064,14 @@ internal fun AddConnectorScreen(
     }
     val recent = recentKeys.mapNotNull { key -> catalog.firstOrNull { it.key == key } }
     val rest = catalog.filter { app -> recent.none { it.key == app.key } }
-    FlowPage(title = "Add connector", onBack = onBack) {
+    FlowPage(title = stringResource(R.string.connectors_add), onBack = onBack) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Ek app chuno — wo App Connectors list me jud jayega.")
+            Note(stringResource(R.string.connectors_add_pick_note))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -935,15 +1079,18 @@ internal fun AddConnectorScreen(
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter),
                 singleLine = true,
-                placeholder = { Text("Search apps") },
+                placeholder = { Text(stringResource(R.string.connectors_search_apps)) },
             )
             if (recent.isNotEmpty()) {
-                SectionLabel("Recently used")
+                SectionLabel(stringResource(R.string.connectors_recently_used))
                 for (app in recent) CatalogRow(app, already.contains(app.key)) { onAdd(app) }
             }
-            SectionLabel(if (recent.isEmpty()) "Suggested apps" else "All apps")
+            SectionLabel(
+                if (recent.isEmpty()) stringResource(R.string.connectors_suggested_apps)
+                else stringResource(R.string.connectors_all_apps),
+            )
             for (app in rest) CatalogRow(app, already.contains(app.key)) { onAdd(app) }
-            Note("Koi asli OAuth nahi hota; app sirf list me judta hai.")
+            Note(stringResource(R.string.connectors_oauth_note))
         }
     }
 }
@@ -952,36 +1099,185 @@ internal fun AddConnectorScreen(
 private fun CatalogRow(app: CatalogApp, connected: Boolean, onAdd: () -> Unit) {
     SettingsRow(
         title = app.label,
-        subtitle = if (connected) "Connected" else app.subtitle,
+        subtitle = if (connected) stringResource(R.string.connectors_connected) else app.subtitle,
         icon = null,
         onClick = if (connected) null else onAdd,
         enabled = !connected,
     )
 }
 
+/**
+ * Runtimes — what the sandbox image ships, and what the two backends say.
+ *
+ * WHY THIS SCREEN CHANGED
+ * -----------------------
+ * Every row used to end in `· Ready`, a literal in a string template. Nothing
+ * had asked. The screen therefore claimed a healthy environment on a plane, on
+ * a dead backend, and on a build pointed at a host that does not exist.
+ *
+ * The two halves are now kept apart on purpose:
+ *
+ *  - **Sandbox runtimes** (Python, Node.js, Chromium) are inside the agent's
+ *    execution environment. No endpoint reports them and the app cannot see
+ *    inside a sandbox, so they carry their documented version and NO status.
+ *    [RuntimeStatus.NotReported] is the honest answer, not `Ready`.
+ *  - **Backends** (Node API, Python engine) are services the app really calls,
+ *    so their status is asked for and shown as the answer that came back.
+ */
 @Composable
-internal fun RuntimesScreen(onBack: () -> Unit) {
+internal fun RuntimesScreen(
+    onBack: () -> Unit,
+    /** Injected by a test; the real probe by default. */
+    probe: RuntimeProbe = remember { RuntimeProbe() },
+) {
     val spacing = LocalDuaGenAISpacing.current
-    FlowPage(title = "Runtimes", onBack = onBack) {
+    val scope = rememberCoroutineScope()
+    var apiStatus by remember { mutableStateOf<RuntimeStatus?>(null) }
+    var engineStatus by remember { mutableStateOf<RuntimeStatus?>(null) }
+    var checking by remember { mutableStateOf(false) }
+
+    fun check() {
+        if (checking) return
+        checking = true
+        apiStatus = null
+        engineStatus = null
+        scope.launch {
+            // Sequential, not parallel: two cold Cloud Run services at once is
+            // the one case where the phone's radio is the bottleneck, and the
+            // screen shows both answers together anyway.
+            apiStatus = probe.probeApi()
+            engineStatus = probe.probeEngine()
+            checking = false
+        }
+    }
+
+    LaunchedEffect(Unit) { check() }
+
+    FlowPage(title = stringResource(R.string.runtimes_title), onBack = onBack) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Woh environments jahan tumhare agents ka code chalta hai.")
-            RuntimeRow("Python", "Scripts, data processing, ML", "3.11")
-            RuntimeRow("Node.js", "Builds, tooling, web apps", "20.x")
-            RuntimeRow("Chromium", "Browser automation, screenshots", "120+")
-            Note("Har run ko 1 CPU, 2 GB RAM aur 4 GB disk milta hai, 90 minute tak.")
+            Note(stringResource(R.string.runtimes_intro))
+
+            SectionLabel(stringResource(R.string.runtimes_backends_label))
+            Note(stringResource(R.string.runtimes_backends_note))
+            BackendRow(
+                title = stringResource(R.string.runtimes_api_title),
+                subtitle = stringResource(R.string.runtimes_api_subtitle),
+                status = apiStatus,
+                checking = checking,
+            )
+            BackendRow(
+                title = stringResource(R.string.runtimes_engine_title),
+                subtitle = stringResource(R.string.runtimes_engine_subtitle),
+                status = engineStatus,
+                checking = checking,
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = { check() }, enabled = !checking) {
+                    Text(stringResource(R.string.runtimes_recheck))
+                }
+            }
+
+            SectionLabel(stringResource(R.string.runtimes_sandbox_label))
+            SandboxRow(
+                stringResource(R.string.runtimes_python_title),
+                stringResource(R.string.runtimes_python_subtitle),
+                "3.11",
+            )
+            SandboxRow(
+                stringResource(R.string.runtimes_node_title),
+                stringResource(R.string.runtimes_node_subtitle),
+                "20.x",
+            )
+            SandboxRow(
+                stringResource(R.string.runtimes_chromium_title),
+                stringResource(R.string.runtimes_chromium_subtitle),
+                "120+",
+            )
+            Note(stringResource(R.string.runtimes_sandbox_versions_note))
+            Note(stringResource(R.string.runtimes_sandbox_note))
         }
     }
 }
 
+/**
+ * A backend row: its name, what it serves, and the status the probe returned.
+ *
+ * The status is a separate line rather than a suffix on the subtitle, because a
+ * failure sentence ("Ready nahi · supabase fail") is longer than a word and
+ * would be truncated inside a one-line subtitle.
+ */
 @Composable
-private fun RuntimeRow(title: String, subtitle: String, value: String) {
+private fun BackendRow(
+    title: String,
+    subtitle: String,
+    status: RuntimeStatus?,
+    checking: Boolean,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val (label, detail, tint) = when {
+        checking || status == null -> Triple(
+            stringResource(R.string.runtimes_checking),
+            null,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        status is RuntimeStatus.Ready -> Triple(
+            stringResource(R.string.runtimes_ready),
+            status.detail,
+            MaterialTheme.colorScheme.primary,
+        )
+        status is RuntimeStatus.NotReady -> Triple(
+            stringResource(R.string.runtimes_not_ready),
+            status.detail,
+            MaterialTheme.colorScheme.error,
+        )
+        status is RuntimeStatus.Unreachable -> Triple(
+            stringResource(R.string.runtimes_unreachable),
+            status.detail,
+            MaterialTheme.colorScheme.error,
+        )
+        else -> Triple(
+            stringResource(R.string.runtimes_not_reported),
+            null,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.sm)) {
+        Text(
+            text = title,
+            style = DuaGenAITextStyles.rowTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = subtitle,
+            style = DuaGenAITextStyles.snippet,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = if (detail.isNullOrBlank()) label else "$label · $detail",
+            style = DuaGenAITextStyles.meta,
+            color = tint,
+        )
+    }
+}
+
+/**
+ * A sandbox runtime row: name, what it is for, and the image's version.
+ *
+ * No status word. Nothing measures these, and a green `Ready` here was the
+ * defect this screen was fixed for.
+ */
+@Composable
+private fun SandboxRow(title: String, subtitle: String, version: String) {
     SettingsRow(
         title = title,
-        subtitle = "$subtitle · $value · Ready",
+        subtitle = "$subtitle · $version",
         icon = null,
         onClick = null,
         enabled = false,
@@ -995,14 +1291,14 @@ internal fun LanguageScreen(
     onBack: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    FlowPage(title = "Language", onBack = onBack) {
+    FlowPage(title = stringResource(R.string.language_title), onBack = onBack) {
         Column(
             Modifier
                 .selectableGroup()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("App aur agent replies isi language me honge.")
+            Note(stringResource(R.string.language_note_replies))
             for (option in APP_LANGUAGES) {
                 val selected = option.id == selectedId
                 Row(
@@ -1021,7 +1317,7 @@ internal fun LanguageScreen(
                     }
                 }
             }
-            Note("Language badalne se Arabic par layout right-to-left ho jata hai. Chats translate nahi hote.")
+            Note(stringResource(R.string.language_note_rtl))
         }
     }
 }
@@ -1033,14 +1329,17 @@ internal fun ChannelsScreen(
     onBack: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val unreadTotal = rows.sumOf { it.unread }
-    FlowPage(title = "Channels for Dua Agent", onBack = onBack) {
+    val connectedCount = rows.count { it.on }
+    FlowPage(title = stringResource(R.string.channels_title), onBack = onBack) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = spacing.xxl),
         ) {
-            Note("Woh jagah jahan se Dua Agent tak baat pahunchti hai.")
+            Note(stringResource(R.string.channels_note_intro))
+            if (connectedCount == 0) {
+                Note(stringResource(R.string.channels_none_connected))
+            }
             for (row in rows) {
                 Row(
                     modifier = Modifier
@@ -1051,7 +1350,7 @@ internal fun ChannelsScreen(
                 ) {
                     Icon(
                         Icons.Filled.DragHandle,
-                        contentDescription = "Reorder ${row.label}",
+                        contentDescription = stringResource(R.string.flows_reorder_cd, row.label),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .size(48.dp)
@@ -1081,29 +1380,6 @@ internal fun ChannelsScreen(
                         Text(row.label, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface)
                         Text(row.subtitle, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (row.unread > 0) {
-                        Text(
-                            text = row.unread.toString(),
-                            modifier = Modifier
-                                .clip(DuaGenAITheme.shapes.pill)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable {
-                                    onChange(rows.map { if (it.key == row.key) it.copy(unread = 0) else it })
-                                }
-                                .padding(horizontal = spacing.sm, vertical = spacing.xs)
-                                .semantics { contentDescription = "${row.unread} unread" },
-                            style = DuaGenAITextStyles.meta.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                        Spacer(Modifier.width(spacing.xs))
-                    }
-                    Text(
-                        text = row.whenLabel,
-                        style = DuaGenAITextStyles.meta,
-                        color = if (row.fresh) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.width(spacing.sm))
                     Switch(
                         checked = row.on,
                         onCheckedChange = { on ->
@@ -1113,16 +1389,7 @@ internal fun ChannelsScreen(
                     )
                 }
             }
-            if (unreadTotal > 0) {
-                SettingsRow(
-                    title = "Mark all as read",
-                    subtitle = if (unreadTotal == 1) "1 unread message clear ho jayega"
-                    else "$unreadTotal unread messages clear ho jayenge",
-                    icon = null,
-                    onClick = { onChange(rows.map { it.copy(unread = 0) }) },
-                )
-            }
-            Note("Switch is device ki state badalta hai. Koi asli channel verify nahi hota.")
+            Note(stringResource(R.string.channels_note_unverified))
         }
     }
 }
@@ -1135,6 +1402,71 @@ internal data class McpServerItem(
     val enabled: Boolean,
     val toolCount: Int,
 )
+
+/**
+ * The transient outcome of asking one MCP server for its tools.
+ *
+ * Deliberately NOT saved: a probe is a live fact about a connection, and a
+ * restored "Found 7 tools" from a previous session would be a claim about a
+ * connection that is no longer open. The COUNT is persisted (in
+ * [McpServerItem.toolCount]) because it is the server's own answer; the state
+ * of the last attempt is not.
+ */
+private sealed interface McpProbeState {
+    /** The request is in flight. */
+    data object Probing : McpProbeState
+
+    /** The server answered with this tool list. May be empty — that is an answer. */
+    data class Found(val tools: List<McpToolInfo>) : McpProbeState
+
+    /** The server could not be asked, or answered with an error. */
+    data class Failed(val message: String, val retryable: Boolean) : McpProbeState
+
+    /** This transport cannot be probed from the app (a `stdio` child process). */
+    data object Unsupported : McpProbeState
+}
+
+/**
+ * [McpServerItem] is a plain data class, not `Parcelable`/`Serializable`, so
+ * `rememberSaveable` cannot put it in the saved-state `Bundle` — doing that
+ * throws inside `SaveableStateRegistry` on Activity recreation (rotation,
+ * process-death restore, dark-mode toggle).
+ *
+ * This saver flattens the list to primitives, which the registry can store.
+ * The alternative — plain `remember` — would stop the crash but silently drop
+ * the user's added/disabled MCP servers on every rotation, so the state is
+ * kept and only the encoding changes.
+ */
+internal val McpServerListSaver: Saver<List<McpServerItem>, Any> = listSaver(
+    save = { servers ->
+        servers.flatMap { server ->
+            listOf(
+                server.id,
+                server.name,
+                server.command,
+                server.transport,
+                server.enabled.toString(),
+                server.toolCount.toString(),
+            )
+        }
+    },
+    restore = { flat ->
+        flat.chunked(MCP_SERVER_FIELDS).mapNotNull { fields ->
+            if (fields.size != MCP_SERVER_FIELDS) return@mapNotNull null
+            McpServerItem(
+                id = fields[0],
+                name = fields[1],
+                command = fields[2],
+                transport = fields[3],
+                enabled = fields[4].toBooleanStrictOrNull() ?: true,
+                toolCount = fields[5].toIntOrNull() ?: 0,
+            )
+        }
+    },
+)
+
+/** Fields [McpServerListSaver] writes per server; restore chunks by this. */
+private const val MCP_SERVER_FIELDS = 6
 
 internal data class AdkBuiltInTool(
     val id: String,
@@ -1153,11 +1485,18 @@ private val DEFAULT_ADK_TOOLS = listOf(
     AdkBuiltInTool("search_documents", "Document Index", "Search workspace reference documents and manuals"),
 )
 
-private val DEFAULT_MCP_SERVERS = listOf(
-    McpServerItem("sqlite", "SQLite Explorer", "sqlite3 memory.db", "stdio", true, 4),
-    McpServerItem("rea", "REA Agents", "npx rea-agents", "stdio", true, 12),
-    McpServerItem("web-search", "WebMCP Hub", "http://localhost:3000/sse", "sse", false, 3),
-)
+/**
+ * The MCP servers a fresh install starts with: none.
+ *
+ * An earlier revision seeded three servers that do not exist on the device or
+ * on any backend — "SQLite Explorer" (`sqlite3 memory.db`), "REA Agents"
+ * (`npx rea-agents`) and "WebMCP Hub" (`http://localhost:3000/sse`) — each
+ * with an invented tool count (4, 12, 3). Nothing in this module can start a
+ * stdio process or reach an SSE endpoint, so a seeded row could only ever be
+ * a claim about a connection that was never made. The list now starts empty
+ * and only holds servers the user adds themselves.
+ */
+private val DEFAULT_MCP_SERVERS: List<McpServerItem> = emptyList()
 
 @Composable
 internal fun SkillConfigScreen(
@@ -1169,16 +1508,51 @@ internal fun SkillConfigScreen(
     val palette = teamilyPalette()
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf(0) } // 0: All, 1: Personas, 2: Built-in, 3: MCP
+    var selectedCategory by rememberSaveable { mutableIntStateOf(0) } // 0: All, 1: Personas, 2: Built-in, 3: MCP
     var activeTools by rememberSaveable { mutableStateOf(DEFAULT_ADK_TOOLS.map { it.id }.toSet()) }
-    var mcpServers by rememberSaveable { mutableStateOf(DEFAULT_MCP_SERVERS) }
+    var mcpServers by rememberSaveable(stateSaver = McpServerListSaver) {
+        mutableStateOf(DEFAULT_MCP_SERVERS)
+    }
     var showAddMcpDialog by rememberSaveable { mutableStateOf(false) }
 
     val categories = listOf("All", "Personas (${DuaAgentSkills.all.size})", "Built-in (${DEFAULT_ADK_TOOLS.size})", "MCP Servers (${mcpServers.size})")
 
     val query = searchQuery.trim().lowercase()
 
-    FlowPage(title = "Tool & Skill Configuration", onBack = onBack) {
+    // ---- Live tool discovery -------------------------------------------------
+    //
+    // The tool count on a server row is now something the server TOLD us, not a
+    // number this screen invented. `mcpProbes` holds the transient outcome of
+    // asking (in flight / found / failed / cannot be probed); the count itself
+    // is written back into `mcpServers`, so it survives rotation through
+    // [McpServerListSaver] while the probe state does not need to.
+    val discovery = remember { McpToolDiscovery() }
+    val scope = rememberCoroutineScope()
+    var mcpProbes by remember { mutableStateOf<Map<String, McpProbeState>>(emptyMap()) }
+
+    fun probe(server: McpServerItem) {
+        mcpProbes = mcpProbes + (server.id to McpProbeState.Probing)
+        scope.launch {
+            val result = discovery.discover(server.transport, server.command)
+            mcpProbes = mcpProbes + (
+                server.id to when (result) {
+                    is McpDiscoveryResult.Found -> McpProbeState.Found(result.tools)
+                    is McpDiscoveryResult.Failed -> McpProbeState.Failed(result.message, result.retryable)
+                    McpDiscoveryResult.Unsupported -> McpProbeState.Unsupported
+                }
+                )
+            // Only a real answer updates the persisted count. A failure leaves
+            // the previous number alone rather than resetting it to zero, which
+            // would look like "this server has no tools".
+            if (result is McpDiscoveryResult.Found) {
+                mcpServers = mcpServers.map {
+                    if (it.id == server.id) it.copy(toolCount = result.tools.size) else it
+                }
+            }
+        }
+    }
+
+    FlowPage(title = stringResource(R.string.skills_config_title), onBack = onBack, centerTitle = true) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -1192,7 +1566,7 @@ internal fun SkillConfigScreen(
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 shape = RoundedCornerShape(16.dp),
-                color = palette.cardHeroColor,
+                color = palette.cardSummaryColor,
                 border = BorderStroke(1.dp, palette.heroCardBorder),
             ) {
                 Column(
@@ -1211,29 +1585,29 @@ internal fun SkillConfigScreen(
                             Icon(
                                 Icons.Outlined.Tune,
                                 contentDescription = null,
-                                tint = palette.signalGreen,
+                                tint = palette.primaryInk,
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
-                                text = "Agent Capability Engine",
+                                text = stringResource(R.string.capability_engine_title),
                                 style = DuaGenAITextStyles.rowTitle,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = palette.signalGreen.copy(alpha = 0.15f),
+                            color = palette.primarySoft,
                         ) {
                             Text(
-                                text = "${enabledIds.size + activeTools.size} Active",
+                                text = stringResource(R.string.capability_active_count, enabledIds.size + activeTools.size),
                                 style = DuaGenAITextStyles.meta,
-                                color = palette.signalGreen,
+                                color = palette.primaryInk,
                                 modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
                             )
                         }
                     }
                     Text(
-                        text = "Configure personas, native ADK execution tools, and Model Context Protocol (MCP) servers connected to Dua Agent.",
+                        text = stringResource(R.string.capability_engine_body),
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1241,14 +1615,16 @@ internal fun SkillConfigScreen(
             }
 
             // Search Bar
+            val skillsSearchCd = stringResource(R.string.skills_search_cd)
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter)
-                    .semantics { contentDescription = "Search skills and tools" },
-                placeholder = { Text("Search tools, skills, or MCP...") },
+                    .height(48.dp)
+                    .semantics { contentDescription = skillsSearchCd },
+                placeholder = { Text(stringResource(R.string.skills_search_hint)) },
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Search,
@@ -1259,11 +1635,12 @@ internal fun SkillConfigScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.skills_clear_search_cd))
                         }
                     }
                 },
                 singleLine = true,
+                shape = RoundedCornerShape(28.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
 
@@ -1280,11 +1657,12 @@ internal fun SkillConfigScreen(
                         selected = selectedCategory == index,
                         onClick = { selectedCategory = index },
                         label = { Text(label) },
+                        modifier = Modifier.minTouchTarget(),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = palette.surfaceRecessed,
-                            selectedLabelColor = palette.signalGreen,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
-                        border = if (selectedCategory == index) BorderStroke(1.dp, palette.signalGreen) else null,
+                        border = if (selectedCategory == index) BorderStroke(1.dp, palette.primaryInk) else null,
                     )
                 }
             }
@@ -1296,7 +1674,7 @@ internal fun SkillConfigScreen(
                 }
 
                 if (matchingSkills.isNotEmpty()) {
-                    SectionLabel("Specialized Personas")
+                    SectionLabel(stringResource(R.string.skills_personas_section))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1305,6 +1683,7 @@ internal fun SkillConfigScreen(
                     ) {
                         for (skill in matchingSkills) {
                             val on = skill.id in enabledIds
+                            val personaCd = stringResource(R.string.skills_persona_cd, skill.title)
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1313,10 +1692,10 @@ internal fun SkillConfigScreen(
                                         role = Role.Switch,
                                         onValueChange = { onToggle(skill.id) },
                                     )
-                                    .semantics { contentDescription = "${skill.title} persona" },
+                                    .semantics { contentDescription = personaCd },
                                 shape = RoundedCornerShape(12.dp),
-                                color = palette.surfaceRecessed,
-                                border = BorderStroke(1.dp, if (on) palette.signalGreen.copy(alpha = 0.5f) else palette.border),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(1.dp, if (on) palette.primaryInk.copy(alpha = 0.5f) else palette.border),
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -1328,14 +1707,14 @@ internal fun SkillConfigScreen(
                                 ) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (on) palette.signalGreen.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
+                                        color = if (on) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 Icons.Outlined.SmartToy,
                                                 contentDescription = null,
-                                                tint = if (on) palette.signalGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = if (on) palette.primaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }
@@ -1353,12 +1732,12 @@ internal fun SkillConfigScreen(
                                             if (on) {
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
-                                                    color = palette.signalGreen.copy(alpha = 0.15f),
+                                                    color = palette.primarySoft,
                                                 ) {
                                                     Text(
-                                                        text = "Active",
+                                                        text = stringResource(R.string.capability_active),
                                                         style = DuaGenAITextStyles.meta,
-                                                        color = palette.signalGreen,
+                                                        color = palette.primaryInk,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     )
                                                 }
@@ -1398,6 +1777,7 @@ internal fun SkillConfigScreen(
                     ) {
                         for (tool in matchingTools) {
                             val on = tool.id in activeTools
+                            val toolCd = stringResource(R.string.skills_tool_cd, tool.name)
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1408,9 +1788,9 @@ internal fun SkillConfigScreen(
                                             activeTools = if (on) activeTools - tool.id else activeTools + tool.id
                                         },
                                     )
-                                    .semantics { contentDescription = "${tool.name} tool" },
+                                    .semantics { contentDescription = toolCd },
                                 shape = RoundedCornerShape(12.dp),
-                                color = palette.surfaceRecessed,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, palette.border),
                             ) {
                                 Row(
@@ -1466,6 +1846,12 @@ internal fun SkillConfigScreen(
                 }
 
                 SectionLabel("Model Context Protocol (MCP) Servers")
+                if (matchingServers.isEmpty()) {
+                    Note(
+                        if (mcpServers.isEmpty()) stringResource(R.string.mcp_none_configured_hint)
+                        else stringResource(R.string.flow_no_match),
+                    )
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1475,9 +1861,8 @@ internal fun SkillConfigScreen(
                     for (server in matchingServers) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = palette.surfaceRecessed,
-                            border = BorderStroke(1.dp, palette.border),
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             Row(
                                 modifier = Modifier
@@ -1489,15 +1874,15 @@ internal fun SkillConfigScreen(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (server.enabled) palette.signalGreen.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.size(36.dp),
+                                    color = if (server.enabled) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             Icons.Outlined.Dns,
                                             contentDescription = null,
-                                            tint = if (server.enabled) palette.signalGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp),
+                                            tint = if (server.enabled) palette.primaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(22.dp),
                                         )
                                     }
                                 }
@@ -1511,22 +1896,69 @@ internal fun SkillConfigScreen(
                                             style = DuaGenAITextStyles.rowTitle,
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                        ) {
-                                            Text(
-                                                text = "${server.toolCount} tools",
-                                                style = DuaGenAITextStyles.meta,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            )
+                                        val probeState = mcpProbes[server.id]
+                                        val knownCount = when (probeState) {
+                                            is McpProbeState.Found -> probeState.tools.size
+                                            else -> server.toolCount
+                                        }
+                                        if (knownCount > 0) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.mcp_tool_count, knownCount),
+                                                    style = DuaGenAITextStyles.meta,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                )
+                                            }
                                         }
                                     }
                                     Text(
-                                        text = "${server.transport.uppercase()} • ${server.command}",
+                                        text = stringResource(R.string.mcp_server_command, server.transport.uppercase(), server.command),
                                         style = DuaGenAITextStyles.snippet,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    // The probe outcome, in words. A failure says
+                                    // what went wrong; a stdio server says it
+                                    // cannot be probed at all. Neither is a
+                                    // number we made up.
+                                    when (val outcome = mcpProbes[server.id]) {
+                                        McpProbeState.Probing -> Text(
+                                            text = stringResource(R.string.mcp_probing),
+                                            style = DuaGenAITextStyles.meta,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        is McpProbeState.Failed -> Text(
+                                            text = outcome.message,
+                                            style = DuaGenAITextStyles.meta,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                        McpProbeState.Unsupported -> Text(
+                                            text = stringResource(R.string.mcp_probe_unsupported),
+                                            style = DuaGenAITextStyles.meta,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        is McpProbeState.Found -> if (outcome.tools.isEmpty()) {
+                                            Text(
+                                                text = stringResource(R.string.mcp_tools_none),
+                                                style = DuaGenAITextStyles.meta,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        null -> Unit
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { probe(server) },
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Refresh,
+                                        contentDescription = stringResource(R.string.mcp_discover_tools),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                                 Switch(
@@ -1541,14 +1973,15 @@ internal fun SkillConfigScreen(
                     }
 
                     // Add MCP Server Action Button
+                    val addMcpCd = stringResource(R.string.mcp_dialog_title)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = { showAddMcpDialog = true })
-                            .semantics { contentDescription = "Add MCP Server" },
-                        shape = RoundedCornerShape(12.dp),
+                            .semantics { contentDescription = addMcpCd },
+                        shape = RoundedCornerShape(28.dp),
                         color = Color.Transparent,
-                        border = BorderStroke(1.dp, palette.signalGreen.copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, palette.border),
                     ) {
                         Row(
                             modifier = Modifier
@@ -1561,21 +1994,21 @@ internal fun SkillConfigScreen(
                             Icon(
                                 Icons.Filled.Add,
                                 contentDescription = null,
-                                tint = palette.signalGreen,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(spacing.xs))
                             Text(
-                                text = "Add MCP Server",
+                                text = stringResource(R.string.mcp_add_server),
                                 style = DuaGenAITextStyles.rowTitle,
-                                color = palette.signalGreen,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
                 }
             }
 
-            Note("Configured tools & MCP servers are automatically exposed to Dua Agent in Agent Engine mode.")
+            Note(stringResource(R.string.mcp_configured_note))
         }
     }
 
@@ -1586,21 +2019,21 @@ internal fun SkillConfigScreen(
 
         AlertDialog(
             onDismissRequest = { showAddMcpDialog = false },
-            title = { Text("Add MCP Server") },
+            title = { Text(stringResource(R.string.mcp_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     OutlinedTextField(
                         value = serverName,
                         onValueChange = { serverName = it },
-                        label = { Text("Server Name") },
+                        label = { Text(stringResource(R.string.mcp_dialog_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = serverCommand,
                         onValueChange = { serverCommand = it },
-                        label = { Text("Command / URL") },
-                        placeholder = { Text("e.g. npx -y @modelcontextprotocol/server-postgres") },
+                        label = { Text(stringResource(R.string.mcp_dialog_command_label)) },
+                        placeholder = { Text(stringResource(R.string.mcp_dialog_command_placeholder)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1616,18 +2049,23 @@ internal fun SkillConfigScreen(
                             command = serverCommand.trim(),
                             transport = serverTransport,
                             enabled = true,
-                            toolCount = 1,
+                            // 0 means "not known yet": the chip is hidden rather
+                            // than claiming the server exposes exactly one tool.
+                            // [probe] below replaces it with the real count as
+                            // soon as the server answers.
+                            toolCount = 0,
                         )
                         mcpServers = mcpServers + newServer
                         showAddMcpDialog = false
+                        probe(newServer)
                     },
                 ) {
-                    Text("Add Server")
+                    Text(stringResource(R.string.mcp_dialog_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddMcpDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -1642,9 +2080,12 @@ internal fun CreateKindScreen(
     onBanao: (suspend (String) -> WriteResult)? = null,
     onOpenLibrary: () -> Unit = {},
     onSignIn: () -> Unit = {},
+    imagine: ImagineApi? = null,
+    build: BuildApi? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val tile = createTile(kind)
+    val promptCd = stringResource(R.string.create_prompt_cd, tile.headline)
     val ink = tile.color ?: MaterialTheme.colorScheme.onSurface
     var draft by rememberSaveable(kind) { mutableStateOf("") }
     var busy by remember(kind) { mutableStateOf(false) }
@@ -1664,18 +2105,18 @@ internal fun CreateKindScreen(
                 onValueChange = { draft = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "${tile.headline} prompt" },
+                    .semantics { contentDescription = promptCd },
                 placeholder = { Text(tile.placeholder) },
                 minLines = 4,
             )
             Text(
-                text = "KAISE CHALEGA",
+                text = stringResource(R.string.create_how_it_works),
                 style = DuaGenAITextStyles.eyebrow,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             for ((index, step) in tile.steps.withIndex()) {
                 Text(
-                    text = "${index + 1}. $step",
+                    text = stringResource(R.string.create_step, index + 1, step),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -1683,7 +2124,7 @@ internal fun CreateKindScreen(
             if (kind == "document" && onBanao != null) {
                 if (!signedIn) {
                     Text(
-                        text = "Document save karne ke liye pehle sign in karo.",
+                        text = stringResource(R.string.create_document_sign_in),
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1693,9 +2134,10 @@ internal fun CreateKindScreen(
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp),
                     ) {
-                        Text("Sign in")
+                        Text(stringResource(R.string.sign_in_title))
                     }
                 } else {
+                    val banaoLabel = stringResource(R.string.create_document_banao)
                     Button(
                         onClick = {
                             val topic = draft.trim()
@@ -1715,12 +2157,12 @@ internal fun CreateKindScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp)
-                            .semantics { contentDescription = "Banao" },
+                            .semantics { contentDescription = banaoLabel },
                     ) {
-                        Text(if (busy) "Likh raha hai…" else "Banao")
+                        Text(stringResource(if (busy) R.string.create_document_writing else R.string.create_document_banao))
                     }
                     Text(
-                        text = error ?: "Banao dabane par yeh page Artifacts mein save hoga.",
+                        text = error ?: stringResource(R.string.create_document_save_hint),
                         style = DuaGenAITextStyles.meta,
                         color = if (error == null) {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -1729,9 +2171,24 @@ internal fun CreateKindScreen(
                         },
                     )
                 }
+            } else if (kind == "build" && build != null) {
+                BuildStudioPanel(
+                    request = draft,
+                    signedIn = signedIn,
+                    build = build,
+                    onSignIn = onSignIn,
+                )
+            } else if (kind == "image" && imagine != null) {
+                ImagineStudioPanel(
+                    prompt = draft,
+                    signedIn = signedIn,
+                    imagine = imagine,
+                    onOpenLibrary = onOpenLibrary,
+                    onSignIn = onSignIn,
+                )
             } else {
                 Text(
-                    text = "Yahan generation nahi hoti. Yeh screen sirf navigation hai.",
+                    text = stringResource(R.string.create_navigation_only),
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1740,11 +2197,210 @@ internal fun CreateKindScreen(
     }
 }
 
+/** Build Studio: ask about one repo, review the proposal, then (and only then) create a draft PR. */
+@Composable
+private fun BuildStudioPanel(
+    request: String,
+    signedIn: Boolean,
+    build: BuildApi,
+    onSignIn: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val opener = rememberUrlOpener()
+    var repository by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reply by remember { mutableStateOf<BuildReply?>(null) }
+    var pullRequest by remember { mutableStateOf<BuildPullRequest?>(null) }
+    val failed = stringResource(R.string.build_failed)
+    if (!signedIn) {
+        Text(
+            text = stringResource(R.string.build_sign_in),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.sign_in_title))
+        }
+        return
+    }
+    val repoCd = stringResource(R.string.build_repo_cd)
+    OutlinedTextField(
+        value = repository,
+        onValueChange = { repository = it.trim() },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = repoCd },
+        label = { Text(stringResource(R.string.build_repo_label)) },
+        singleLine = true,
+        isError = repository.isNotEmpty() && !BuildApi.isValidRepository(repository),
+    )
+    val askLabel = stringResource(R.string.build_ask)
+    Button(
+        onClick = {
+            val text = request.trim()
+            if (text.isEmpty() || busy) return@Button
+            busy = true
+            error = null
+            reply = null
+            pullRequest = null
+            scope.launch {
+                try {
+                    reply = build.ask(repository.trim(), text.take(BuildApi.MAX_REQUEST_CHARS))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = (e as? ApiError)?.userMessage ?: failed
+                } finally {
+                    busy = false
+                }
+            }
+        },
+        enabled = request.isNotBlank() && BuildApi.isValidRepository(repository) && !busy,
+        modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).semantics { contentDescription = askLabel },
+    ) {
+        Text(stringResource(if (busy) R.string.build_asking else R.string.build_ask))
+    }
+    reply?.let { current ->
+        if (current.text.isNotBlank()) {
+            Text(text = current.text, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface)
+        }
+        current.proposal?.let { proposal ->
+            Text(
+                text = stringResource(R.string.build_proposal_heading, proposal.title),
+                style = DuaGenAITextStyles.rowTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (proposal.summary.isNotBlank()) {
+                Text(text = proposal.summary, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            for (file in proposal.files) {
+                Text(
+                    text = stringResource(R.string.build_file_line, file.action, file.path, file.additions, file.deletions),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            val done = pullRequest
+            if (done == null) {
+                Button(
+                    onClick = {
+                        if (busy) return@Button
+                        busy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                pullRequest = build.createPullRequest(proposal, proposal.title)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                error = (e as? ApiError)?.userMessage ?: failed
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+                ) {
+                    Text(stringResource(if (busy) R.string.build_creating_pr else R.string.build_create_pr))
+                }
+            } else {
+                TextButton(onClick = { opener.open(done.url) }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+                    Text(stringResource(R.string.build_open_pr, "#${done.number}"))
+                }
+            }
+        }
+    }
+    Text(
+        text = error ?: stringResource(R.string.build_hint),
+        style = DuaGenAITextStyles.meta,
+        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
+}
+
+/** Imagine Studio: one tap generates an image; the server also saves it to Artifacts. */
+@Composable
+private fun ImagineStudioPanel(
+    prompt: String,
+    signedIn: Boolean,
+    imagine: ImagineApi,
+    onOpenLibrary: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    val failed = stringResource(R.string.imagine_failed)
+    if (!signedIn) {
+        Text(
+            text = stringResource(R.string.imagine_sign_in),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.sign_in_title))
+        }
+        return
+    }
+    val label = stringResource(R.string.imagine_generate)
+    Button(
+        onClick = {
+            val text = prompt.trim()
+            if (text.isEmpty() || busy) return@Button
+            busy = true
+            error = null
+            scope.launch {
+                try {
+                    val image = imagine.generateImage(text.take(ImagineApi.MAX_PROMPT_CHARS))
+                    val bytes = imagine.download(image.url)
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap == null) error = failed else picture = bitmap.asImageBitmap()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = (e as? ApiError)?.userMessage ?: failed
+                } finally {
+                    busy = false
+                }
+            }
+        },
+        enabled = prompt.isNotBlank() && !busy,
+        modifier = Modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 48.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Text(stringResource(if (busy) R.string.imagine_generating else R.string.imagine_generate))
+    }
+    picture?.let {
+        Image(
+            bitmap = it,
+            contentDescription = stringResource(R.string.imagine_result_cd),
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.Fit,
+        )
+        TextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.imagine_open_library))
+        }
+    }
+    Text(
+        text = error ?: stringResource(R.string.imagine_save_hint),
+        style = DuaGenAITextStyles.meta,
+        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
+}
+
 @Composable
 private fun FlowPage(
     title: String,
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
+    /**
+     * Centre the title over the whole bar instead of left-aligning it next to
+     * the back arrow. The App Connectors and MCP screens are drawn that way in
+     * the design; every other flow page keeps the left-aligned default.
+     */
+    centerTitle: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Scaffold(
@@ -1755,13 +2411,15 @@ private fun FlowPage(
                 title = {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = if (centerTitle) TextAlign.Center else TextAlign.Start,
+                        modifier = if (centerTitle) Modifier.fillMaxWidth() else Modifier,
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

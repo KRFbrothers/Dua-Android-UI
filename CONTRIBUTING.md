@@ -1,4 +1,4 @@
-# Contributing to teamily-android-ui
+# Contributing to Dua-Android-UI
 
 How a human works in this repository. The rules for an AI agent are in [`AGENTS.md`](AGENTS.md);
 this file is the human workflow around them. Where the two overlap, `AGENTS.md` wins.
@@ -11,7 +11,7 @@ Read [`AGENTS.md`](AGENTS.md) first. It is the rulebook, and `CLAUDE.md`, `.aide
 ## 1. What this repository is
 
 A Kotlin plus Jetpack Compose Android app, one Gradle module `:app`, `applicationId` and `namespace`
-`ai.duagenai.design`. It is a UI client for two backends that live in `KRFbrothers/dua-backend`: the
+`ai.duagenai.design`. It is a UI client for two backends that live in `KRFbrothers/Dua-Backend`: the
 Node API and the Python engine. Both hosts arrive as generated `BuildConfig` fields resolved by
 `ApiConfig`, never as a literal in a screen.
 
@@ -22,14 +22,14 @@ backend repository's `AGENTS.md`.
 
 ## 2. Setup
 
-Requirements: JDK 21, Android SDK with `platforms;android-37.1` and `build-tools;37.0.0`.
+Requirements: JDK 21, Android SDK with `platforms;android-36` and `build-tools;37.0.0`.
 
 ```bash
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug
 ```
 
-`gradle.properties` sets `-Xmx4096m` and turns the configuration cache, parallel build and build cache
+`gradle.properties` sets `-Xmx2048m` and turns the configuration cache, parallel build and build cache
 on, so any new Gradle task must be configuration-cache safe.
 
 There is no Kotlin linter and no formatter beyond `kotlin.code.style=official`. Do not write "lint
@@ -51,14 +51,15 @@ passed" unless you actually ran `lintDebug`, and note that CI does not run it.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `contents: read` |
+| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `:app:lintDebug`, `:app:minifyReleaseWithR8`, `contents: read` |
 | `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the APK and publishes a GitHub Release with a `debug-apk-<run_number>` tag |
 
-So a pull request is tested before merge, but the APK build and the release happen only after a push
-to `main`. That is why a direct push to `main` publishes a release from unreviewed code.
+So a pull request is tested before merge, and the APK build and the release happen only after a push
+to `main`. A release is published only for a commit that is the merge of a pull request (the release
+guard in `debug-apk-release.yml`); a direct push to `main` fails the workflow and publishes nothing.
 
-`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half) and does not run
-`lintDebug` (the repo has no lint baseline, so it would fail on pre-existing warnings).
+`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half). It runs `lintDebug`
+against `app/lint-baseline.xml` and `minifyReleaseWithR8`.
 
 ---
 
@@ -96,7 +97,6 @@ Merging to `main` needs an explicit owner yes in the pull request thread, every 
 
 | Path | Rule |
 |---|---|
-| `documents/M3-design_v01/` | Frozen design archive. Do not edit it and do not copy a file out of it. A new design goes to `M3-design_v02/` |
 | `app/build/`, `.gradle/` | Generated. Never commit |
 | `debug-apk-<n>` tags | Created by CI. Never create one by hand |
 
@@ -107,9 +107,9 @@ Merging to `main` needs an explicit owner yes in the pull request thread, every 
 | Fact | Home |
 |---|---|
 | AI and human rules | `AGENTS.md` |
-| HTTP shapes | `KRFbrothers/dua-backend` `API_CONTRACT.md` |
-| Architecture | `KRFbrothers/dua-backend` `docs/ARCHITECTURE.md` |
-| Approved roadmap | `KRFbrothers/dua-backend` `docs/MASTER_PLAN.md` |
+| HTTP shapes | `KRFbrothers/Dua-Backend` `API_CONTRACT.md` |
+| Architecture | `KRFbrothers/Dua-Backend` `docs/ARCHITECTURE.md` |
+| Approved roadmap | `KRFbrothers/Dua-Backend` `docs/MASTER_PLAN.md` |
 
 Do not restate a backend shape in a comment here. Link it.
 

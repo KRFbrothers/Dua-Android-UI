@@ -1,0 +1,95 @@
+package ai.duagenai.design.feature.artifacts
+
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.screens.ArtifactPane
+import ai.duagenai.design.screens.ArtifactsScreen
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import ai.duagenai.design.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+
+/**
+ * Artifacts (Space) destination: collects [ArtifactsViewModel] state and
+ * events, marks the list seen (the dock's Space dot), and renders the
+ * stateless [ArtifactsScreen] overload.
+ *
+ * The `ArtifactsScreen(repository = …)` entry still exists for previews and
+ * for tests that construct the screen directly: it delegates here.
+ */
+@Composable
+fun ArtifactsRoute(
+    viewModel: ArtifactsViewModel,
+    modifier: Modifier = Modifier,
+    onOpenInNewTab: ((String) -> Unit)? = null,
+    onSignIn: () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    onOpenDrawer: () -> Unit = {},
+    onOpenMemory: () -> Unit = {},
+    shareGroups: List<ConversationItem> = emptyList(),
+    groupsDataSource: RemoteGroupsDataSource? = null,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val bookmarkSyncFailed = stringResource(R.string.artifacts_bookmark_sync_failed)
+    LaunchedEffect(uiState.artifacts) {
+        val ids = uiState.artifacts.map { it.id }
+        if (ids.isNotEmpty()) viewModel.markLoadedSeen()
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is ArtifactsUiEvent.Deleted -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = event.message,
+                        actionLabel = event.undoLabel,
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete()
+                }
+                is ArtifactsUiEvent.ShowSnackbar -> scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = event.message,
+                        duration = if (event.longDuration) SnackbarDuration.Long else SnackbarDuration.Short,
+                    )
+                }
+            }
+        }
+    }
+    ArtifactsScreen(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        modifier = modifier,
+        onQueryChange = viewModel::setQuery,
+        onFilterChange = viewModel::setFilter,
+        onViewModeChange = viewModel::setViewMode,
+        onRefresh = viewModel::refresh,
+        onRetry = viewModel::retry,
+        onDelete = viewModel::delete,
+        onToggleBookmark = { id -> viewModel.toggleBookmark(id, bookmarkSyncFailed) },
+        onFetchVersions = viewModel::fetchVersions,
+        onRevise = viewModel::reviseArtifact,
+        onFetchFileUrl = viewModel::fileUrl,
+        onRename = viewModel::rename,
+        onSelectPane = { pane ->
+            viewModel.selectPane(pane)
+            if (pane == ArtifactPane.Memory) onOpenMemory()
+        },
+        onOpenInNewTab = onOpenInNewTab,
+        onSignIn = onSignIn,
+        bottomBar = bottomBar,
+        onOpenDrawer = onOpenDrawer,
+        shareGroups = shareGroups,
+        groupsDataSource = groupsDataSource,
+    )
+}

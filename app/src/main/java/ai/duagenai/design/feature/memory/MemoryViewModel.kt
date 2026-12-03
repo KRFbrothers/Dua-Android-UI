@@ -1,0 +1,296 @@
+package ai.duagenai.design.feature.memory
+
+import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryReorganizeResult
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.feature.Handle
+import ai.duagenai.design.feature.savedStateOrNull
+import ai.duagenai.design.screens.MemoryCategory
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Memory list, search/category filter, refresh, create/delete/undo, and
+ * scope toggle. [bind] follows Phase 1's per-token repository rebuild.
+ */
+class MemoryViewModel(
+    initialRepository: MemoryRepository? = null,
+    savedState: SavedStateHandle? = null,
+) : ViewModel() {
+
+    private val saved = Handle(savedState)
+    private val _uiState = MutableStateFlow(
+        MemoryUiState(
+            searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
+            category = saved.get<String>(KEY_CATEGORY)?.let { name ->
+                MemoryCategory.entries.firstOrNull { it.name == name }
+            } ?: MemoryCategory.All,
+            topic = saved.get<String>(KEY_TOPIC),
+            openPageId = saved.get<String>(KEY_PAGE),
+        ),
+    )
+    val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<MemoryUiEvent>(Channel.BUFFERED)
+    val events: Flow<MemoryUiEvent> = _events.receiveAsFlow()
+
+    private var bound: MemoryRepository? = null
+    private var collectJob: Job? = null
+    private var pendingRestore: MemoryItem? = null
+
+    init {
+        initialRepository?.let { bind(it) }
+    }
+
+    fun bind(repository: MemoryRepository) {
+        if (repository === bound) return
+        bound = repository
+        pendingRestore = null
+        collectJob?.cancel()
+        collectJob = viewModelScope.launch {
+            combine(repository.state, repository.isRefreshing) { state, refreshing ->
+                state to refreshing
+            }.collect { (state, refreshing) ->
+                val memories = (state as? MemoryLoadState.Loaded)?.memories.orEmpty()
+                _uiState.update {
+                    val topics = memoryTopics(memories)
+                    // A topic chip whose last memory is gone turns itself off rather than hiding everything.
+                    val topic = it.topic?.takeIf { selected -> state !is MemoryLoadState.Loaded || topics.any { t -> t.topic == selected } }
+                    it.copy(
+                        loadState = state,
+                        memories = memories,
+                        topics = topics,
+                        topic = topic,
+                        visibleMemories = visibleMemories(memories, it.searchQuery, it.category, topic),
+                        isRefreshing = refreshing,
+                    )
+                }
+            }
+        }
+    }
+
+    fun setQuery(query: String) {
+        saved[KEY_QUERY] = query
+        _uiState.update {
+            it.copy(
+                searchQuery = query,
+                visibleMemories = visibleMemories(it.memories, query, it.category, it.topic),
+            )
+        }
+    }
+
+    fun setCategory(category: MemoryCategory) {
+        saved[KEY_CATEGORY] = category.name
+        _uiState.update {
+            it.copy(
+                category = category,
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, category, it.topic),
+            )
+        }
+    }
+
+    /** Turns a topic chip on, or every topic back on with null. */
+    fun setTopic(topic: String?) {
+        saved[KEY_TOPIC] = topic
+        _uiState.update {
+            it.copy(
+                topic = topic,
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, topic),
+            )
+        }
+    }
+
+    /** Opens the page editor for [id]. */
+    fun openPage(id: String) {
+        saved[KEY_PAGE] = id
+        _uiState.update { it.copy(openPageId = id) }
+    }
+
+    /** Closes the page editor without saving. */
+    fun closePage() {
+        saved.set<String>(KEY_PAGE, null)
+        _uiState.update { it.copy(openPageId = null, pageSaving = false, historyOpen = false, history = emptyList()) }
+    }
+
+    /** Shows the edit history of page [id] in place of the editor and loads it. */
+    fun openHistory(id: String) {
+        val repo = bound ?: return
+        _uiState.update { it.copy(historyOpen = true, historyLoading = true, history = emptyList()) }
+        viewModelScope.launch {
+            val (versions, result) = repo.versions(id)
+            _uiState.update { it.copy(historyLoading = false, history = versions.orEmpty()) }
+            if (result is WriteResult.Failure) _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+        }
+    }
+
+    /** Back from the history to the page editor. */
+    fun closeHistory() {
+        _uiState.update { it.copy(historyOpen = false, historyLoading = false, history = emptyList()) }
+    }
+
+    /**
+     * Puts version [versionId] back on page [id]. Success closes the page like Save does and shows
+     * [restoredMessage]; the replaced page becomes the newest version, so this can be undone the same
+     * way. A failure keeps the history open and shows the reason.
+     */
+    fun restoreVersion(id: String, versionId: Long, restoredMessage: String) {
+        val repo = bound ?: return
+        if (_uiState.value.restoring) return
+        _uiState.update { it.copy(restoring = true) }
+        viewModelScope.launch {
+            when (val result = repo.restoreVersion(id, versionId)) {
+                is WriteResult.Success -> {
+                    saved.set<String>(KEY_PAGE, null)
+                    _uiState.update { it.copy(restoring = false, openPageId = null, historyOpen = false, history = emptyList()) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(restoredMessage))
+                }
+                is WriteResult.Failure -> {
+                    _uiState.update { it.copy(restoring = false) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+                }
+            }
+        }
+    }
+
+    /**
+     * Saves the open page. Success closes the editor and shows [savedMessage]; a failure keeps the
+     * editor open (nothing typed is lost) and shows the reason.
+     */
+    fun savePage(id: String, body: String, tags: List<String>, topic: String, savedMessage: String) {
+        val repo = bound ?: return
+        if (_uiState.value.pageSaving) return
+        _uiState.update { it.copy(pageSaving = true) }
+        viewModelScope.launch {
+            when (val result = repo.updatePage(id, body = body, tags = tags, topic = topic)) {
+                is WriteResult.Success -> {
+                    saved.set<String>(KEY_PAGE, null)
+                    _uiState.update { it.copy(openPageId = null, pageSaving = false) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(savedMessage))
+                }
+                is WriteResult.Failure -> {
+                    _uiState.update { it.copy(pageSaving = false) }
+                    _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+                }
+            }
+        }
+    }
+
+    /**
+     * Runs one reorganize pass. Success reloads the list and shows [doneMessage] for what the pass
+     * did; a failure shows the reason. A second tap while it runs does nothing.
+     */
+    fun reorganize(doneMessage: (MemoryReorganizeResult) -> String) {
+        val repo = bound ?: return
+        if (_uiState.value.reorganizing) return
+        _uiState.update { it.copy(reorganizing = true) }
+        viewModelScope.launch {
+            val (result, write) = try {
+                repo.reorganize()
+            } finally {
+                _uiState.update { it.copy(reorganizing = false) }
+            }
+            when (write) {
+                is WriteResult.Success -> _events.send(MemoryUiEvent.ShowSnackbar(doneMessage(result ?: MemoryReorganizeResult())))
+                is WriteResult.Failure -> _events.send(MemoryUiEvent.ShowSnackbar(write.message, longDuration = true))
+            }
+        }
+    }
+
+    fun refresh() {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.refresh() }
+    }
+
+    fun retry() {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.load() }
+    }
+
+    /** Adds a memory (no create form on the screen today; used by tests and callers). */
+    fun add(item: MemoryItem) {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.add(item) }
+    }
+
+    fun toggleScope(item: MemoryItem) {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.toggleScope(item.id, item.scope) }
+    }
+
+    /**
+     * Deletes [item] after the screen's confirmation dialog. A success emits
+     * [MemoryUiEvent.Deleted] so the route can offer Undo; a failure emits a
+     * snackbar and no undo. Same contract as `deleteWithUndo`.
+     */
+    fun delete(item: MemoryItem, deletedMessage: String, undoFailedMessage: String) {
+        val repo = bound ?: return
+        viewModelScope.launch {
+            when (val result = repo.delete(item.id)) {
+                is WriteResult.Success -> {
+                    pendingRestore = item
+                    pendingUndoFailedMessage = undoFailedMessage
+                    _events.send(MemoryUiEvent.Deleted(deletedMessage))
+                }
+                is WriteResult.Failure -> {
+                    _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+                    repo.clearWriteError()
+                }
+            }
+        }
+    }
+
+    private var pendingUndoFailedMessage: String = ""
+
+    /** Restores the last successfully deleted item, if any. */
+    fun undoDelete() {
+        val repo = bound ?: return
+        val item = pendingRestore ?: return
+        pendingRestore = null
+        val failed = pendingUndoFailedMessage
+        viewModelScope.launch {
+            val restored = repo.restore(item)
+            if (restored is WriteResult.Failure && failed.isNotEmpty()) {
+                _events.send(MemoryUiEvent.ShowSnackbar(failed, longDuration = true))
+            }
+        }
+    }
+
+    fun showSnackbar(message: String) {
+        _events.trySend(MemoryUiEvent.ShowSnackbar(message))
+    }
+
+    companion object {
+        private const val KEY_QUERY = "memory_query"
+        private const val KEY_CATEGORY = "memory_category"
+        private const val KEY_TOPIC = "memory_topic"
+        private const val KEY_PAGE = "memory_open_page"
+        val REPOSITORY_KEY = object : CreationExtras.Key<MemoryRepository> {}
+
+        fun create(extras: CreationExtras): MemoryViewModel = MemoryViewModel(
+            initialRepository = extras[REPOSITORY_KEY],
+            savedState = extras.savedStateOrNull(),
+        )
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { create(this) }
+        }
+    }
+}

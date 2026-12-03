@@ -1,6 +1,6 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.theme.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.getValue
@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.ui.ChatBar
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -187,4 +188,82 @@ class ChatBarTest {
         compose.waitForIdle()
         assertEquals("Memory", dismissed)
     }
+
+    @Test
+    fun attachmentChip_enablesSendEvenWhenTextFieldIsEmpty() {
+        var sentCount = 0
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    contextChips = listOf("report.md"),
+                    onSend = { sentCount++ },
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Send message").performClick()
+        compose.waitForIdle()
+        assertEquals(1, sentCount)
+    }
+
+    @Test
+    fun chatViewModel_addAttachmentMergesPromptAndClearsAfterSend() {
+        val store = ai.duagenai.design.data.ChatTranscriptStore()
+        val vm = ai.duagenai.design.feature.chat.ChatViewModel(
+            args = ai.duagenai.design.feature.chat.ChatArgs(
+                chatId = "chat_attachment_test",
+                chatTitle = "Attachment Test",
+            ),
+            transcriptStore = store,
+            strings = ai.duagenai.design.feature.chat.ChatStrings(
+                timeout = "timeout",
+                emptyReply = "empty",
+                interrupted = "interrupted",
+                replyFailed = "failed",
+                defaultConversationTitle = "Chat",
+            ),
+            sessionToken = { null },
+        )
+
+        vm.addAttachment(
+            ai.duagenai.design.feature.chat.ChatAttachment(
+                chipLabel = "notes.md",
+                promptBlock = "[Attached file: notes.md (text/markdown, 18 B)]\n```\n# Release checklist\n```",
+            ),
+        )
+        assertEquals(listOf("notes.md"), vm.uiState.value.contextChips)
+
+        val sent = vm.send("Summarize this file", emptySet())
+        assertTrue(sent)
+        assertTrue(vm.uiState.value.contextChips.isEmpty())
+
+        val recorded = store.threads.value["chat_attachment_test"].orEmpty()
+        assertEquals(1, recorded.size)
+        assertTrue(recorded.first().text.contains("[Attached file: notes.md"))
+        assertTrue(recorded.first().text.contains("# Release checklist"))
+        assertTrue(recorded.first().text.endsWith("Summarize this file"))
+    }
+
+    @Test
+    fun readChatAttachmentFromUri_readsTextFileAndFormatsMetadata() {
+        val tempFile = java.io.File.createTempFile("dua_attach_", ".md", compose.activity.cacheDir)
+        try {
+            tempFile.writeText("Hello from attached markdown")
+            val uri = android.net.Uri.fromFile(tempFile)
+            val attachment = readChatAttachmentFromUri(
+                context = compose.activity,
+                uri = uri,
+                fallbackName = "fallback.md",
+            )
+            requireNotNull(attachment)
+            assertEquals(tempFile.name, attachment.chipLabel)
+            assertTrue(attachment.promptBlock.contains("[Attached file: ${tempFile.name}]"))
+            assertTrue(attachment.promptBlock.contains("Hello from attached markdown"))
+        } finally {
+            tempFile.delete()
+        }
+    }
 }
+

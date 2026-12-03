@@ -238,22 +238,209 @@ claim("1", "screens/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
-claim("1", "theme/ Kotlin file count matches AGENTS.md", () =>
-  numberClaim("the theme/ count", /(\d+) in `theme\/`/, () =>
-    countFiles("app/src/main/java/ai/duagenai/design/theme", ".kt"),
+claim("1", "data/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the data/ count", /(\d+) in `data\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/data", ".kt"),
   ),
 );
 
-claim("1", "README.md is one line", () => {
-  const lines = read("README.md").replace(/\n$/, "").split("\n").length;
-  return eq(1, lines);
+claim("1", "core/designsystem/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the core/designsystem/ count", /(\d+) in `core\/designsystem\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/core/designsystem", ".kt"),
+  ),
+);
+
+claim("1", "core/ui/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the core/ui/ count", /(\d+) in `core\/ui\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/core/ui", ".kt"),
+  ),
+);
+
+claim("1", "core/di/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the core/di/ count", /(\d+) in `core\/di\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/core/di", ".kt"),
+  ),
+);
+
+claim("1", "feature/chat/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/chat/ count", /(\d+) in `feature\/chat\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/chat", ".kt"),
+  ),
+);
+
+claim("1", "feature/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/ count", /(\d+) in `feature\/` \(/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature", ".kt"),
+  ),
+);
+
+claim("1", "feature/home/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/home/ count", /(\d+) in `feature\/home\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/home", ".kt"),
+  ),
+);
+
+claim("1", "feature/agents/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/agents/ count", /(\d+) in `feature\/agents\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/agents", ".kt"),
+  ),
+);
+
+claim("1", "feature/memory/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/memory/ count", /(\d+) in `feature\/memory\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/memory", ".kt"),
+  ),
+);
+
+claim("1", "feature/artifacts/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/artifacts/ count", /(\d+) in `feature\/artifacts\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/artifacts", ".kt"),
+  ),
+);
+
+claim("1", "feature/settings/ Kotlin file count matches AGENTS.md", () =>
+  numberClaim("the feature/settings/ count", /(\d+) in `feature\/settings\/`/, () =>
+    countFiles("app/src/main/java/ai/duagenai/design/feature/settings", ".kt"),
+  ),
+);
+
+claim("1", "TabViewModelSupport.kt exists under feature/", () =>
+  present("app/src/main/java/ai/duagenai/design/feature/TabViewModelSupport.kt"),
+);
+
+claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiState with collectAsStateWithLifecycle", () => {
+  const files = [
+    "app/src/main/java/ai/duagenai/design/feature/home/HomeRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsRoute.kt",
+  ];
+  const missing = files.filter((f) => !read(f).includes("collectAsStateWithLifecycle()"));
+  return {
+    ok: missing.length === 0,
+    expected: "all four tab Routes call collectAsStateWithLifecycle()",
+    actual: missing.length === 0 ? "present" : "missing in " + missing.join(", "),
+  };
 });
 
-claim("1", "documents/M3-design_v01/ is tracked in git", () => {
-  const n = run("git", ["ls-files", "documents/M3-design_v01"])
+claim("1", "the HOME, AGENTS, MEMORY and ARTIFACTS destinations render their Route composables", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const ok = src.includes("HomeRoute(") && src.includes("AgentsRoute(") && src.includes("MemoryRoute(") && src.includes("ArtifactsRoute(");
+  return { ok, expected: "DuaGenAINavHost delegates the four tabs to *Route", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "AppContainer registers the four tab ViewModels", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt");
+  const ok = src.includes("initializer { HomeViewModel.create(this) }") &&
+    src.includes("initializer { AgentsViewModel.create(this) }") &&
+    src.includes("initializer { MemoryViewModel.create(this) }") &&
+    src.includes("initializer { ArtifactsViewModel.create(this) }");
+  return { ok, expected: "Home, Agents, Memory, Artifacts ViewModels in viewModelFactory", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "tab ViewModels bind the current repository instead of holding a stale one", () => {
+  const files = [
+    "app/src/main/java/ai/duagenai/design/feature/home/HomeViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsViewModel.kt",
+  ];
+  const missing = files.filter((f) => !read(f).includes("fun bind"));
+  return {
+    ok: missing.length === 0,
+    expected: "bind() on all four tab ViewModels",
+    actual: missing.length === 0 ? "present" : "missing in " + missing.join(", "),
+  };
+});
+
+claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and StorageRoute collect uiState with collectAsStateWithLifecycle", () => {
+  const files = [
+    "app/src/main/java/ai/duagenai/design/feature/settings/SettingsRoute.kt",
+  ];
+  const src = read(files[0]);
+  const ok = src.includes("fun SettingsRoute(") &&
+    src.includes("fun ProfileRoute(") &&
+    src.includes("fun AppearanceRoute(") &&
+    src.includes("fun NotificationsRoute(") &&
+    src.includes("fun StorageRoute(") &&
+    (src.match(/collectAsStateWithLifecycle\(\)/g) || []).length >= 5;
+  return {
+    ok,
+    expected: "all five settings Routes call collectAsStateWithLifecycle()",
+    actual: ok ? "present" : "missing",
+  };
+});
+
+claim("1", "the SETTINGS, PROFILE, APPEARANCE, NOTIFICATIONS and STORAGE destinations render their Route composables", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const ok = src.includes("SettingsRoute(") && src.includes("ProfileRoute(") &&
+    src.includes("AppearanceRoute(") && src.includes("NotificationsRoute(") &&
+    src.includes("StorageRoute(");
+  return { ok, expected: "DuaGenAINavHost delegates the five settings destinations to *Route", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "AppContainer registers SettingsViewModel", () =>
+  has("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt", "initializer { SettingsViewModel.create(this) }"),
+);
+
+claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-backed event flow", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/feature/settings/SettingsViewModel.kt");
+  const ok = src.includes("class SettingsViewModel(") &&
+    src.includes("StateFlow<SettingsUiState>") &&
+    src.includes("Channel<SettingsUiEvent>(Channel.BUFFERED)") &&
+    src.includes("receiveAsFlow()") &&
+    src.includes("CancellationException");
+  return { ok, expected: "SettingsViewModel with StateFlow, Channel events, CancellationException rethrow", actual: ok ? "present" : "missing" };
+});
+
+
+claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed event flow", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ChatViewModel.kt");
+  const ok = src.includes("class ChatViewModel(") &&
+    src.includes("StateFlow<ChatUiState>") &&
+    src.includes("Channel<ChatUiEvent>(Channel.BUFFERED)") &&
+    src.includes("receiveAsFlow()");
+  return { ok, expected: "ChatViewModel with StateFlow<ChatUiState> and Channel<ChatUiEvent>", actual: ok ? "present" : "missing" };
+});
+
+claim("1", "ChatRoute collects uiState with collectAsStateWithLifecycle", () =>
+  has("app/src/main/java/ai/duagenai/design/feature/chat/ChatRoute.kt", "collectAsStateWithLifecycle()"),
+);
+
+claim("1", "the CHAT destination renders ChatRoute", () =>
+  has("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt", "} else ChatRoute("),
+);
+
+claim("1", "AndroidManifest.xml registers DuaGenAIApplication", () =>
+  has("app/src/main/AndroidManifest.xml", 'android:name=".DuaGenAIApplication"'),
+);
+
+claim("1", "DefaultAppContainer exists in core/di/AppContainer.kt", () =>
+  has("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt", "class DefaultAppContainer"),
+);
+
+claim("1", "README.md is a real README, not a one-liner", () => {
+  const src = read("README.md");
+  const lines = src.replace(/\n$/, "").split("\n").length;
+  // A one-line README is the defect this replaced. Require real content: a
+  // heading, a build command and a signing section, and more than 20 lines.
+  const ok =
+    lines > 20 &&
+    src.includes("# Dua-Android-UI") &&
+    src.includes("./gradlew :app:testDebugUnitTest") &&
+    src.includes("## Release signing");
+  return {
+    ok,
+    expected: "README.md has a heading, a build command, a signing section, >20 lines",
+    actual: `${lines} lines, heading=${src.includes("# Dua-Android-UI")}, build=${src.includes("./gradlew :app:testDebugUnitTest")}, signing=${src.includes("## Release signing")}`,
+  };
+});
+
+claim("1", "the documents/M3-design_v01/ archive is gone", () => {
+  const n = run("git", ["ls-files", "documents"])
     .split("\n")
     .filter((l) => l.trim()).length;
-  return { ok: n > 0, expected: "at least 1 tracked file", actual: `${n} tracked files` };
+  return { ok: n === 0, expected: "0 tracked files under documents/", actual: `${n} tracked files` };
 });
 
 claim("1", "no gradle/libs.versions.toml", () => absent("gradle/libs.versions.toml"));
@@ -281,18 +468,21 @@ claim("1", "pr-checks.yml has a pull_request trigger on main", () => {
   return { ok, expected: "on: pull_request: branches: [main]", actual: ok ? "present" : "missing" };
 });
 
-claim("1", "pr-checks.yml runs testDebugUnitTest only, not assembleDebug or lintDebug", () => {
-  // Only the `run:` bodies count. The file's header comments mention
-  // assembleDebug and lintDebug on purpose, explaining why they are absent.
+claim("1", "app/lint-baseline.xml exists for the lintDebug step", () =>
+  present("app/lint-baseline.xml"),
+);
+claim("1", "pr-checks.yml runs testDebugUnitTest and lintDebug, not assembleDebug", () => {
+  // Only the step bodies count, not the header comments. A `run: |` block
+  // spans several lines, so everything after the first `run:` is read.
   const src = read(".github/workflows/pr-checks.yml");
-  const runBodies = [...src.matchAll(/^\s+run:\s*(.*)$/gm)].map((m) => m[1]).join("\n");
+  const runBodies = src.slice(src.search(/^\s+run:/m)).split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
   const runs = /testDebugUnitTest/.test(runBodies);
   const noAssemble = !/assembleDebug/.test(runBodies);
-  const noLint = !/lintDebug/.test(runBodies);
+  const lint = /lintDebug/.test(runBodies);
   return {
-    ok: runs && noAssemble && noLint,
-    expected: "testDebugUnitTest yes, assembleDebug no, lintDebug no",
-    actual: `testDebugUnitTest=${runs} assembleDebug=${!noAssemble} lintDebug=${!noLint}`,
+    ok: runs && noAssemble && lint,
+    expected: "testDebugUnitTest yes, assembleDebug no, lintDebug yes",
+    actual: `testDebugUnitTest=${runs} assembleDebug=${!noAssemble} lintDebug=${lint}`,
   };
 });
 
@@ -312,22 +502,18 @@ claim("1", "CLAUDE.md, .aider.conf.yml and .gemini/settings.json all point at AG
 // Section 2: Toolchain
 // ---------------------------------------------------------------------------
 
-claim("2", "AGP 9.2.0", () => has("build.gradle.kts", 'id("com.android.application") version "9.2.0"'));
+claim("2", "AGP 9.1.1", () => has("build.gradle.kts", 'id("com.android.application") version "9.1.1"'));
 claim("2", "Kotlin Compose plugin 2.2.21", () =>
   has("build.gradle.kts", 'id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"'),
 );
-claim("2", "Gradle wrapper 9.6.0", () =>
-  has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.6.0-bin.zip"),
+claim("2", "Gradle wrapper 9.9.3", () =>
+  has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.9.3-bin.zip"),
 );
-claim("2", "compileSdk 37 with minorApiLevel 1", () => {
-  const src = read("app/build.gradle.kts");
-  const ok = /compileSdk\s*\{[\s\S]*?version\s*=\s*release\(37\)[\s\S]*?minorApiLevel\s*=\s*1/.test(src);
-  return { ok, expected: "release(37) with minorApiLevel = 1", actual: ok ? "present" : "missing" };
-});
+claim("2", "compileSdk 36", () => has("app/build.gradle.kts", "compileSdk = 36"));
 claim("2", "targetSdk 36", () => has("app/build.gradle.kts", "targetSdk = 36"));
 claim("2", "minSdk 24", () => has("app/build.gradle.kts", "minSdk = 24"));
-claim("2", "versionCode 1", () => has("app/build.gradle.kts", "versionCode = 1"));
-claim("2", 'versionName "1.0"', () => has("app/build.gradle.kts", 'versionName = "1.0"'));
+claim("2", "versionCode 2", () => has("app/build.gradle.kts", "versionCode = 2"));
+claim("2", 'versionName "1.1"', () => has("app/build.gradle.kts", 'versionName = "1.1"'));
 claim("2", "sourceCompatibility 17", () =>
   has("app/build.gradle.kts", "sourceCompatibility = JavaVersion.VERSION_17"),
 );
@@ -340,23 +526,51 @@ claim("2", "the Kotlin Android plugin is not applied", () => {
   const ok = !/org\.jetbrains\.kotlin\.android/.test(src);
   return { ok, expected: "no org.jetbrains.kotlin.android plugin", actual: ok ? "absent" : "applied" };
 });
-claim("2", "android.suppressUnsupportedCompileSdk=37.1 in gradle.properties", () =>
-  has("gradle.properties", "android.suppressUnsupportedCompileSdk=37.1"),
-);
-claim("2", "core-ktx 1.13.1", () => has("app/build.gradle.kts", "androidx.core:core-ktx:1.13.1"));
-claim("2", "activity-compose 1.9.0", () =>
-  has("app/build.gradle.kts", "androidx.activity:activity-compose:1.9.0"),
+claim("2", "no android.suppressUnsupportedCompileSdk in gradle.properties", () => {
+  const ok = !read("gradle.properties").includes("android.suppressUnsupportedCompileSdk");
+  return { ok, expected: "absent", actual: ok ? "absent" : "present" };
+});
+claim("2", "core-ktx 1.19.1", () => has("app/build.gradle.kts", "androidx.core:core-ktx:1.19.1"));
+claim("2", "activity-compose 1.13.0", () =>
+  has("app/build.gradle.kts", "androidx.activity:activity-compose:1.13.0"),
 );
 claim("2", "Compose BOM 2026.11.01", () =>
   has("app/build.gradle.kts", "androidx.compose:compose-bom:2026.11.01"),
 );
-claim("2", "isMinifyEnabled is false", () => has("app/build.gradle.kts", "isMinifyEnabled = false"));
-claim("2", "no signingConfig is declared", () => {
-  const src = read("app/build.gradle.kts");
-  const ok = !/signingConfig/.test(src);
-  return { ok, expected: "no signingConfig", actual: ok ? "absent" : "declared" };
+claim("2", "isMinifyEnabled is true", () => has("app/build.gradle.kts", "isMinifyEnabled = true"));
+claim("2", "pr-checks.yml runs minifyReleaseWithR8", () => has(".github/workflows/pr-checks.yml", ":app:minifyReleaseWithR8"));
+claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
+  return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
-claim("2", "gradle.properties sets -Xmx4096m", () => has("gradle.properties", "-Xmx4096m"));
+claim("2", "CI installs platforms;android-36, not 37.x", () => {
+  const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
+  const bad = files.filter((f) => !read(f).includes('"platforms;android-36"') || read(f).includes("android-37"));
+  return { ok: bad.length === 0, expected: "android-36 in both, no android-37", actual: bad.length ? bad.join(", ") : "ok" };
+});
+claim("2", "a release signingConfig is declared", () => {
+  const src = read("app/build.gradle.kts");
+  const ok = /signingConfigs\s*\{/.test(src) && /create\("release"\)/.test(src);
+  return { ok, expected: "signingConfigs block creating a release config", actual: ok ? "present" : "missing" };
+});
+claim("2", "checkReleaseSigning gates assembleRelease and bundleRelease", () => {
+  const src = read("app/build.gradle.kts");
+  const ok =
+    src.includes('tasks.register("checkReleaseSigning")') &&
+    /assembleRelease/.test(src) &&
+    /bundleRelease/.test(src);
+  return { ok, expected: "checkReleaseSigning registered and wired to both release tasks", actual: ok ? "present" : "missing" };
+});
+claim("2", "the release signing key is never read from a committed file", () => {
+  const src = read("app/build.gradle.kts");
+  const ok = src.includes("keystore.properties") && src.includes("DUA_KEYSTORE_PATH");
+  return { ok, expected: "reads keystore.properties or DUA_KEYSTORE_PATH", actual: ok ? "present" : "missing" };
+});
+claim("2", "gradle.properties sets -Xmx2048m", () => has("gradle.properties", "org.gradle.jvmargs=-Xmx2048m"));
+claim("2", "kotlin daemon heap is -Xmx1024m", () =>
+  has("gradle.properties", "kotlin.daemon.jvmargs=-Xmx1024m"),
+);
 claim("2", "configuration cache is on", () => has("gradle.properties", "org.gradle.configuration-cache=true"));
 claim("2", "parallel build is on", () => has("gradle.properties", "org.gradle.parallel=true"));
 claim("2", "build cache is on", () => has("gradle.properties", "org.gradle.caching=true"));
@@ -378,6 +592,17 @@ claim("3", "debug-apk-release.yml runs on push to main and on workflow_dispatch"
   const ok = /push:/.test(src) && /branches:\s*\[main\]/.test(src) && /workflow_dispatch:/.test(src);
   return { ok, expected: "push to main plus workflow_dispatch", actual: ok ? "present" : "missing" };
 });
+claim("4", "the CI debug APK is signed with the fixed keystore from DUA_DEBUG_KEYSTORE_B64", () => {
+  const wf = read(".github/workflows/debug-apk-release.yml");
+  const gradle = read("app/build.gradle.kts");
+  const ok = wf.includes("secrets.DUA_DEBUG_KEYSTORE_B64") && wf.includes("DUA_DEBUG_KEYSTORE_PATH") && gradle.includes("DUA_DEBUG_KEYSTORE_PATH");
+  return { ok, expected: "secret restored in the workflow and read by the debug signing config", actual: ok ? "present" : "missing" };
+});
+claim("6.4", "debug-apk-release.yml publishes only commits merged through a PR", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok = src.includes("merge_commit_sha") && src.includes("pull-requests: read");
+  return { ok, expected: "release guard step and pull-requests: read", actual: ok ? "present" : "missing" };
+});
 claim("3", "debug-apk-release.yml has contents: write", () =>
   has(".github/workflows/debug-apk-release.yml", "contents: write"),
 );
@@ -387,6 +612,15 @@ claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or conne
   return { ok: bad.length === 0, expected: "none of the three", actual: bad.length ? bad.join(", ") : "none" };
 });
 claim("3", "pr-checks.yml has contents: read", () => has(".github/workflows/pr-checks.yml", "contents: read"));
+claim("3", "SDK package install failure is not swallowed", () => {
+  const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
+  const bad = files.filter((f) => read(f).includes('build-tools;37.0.0" || true'));
+  return {
+    ok: bad.length === 0,
+    expected: "neither workflow swallows the platform install",
+    actual: bad.length ? bad.join(", ") : "clean",
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Section 4: What must never be committed
@@ -432,16 +666,21 @@ claim("6.4", "the workflow count matches AGENTS.md", () =>
   ),
 );
 
-claim("6.12", "0 hardcoded colors under screens/", () => {
-  const n = grepLineCount(
-    /Color\(0x|Color\.White|Color\.Black|Color\.Gray/,
-    ["app/src/main/java/ai/duagenai/design/screens"],
-  );
+claim("6.12", "0 hardcoded colors outside designsystem/ and theme/", () => {
+  const re = /Color\(0x|Color\.White|Color\.Black|Color\.Gray/;
+  const files = walkFiles("app/src/main/java/ai/duagenai/design", { exts: [".kt"] })
+    .filter((f) => !f.includes("/core/designsystem/") && !f.includes("/theme/"));
+  let n = 0;
+  for (const f of files) {
+    for (const line of read(f).split("\n")) {
+      if (re.test(line)) n += 1;
+    }
+  }
   return eq(0, n);
 });
 
 claim("6.13", "TouchTargets.kt exists", () =>
-  present("app/src/main/java/ai/duagenai/design/screens/TouchTargets.kt"),
+  present("app/src/main/java/ai/duagenai/design/core/ui/TouchTargets.kt"),
 );
 
 claim("6.14", "strings.xml is the one copy source", () =>
@@ -451,6 +690,20 @@ claim("6.14", "strings.xml is the one copy source", () =>
 claim("6.14", "text literal count in screens/ matches AGENTS.md", () =>
   numberClaim("the text literal count", /(\d+) `text = "\.\.\."` literals remain in `screens\/`/, () =>
     grepOccurrences('text = "', ["app/src/main/java/ai/duagenai/design/screens"]),
+  ),
+);
+
+// `text = "..."` alone missed `Text("...")` and `contentDescription = "..."`,
+// so 12 + 21 literals sat in screens/ while the claim said 0.
+claim("6.14", "Text(\"...\") literal count in screens/ matches AGENTS.md", () =>
+  numberClaim("the Text literal count", /(\d+) `Text\("\.\.\."\)` literals/, () =>
+    grepLineCount(/Text\("[A-Za-z]/, ["app/src/main/java/ai/duagenai/design/screens"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "contentDescription literal count in screens/ matches AGENTS.md", () =>
+  numberClaim("the contentDescription literal count", /(\d+) `contentDescription = "\.\.\."` literals/, () =>
+    // Non-empty only: `contentDescription = ""` is a deliberate decorative marker.
+    grepLineCount(/contentDescription = "[^"]/, ["app/src/main/java/ai/duagenai/design/screens"], { exts: [".kt"] }),
   ),
 );
 
@@ -466,31 +719,52 @@ claim("6.16", "no Room, no schema directory, no migration file, no SQL", () => {
 
 claim("6.17", "DuaAgentSkills hardcodes the number of starter skills AGENTS.md claims", () =>
   numberClaim("the starter skill count", /hardcodes (\w+) starter skills/, () => {
-    const src = read("app/src/main/java/ai/duagenai/design/screens/ComposerSheets.kt");
+    const src = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
     const block = src.slice(src.indexOf("object DuaAgentSkills"));
     const body = block.slice(0, block.indexOf("val ids"));
     return (body.match(/DuaAgentSkill\(/g) || []).length;
   }),
 );
 
-claim("6.17", "BaseRemoteRepository maps personal-agent to a display name", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/BaseRemoteRepository.kt", '"personal-agent" -> "Personal Agent"'),
-);
+claim("6.17", "BaseRemoteRepository maps official agent ids (dua-work / legacy dua-agent) to Dua Work", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
+  const ok =
+    src.includes('OFFICIAL_AGENT_ID = "dua-work"') &&
+    src.includes('LEGACY_OFFICIAL_AGENT_ID = "dua-agent"') &&
+    src.includes("isOfficialAgentId(agentId) -> DUA_WORK_TITLE");
+  return {
+    ok,
+    expected: "BaseRemoteRepository maps isOfficialAgentId (dua-work / dua-agent) to DUA_WORK_TITLE",
+    actual: ok ? "found" : "mapping not found",
+  };
+});
 
-claim("6.17", "BaseRemoteRepository blocks delete for personal-agent and dua-agent", () =>
+claim("6.17", "BaseRemoteRepository blocks delete via isOfficialAgentId", () =>
   has(
-    "app/src/main/java/ai/duagenai/design/screens/BaseRemoteRepository.kt",
-    'if (id == "personal-agent" || id == "dua-agent")',
+    "app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt",
+    "if (isOfficialAgentId(id))",
   ),
 );
 
 claim("6.17", "InMemorySkillsDataSource seeds every skill with isStarter = true", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/BaseRemoteRepository.kt", "isStarter = true"),
+  has("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt", "isStarter = true"),
 );
 
-claim("6.17", "HomeScreen keeps PERSONAL_AGENT_TITLE as the pinned hero card", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt", "PERSONAL_AGENT_TITLE"),
-);
+claim("6.17", "HomeScreen hero card is the only Dua Work row and AGENTS.md says so", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok =
+    src.includes("fun DuaWorkHeroCard(") &&
+    src.includes("R.string.dua_work_title") &&
+    !src.includes("PERSONAL_AGENT_TITLE") &&
+    !src.includes("home_pinned_official_row") &&
+    agents.includes("does not repeat Dua Work as a pinned row");
+  return {
+    ok,
+    expected: "hero card only, no home_pinned_official_row, AGENTS.md states that",
+    actual: ok ? "found" : "hero card or pinned-row claim failed",
+  };
+});
 
 claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () => {
   const src = read("AGENTS.md");
@@ -516,33 +790,45 @@ claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () =>
 // ---------------------------------------------------------------------------
 
 claim("7", "ChatTranscriptStore.kt cites sse.mjs", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/ChatTranscriptStore.kt", "sse.mjs"),
+  has("app/src/main/java/ai/duagenai/design/data/ChatTranscriptStore.kt", "sse.mjs"),
 );
 claim("7", "ChatTranscriptStoreTest.kt cites sse.mjs", () =>
   has("app/src/test/java/ai/duagenai/design/screens/ChatTranscriptStoreTest.kt", "sse.mjs"),
 );
 claim("7", "X-Dua-Native: 1 is sent from JsonHttpClient", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
+  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
 );
 claim("7", "instanceFollowRedirects is false on authenticated requests", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/JsonHttpClient.kt", "instanceFollowRedirects = false"),
+  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", "instanceFollowRedirects = false"),
 );
 
 // ---------------------------------------------------------------------------
 // Section 9: Known defects
 // ---------------------------------------------------------------------------
 
-claim("9", "ApiConfig declares sheetSecretKey", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/ApiConfig.kt", "sheetSecretKey"),
+// Fixed: the Apps Script secret and its client are gone. The check is kept and
+// inverted rather than deleted, so a reintroduction fails here.
+claim("9", "ApiConfig no longer declares sheetSecretKey", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/data/ApiConfig.kt");
+  const there = src.includes("sheetSecretKey") || src.includes("SHEET_WEB_APP_URL");
+  return {
+    ok: !there,
+    expected: "no sheetSecretKey / SHEET_WEB_APP_URL in ApiConfig.kt",
+    actual: there ? "present" : "absent",
+  };
+});
+claim("9", "SheetBackendClient is deleted", () =>
+  absent("app/src/main/java/ai/duagenai/design/screens/SheetBackendClient.kt"),
 );
-claim("9", "SheetBackendClient still ships that secret", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/SheetBackendClient.kt", "ApiConfig.sheetSecretKey"),
+claim("9", "SheetBackendClient is not present in data/", () =>
+  absent("app/src/main/java/ai/duagenai/design/data/SheetBackendClient.kt"),
 );
-claim("9", "allowBackup is enabled in AndroidManifest.xml", () =>
-  has("app/src/main/AndroidManifest.xml", 'android:allowBackup="true"'),
+// Fixed: allowBackup is disabled in AndroidManifest.xml. Kept inverted so re-enabling fails CI.
+claim("9", "allowBackup is disabled in AndroidManifest.xml", () =>
+  has("app/src/main/AndroidManifest.xml", 'android:allowBackup="false"'),
 );
 claim("9", "SessionStore stores the token in noBackupFilesDir", () =>
-  has("app/src/main/java/ai/duagenai/design/screens/SessionStore.kt", "noBackupFilesDir"),
+  has("app/src/main/java/ai/duagenai/design/data/SessionStore.kt", "noBackupFilesDir"),
 );
 claim("9", "the oversized test class line count matches AGENTS.md", () => {
   const claimed = claimedNumber(/One (\d+)-line test class in `nav\/`/);
@@ -577,13 +863,58 @@ claim("9", "Robolectric @Config(sdk = [34]) in every test file that uses @Config
     actual: `${files.length} files with @Config, ${pinned.length} pinned to 34`,
   };
 });
-claim("9", "RECORD_AUDIO is declared but never requested from Kotlin", () => {
-  const declared = read("app/src/main/AndroidManifest.xml").includes("android.permission.RECORD_AUDIO");
-  const used = grepLineCount(/RECORD_AUDIO/, ["app/src/main/java"]);
+claim("9", "the SDK 34 Robolectric jar is a Gradle dependency", () =>
+  has(
+    "app/build.gradle.kts",
+    "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7",
+  ),
+);
+// Fixed: RECORD_AUDIO is now declared and requested at runtime by VoiceLiveScreen.
+claim("9", "RECORD_AUDIO is declared in the manifest", () =>
+  has("app/src/main/AndroidManifest.xml", "android.permission.RECORD_AUDIO"),
+);
+claim("9", "RECORD_AUDIO is requested at runtime from Kotlin", () => {
+  const hook = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
+  const screen = read("app/src/main/java/ai/duagenai/design/screens/ChatScreen.kt");
+  const ok =
+    hook.includes("Manifest.permission.RECORD_AUDIO") &&
+    hook.includes("ActivityResultContracts.RequestPermission()") &&
+    screen.includes("rememberAudioPermission()") &&
+    screen.includes("RequestAudioPermissionOnOpen(");
   return {
-    ok: declared && used === 0,
-    expected: "declared in manifest, 0 Kotlin references",
-    actual: `declared=${declared}, kotlin refs=${used}`,
+    ok,
+    expected: "NotificationPermission.kt requests RECORD_AUDIO and ChatScreen.kt wires VoiceLiveScreen",
+    actual: ok ? "present" : "missing",
+  };
+});
+
+// Fixed: POST_NOTIFICATIONS is now declared and requested at runtime. Kept as
+// an assertion so removing either half fails CI instead of silently restoring
+// the defect where the switches persisted and nothing could be delivered.
+claim("9", "POST_NOTIFICATIONS is declared in the manifest", () =>
+  has("app/src/main/AndroidManifest.xml", "android.permission.POST_NOTIFICATIONS"),
+);
+claim("9", "POST_NOTIFICATIONS is requested at runtime from Kotlin", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
+  const ok =
+    src.includes("Manifest.permission.POST_NOTIFICATIONS") &&
+    src.includes("Build.VERSION_CODES.TIRAMISU") &&
+    src.includes("ActivityResultContracts.RequestPermission()");
+  return {
+    ok,
+    expected: "NotificationPermission.kt requests POST_NOTIFICATIONS, guarded by TIRAMISU",
+    actual: ok ? "present" : "missing",
+  };
+});
+claim("9", "NotificationsScreen uses the notification permission hook", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/nav/MainActivity.kt");
+  const ok =
+    src.includes("rememberNotificationPermission()") &&
+    src.includes("RequestNotificationPermissionOnOpen(");
+  return {
+    ok,
+    expected: "MainActivity calls rememberNotificationPermission and RequestNotificationPermissionOnOpen",
+    actual: ok ? "present" : "missing",
   };
 });
 

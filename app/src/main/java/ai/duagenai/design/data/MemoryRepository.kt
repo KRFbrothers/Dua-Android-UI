@@ -1,0 +1,679 @@
+package ai.duagenai.design.data
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/* ============================================================================
+ *  Memory — the data source
+ *
+ *  The Memory screen used to take a plain `List<MemoryItem>` parameter. It now
+ *  reads from this repository instead, so the screen holds no data of its own
+ *  and pull-to-refresh has a `load()` to re-run.
+ *
+ *  WHY A REPOSITORY AND NOT A VIEW-MODEL
+ *  -------------------------------------
+ *  Exactly the same reasoning as [ArtifactsRepository]: the kit has no
+ *  view-model layer and no DI framework, so this is a plain class the nav host
+ *  creates once and passes down, exposing its state as a [StateFlow]
+ *  (kotlinx.coroutines, already a dependency). No new library.
+ *
+ *  THE DATA SOURCE SEAM
+ *  --------------------
+ *  The repository talks to a [MemoryDataSource], and there are two
+ *  implementations — [InMemoryMemoryDataSource] (the demo set, the default) and
+ *  [RemoteMemoryDataSource] (a real HTTP source reading its endpoint from
+ *  [MemoryConfig]). Swapping the demo for a backend is a one-line change at the
+ *  construction site; the screen only ever sees [MemoryUiState].
+ *
+ *  PULL-TO-REFRESH
+ *  ---------------
+ *  [refresh] re-runs [load] WITHOUT going through [MemoryUiState.Loading], so
+ *  the list stays on screen under the indicator — the same contract
+ *  [ArtifactsRepository.refresh] has. [isRefreshing] carries the in-flight
+ *  signal, and [loadCount] is the observable proof the gesture reached here.
+ * ==========================================================================*/
+
+/**
+ * One remembered fact.
+ *
+ * Deliberately flat and immutable: it is what the screen renders, nothing more.
+ * [category] is a short human label ("Preference", "Project", …) that doubles as
+ * the card's category indicator, so no icon font is needed for it.
+ */
+data class MemoryItem(
+    override val id: String,
+    val title: String,
+    val summary: String,
+    val timestamp: String,
+    val category: String,
+    /**
+     * The memory's source URL, or null when it has none.
+     *
+     * The long-press "Open" action hands it to the shared [UrlOpener]; with no
+     * URL it falls back to the detail dialog, so a tap is never a silent no-op.
+     * Null is a real state (a memory that has no link), not a missing value.
+     */
+    val url: String? = null,
+    val scope: String = "global",
+    val sourceConversationId: String? = null,
+    /** The memory page's markdown body (backend 202612080001). Empty until the owner writes one. */
+    val body: String = "",
+    /** Up to [MemoryPageRules.TAGS_MAX] short labels, see [parseMemoryTags]. */
+    val tags: List<String> = emptyList(),
+    /** The subject that groups memories ("Dua App"). Empty means no topic yet. */
+    val topic: String = "",
+    /** Server row times in epoch milliseconds; 0 when the server sent none (an older backend). */
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L,
+) : Identifiable
+
+/**
+ * The memory page limits, the same numbers the backend enforces
+ * (`MEMORY_BODY_MAX`, `MEMORY_TAGS_MAX`, `MEMORY_TOPIC_MAX` in `artifacts-memories.mjs`).
+ */
+object MemoryPageRules {
+    const val BODY_MAX: Int = 20_000
+    const val TAGS_MAX: Int = 10
+    const val TAG_MAX: Int = 30
+    const val TOPIC_MAX: Int = 40
+
+    /** One tag: starts with a letter or digit; then letters, combining marks, digits, space, `_`, `.`, `-`. */
+    internal val TAG = Regex("^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]{0,29}$")
+}
+
+/**
+ * Tags typed as one comma-separated line, cleaned the way the server cleans them: each one
+ * trimmed with inner spaces collapsed, blanks skipped, case-insensitive duplicates dropped (the
+ * first spelling wins). Returns null when a tag breaks the rule or there are more than
+ * [MemoryPageRules.TAGS_MAX], so the editor can keep Save off.
+ */
+fun parseMemoryTags(input: String): List<String>? {
+    val out = ArrayList<String>()
+    val seen = HashSet<String>()
+    for (raw in input.split(',')) {
+        val tag = raw.trim().replace(Regex("\\s+"), " ")
+        if (tag.isEmpty()) continue
+        if (!MemoryPageRules.TAG.matches(tag)) return null
+        if (seen.add(tag.lowercase())) out += tag
+    }
+    return if (out.size > MemoryPageRules.TAGS_MAX) null else out
+}
+
+/** A topic as the server stores it: trimmed, inner spaces collapsed, at most [MemoryPageRules.TOPIC_MAX]. */
+fun cleanMemoryTopic(input: String): String =
+    input.trim().replace(Regex("\\s+"), " ").take(MemoryPageRules.TOPIC_MAX).trim()
+
+/** The two pages the reorganize pass writes (backend `memory-reorganize.mjs`), built from global memories only. */
+const val PROFILE_MEMORY_ID: String = "mem_profile"
+const val NEXT_ACTIONS_MEMORY_ID: String = "mem_next_actions"
+
+/** True for the Profile and Next actions pages, which the Memory tab shows in its overview, not the list. */
+val MemoryItem.isGeneratedPage: Boolean
+    get() = id == PROFILE_MEMORY_ID || id == NEXT_ACTIONS_MEMORY_ID
+
+/** What one reorganize pass did (`POST /api/memories/reorganize`). */
+data class MemoryReorganizeResult(
+    val merged: Int = 0,
+    val deleted: Int = 0,
+    val topicsRenamed: Int = 0,
+    val topicsAssigned: Int = 0,
+    /** True when the server has no AI key, so the Profile and Next actions pages were not written. */
+    val aiSkipped: Boolean = false,
+)
+
+/** Parses the reorganize answer; throws a malformed-response error when it is not a JSON object. */
+fun parseMemoryReorganize(body: String): MemoryReorganizeResult {
+    val o = runCatching { JSONObject(body.trim()) }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("Memory reorganize")
+    return MemoryReorganizeResult(
+        merged = o.optInt("merged", 0),
+        deleted = o.optInt("deleted", 0),
+        topicsRenamed = o.optInt("topicsRenamed", 0),
+        topicsAssigned = o.optInt("topicsAssigned", 0),
+        aiSkipped = o.optBoolean("aiSkipped", false),
+    )
+}
+
+/**
+ * One earlier version of a memory page (backend 202612120001, `GET /api/memories/:id/versions`):
+ * the page as it was before an edit replaced it.
+ */
+data class MemoryVersion(
+    val id: Long,
+    val title: String,
+    val summary: String = "",
+    val body: String = "",
+    val tags: List<String> = emptyList(),
+    val topic: String = "",
+    /** When this version was saved, epoch milliseconds; 0 when unknown. */
+    val editedAtMs: Long = 0L,
+)
+
+/** Parses `{ "versions": [...] }`, newest first as the server sends it; throws when it is not that shape. */
+fun parseMemoryVersions(body: String): List<MemoryVersion> {
+    val array = runCatching { JSONObject(body.trim()).getJSONArray("versions") }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("Memory history")
+    val out = ArrayList<MemoryVersion>(array.length())
+    for (i in 0 until array.length()) {
+        val o = array.optJSONObject(i) ?: continue
+        val id = o.optLong("id", 0L).takeIf { it > 0 } ?: continue
+        val page = withMemoryPageFields(MemoryItem(id.toString(), "", "", "", ""), o)
+        out += MemoryVersion(
+            id = id,
+            title = o.optString("title", ""),
+            summary = o.optString("summary", ""),
+            body = page.body,
+            tags = page.tags,
+            topic = page.topic,
+            editedAtMs = o.optLong("editedAtMs", 0L),
+        )
+    }
+    return out
+}
+
+/** Reads the memory-page fields of a server memory object onto [base]. */
+internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
+    val tagsArray = o.optJSONArray("tags")
+    val tags = if (tagsArray == null) base.tags else buildList {
+        for (i in 0 until tagsArray.length()) {
+            val tag = tagsArray.optString(i, "")
+            if (tag.isNotBlank()) add(tag)
+        }
+    }
+    return base.copy(
+        body = if (o.has("body") && !o.isNull("body")) o.optString("body", "") else base.body,
+        tags = tags,
+        topic = if (o.has("topic") && !o.isNull("topic")) o.optString("topic", "") else base.topic,
+        createdAtMs = o.optLong("createdAtMs", base.createdAtMs),
+        updatedAtMs = o.optLong("updatedAtMs", base.updatedAtMs),
+    )
+}
+
+/**
+ * What the Memory screen can be showing.
+ *
+ * A sealed interface rather than a bag of booleans, so "loading AND loaded" is
+ * not representable — the screen renders exactly one of these.
+ */
+sealed interface MemoryUiState {
+    /** The first load is in flight. */
+    object Loading : MemoryUiState
+
+    /** The load finished. [memories] may be empty — that is the empty state. */
+    data class Loaded(val memories: List<MemoryItem>) : MemoryUiState
+
+    /** The load failed. [message] is shown with a Retry action. */
+    data class Error(
+        val message: String,
+        /**
+         * Whether trying again could plausibly succeed.
+         *
+         * A 401/403 is false: the request goes out anonymous again and fails
+         * identically, so offering "Retry" for it was a dead button. The screen
+         * shows "Sign in" instead.
+         */
+        val retryable: Boolean = true,
+    ) : MemoryUiState
+}
+
+/**
+ * The one place the memory backend's address is defined.
+ *
+ * A screen must never hardcode a URL, and neither should the repository: the
+ * endpoint lives here so a developer pointing the app at a real service changes
+ * exactly one constant. The value is a clearly-named placeholder — there is no
+ * live service behind it yet — which is why the default data source is the
+ * in-memory one.
+ */
+object MemoryConfig {
+    /**
+     * The API host.
+     *
+     * NOT defined here any more: the host is a property of the backend, not of
+     * this feature, so it lives in [ApiConfig] and both Memory and Artifacts read
+     * it. Pointing the app at a real service is one edit there, not one per
+     * feature.
+     */
+    val BASE_URL: String get() = ApiConfig.BASE_URL
+
+    /**
+     * The path the memory list is served from, relative to [BASE_URL].
+     *
+     * `/api/memories` — the live service mounts its routes under `/api`.
+     */
+    const val MEMORY_PATH: String = "/api/memories"
+
+    /** The full list endpoint. */
+    val memoriesUrl: String get() = ApiConfig.url(MEMORY_PATH)
+}
+
+/**
+ * The seam between the repository and wherever the memories actually live.
+ *
+ * Every method is `suspend` and may throw: the repository turns a thrown
+ * exception into [MemoryUiState.Error], so a data source only has to report
+ * failure, not model it.
+ */
+interface MemoryDataSource : RemoteDataSource<MemoryItem> {
+    /** Fetches the full list. Throws on network / parse failure. */
+    override suspend fun fetch(): List<MemoryItem>
+
+    suspend fun fetch(scope: String? = null): List<MemoryItem> = fetch()
+
+    /**
+     * Inserts [item] and returns what the SERVER stored.
+     *
+     * Returning the stored item (not Unit) is the fix for a real data-loss bug:
+     * the POST response was discarded, so the server-assigned `id` and
+     * `timestamp` were thrown away and the screen kept showing the client's
+     * guess. A later DELETE then used an id the server had never issued.
+     */
+    override suspend fun add(item: MemoryItem): MemoryItem
+
+    /** Removes the memory with [id]. Throws on failure. */
+    override suspend fun delete(id: String)
+
+    suspend fun updateScope(id: String, scope: String, sourceConversationId: String? = null): MemoryItem =
+        MemoryItem(id, "Memory", "", "", "Preference", scope = scope, sourceConversationId = sourceConversationId)
+
+    /**
+     * Saves the memory page: only the non-null fields are sent, and the stored memory comes back.
+     * A source with no page support says so rather than pretending to save.
+     */
+    suspend fun updatePage(id: String, body: String? = null, tags: List<String>? = null, topic: String? = null): MemoryItem =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory pages yahan available nahi hain.")
+
+    /**
+     * One reorganize pass on the server: duplicates merged, topics regrouped, and the Profile and
+     * Next actions pages rewritten. A source without a server says so rather than pretending.
+     */
+    suspend fun reorganize(): MemoryReorganizeResult =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory reorganize yahan available nahi hai.")
+
+    /** Earlier versions of the page [id], newest first. A source without history says so. */
+    suspend fun versions(id: String): List<MemoryVersion> =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory history yahan available nahi hai.")
+
+    /** Puts version [versionId] of page [id] back and returns the stored memory. */
+    suspend fun restoreVersion(id: String, versionId: Long): MemoryItem =
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory history yahan available nahi hai.")
+}
+
+/**
+ * The in-memory data source — the demo set, and the default.
+ *
+ * @param seed the initial list. Defaults to EMPTY: a production build must never
+ *   ship fake rows. [sampleMemories] is a preview/test fixture and is passed
+ *   explicitly by the `@Preview` functions and the tests that need data.
+ * @param failOnLoad when true, [fetch] throws — the hook the error-state test
+ *   uses.
+ * @param loadDelayMs how long [fetch] takes. Non-zero so the Loading state is
+ *   observable; a test can pass 0 to skip the wait.
+ */
+class InMemoryMemoryDataSource(
+    seed: List<MemoryItem> = emptyList(),
+    private val failOnLoad: Boolean = false,
+    private val loadDelayMs: Long = 350L,
+) : MemoryDataSource {
+
+    private val items: MutableList<MemoryItem> = seed.toMutableList()
+    private val history: MutableMap<String, MutableList<MemoryVersion>> = mutableMapOf()
+    private var nextVersionId = 1L
+
+    /** Keeps [old] as the newest version, the way the backend trigger does. */
+    private fun keep(old: MemoryItem) {
+        val list = history.getOrPut(old.id) { mutableListOf() }
+        list.add(0, MemoryVersion(nextVersionId++, old.title, old.summary, old.body, old.tags, old.topic, old.updatedAtMs))
+        while (list.size > 30) list.removeAt(list.lastIndex)
+    }
+
+    override suspend fun fetch(): List<MemoryItem> {
+        if (loadDelayMs > 0) delay(loadDelayMs)
+        if (failOnLoad) throw IllegalStateException("Memories load nahi ho paye.")
+        return items.toList()
+    }
+
+    override suspend fun add(item: MemoryItem): MemoryItem {
+        items.add(0, item)
+        return item
+    }
+
+    override suspend fun delete(id: String) {
+        items.removeAll { it.id == id }
+    }
+
+    override suspend fun updatePage(id: String, body: String?, tags: List<String>?, topic: String?): MemoryItem {
+        val at = items.indexOfFirst { it.id == id }
+        if (at < 0) throw ApiError(status = 404, retryable = false, userMessage = "Ye memory nahi mili.")
+        val current = items[at]
+        val updated = current.copy(
+            body = body ?: current.body,
+            tags = tags ?: current.tags,
+            topic = topic ?: current.topic,
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        if (updated.body != current.body || updated.tags != current.tags || updated.topic != current.topic) keep(current)
+        items[at] = updated
+        return updated
+    }
+
+    override suspend fun versions(id: String): List<MemoryVersion> = history[id].orEmpty().toList()
+
+    override suspend fun restoreVersion(id: String, versionId: Long): MemoryItem {
+        val at = items.indexOfFirst { it.id == id }
+        val version = history[id]?.firstOrNull { it.id == versionId }
+        if (at < 0 || version == null) throw ApiError(status = 404, retryable = false, userMessage = "Ye version nahi mila.")
+        val current = items[at]
+        keep(current)
+        val restored = current.copy(
+            title = version.title,
+            summary = version.summary,
+            body = version.body,
+            tags = version.tags,
+            topic = version.topic,
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        items[at] = restored
+        return restored
+    }
+}
+
+/**
+ * The real HTTP data source.
+ *
+ * The HTTP mechanics live in the shared [JsonHttpClient] — this class keeps only
+ * what is genuinely its own: the endpoint ([MemoryConfig], never a literal here)
+ * and the JSON shape. `org.json` is already on the platform, so wiring a backend
+ * adds no library.
+ */
+class RemoteMemoryDataSource(
+    private val baseUrl: String = MemoryConfig.memoriesUrl,
+    /**
+     * The shared HTTP client. Public read-only so a test can prove both remote
+     * sources default to the ONE [HttpClientProvider] instance; still injectable
+     * so a test can pass a fake-transport client.
+     */
+    val client: JsonHttpClient = HttpClientProvider.client,
+) : MemoryDataSource {
+
+    override suspend fun fetch(): List<MemoryItem> = fetch(null)
+
+    override suspend fun fetch(scope: String?): List<MemoryItem> = withContext(Dispatchers.IO) {
+        val url = if (!scope.isNullOrBlank()) {
+            "$baseUrl?scope=${encodePathSegment(scope)}"
+        } else {
+            baseUrl
+        }
+        parseMemories(client.requestOrThrow("GET", url, label = "Memory request"))
+    }
+
+    override suspend fun updateScope(id: String, scope: String, sourceConversationId: String?): MemoryItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            put("scope", scope)
+            if (sourceConversationId != null) {
+                put("sourceConversationId", sourceConversationId)
+            } else {
+                put("sourceConversationId", JSONObject.NULL)
+            }
+        }.toString()
+        val response = client.requestOrThrow("PUT", "$baseUrl/${encodePathSegment(id)}", payload, label = "Memory scope update")
+        parseMemoryOrFallback(response, MemoryItem(id, "Memory", "", "", "Preference", scope = scope, sourceConversationId = sourceConversationId))
+    }
+
+    override suspend fun add(item: MemoryItem): MemoryItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            put("id", item.id)
+            put("title", item.title)
+            put("summary", item.summary)
+            put("timestamp", item.timestamp)
+            put("category", item.category)
+            put("url", item.url ?: JSONObject.NULL)
+            put("scope", item.scope)
+            if (item.sourceConversationId != null) {
+                put("sourceConversationId", item.sourceConversationId)
+            }
+            // Memory page fields only when set, so an older backend still accepts the request.
+            if (item.body.isNotEmpty()) put("body", item.body)
+            if (item.tags.isNotEmpty()) put("tags", JSONArray(item.tags))
+            if (item.topic.isNotEmpty()) put("topic", item.topic)
+        }.toString()
+        val response = client.requestOrThrow("POST", baseUrl, payload, label = "Memory request")
+        parseMemoryOrFallback(response, item)
+    }
+
+    override suspend fun updatePage(id: String, body: String?, tags: List<String>?, topic: String?): MemoryItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            if (body != null) put("body", body)
+            if (tags != null) put("tags", JSONArray(tags))
+            if (topic != null) put("topic", topic)
+        }.toString()
+        val response = client.requestOrThrow("PUT", "$baseUrl/${encodePathSegment(id)}", payload, label = "Memory page update")
+        val root = runCatching { JSONObject(response.trim()) }.getOrNull()
+        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory page save ka jawab samajh nahi aaya. Dobara try karo.")
+        parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
+    }
+
+    override suspend fun reorganize(): MemoryReorganizeResult = withContext(Dispatchers.IO) {
+        parseMemoryReorganize(client.requestOrThrow("POST", "$baseUrl/reorganize", "{}", label = "Memory reorganize"))
+    }
+
+    override suspend fun versions(id: String): List<MemoryVersion> = withContext(Dispatchers.IO) {
+        parseMemoryVersions(client.requestOrThrow("GET", "$baseUrl/${encodePathSegment(id)}/versions", label = "Memory history"))
+    }
+
+    override suspend fun restoreVersion(id: String, versionId: Long): MemoryItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("versionId", versionId).toString()
+        val response = client.requestOrThrow("POST", "$baseUrl/${encodePathSegment(id)}/restore", payload, label = "Memory restore")
+        val root = runCatching { JSONObject(response.trim()) }.getOrNull()
+        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory restore ka jawab samajh nahi aaya. Dobara try karo.")
+        parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
+    }
+
+    override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
+        client.requestOrThrow(
+            "DELETE",
+            "$baseUrl/${encodePathSegment(id)}",
+            label = "Memory request",
+        )
+        Unit
+    }
+
+    /** Parses the list payload. Throws on malformed JSON. */
+    private fun parseMemories(body: String): List<MemoryItem> {
+        val array = unwrapList(body, key = "memories", label = "Memory request")
+        val out = ArrayList<MemoryItem>(array.length())
+        for (i in 0 until array.length()) {
+            val o = array.optJSONObject(i) ?: continue
+            val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: continue
+            out += MemoryItem(
+                id = id,
+                title = o.optString("title", "").ifBlank { "Untitled memory" },
+                summary = o.optString("summary", ""),
+                timestamp = o.optString("timestamp", ""),
+                category = o.optString("category", "").ifBlank { "Note" },
+                url = o.optString("url", "").takeIf { it.isNotBlank() },
+                scope = o.optString("scope", "global"),
+                sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" },
+            ).let { withMemoryPageFields(it, o) }
+        }
+        return out
+    }
+
+    /**
+     * Parses the POST response into the stored item, falling back to [sent].
+     */
+    private fun parseMemoryOrFallback(body: String, sent: MemoryItem): MemoryItem {
+        val text = body.trim()
+        if (!text.startsWith("{")) return sent
+        val root = runCatching { JSONObject(text) }.getOrNull() ?: return sent
+        val o = root.optJSONObject("memory") ?: root
+        val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: return sent
+        return MemoryItem(
+            id = id,
+            title = o.optString("title", "").ifBlank { sent.title },
+            summary = o.optString("summary", "").ifBlank { sent.summary },
+            timestamp = o.optString("timestamp", "").ifBlank { sent.timestamp },
+            category = o.optString("category", "").ifBlank { sent.category },
+            url = o.optString("url", "").takeIf { it.isNotBlank() } ?: sent.url,
+            scope = o.optString("scope", sent.scope),
+            sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" } ?: sent.sourceConversationId,
+        ).let { withMemoryPageFields(it.copy(body = sent.body, tags = sent.tags, topic = sent.topic), o) }
+    }
+}
+
+/**
+ * The Memory data source facade the screen talks to.
+ *
+ * It owns the [MemoryUiState] and the pull-to-refresh flag, and forwards every
+ * load to a [MemoryDataSource]. The screen never sees the data source, so
+ * swapping [InMemoryMemoryDataSource] for [RemoteMemoryDataSource] changes
+ * nothing above this class.
+ *
+ * @param dataSource where the memories actually come from. Defaults to the
+ *   in-memory source, which starts EMPTY — a production build must never ship
+ *   fake rows.
+ * @param seed / @param failOnLoad / @param loadDelayMs configure the in-memory
+ *   source when [dataSource] is left at its default.
+ */
+class MemoryRepository(
+    dataSource: MemoryDataSource? = null,
+    seed: List<MemoryItem> = emptyList(),
+    failOnLoad: Boolean = false,
+    loadDelayMs: Long = 350L,
+) : BaseRemoteRepository<MemoryItem, MemoryUiState>(
+    source = dataSource ?: InMemoryMemoryDataSource(
+        seed = seed,
+        failOnLoad = failOnLoad,
+        loadDelayMs = loadDelayMs,
+    ),
+) {
+
+    /** The state shown while the first load is in flight. */
+    override fun loadingState(): MemoryUiState = MemoryUiState.Loading
+
+    /** The state wrapping the fetched list (may be empty — the empty state). */
+    override fun loadedState(items: List<MemoryItem>): MemoryUiState =
+        MemoryUiState.Loaded(items)
+
+    /** The state wrapping a failure message, shown with a Retry action. */
+    override fun errorState(message: String, retryable: Boolean): MemoryUiState =
+        MemoryUiState.Error(message, retryable)
+
+    /** The loaded list inside [state], or null while loading / in error. */
+    override fun itemsOf(state: MemoryUiState): List<MemoryItem>? =
+        (state as? MemoryUiState.Loaded)?.memories
+
+    /** A copy of [item] carrying [id] — the undo path's new identity. */
+    override fun withId(item: MemoryItem, id: String): MemoryItem = item.copy(id = id)
+
+    /** The message used when an exception carries none of its own. */
+    override val errorFallback: String = "Memories load nahi ho paye."
+
+    /** Shown when a new memory could not be saved. */
+    override val addFailureFallback: String = "Memory save nahi ho payi."
+
+    /** Shown when a memory could not be deleted. */
+    override val deleteFailureFallback: String = "Memory delete nahi ho payi."
+
+    /** Shown when a memory page could not be saved and the error carries no message of its own. */
+    val pageSaveFailureFallback: String = "Memory page save nahi ho payi."
+
+    /**
+     * Saves the memory page ([body], [tags], [topic]; null leaves a field unchanged) and replaces
+     * the row in the loaded list with what the server stored. Checks the same limits as the server
+     * first, so a bad edit fails here with a clear message instead of a 400.
+     */
+    suspend fun updatePage(id: String, body: String? = null, tags: List<String>? = null, topic: String? = null): WriteResult {
+        if (body != null && body.length > MemoryPageRules.BODY_MAX) {
+            return WriteResult.Failure("Page ${MemoryPageRules.BODY_MAX} characters se lambi nahi ho sakti.")
+        }
+        if (tags != null && (tags.size > MemoryPageRules.TAGS_MAX || tags.any { !MemoryPageRules.TAG.matches(it) })) {
+            return WriteResult.Failure("Tags theek nahi hain: max ${MemoryPageRules.TAGS_MAX}, har tag ${MemoryPageRules.TAG_MAX} characters tak.")
+        }
+        if (topic != null && topic.trim().length > MemoryPageRules.TOPIC_MAX) {
+            return WriteResult.Failure("Topic ${MemoryPageRules.TOPIC_MAX} characters tak rakho.")
+        }
+        return try {
+            val updated = (source as MemoryDataSource).updatePage(id, body, tags, topic?.let(::cleanMemoryTopic))
+            val current = (state.value as? MemoryUiState.Loaded)?.memories
+            if (current != null) _state.value = MemoryUiState.Loaded(current.map { if (it.id == id) updated else it })
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            WriteResult.Failure(e.userMessage.ifBlank { pageSaveFailureFallback })
+        } catch (e: Exception) {
+            WriteResult.Failure(pageSaveFailureFallback)
+        }
+    }
+
+    /** Shown when a reorganize pass failed and the error carries no message of its own. */
+    val reorganizeFailureFallback: String = "Memory reorganize nahi ho paya."
+
+    /**
+     * Runs one reorganize pass, then reloads the list so merged, regrouped and generated pages
+     * show. Returns what the pass did, or a [WriteResult.Failure] with the reason.
+     */
+    suspend fun reorganize(): Pair<MemoryReorganizeResult?, WriteResult> = try {
+        val result = (source as MemoryDataSource).reorganize()
+        refresh()
+        result to WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiError) {
+        null to WriteResult.Failure(e.userMessage.ifBlank { reorganizeFailureFallback })
+    } catch (e: Exception) {
+        null to WriteResult.Failure(reorganizeFailureFallback)
+    }
+
+    /** Shown when the page history could not be loaded or a version could not be restored. */
+    val historyFailureFallback: String = "Memory history load nahi ho payi."
+    val restoreFailureFallback: String = "Purana version wapas nahi aa paya."
+
+    /** Earlier versions of page [id], newest first, or a [WriteResult.Failure] with the reason. */
+    suspend fun versions(id: String): Pair<List<MemoryVersion>?, WriteResult> = try {
+        (source as MemoryDataSource).versions(id) to WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiError) {
+        null to WriteResult.Failure(e.userMessage.ifBlank { historyFailureFallback })
+    } catch (e: Exception) {
+        null to WriteResult.Failure(historyFailureFallback)
+    }
+
+    /** Puts version [versionId] back on page [id] and replaces the row in the loaded list. */
+    suspend fun restoreVersion(id: String, versionId: Long): WriteResult = try {
+        val restored = (source as MemoryDataSource).restoreVersion(id, versionId)
+        val current = (state.value as? MemoryUiState.Loaded)?.memories
+        if (current != null) _state.value = MemoryUiState.Loaded(current.map { if (it.id == id) restored else it })
+        WriteResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiError) {
+        WriteResult.Failure(e.userMessage.ifBlank { restoreFailureFallback })
+    } catch (e: Exception) {
+        WriteResult.Failure(restoreFailureFallback)
+    }
+
+    suspend fun toggleScope(id: String, currentScope: String): WriteResult {
+        val newScope = if (currentScope.startsWith("group")) "global" else "group"
+        return try {
+            val updated = (source as? RemoteMemoryDataSource)?.updateScope(id, newScope)
+                ?: (source as? MemoryDataSource)?.updateScope(id, newScope)
+            if (updated != null) {
+                val current = (state.value as? MemoryUiState.Loaded)?.memories.orEmpty()
+                val next = current.map { if (it.id == id) updated else it }
+                _state.value = MemoryUiState.Loaded(next)
+            }
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WriteResult.Failure(e.message ?: "Failed to update memory scope.")
+        }
+    }
+}

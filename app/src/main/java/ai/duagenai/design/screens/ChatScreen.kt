@@ -1,19 +1,35 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.theme.PandaMark
-import ai.duagenai.design.theme.DemoBadge
+import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.data.RemoteConversationsDataSource
+import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.isOfficialAgentId
+
+import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Parcel
 import android.os.Parcelable
+import android.provider.OpenableColumns
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +43,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
@@ -35,18 +52,39 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Cameraswitch
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -61,7 +99,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,47 +106,67 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
-import java.util.Locale
 import ai.duagenai.design.R
+import ai.duagenai.design.feature.chat.ChatAttachment
+import ai.duagenai.design.feature.chat.ChatRoute
+import ai.duagenai.design.feature.chat.ChatUiState
+import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
+import ai.duagenai.design.feature.voice.VoiceLivePhase
+import ai.duagenai.design.feature.voice.VoiceLiveUiState
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ai.duagenai.design.theme.LocalDuaGenAISpacing
-import ai.duagenai.design.theme.DuaGenAITextStyles
-import ai.duagenai.design.theme.DuaGenAITheme
-import ai.duagenai.design.theme.TeamilyShapes
-import ai.duagenai.design.theme.teamilyCanvas
-import ai.duagenai.design.theme.teamilyPalette
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyCanvas
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.ComposerMcpSheet
+import ai.duagenai.design.core.ui.ComposerPlusSheet
+import ai.duagenai.design.core.ui.ComposerSheet
+import ai.duagenai.design.core.ui.ComposerSkillsSheet
+import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
+import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberUrlOpener
 
 /* ============================================================================
  *  Chat — M3 components used:
@@ -171,27 +228,25 @@ import ai.duagenai.design.theme.teamilyPalette
 const val SAMPLE_CHAT_ID = "chat_webpage_developer"
 
 /**
- * The Personal Agent's conversation id.
+ * Dua Work's local conversation id.
  *
- * Agent home's hero card opens this thread through the same `chat/{chatId}`
- * route as every other conversation. It is a normal thread: a signed-in send
- * posts `mode: "auto"` and `stream: false` to the Node API. It is deliberately
- * not [AGENT_CHAT_ID].
- */
-const val PERSONAL_AGENT_CHAT_ID = "chat_personal"
-
-/**
- * Dua Agent's conversation id.
- *
- * The pinned "Dua Agent" row on Agent home opens this thread. A signed-in send
- * posts `mode: "agent"` and `stream: true` to the engine, with the enabled
- * skill ids. It is a stable id, so `CubeCatalog.forEntity` gives the thread a
- * cube the same way it gives every other thread one.
+ * The hero card and the pinned "Dua Work" row on Agent home open this thread. A
+ * signed-in send posts `mode: "agent"` and `stream: true` to the engine, with
+ * the enabled skill ids. It is a stable id, so `CubeCatalog.forEntity` gives
+ * the thread a cube the same way it gives every other thread one.
  */
 const val AGENT_CHAT_ID = "chat_agent"
 
-/** The title Agent's thread shows in its top bar. */
-const val AGENT_CHAT_TITLE = "Agent"
+/**
+ * True for the single official Dua Work agent thread — whether opened from
+ * Home's local route ([AGENT_CHAT_ID]) or from backend agent id `"dua-work"` /
+ * legacy fallback `"dua-agent"`.
+ */
+fun isOfficialAgentThread(chatId: String): Boolean =
+    chatId == AGENT_CHAT_ID || isOfficialAgentId(chatId)
+
+/** The title Agent's thread shows in its preview top bar. */
+const val AGENT_CHAT_TITLE = DUA_WORK_TITLE
 
 sealed interface Message {
     val text: String
@@ -263,11 +318,9 @@ private fun Message.toSaved(): SavedMessage = SavedMessage(
  * injected, so previews and the existing UI tests stay offline. A signed-in
  * session sends the turn to the live backend instead.
  */
-private const val AGENT_REPLY =
+internal const val AGENT_REPLY =
     "Got it — I've picked that up and I'm on it. I'll report back here as soon as it's done."
 
-/** How long the typing indicator shows before Agent's reply lands. */
-private const val AGENT_REPLY_DELAY_MS = 900L
 
 /** The clock label a freshly sent message carries, e.g. "9:41 AM". */
 internal fun nowLabel(): String =
@@ -278,8 +331,16 @@ internal fun nowLabel(): String =
  *
  * `**bold**` becomes bold, `` `code` `` becomes monospace, and a line that
  * starts with `* ` or `- ` becomes a `• ` bullet. Anything else is left as text.
+ *
+ * With [onOpenLink], `[label](https://…)` and bare `https://…` become tappable
+ * links. Only https urls do ([UrlOpener.isWebUrl]); any other scheme stays the
+ * literal text the server sent.
  */
-internal fun formatChatMarkdown(raw: String): AnnotatedString {
+internal fun formatChatMarkdown(
+    raw: String,
+    linkColor: Color = Color.Unspecified,
+    onOpenLink: ((String) -> Unit)? = null,
+): AnnotatedString {
     val normalized = raw.lineSequence().joinToString("\n") { line ->
         val lead = line.takeWhile { it == ' ' || it == '\t' }
         val body = line.substring(lead.length)
@@ -289,31 +350,233 @@ internal fun formatChatMarkdown(raw: String): AnnotatedString {
             else -> line
         }
     }
-    return buildAnnotatedString {
-        var index = 0
-        while (index < normalized.length) {
-            if (normalized.startsWith("**", index)) {
-                val end = normalized.indexOf("**", startIndex = index + 2)
-                if (end != -1) {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        append(normalized.substring(index + 2, end))
-                    }
-                    index = end + 2
-                    continue
+    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink) }
+}
+
+private fun AnnotatedString.Builder.appendChatInline(
+    text: String,
+    linkColor: Color,
+    onOpenLink: ((String) -> Unit)?,
+) {
+    fun link(label: String, url: String) {
+        val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+        withLink(LinkAnnotation.Clickable(url, styles) { onOpenLink?.invoke(url) }) { append(label) }
+    }
+    var index = 0
+    while (index < text.length) {
+        if (text.startsWith("**", index)) {
+            val end = text.indexOf("**", startIndex = index + 2)
+            if (end != -1) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink)
                 }
+                index = end + 2
+                continue
             }
-            if (normalized[index] == '`') {
-                val end = normalized.indexOf('`', startIndex = index + 1)
-                if (end != -1) {
-                    withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
-                        append(normalized.substring(index + 1, end))
-                    }
-                    index = end + 1
-                    continue
+        }
+        if (text[index] == '`') {
+            val end = text.indexOf('`', startIndex = index + 1)
+            if (end != -1) {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
+                    append(text.substring(index + 1, end))
                 }
+                index = end + 1
+                continue
             }
-            append(normalized[index])
-            index++
+        }
+        if (onOpenLink != null && text[index] == '[') {
+            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
+            if (match != null && UrlOpener.isWebUrl(match.groupValues[2])) {
+                link(match.groupValues[1], match.groupValues[2])
+                index = match.range.last + 1
+                continue
+            }
+        }
+        if (onOpenLink != null && text.startsWith("https://", index)) {
+            var end = index
+            while (end < text.length && !text[end].isWhitespace() && text[end] !in "<>\"`*|[]") end++
+            var url = text.substring(index, end).trimEnd('.', ',', ';', ':', '!', '?', '\'')
+            // "(see https://a.b/c)": the closing bracket belongs to the sentence.
+            while (url.endsWith(')') && url.count { it == ')' } > url.count { it == '(' }) {
+                url = url.dropLast(1).trimEnd('.', ',', ';', ':', '!', '?', '\'')
+            }
+            if (UrlOpener.isWebUrl(url)) {
+                link(url, url)
+                index += url.length
+                continue
+            }
+        }
+        append(text[index])
+        index++
+    }
+}
+
+/** One block of an agent reply. [Text] keeps its raw lines for [formatChatMarkdown]. */
+internal sealed interface ChatBlock {
+    data class Text(val raw: String) : ChatBlock
+    data class Heading(val level: Int, val raw: String) : ChatBlock
+    data class Code(val text: String) : ChatBlock
+    data class Table(val header: List<String>, val rows: List<List<String>>) : ChatBlock
+    data object Rule : ChatBlock
+}
+
+private val MARKDOWN_LINK = Regex("""\[([^\[\]\n]+)]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)""")
+private val MARKDOWN_HEADING = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")
+private val MARKDOWN_FENCE = Regex("""^\s*(`{3,}|~{3,})([^`]*)$""")
+private val MARKDOWN_RULE = Regex("""^ {0,3}(-{3,}|\*{3,}|_{3,})\s*$""")
+private val MARKDOWN_TABLE_CELL = Regex("""^:?-+:?$""")
+
+private fun tableCells(line: String): List<String> {
+    val cells = mutableListOf(StringBuilder())
+    var body = line.trim().removePrefix("|")
+    if (body.endsWith("|") && !body.endsWith("\\|")) body = body.dropLast(1)
+    var index = 0
+    while (index < body.length) {
+        if (body.startsWith("\\|", index)) {
+            cells.last().append('|')
+            index += 2
+            continue
+        }
+        if (body[index] == '|') cells.add(StringBuilder()) else cells.last().append(body[index])
+        index++
+    }
+    return cells.map { it.toString().trim() }
+}
+
+/**
+ * Splits a reply into blocks. Safe on half-streamed text: an unclosed fence
+ * runs to the end, and a table stays text until its `|---|` line has arrived.
+ */
+internal fun parseChatBlocks(raw: String): List<ChatBlock> {
+    val lines = raw.replace("\r\n", "\n").split("\n")
+    val blocks = mutableListOf<ChatBlock>()
+    val pending = mutableListOf<String>()
+    fun flush() {
+        val text = pending.dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }.joinToString("\n")
+        if (text.isNotEmpty()) blocks += ChatBlock.Text(text)
+        pending.clear()
+    }
+    var i = 0
+    while (i < lines.size) {
+        val line = lines[i]
+        val fence = MARKDOWN_FENCE.matchEntire(line)
+        val heading = MARKDOWN_HEADING.matchEntire(line)
+        val header = if ('|' in line) tableCells(line) else emptyList()
+        val divider = lines.getOrNull(i + 1)?.takeIf { '|' in it }?.let(::tableCells).orEmpty()
+        when {
+            fence != null -> {
+                flush()
+                val marker = fence.groupValues[1]
+                val body = mutableListOf<String>()
+                i++
+                while (i < lines.size) {
+                    val close = lines[i].trim()
+                    if (close.length >= marker.length && close.all { it == marker[0] }) break
+                    body += lines[i++]
+                }
+                i++
+                blocks += ChatBlock.Code(body.joinToString("\n"))
+            }
+            heading != null -> {
+                flush()
+                blocks += ChatBlock.Heading(heading.groupValues[1].length, heading.groupValues[2])
+                i++
+            }
+            header.isNotEmpty() && header.size == divider.size && divider.all(MARKDOWN_TABLE_CELL::matches) -> {
+                flush()
+                i += 2
+                val rows = mutableListOf<List<String>>()
+                while (i < lines.size && lines[i].isNotBlank() && '|' in lines[i]) {
+                    val cells = tableCells(lines[i++])
+                    rows += List(header.size) { cells.getOrElse(it) { "" } }
+                }
+                blocks += ChatBlock.Table(header, rows)
+            }
+            MARKDOWN_RULE.matches(line) -> {
+                flush()
+                blocks += ChatBlock.Rule
+                i++
+            }
+            else -> {
+                pending += line
+                i++
+            }
+        }
+    }
+    // Nothing but text: show it exactly as it came.
+    if (blocks.isEmpty()) return listOf(ChatBlock.Text(raw))
+    flush()
+    return blocks
+}
+
+/** An agent reply drawn block by block; code and tables scroll sideways on their own. */
+@Composable
+internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener: UrlOpener = rememberUrlOpener()) {
+    val spacing = LocalDuaGenAISpacing.current
+    val linkColor = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val body = DuaGenAITextStyles.chatBody
+    val blocks = remember(raw) { parseChatBlocks(raw) }
+    fun inline(text: String) = formatChatMarkdown(text, linkColor) { urlOpener.open(it) }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        blocks.forEach { block ->
+            when (block) {
+                is ChatBlock.Text -> Text(
+                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    style = body,
+                    color = ink,
+                )
+                is ChatBlock.Heading -> Text(
+                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    style = if (block.level <= 2) {
+                        MaterialTheme.typography.titleMedium
+                    } else {
+                        body.copy(fontWeight = FontWeight.Bold)
+                    },
+                    color = ink,
+                    modifier = Modifier.semantics { heading() },
+                )
+                is ChatBlock.Code -> Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.testTag("chat_code"),
+                ) {
+                    Text(
+                        text = block.text,
+                        style = body.copy(fontFamily = FontFamily.Monospace),
+                        color = ink,
+                        softWrap = false,
+                        modifier = Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(spacing.sm),
+                    )
+                }
+                is ChatBlock.Table -> Column(
+                    modifier = Modifier
+                        .testTag("chat_table")
+                        .horizontalScroll(rememberScrollState()),
+                ) {
+                    (listOf(block.header) + block.rows).forEachIndexed { row, cells ->
+                        Row {
+                            cells.forEach { cell ->
+                                Text(
+                                    text = remember(cell, linkColor, urlOpener) { inline(cell) },
+                                    style = if (row == 0) body.copy(fontWeight = FontWeight.Bold) else body,
+                                    color = ink,
+                                    modifier = Modifier
+                                        .width(132.dp)
+                                        .padding(end = spacing.sm, top = spacing.xs, bottom = spacing.xs),
+                                )
+                            }
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.width(132.dp * cells.size),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                }
+                ChatBlock.Rule -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
 }
@@ -366,9 +629,18 @@ fun ChatScreen(
     // because the cube is derived from it. A default here would silently show
     // one chat's cube inside another chat's thread.
     chatId: String,
-    chatTitle: String = "Webpage Developer",
-    onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
+    chatTitle: String = "Webpage Developer",
+    /**
+     * Whether this thread is a GROUP the user created (New Group).
+     *
+     * WHY IT EXISTS: the plain header's subtitle is "Agent · always on", which
+     * is a claim about an agent. A group has no agent behind it, so the header
+     * was asserting something untrue about the thread it was titling. A group
+     * shows a group subtitle instead, and draws no "online" dot.
+     */
+    isGroup: Boolean = false,
+    onBack: () -> Unit = {},
     // The composer's agent tools, hoisted by the nav host so the choice is one
     // app-wide setting, not per thread. Defaults keep every existing caller (and
     // the @Previews) compiling: with no handler the screen keeps its own copy.
@@ -396,6 +668,25 @@ fun ChatScreen(
     // test injects a fake; the default keeps every existing caller compiling.
     chatDataSource: ChatDataSource? = null,
     /**
+     * Where a new thread's server conversation is created and its history
+     * loaded. Null uses [RemoteConversationsDataSource]; tests inject a fake.
+     */
+    conversationsSource: ConversationsDataSource? = null,
+    /** Called after a new thread was saved on the server, so the history list can refresh. */
+    onConversationSaved: () -> Unit = {},
+    /**
+     * True when [chatId] is a saved Dua Work conversation (a server UUID whose
+     * `agentId` is `dua-work`, opened from History). Such a thread is answered
+     * by the Dua Work engine like the home Dua Work thread, not by the Node chat.
+     */
+    isDuaWorkConversation: Boolean = false,
+    /**
+     * The server conversation UUID of this thread, when it has one. Sent to
+     * `/api/chat` as `conversation_id` when it is a UUID (see `chatConversationId`);
+     * null for a new or unpersisted chat. Data only, nothing on screen uses it.
+     */
+    conversationId: String? = null,
+    /**
      * A NEW thread's first message (Dua home's composer Send). Non-null: the
      * thread starts empty (no seed) and this is sent once, as if typed, so the
      * reply lands here. Ignored once the thread has any message.
@@ -411,77 +702,213 @@ fun ChatScreen(
     seed: List<Message> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
 ) {
-    // An incoming first message starts an EMPTY thread and is sent once — it
-    // must never sit behind a scripted dialogue. Otherwise the thread shows
-    // exactly the caller's [seed], which defaults to empty.
-    val initialSeed = if (initialMessage != null) emptyList() else seed
-    // The thread's initial content comes ONLY from the caller. Nothing here
-    // invents a conversation.
+    // Backward-compatible entry point: every existing caller (the @Previews,
+    // ChatTranscriptStoreTest) keeps this signature. The work happens in
+    // ChatRoute, which owns the ChatViewModel and renders the stateless
+    // ChatScreen overload below.
+    ChatRoute(
+        chatId = chatId,
+        modifier = modifier,
+        chatTitle = chatTitle,
+        isGroup = isGroup,
+        onBack = onBack,
+        enabledSkillIds = enabledSkillIds,
+        onToggleSkill = onToggleSkill,
+        mcpEnabled = mcpEnabled,
+        onToggleMcp = onToggleMcp,
+        onOpenAgentProfile = onOpenAgentProfile,
+        onOpenCreate = onOpenCreate,
+        onOpenVoiceLive = onOpenVoiceLive,
+        onInvite = onInvite,
+        transcriptStore = transcriptStore,
+        chatDataSource = chatDataSource,
+        conversationsSource = conversationsSource,
+        onConversationSaved = onConversationSaved,
+        isDuaWorkConversation = isDuaWorkConversation,
+        conversationId = conversationId,
+        initialMessage = initialMessage,
+        seed = seed.map { it.toSaved() },
+        dynamicSkills = dynamicSkills,
+    )
+}
+
+/**
+ * The chat thread UI, stateless: it draws [uiState] and reports every user
+ * intent through a lambda. All chat logic (send, stream, Stop, Retry, history,
+ * persistence, chips) lives in `ChatViewModel`; `ChatRoute` connects the two.
+ *
+ * What it still remembers itself is UI-element state only: the list scroll
+ * position, the open composer sheet and the top bar scroll behaviour. The
+ * composer draft is passed in as [draftState] because the text field edits it.
+ */
+@Composable
+fun ChatScreen(
+    uiState: ChatUiState,
+    draftState: TextFieldState,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    onSend: () -> Unit = {},
+    onStop: () -> Unit = {},
+    onRetry: () -> Unit = {},
+    onAddContextChip: (String) -> Unit = {},
+    onAddAttachment: (ChatAttachment) -> Unit = {},
+    onRemoveContextChip: (String) -> Unit = {},
+    onShowSnackbar: (String) -> Unit = {},
+    onBack: () -> Unit = {},
+    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    onToggleSkill: (String) -> Unit = {},
+    mcpEnabled: Boolean = true,
+    onToggleMcp: (Boolean) -> Unit = {},
+    onOpenAgentProfile: (() -> Unit)? = null,
+    onOpenCreate: ((String) -> Unit)? = null,
+    onOpenVoiceLive: () -> Unit = {},
+    onInvite: () -> Unit = {},
+    dynamicSkills: List<SkillItem>? = null,
+    skillsRepository: SkillsRepository? = null,
+    onOpenSkillLibrary: (() -> Unit)? = null,
+) {
+    val chatId = uiState.chatId
+    val chatTitle = uiState.chatTitle
+    val isGroup = uiState.isGroup
+    val isOfficialAgent = uiState.isOfficialAgent
+    val messages = uiState.messages
+    val agentTyping = uiState.isStreaming
+    val contextChips = uiState.contextChips
+    val errorText = uiState.errorMessage.orEmpty()
+    val retryText = uiState.failedPrompt.orEmpty()
+    val showError = uiState.showError
+    val remoteSkills = uiState.remoteSkills
+    val send: () -> Unit = onSend
+    val stop: () -> Unit = onStop
+    val retry: () -> Unit = onRetry
+    val skills = enabledSkillIds
+    val toggleSkill = onToggleSkill
+    val mcp = mcpEnabled
+    val toggleMcp = onToggleMcp
+
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
-
-    // PER-THREAD message state, held in a RETAINED ViewModel — NOT in
-    // `rememberSaveable`.
-    //
-    // WHY: `rememberSaveable` writes its value into the Activity's
-    // saved-instance Bundle, which is a Binder transaction with a ~1 MB budget.
-    // A whole conversation (or a few threads' worth) overflows it and the
-    // process dies with `TransactionTooLargeException` while backgrounding —
-    // the user sees "the app crashes when I switch away". A transcript is
-    // application state, so it lives in the store, which survives rotation and
-    // is never serialised into the Bundle.
-    //
-    // The seed is rendered on the first frame (a pure read) and committed by the
-    // effect below, so the thread is never briefly empty.
-    val threads by transcriptStore.threads.collectAsState()
-    val messages: List<SavedMessage> = threads[chatId] ?: initialSeed.map { it.toSaved() }
-    LaunchedEffect(chatId) { transcriptStore.ensure(chatId, initialSeed.map { it.toSaved() }) }
-    // The composer's draft, saved the same way so a half-typed line survives a
-    // rotation. Also keyed on `chatId`, so drafts do not leak between threads.
-    // A draft is ONE short string, so the Bundle budget is a non-issue — this is
-    // exactly the state that belongs in `rememberSaveable`.
-    val draftState = rememberSaveable(chatId, saver = TextFieldState.Saver) { TextFieldState("") }
-    // Agent's reply is shown after a short beat, with the typing indicator up in
-    // the meantime. Plain `remember`, NOT `rememberSaveable`: the indicator is
-    // transient, and the coroutine that would clear it died with the old
-    // composition — restoring it would leave a spinner that never resolves.
-    var agentTyping by remember(chatId) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    // The pending reply, so Stop can cancel it.
-    var replyJob by remember { mutableStateOf<Job?>(null) }
-
-    // Local fallback for the agent tools when no caller hoists them (previews).
-    var localSkills by rememberSaveable { mutableStateOf(ArrayList(enabledSkillIds)) }
-    var localMcp by rememberSaveable { mutableStateOf(mcpEnabled) }
-    val skills: Set<String> = if (onToggleSkill != null) enabledSkillIds else localSkills.toSet()
-    val toggleSkill: (String) -> Unit = onToggleSkill ?: { id ->
-        localSkills = ArrayList(if (id in localSkills) localSkills - id else localSkills + id)
-    }
-    val mcp = if (onToggleMcp != null) mcpEnabled else localMcp
-    val toggleMcp: (Boolean) -> Unit = onToggleMcp ?: { localMcp = it }
     val listState = rememberLazyListState()
-    var remoteSkills by remember { mutableStateOf<List<SkillItem>?>(null) }
-    LaunchedEffect(chatId) {
-        if (TokenStore.token != null) {
-            scope.launch(Dispatchers.IO) {
-                try {
-                    remoteSkills = RemoteSkillsDataSource().fetch(if (chatId == AGENT_CHAT_ID) "dua-agent" else null)
-                } catch (_: Exception) {}
+    val context = LocalContext.current
+    val attachmentScope = rememberCoroutineScope()
+
+    // Composer sheets (+ / Skills / MCP).
+    var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
+    val comingSoon = stringResource(R.string.composer_coming_soon)
+    val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
+    val defaultPhotoName = stringResource(R.string.chat_attachment_photo_default)
+    val defaultVideoName = stringResource(R.string.chat_attachment_video_default)
+    val defaultFileName = stringResource(R.string.chat_attachment_file_default)
+    val cameraPhotoPrefix = stringResource(R.string.chat_attachment_camera_chip)
+    val cameraDeniedMsg = stringResource(R.string.profile_camera_denied)
+    val cameraUnavailableMsg = stringResource(R.string.profile_camera_unavailable)
+    val attachmentReadFailedMsg = stringResource(R.string.chat_attachment_read_failed)
+
+    fun handlePickedUri(uri: Uri?, fallbackName: String, forcedMimePrefix: String? = null) {
+        if (uri == null) return
+        attachmentScope.launch {
+            val attachment = withContext(Dispatchers.IO) {
+                readChatAttachmentFromUri(
+                    context = context,
+                    uri = uri,
+                    fallbackName = fallbackName,
+                    forcedMimePrefix = forcedMimePrefix,
+                )
+            }
+            if (attachment != null) {
+                onAddAttachment(attachment)
+            } else {
+                onShowSnackbar(attachmentReadFailedMsg)
             }
         }
     }
 
-    // Composer sheets (+ / Skills / MCP).
-    var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
-    var contextChips by rememberSaveable(chatId) { mutableStateOf(listOf<String>()) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val comingSoon = stringResource(R.string.composer_coming_soon)
-    val showComingSoon: () -> Unit = {
-        scope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(comingSoon)
+    val documentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        handlePickedUri(uri, fallbackName = defaultFileName)
+    }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        handlePickedUri(uri, fallbackName = defaultPhotoName, forcedMimePrefix = "image/")
+    }
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        handlePickedUri(uri, fallbackName = defaultVideoName, forcedMimePrefix = "video/")
+    }
+    val cameraPreviewLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicturePreview(),
+    ) { bitmap ->
+        if (bitmap != null) {
+            val chipLabel = "$cameraPhotoPrefix (${bitmap.width}\u00d7${bitmap.height}).jpg"
+            onAddAttachment(
+                ChatAttachment(
+                    chipLabel = chipLabel,
+                    promptBlock = "[Attached camera photo: $chipLabel (${bitmap.width}x${bitmap.height} px)]",
+                ),
+            )
         }
     }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) {
+            onShowSnackbar(cameraDeniedMsg)
+            return@rememberLauncherForActivityResult
+        }
+        try {
+            cameraPreviewLauncher.launch(null)
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(cameraUnavailableMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(cameraUnavailableMsg)
+        }
+    }
+    val launchCameraCapture: () -> Unit = {
+        val granted = context.checkSelfPermission(Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        } else {
+            try {
+                cameraPreviewLauncher.launch(null)
+            } catch (_: ActivityNotFoundException) {
+                onShowSnackbar(cameraUnavailableMsg)
+            } catch (_: Exception) {
+                onShowSnackbar(cameraUnavailableMsg)
+            }
+        }
+    }
+    val launchDocumentPicker: () -> Unit = {
+        try {
+            documentLauncher.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        }
+    }
+    val launchPhotoPicker: () -> Unit = {
+        try {
+            photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        }
+    }
+    val launchVideoPicker: () -> Unit = {
+        try {
+            videoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+        } catch (_: ActivityNotFoundException) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        } catch (_: Exception) {
+            onShowSnackbar(attachmentReadFailedMsg)
+        }
+    }
+
     val dictatePrompt = stringResource(R.string.voice_dictate_prompt)
     val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
     val dictateLauncher = rememberLauncherForActivityResult(
@@ -504,146 +931,21 @@ fun ChatScreen(
         try {
             dictateLauncher.launch(intent)
         } catch (_: ActivityNotFoundException) {
-            scope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(dictateUnavailable)
-            }
+            onShowSnackbar(dictateUnavailable)
         } catch (_: Exception) {
-            scope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(dictateUnavailable)
-            }
+            onShowSnackbar(dictateUnavailable)
         }
     }
-    val isPersonal = chatId == PERSONAL_AGENT_CHAT_ID
-    val isDuaAgent = chatId == AGENT_CHAT_ID
-    val timeoutMessage = stringResource(R.string.chat_request_timeout)
-    val offlineMessage = stringResource(R.string.chat_request_offline)
-    // A failed live turn stays out of the transcript. These two short strings
-    // are enough to redraw the error bubble after rotation.
-    var errorText by rememberSaveable(chatId) { mutableStateOf("") }
-    var retryText by rememberSaveable(chatId) { mutableStateOf("") }
 
-    // The list is the conversation plus, while Agent is "typing", one extra row
-    // (and, on the Personal Agent thread, the quick-action chips row).
-    val showError = errorText.isNotEmpty() && !agentTyping
+    // The list is the conversation plus, while Agent is "typing", one extra row.
     val rows = messages.size +
         (if (agentTyping) 1 else 0) +
-        (if (isPersonal) 1 else 0) +
         (if (showError) 1 else 0)
 
     // Keep the newest message in view. Keyed on the row count so it fires when a
     // message is added (and when the typing row or the error bubble appears).
     LaunchedEffect(rows, errorText) {
         if (rows > 0) listState.animateScrollToItem(rows - 1)
-    }
-
-    fun launchReply(text: String, recordUser: Boolean) {
-        // Guarded twice over: blank text, or a reply still in flight.
-        if (text.isEmpty() || agentTyping) return
-        if (recordUser) {
-            // The store is the single writer: the screen never holds a mutable copy
-            // of the transcript, so a message cannot be lost by a stale local list.
-            transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel()))
-            draftState.edit { replace(0, length, "") }
-            contextChips = emptyList()
-        }
-        errorText = ""
-        retryText = ""
-        agentTyping = true
-        // Offline until there is a session or an injected source. This branch is
-        // what the existing UI tests drive: a 900ms beat, then [AGENT_REPLY].
-        val source = chatDataSource
-        val useLive = source != null || TokenStore.token != null
-        val skillSnapshot = skills
-        replyJob = scope.launch {
-            if (!useLive) {
-                delay(AGENT_REPLY_DELAY_MS)
-                agentTyping = false
-                transcriptStore.append(chatId, SavedMessage(SavedMessage.AGENT, AGENT_REPLY, nowLabel()))
-            } else {
-                val actualSource = source ?: RemoteChatDataSource()
-                var streamedAny = false
-                try {
-                    withContext(Dispatchers.IO) {
-                        actualSource.streamMessage(
-                            chatId = chatId,
-                            text = text,
-                            skills = skillSnapshot,
-                            onChunk = { agentId, agentName, delta ->
-                                streamedAny = true
-                                agentTyping = false
-                                transcriptStore.appendOrUpdateStreaming(
-                                    chatId = chatId,
-                                    agentId = agentId,
-                                    agentName = agentName,
-                                    delta = delta,
-                                    time = nowLabel(),
-                                )
-                            },
-                            onAgentDone = { _, _ ->
-                                agentTyping = false
-                            },
-                        )
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: ApiError) {
-                    if (!streamedAny) {
-                        errorText = if (e.timedOut) timeoutMessage else e.userMessage
-                        if (e.retryable) retryText = text
-                    }
-                } catch (e: Exception) {
-                    if (!streamedAny) {
-                        errorText = e.message?.takeIf { it.isNotBlank() } ?: offlineMessage
-                        retryText = text
-                    }
-                } finally {
-                    agentTyping = false
-                }
-            }
-        }
-    }
-
-    fun send() {
-        launchReply(draftState.text.toString().trim(), recordUser = true)
-    }
-
-    // One tap resends the failed user prompt. That bubble is already in the
-    // thread, so Retry does not add a second copy of it.
-    fun retry() {
-        val text = retryText
-        if (text.isEmpty() || agentTyping) return
-        launchReply(text, recordUser = false)
-    }
-
-    // A new thread opened with a first message sends it exactly once: only
-    // while the retained store still holds no message for this chat id.
-    LaunchedEffect(chatId) {
-        val first = initialMessage?.trim().orEmpty()
-        transcriptStore.ensure(chatId, initialSeed.map { it.toSaved() })
-        if (first.isNotEmpty() && transcriptStore.threads.value[chatId].isNullOrEmpty()) {
-            draftState.edit { replace(0, length, first) }
-            send()
-        } else if (TokenStore.token != null && !isPersonal && !isDuaAgent && !chatId.startsWith("chat_")) {
-            // Load persistent conversation history from GET /api/conversations/:id/messages
-            scope.launch(Dispatchers.IO) {
-                try {
-                    val saved = RemoteConversationsDataSource().fetchMessages(chatId)
-                    if (saved.isNotEmpty()) {
-                        transcriptStore.ensure(chatId, saved)
-                    }
-                } catch (_: Exception) {}
-            }
-        }
-    }
-
-    // Stop: cancel the pending reply and drop the typing indicator. The user's
-    // message stays in the thread; Agent simply does not answer it.
-    fun stop() {
-        replyJob?.cancel()
-        replyJob = null
-        agentTyping = false
     }
 
     // Teamily canvas behind the thread. The top bar uses the same canvas colour
@@ -676,12 +978,8 @@ fun ChatScreen(
             } else TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // The two pinned agents carry their own badge in front of
-                        // the title (Personal: BotBadge, Dua Agent: SignalBotBadge).
-                        if (isPersonal) {
-                            BotBadge(32.dp)
-                            Spacer(Modifier.width(spacing.sm))
-                        } else if (isDuaAgent) {
+                        // The official agent carries its SignalBotBadge in front of the title.
+                        if (isOfficialAgent) {
                             SignalBotBadge(32.dp)
                             Spacer(Modifier.width(spacing.sm))
                         }
@@ -692,21 +990,29 @@ fun ChatScreen(
                                     style = DuaGenAITextStyles.rowTitle,
                                     color = MaterialTheme.colorScheme.onBackground,
                                 )
-                                if (isDuaAgent) {
+                                if (isOfficialAgent) {
                                     Spacer(Modifier.width(4.dp))
                                     VerifiedCheck()
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.logoMint),
-                                )
-                                Spacer(Modifier.width(spacing.xs))
+                                // The green dot means "this agent is always on".
+                                // A group has no agent, so it draws no dot.
+                                if (!isGroup) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.logoMint),
+                                    )
+                                    Spacer(Modifier.width(spacing.xs))
+                                }
                                 Text(
-                                    text = "Agent · always on",
+                                    text = if (isGroup) {
+                                        stringResource(R.string.chat_group_members)
+                                    } else {
+                                        stringResource(R.string.chat_agent_always_on)
+                                    },
                                     style = DuaGenAITextStyles.meta,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -716,17 +1022,17 @@ fun ChatScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     when {
-                        // Personal Agent: its badge is already in the title.
-                        isPersonal || isDuaAgent -> Unit
+                        // Official agent: its badge is already in the title.
+                        isOfficialAgent -> Unit
                         else -> {
                             PandaMark(
                                 size = 32.dp,
-                                contentDescription = "$chatTitle avatar",
+                                contentDescription = stringResource(R.string.cd_avatar, chatTitle),
                                 modifier = Modifier.padding(end = spacing.gutter),
                             )
                         }
@@ -770,7 +1076,16 @@ fun ChatScreen(
                     sending = agentTyping,
                     onStop = { stop() },
                     contextChips = contextChips,
-                    onDismissChip = { chip -> contextChips = contextChips - chip },
+                    onDismissChip = onRemoveContextChip,
+                    // Skills belong to agent threads (Dua Work or a made agent).
+                    onSkillsClick = if (
+                        skillsRepository != null && onOpenSkillLibrary != null &&
+                        (isOfficialAgent || onOpenAgentProfile != null)
+                    ) {
+                        { sheet = ComposerSheet.QuickSkills }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.padding(
                         top = 4.dp,
                         bottom = 16.dp,
@@ -796,9 +1111,7 @@ fun ChatScreen(
         ) {
             if (messages.isEmpty() && !agentTyping) {
                 // An honest empty thread: no scripted opener, just a hint that
-                // points at the composer. Centered in the pain area. The
-                // Personal Agent's quick-action chips live here too, so they
-                // stay on screen instead of being pushed out by this filler.
+                // points at the composer. Centered in the main area.
                 item {
                     Column(
                         modifier = Modifier
@@ -818,38 +1131,22 @@ fun ChatScreen(
                             style = DuaGenAITextStyles.snippet,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (isPersonal) {
-                            Spacer(Modifier.height(spacing.lg))
-                            QuickActionChips(
-                                label = stringResource(R.string.chat_empty_try_asking),
-                                actions = PERSONAL_AGENT_QUICK_ACTIONS,
-                                onPick = { prompt ->
-                                    if (!agentTyping) {
-                                        draftState.edit { replace(0, length, prompt) }
-                                        send()
-                                    }
-                                },
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            )
-                        } else {
-                            Spacer(Modifier.height(24.dp))
-                            ChatStarterChips(
-                                onPick = { prompt ->
-                                    if (!agentTyping) {
-                                        draftState.edit { replace(0, length, prompt) }
-                                        send()
-                                    }
-                                },
-                            )
-                        }
+                        Spacer(Modifier.height(24.dp))
+                        ChatStarterChips(
+                            onPick = { prompt ->
+                                if (!agentTyping) {
+                                    draftState.edit { replace(0, length, prompt) }
+                                    send()
+                                }
+                            },
+                        )
                     }
                 }
             }
             itemsIndexed(messages) { index, msg ->
                 val isLatest = index == messages.lastIndex
                 when (msg.who) {
-                    SavedMessage.AGENT -> AgentBubble(msg, chatTitle, isLatest = isLatest)
+                    SavedMessage.AGENT -> AgentBubble(msg, chatTitle, isLatest = isLatest && !agentTyping)
                     else -> UserBubble(msg, isLatest = isLatest)
                 }
             }
@@ -868,24 +1165,6 @@ fun ChatScreen(
             }
             if (agentTyping) {
                 item { TypingBubble(chatTitle) }
-            }
-            // Personal Agent, conversation underway: the same quick-action
-            // chips as its demo screen, under the messages. A chip sends its
-            // text like a typed message. (In an EMPTY thread the chips render
-            // inside the empty state above — this item would sit off screen.)
-            if (isPersonal && messages.isNotEmpty()) {
-                item {
-                    QuickActionChips(
-                        label = stringResource(R.string.chat_empty_try_asking),
-                        actions = PERSONAL_AGENT_QUICK_ACTIONS,
-                        onPick = { prompt ->
-                            if (!agentTyping) {
-                                draftState.edit { replace(0, length, prompt) }
-                                send()
-                            }
-                        },
-                    )
-                }
             }
         }
     }
@@ -911,11 +1190,26 @@ fun ChatScreen(
                 sheet = ComposerSheet.None
                 onOpenCreate?.invoke(key)
             },
-            onUpload = { sheet = ComposerSheet.None; showComingSoon() },
-            onPhotos = { sheet = ComposerSheet.None; showComingSoon() },
-            onCamera = { sheet = ComposerSheet.None; showComingSoon() },
-            onVideos = { sheet = ComposerSheet.None; showComingSoon() },
-            onVoiceCall = { sheet = ComposerSheet.None; showComingSoon() },
+            onUpload = {
+                sheet = ComposerSheet.None
+                launchDocumentPicker()
+            },
+            onPhotos = {
+                sheet = ComposerSheet.None
+                launchPhotoPicker()
+            },
+            onCamera = {
+                sheet = ComposerSheet.None
+                launchCameraCapture()
+            },
+            onVideos = {
+                sheet = ComposerSheet.None
+                launchVideoPicker()
+            },
+            onVoiceCall = {
+                sheet = ComposerSheet.None
+                onOpenVoiceLive()
+            },
             onExploreMore = { sheet = ComposerSheet.None; showComingSoon() },
             onAllAutomations = { sheet = ComposerSheet.None; showComingSoon() },
             onAutomate = { key ->
@@ -931,7 +1225,7 @@ fun ChatScreen(
                 sheet = ComposerSheet.None
                 val chip = contextLabels[key]
                 if (chip != null) {
-                    if (chip !in contextChips) contextChips = contextChips + chip
+                    if (chip !in contextChips) onAddContextChip(chip)
                 } else {
                     showComingSoon()
                 }
@@ -943,6 +1237,16 @@ fun ChatScreen(
             onDismiss = { sheet = ComposerSheet.None },
             skills = dynamicSkills ?: remoteSkills,
         )
+        ComposerSheet.QuickSkills -> if (skillsRepository != null) {
+            QuickSkillsSheet(
+                repository = skillsRepository,
+                onBrowseAll = {
+                    sheet = ComposerSheet.None
+                    onOpenSkillLibrary?.invoke()
+                },
+                onDismiss = { sheet = ComposerSheet.None },
+            )
+        }
         ComposerSheet.Mcp -> ComposerMcpSheet(
             mcpEnabled = mcp,
             onToggleMcp = toggleMcp,
@@ -950,6 +1254,119 @@ fun ChatScreen(
         )
         ComposerSheet.None -> Unit
     }
+}
+
+/** Maximum characters read from a text attachment so user turns stay within `CHAT_USER_TURN_MAX_CHARS`. */
+internal const val MAX_ATTACHMENT_TEXT_CHARS = 4_000
+
+/** Maximum raw bytes read when inspecting a picked document or media URI. */
+private const val MAX_ATTACHMENT_READ_BYTES = 32 * 1024
+
+private val TEXT_ATTACHMENT_EXTENSIONS = setOf(
+    "txt", "md", "markdown", "json", "csv", "tsv", "xml", "yaml", "yml",
+    "html", "htm", "css", "js", "mjs", "ts", "tsx", "jsx", "kt", "kts",
+    "java", "py", "sh", "sql", "toml", "ini", "cfg", "log",
+)
+
+/**
+ * Resolves a picked document/photo/video [uri] into a [ChatAttachment] containing
+ * a human-readable chip label and a prompt context block (including UTF-8 text
+ * snippet for text/code files, or metadata summary for binary/media files).
+ */
+internal fun readChatAttachmentFromUri(
+    context: Context,
+    uri: Uri,
+    fallbackName: String,
+    forcedMimePrefix: String? = null,
+): ChatAttachment? {
+    val resolver = context.contentResolver
+    var displayName: String? = null
+    var sizeBytes: Long? = null
+    runCatching {
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                    displayName = cursor.getString(nameIndex)?.trim()?.takeIf { it.isNotEmpty() }
+                }
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    sizeBytes = cursor.getLong(sizeIndex).takeIf { it >= 0L }
+                }
+            }
+        }
+    }
+    val rawName = displayName
+        ?: uri.lastPathSegment?.substringAfterLast('/')?.trim()?.takeIf { it.isNotEmpty() }
+        ?: fallbackName
+    val safeName = rawName.replace('\n', ' ').replace('\r', ' ').trim().ifEmpty { fallbackName }
+    val resolvedMime = resolver.getType(uri)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: when {
+            forcedMimePrefix == "image/" -> "image/jpeg"
+            forcedMimePrefix == "video/" -> "video/mp4"
+            else -> null
+        }
+    val ext = safeName.substringAfterLast('.', "").lowercase()
+    val isTextLike = forcedMimePrefix == null && (
+        resolvedMime?.startsWith("text/") == true ||
+            resolvedMime == "application/json" ||
+            resolvedMime == "application/xml" ||
+            resolvedMime == "application/javascript" ||
+            ext in TEXT_ATTACHMENT_EXTENSIONS
+        )
+
+    val textSnippet: String? = if (isTextLike) {
+        runCatching {
+            resolver.openInputStream(uri)?.use { stream ->
+                val buffer = ByteArray(MAX_ATTACHMENT_READ_BYTES)
+                var total = 0
+                while (total < buffer.size) {
+                    val read = stream.read(buffer, total, buffer.size - total)
+                    if (read <= 0) break
+                    total += read
+                }
+                if (total == 0) {
+                    ""
+                } else {
+                    val slice = buffer.copyOf(total)
+                    // Skip binary files masquerading as text (containing NUL bytes).
+                    if (slice.any { it == 0.toByte() }) {
+                        null
+                    } else {
+                        slice.toString(Charsets.UTF_8).take(MAX_ATTACHMENT_TEXT_CHARS).trim()
+                    }
+                }
+            }
+        }.getOrNull()
+    } else {
+        null
+    }
+
+    val metaParts = buildList {
+        resolvedMime?.let { add(it) }
+        sizeBytes?.let { add(formatAttachmentSize(it)) }
+    }
+    val metaSuffix = if (metaParts.isNotEmpty()) " (${metaParts.joinToString(", ")})" else ""
+    val promptBlock = if (!textSnippet.isNullOrBlank()) {
+        "[Attached file: $safeName$metaSuffix]\n```\n$textSnippet\n```"
+    } else {
+        val kind = when {
+            forcedMimePrefix == "image/" || resolvedMime?.startsWith("image/") == true -> "photo"
+            forcedMimePrefix == "video/" || resolvedMime?.startsWith("video/") == true -> "video"
+            else -> "file"
+        }
+        "[Attached $kind: $safeName$metaSuffix]"
+    }
+    return ChatAttachment(
+        chipLabel = safeName,
+        promptBlock = promptBlock,
+    )
+}
+
+internal fun formatAttachmentSize(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> "${bytes / 1024L} KB"
+    else -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
 /**
@@ -960,18 +1377,19 @@ fun ChatScreen(
 @Composable
 private fun TypingBubble(chatTitle: String) {
     val spacing = LocalDuaGenAISpacing.current
+    val typingCd = stringResource(R.string.chat_typing_cd)
     Row(verticalAlignment = Alignment.Bottom) {
         PandaMark(
             size = 28.dp,
-            contentDescription = "$chatTitle bubble",
+            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
         Spacer(Modifier.width(spacing.sm))
         Surface(
-            shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 8.dp),
+            shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
             modifier = Modifier.semantics {
-                contentDescription = "Agent is typing"
+                contentDescription = typingCd
                 liveRegion = LiveRegionMode.Polite
             },
         ) {
@@ -1013,11 +1431,11 @@ private fun ChatErrorBubble(
     Row(verticalAlignment = Alignment.Bottom) {
         PandaMark(
             size = 28.dp,
-            contentDescription = "$chatTitle bubble",
+            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
         Spacer(Modifier.width(spacing.sm))
         Surface(
-            shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 8.dp),
+            shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.errorContainer,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
             modifier = Modifier
@@ -1027,10 +1445,7 @@ private fun ChatErrorBubble(
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(
                     text = message,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                    ),
+                    style = DuaGenAITextStyles.chatBody,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
                 if (onRetry != null) {
@@ -1061,12 +1476,12 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
     Row(verticalAlignment = Alignment.Bottom) {
         PandaMark(
             size = 28.dp,
-            contentDescription = "$effectiveTitle bubble",
+            contentDescription = stringResource(R.string.chat_bubble_cd, effectiveTitle),
         )
         Spacer(Modifier.width(spacing.sm))
         Column {
             Surface(
-                shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 8.dp),
+                shape = DuaGenAITheme.shapes.agentBubble,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                 modifier = Modifier
@@ -1076,19 +1491,14 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
                         else Modifier,
                     ),
             ) {
-                Text(
-                    text = formatChatMarkdown(msg.text),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.None,
-                        ),
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                )
+                // Parsed once per text, not on every recomposition; selectable
+                // so a long press offers the system Copy / Select all toolbar.
+                SelectionContainer {
+                    ChatMarkdown(
+                        raw = msg.text,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(4.dp))
             Row(
@@ -1125,7 +1535,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
     ) {
         Column(horizontalAlignment = Alignment.End) {
             Surface(
-                shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp),
+                shape = TeamilyShapes.userBubble,
                 color = palette.bubbleUser,
                 modifier = Modifier
                     .widthIn(max = 300.dp)
@@ -1136,14 +1546,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
             ) {
                 Text(
                     text = msg.text,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.None,
-                        ),
-                    ),
+                    style = DuaGenAITextStyles.chatBody,
                     color = palette.bubbleUserText,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
@@ -1168,24 +1571,12 @@ private fun ChatStarterChips(
     modifier: Modifier = Modifier,
 ) {
     val starters = listOf(
-        Triple(
-            stringResource(R.string.chat_starter_plan_day),
-            Icons.Outlined.CalendarToday,
-            stringResource(R.string.chat_starter_plan_day),
-        ),
-        Triple(
-            stringResource(R.string.chat_starter_draft_reply),
-            Icons.Outlined.EditNote,
-            stringResource(R.string.chat_starter_draft_reply),
-        ),
-        Triple(
-            stringResource(R.string.chat_starter_brainstorm),
-            Icons.Outlined.Lightbulb,
-            stringResource(R.string.chat_starter_brainstorm),
-        ),
+        stringResource(R.string.chat_starter_plan_day) to Icons.Outlined.CalendarToday,
+        stringResource(R.string.chat_starter_draft_reply) to Icons.Outlined.EditNote,
+        stringResource(R.string.chat_starter_brainstorm) to Icons.Outlined.Lightbulb,
     )
     val isDark = DuaGenAITheme.isDark
-    val chipColor = if (isDark) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val chipColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val chipBorder = if (isDark) {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     } else {
@@ -1198,7 +1589,7 @@ private fun ChatStarterChips(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        starters.forEach { (text, icon, _) ->
+        starters.forEach { (text, icon) ->
             Surface(
                 onClick = { onPick(text) },
                 shape = RoundedCornerShape(20.dp),
@@ -1234,6 +1625,647 @@ private fun ChatStarterChips(
     }
 }
 
+// ---------------------------------------------------------------------------
+// Voice Live
+// ---------------------------------------------------------------------------
+
+/**
+ * Full-screen Voice Live Screen inspired by Gemini Live, styled in
+ * Dua Gen AI's Material 3 1.5 green palette.
+ *
+ * Stateless about the call: [uiState] comes from `VoiceLiveViewModel`
+ * (feature/voice) through `VoiceLiveRoute`, which also owns the mic and
+ * camera grants. Called without them (previews) it renders an idle call.
+ */
+@Composable
+fun VoiceLiveScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    userName: String = "",
+    uiState: VoiceLiveUiState = VoiceLiveUiState(),
+    signedIn: Boolean = true,
+    audioPermission: AudioPermissionState? = null,
+    cameraPermissionDenied: Boolean = false,
+    onMicMutedChange: (Boolean) -> Unit = {},
+    onSpeakerMutedChange: (Boolean) -> Unit = {},
+    onCameraToggle: () -> Unit = {},
+    onSwitchCamera: () -> Unit = {},
+    onReconnect: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {},
+) {
+    val isDark = DuaGenAITheme.isDark
+    val palette = teamilyPalette()
+
+    val micPermission = audioPermission ?: rememberAudioPermission().also {
+        RequestAudioPermissionOnOpen(it)
+    }
+
+    val isMicMuted = uiState.micMuted
+    val isCameraOn = uiState.cameraOn
+    val isSpeakerMuted = uiState.speakerMuted
+    var isCaptionsOn by remember { mutableStateOf(false) }
+    val micActive = micPermission.granted && !isMicMuted
+    val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
+
+    val glowAlpha = if (isDark) 0.28f else 0.52f
+    val backgroundBrush = Brush.verticalGradient(
+        0.0f to MaterialTheme.colorScheme.surface,
+        0.48f to MaterialTheme.colorScheme.surface,
+        0.76f to MaterialTheme.colorScheme.primaryContainer.copy(alpha = glowAlpha * 0.45f),
+        1.0f to MaterialTheme.colorScheme.primaryContainer.copy(alpha = glowAlpha),
+    )
+
+    val reduceMotion = rememberReduceMotion()
+    val pulseScale: Float
+    val auraAlpha: Float
+    if (reduceMotion) {
+        pulseScale = 1f
+        auraAlpha = 0.45f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "VoiceLivePulse")
+        pulseScale = infiniteTransition.animateFloat(
+            initialValue = 0.88f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "PulseScale",
+        ).value
+        auraAlpha = infiniteTransition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 0.65f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "AuraAlpha",
+        ).value
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(backgroundBrush),
+    ) {
+        // Main vertical content
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars),
+        ) {
+            // Top Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Minimize handle (=) matching Gemini Live layout
+                val backCd = stringResource(R.string.back)
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .semantics { contentDescription = backCd },
+                ) {
+                    Column(
+                        modifier = Modifier.size(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.Start,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(2.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(MaterialTheme.colorScheme.onSurface),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(2.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(MaterialTheme.colorScheme.onSurface),
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = { isCaptionsOn = !isCaptionsOn },
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (isCaptionsOn) {
+                                Icons.Outlined.ClosedCaption
+                            } else {
+                                Icons.Outlined.ClosedCaptionDisabled
+                            },
+                            contentDescription = stringResource(R.string.voice_live_captions_cd),
+                            tint = if (isCaptionsOn) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { onSpeakerMutedChange(!isSpeakerMuted) },
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (isSpeakerMuted) {
+                                Icons.AutoMirrored.Outlined.VolumeOff
+                            } else {
+                                Icons.AutoMirrored.Outlined.VolumeUp
+                            },
+                            contentDescription = stringResource(R.string.voice_live_speaker_cd),
+                            tint = if (isSpeakerMuted) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { /* More options */ },
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreHoriz,
+                            contentDescription = stringResource(R.string.voice_live_more_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            // Active-camera indicator: shown while frames are going to Gemini,
+            // with the front/back switch and the vision time guard.
+            if (cameraLive) {
+                VoiceLiveCameraIndicator(
+                    facing = uiState.cameraFacing,
+                    secondsLeft = uiState.visionSecondsLeft,
+                    onSwitchCamera = onSwitchCamera,
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Callout Speech Bubble: "Get Live Translations"
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = if (isDark) 2.dp else 6.dp,
+                border = if (isDark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.voice_live_callout_title),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = TeamilySansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.voice_live_callout_subtitle),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = TeamilySansFontFamily,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            // Center Visualizer & Headline
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                // Pulsing Center Star / Mark
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(96.dp),
+                ) {
+                    // Soft glowing aura behind the star
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .alpha(auraAlpha)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
+                    )
+
+                    PandaMark(
+                        size = 52.dp,
+                        contentDescription = null,
+                    )
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                // Headline ("Hi Fareed, what's the plan?" or default greeting)
+                val headline = if (userName.isNotBlank()) {
+                    stringResource(R.string.voice_live_greeting_name, userName)
+                } else {
+                    stringResource(R.string.voice_live_greeting)
+                }
+
+                Text(
+                    text = headline,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = TeamilySansFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 28.sp,
+                        lineHeight = 36.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                // Status indication
+                val callProblem = uiState.phase == VoiceLivePhase.Failed || uiState.limitReached
+                val statusText = when {
+                    !micPermission.granted -> stringResource(R.string.voice_live_mic_permission_needed)
+                    !signedIn -> stringResource(R.string.voice_live_sign_in)
+                    uiState.limitReached -> stringResource(R.string.voice_live_limit_reached)
+                    uiState.phase == VoiceLivePhase.Failed ->
+                        uiState.errorMessage ?: stringResource(R.string.voice_live_error)
+                    uiState.phase == VoiceLivePhase.Connecting -> stringResource(R.string.voice_live_connecting)
+                    uiState.phase == VoiceLivePhase.Ended -> stringResource(R.string.voice_live_ended)
+                    isMicMuted -> stringResource(R.string.voice_live_paused)
+                    uiState.modelSpeaking -> stringResource(R.string.voice_live_speaking)
+                    else -> stringResource(R.string.voice_live_listening)
+                }
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = TeamilySansFontFamily,
+                    ),
+                    color = if (!micActive || callProblem) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("voice_live_status"),
+                )
+
+                // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
+                val canReconnect = micPermission.granted && signedIn && (
+                    uiState.limitReached ||
+                        uiState.phase == VoiceLivePhase.Failed ||
+                        uiState.phase == VoiceLivePhase.Ended
+                    )
+                if (canReconnect) {
+                    Spacer(Modifier.height(16.dp))
+                    FilledTonalButton(
+                        onClick = onReconnect,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_reconnect_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_reconnect))
+                    }
+                }
+
+                if (cameraPermissionDenied) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.voice_live_camera_permission_needed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(
+                        onClick = onOpenAppSettings,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_camera_settings_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_mic_permission_settings))
+                    }
+                }
+
+                if (!micPermission.granted) {
+                    Spacer(Modifier.height(16.dp))
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .widthIn(max = 360.dp)
+                            .fillMaxWidth()
+                            .testTag("voice_live_mic_permission_card"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.voice_live_mic_permission_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                FilledTonalButton(
+                                    onClick = micPermission.request,
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("voice_live_allow_mic_button"),
+                                ) {
+                                    Text(stringResource(R.string.voice_live_mic_permission_allow))
+                                }
+                                if (micPermission.denied) {
+                                    TextButton(
+                                        onClick = micPermission.openSettings,
+                                        modifier = Modifier
+                                            .minTouchTarget()
+                                            .testTag("voice_live_mic_settings_button"),
+                                    ) {
+                                        Text(stringResource(R.string.voice_live_mic_permission_settings))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bottom Control Dock (5 floating pill controls)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 1. Add context button
+                VoiceLiveCircleButton(
+                    icon = Icons.Outlined.Add,
+                    contentDescription = stringResource(R.string.voice_live_add_cd),
+                    onClick = { /* Add context action */ },
+                    isDark = isDark,
+                )
+
+                // 2. Video camera toggle button
+                VoiceLiveCircleButton(
+                    icon = if (isCameraOn) Icons.Outlined.Videocam else Icons.Outlined.VideocamOff,
+                    contentDescription = stringResource(R.string.voice_live_camera_cd),
+                    onClick = onCameraToggle,
+                    isDark = isDark,
+                    tint = if (isCameraOn) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+
+                // 3. Center Speaking Visualizer capsule
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = if (isDark) 2.dp else 8.dp,
+                    border = if (isDark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+                    modifier = Modifier
+                        .width(116.dp)
+                        .height(54.dp)
+                        .shadow(
+                            elevation = if (isDark) 2.dp else 6.dp,
+                            shape = RoundedCornerShape(28.dp),
+                            ambientColor = palette.restingShadowAmbient,
+                            spotColor = palette.restingShadowSpot,
+                        ),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.surface,
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f * pulseScale),
+                                    ),
+                                ),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // Subtle wave bars with breathing motion (calm when muted or awaiting permission)
+                        val waveScale = if (micActive) pulseScale else 0.65f
+                        val waveColor = if (micActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(3.dp)
+                                    .height(12.dp * waveScale)
+                                    .clip(CircleShape)
+                                    .background(waveColor),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(3.dp)
+                                    .height(20.dp * waveScale)
+                                    .clip(CircleShape)
+                                    .background(waveColor),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(3.dp)
+                                    .height(15.dp * waveScale)
+                                    .clip(CircleShape)
+                                    .background(waveColor),
+                            )
+                        }
+                    }
+                }
+
+                // 4. Mic mute / permission toggle button
+                VoiceLiveCircleButton(
+                    icon = if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+                    contentDescription = stringResource(R.string.voice_live_mic_cd),
+                    onClick = {
+                        if (!micPermission.granted) {
+                            micPermission.request()
+                        } else {
+                            onMicMutedChange(!isMicMuted)
+                        }
+                    },
+                    isDark = isDark,
+                    tint = if (!micActive) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+
+                // 5. Close / End button
+                VoiceLiveCircleButton(
+                    icon = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.voice_live_end_cd),
+                    onClick = onBack,
+                    isDark = isDark,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "Camera on" pill with the front/back switch. The dot and the label make the
+ * camera's state visible at all times while frames leave the phone.
+ */
+@Composable
+private fun VoiceLiveCameraIndicator(
+    facing: VoiceLiveCameraFacing,
+    secondsLeft: Int?,
+    onSwitchCamera: () -> Unit,
+) {
+    val label = if (facing == VoiceLiveCameraFacing.Front) {
+        stringResource(R.string.voice_live_camera_on_front)
+    } else {
+        stringResource(R.string.voice_live_camera_on_back)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .testTag("voice_live_camera_indicator"),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.errorContainer,
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.error),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (secondsLeft != null) {
+                        stringResource(
+                            R.string.voice_live_camera_time_left,
+                            label,
+                            secondsLeft / 60,
+                            secondsLeft % 60,
+                        )
+                    } else {
+                        label
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                IconButton(
+                    onClick = onSwitchCamera,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("voice_live_switch_camera_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Cameraswitch,
+                        contentDescription = stringResource(R.string.voice_live_switch_camera_cd),
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceLiveCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    val palette = teamilyPalette()
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = if (isDark) 2.dp else 6.dp,
+        border = if (isDark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+        modifier = modifier
+            .size(52.dp)
+            .shadow(
+                elevation = if (isDark) 2.dp else 4.dp,
+                shape = CircleShape,
+                ambientColor = palette.restingShadowAmbient,
+                spotColor = palette.restingShadowSpot,
+            )
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Previews
+// ---------------------------------------------------------------------------
+
 @Preview(name = "Chat — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun ChatLight() = DuaGenAITheme(darkTheme = false) {
@@ -1268,4 +2300,16 @@ private fun ChatEmptyStateLightPreview() = DuaGenAITheme(darkTheme = false) {
 @Composable
 private fun ChatEmptyStateDarkPreview() = DuaGenAITheme(darkTheme = true) {
     ChatScreen(chatId = SAMPLE_CHAT_ID, chatTitle = "Webpage Developer", seed = emptyList())
+}
+
+@Preview(name = "Voice Live — Light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun VoiceLiveLightPreview() = DuaGenAITheme(darkTheme = false) {
+    VoiceLiveScreen(onBack = {}, userName = "Fareed")
+}
+
+@Preview(name = "Voice Live — Dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun VoiceLiveDarkPreview() = DuaGenAITheme(darkTheme = true) {
+    VoiceLiveScreen(onBack = {}, userName = "Fareed")
 }

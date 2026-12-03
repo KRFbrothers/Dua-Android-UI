@@ -1,0 +1,244 @@
+package ai.duagenai.design.feature.settings
+
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.data.SettingsRepository
+import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.screens.NotificationSetting
+import ai.duagenai.design.screens.ThemeMode
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Settings, Profile, Appearance, Notifications and Storage business logic.
+ *
+ * [bind] attaches the current [SettingsRepository] and account source so a
+ * test override or a Preview-built store is what this ViewModel talks to, not
+ * a stale instance.
+ */
+class SettingsViewModel(
+    initialSettings: SettingsRepository? = null,
+    initialAccount: RemoteAccountDataSource? = null,
+    initialClearSession: (suspend () -> Unit)? = null,
+    initialIsSignedIn: (() -> Boolean)? = null,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(SettingsUiState())
+    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<SettingsUiEvent>(Channel.BUFFERED)
+    val events: Flow<SettingsUiEvent> = _events.receiveAsFlow()
+
+    private var settings: SettingsRepository? = null
+    private var account: RemoteAccountDataSource? = null
+    private var clearSession: (suspend () -> Unit)? = null
+    private var isSignedIn: () -> Boolean = { TokenStore.isSignedIn }
+    private var collectJob: Job? = null
+    private var sessionJob: Job? = null
+
+    init {
+        if (initialSettings != null || initialAccount != null ||
+            initialClearSession != null || initialIsSignedIn != null
+        ) {
+            bind(
+                settings = initialSettings,
+                account = initialAccount,
+                clearSession = initialClearSession,
+                isSignedIn = initialIsSignedIn,
+            )
+        }
+    }
+
+    fun bind(
+        settings: SettingsRepository? = this.settings,
+        account: RemoteAccountDataSource? = this.account,
+        clearSession: (suspend () -> Unit)? = this.clearSession,
+        isSignedIn: (() -> Boolean)? = null,
+    ) {
+        if (isSignedIn != null) this.isSignedIn = isSignedIn
+        if (clearSession != null) this.clearSession = clearSession
+        if (account != null) this.account = account
+        if (sessionJob == null) {
+            sessionJob = viewModelScope.launch {
+                TokenStore.session.collect { token ->
+                    _uiState.update { it.copy(signedIn = token != null) }
+                }
+            }
+        }
+        if (settings != null && settings !== this.settings) {
+            this.settings = settings
+            startCollecting(settings)
+        }
+    }
+
+    private fun startCollecting(store: SettingsRepository) {
+        collectJob?.cancel()
+        collectJob = viewModelScope.launch {
+            launch { store.themeMode.collect { v -> _uiState.update { it.copy(themeMode = v) } } }
+            launch { store.storageUsedGb.collect { v -> _uiState.update { it.copy(storageUsedGb = v) } } }
+            launch { store.storageTotalGb.collect { v -> _uiState.update { it.copy(storageTotalGb = v) } } }
+            launch { store.notifications.collect { v -> _uiState.update { it.copy(notifications = v) } } }
+            launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
+            launch { store.profilePhotoVersion.collect { v -> _uiState.update { it.copy(profilePhotoVersion = v) } } }
+            launch { store.profileName.collect { v -> _uiState.update { it.copy(profileName = v) } } }
+            launch { store.profileAbout.collect { v -> _uiState.update { it.copy(profileAbout = v) } } }
+            launch { store.profileUsername.collect { v -> _uiState.update { it.copy(profileUsername = v) } } }
+            launch { store.profilePhone.collect { v -> _uiState.update { it.copy(profilePhone = v) } } }
+            launch { store.profileLinks.collect { v -> _uiState.update { it.copy(profileLinks = v) } } }
+            launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
+            launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) = launchWrite { it.setThemeMode(mode) }
+
+    fun setNotification(setting: NotificationSetting, enabled: Boolean) =
+        launchWrite { it.setNotification(setting, enabled) }
+
+    fun clearCache() = launchWrite { it.setStorageUsedGb(SettingsStore.CLEARED_STORAGE_USED_GB) }
+
+    fun setProfileName(value: String, nameSyncFailedMessage: String) {
+        viewModelScope.launch {
+            val store = settings ?: return@launch
+            try {
+                store.setProfileName(value)
+                if (isSignedIn() && value.isNotBlank()) {
+                    try {
+                        (account ?: RemoteAccountDataSource()).saveDisplayName(value)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        _events.send(SettingsUiEvent.ShowMessage(nameSyncFailedMessage))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _events.send(SettingsUiEvent.ShowMessage(e.message ?: nameSyncFailedMessage))
+            }
+        }
+    }
+
+    fun setProfileAbout(value: String) = launchWrite { it.setProfileAbout(value) }
+    fun setProfileUsername(value: String) = launchWrite { it.setProfileUsername(value) }
+    fun setProfilePhone(value: String) = launchWrite { it.setProfilePhone(value) }
+    fun setProfileLinks(value: String) = launchWrite { it.setProfileLinks(value) }
+
+    fun saveProfilePhoto(bitmap: Bitmap) = launchWrite { it.saveProfilePhoto(bitmap) }
+
+    suspend fun saveProfilePhotoFromUri(uri: Uri): Boolean {
+        val store = settings ?: return false
+        return try {
+            store.saveProfilePhotoFromUri(uri) != null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun clearProfilePhoto() = launchWrite { it.clearProfilePhoto() }
+
+    fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
+    fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }
+    fun forgetAgent(agentId: String) = launchWrite { it.forgetAgent(agentId) }
+
+    /**
+     * Confirm-and-sign-out: the server is called first, the token is cleared
+     * even if that call fails, then [SettingsUiEvent.SignedOut] is emitted so
+     * the host can send the user Home. [CancellationException] is always re-thrown.
+     */
+    fun signOut() {
+        viewModelScope.launch {
+            try {
+                try {
+                    (account ?: RemoteAccountDataSource()).logout()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Token is still cleared — same contract as SettingsScreen.
+                }
+                clearSession?.invoke()
+                _events.send(SettingsUiEvent.SignedOut)
+            } catch (e: CancellationException) {
+                throw e
+            }
+        }
+    }
+
+    /**
+     * Password reset. [onResult] receives the success or failure message so the
+     * existing SignInDialog can show it in place. [CancellationException] is
+     * always re-thrown (the previous dialog path swallowed it).
+     */
+    fun resetPassword(email: String, onResult: (String?) -> Unit, sentMessage: String, failedMessage: String) {
+        viewModelScope.launch {
+            try {
+                (account ?: RemoteAccountDataSource()).resetPassword(email)
+                onResult(sentMessage)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onResult(e.message?.takeIf { it.isNotBlank() } ?: failedMessage)
+            }
+        }
+    }
+
+    private fun launchWrite(block: suspend (SettingsRepository) -> Unit) {
+        val store = settings ?: return
+        viewModelScope.launch {
+            try {
+                block(store)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val message = e.message?.takeIf { it.isNotBlank() } ?: return@launch
+                _events.send(SettingsUiEvent.ShowMessage(message))
+            }
+        }
+    }
+
+    companion object {
+        val SETTINGS_KEY = object : CreationExtras.Key<SettingsRepository> {}
+        val ACCOUNT_KEY = object : CreationExtras.Key<RemoteAccountDataSource> {}
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { create(this) }
+        }
+
+        fun create(extras: CreationExtras): SettingsViewModel {
+            val app = extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
+            val container = (app as? DuaGenAIApplication)?.containerOrNull
+            val settings = extras[SETTINGS_KEY] ?: container?.settingsStore
+            val account = extras[ACCOUNT_KEY] ?: container?.accountDataSource
+            val ctx = app?.applicationContext
+            return SettingsViewModel(
+                initialSettings = settings,
+                initialAccount = account,
+                initialClearSession = if (ctx != null) {
+                    { TokenStore.clearEncryptedToken(ctx) }
+                } else {
+                    null
+                },
+                initialIsSignedIn = { TokenStore.isSignedIn },
+            )
+        }
+    }
+}
