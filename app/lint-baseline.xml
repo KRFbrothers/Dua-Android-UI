@@ -2,50 +2,6 @@
 <issues format="6" by="lint 9.1.1" type="baseline" client="gradle" dependencies="false" name="AGP (9.1.1)" variant="all" version="9.1.1">
 
     <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="            encrypted.edit().putString(probeKey, &quot;ok&quot;).commit()"
-        errorLine2="                                                       ~~~~~~~~">
-        <location
-            file="src/main/java/ai/duagenai/design/data/SessionStore.kt"
-            line="136"
-            column="56"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="            encrypted.edit().remove(probeKey).commit()"
-        errorLine2="                                              ~~~~~~~~">
-        <location
-            file="src/main/java/ai/duagenai/design/data/SessionStore.kt"
-            line="138"
-            column="47"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        editor.commit()"
-        errorLine2="               ~~~~~~~~">
-        <location
-            file="src/main/java/ai/duagenai/design/data/SessionStore.kt"
-            line="161"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        getEncryptedPrefs(context).edit().remove(KEY_AUTH_TOKEN).commit()"
-        errorLine2="                                                                 ~~~~~~~~">
-        <location
-            file="src/main/java/ai/duagenai/design/data/SessionStore.kt"
-            line="183"
-            column="66"/>
-    </issue>
-
-    <issue
         id="OldTargetApi"
         message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
         errorLine1="        targetSdk = 36"

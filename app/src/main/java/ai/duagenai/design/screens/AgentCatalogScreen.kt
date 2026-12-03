@@ -638,8 +638,21 @@ private fun TeamCreatePane(
 
     BackHandler(onBack = onBack)
     LaunchedEffect(template.slug) {
-        val me = runCatching { loadAccountId() }.getOrNull()
-        friends = runCatching { loadCircle() }.getOrDefault(emptyList()).filter { it.userId != me }
+        val me = try {
+            loadAccountId()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        val circle = try {
+            loadCircle()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+        friends = circle.filter { it.userId != me }
     }
 
     Scaffold(

@@ -13,6 +13,7 @@ import ai.duagenai.design.data.WriteResult
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -87,6 +88,26 @@ class CreateDocumentWiringTest {
         } finally {
             TokenStore.clearEncryptedToken(context)
         }
+    }
+
+    @Test
+    fun loginScreenMasksTokenByDefaultAndTogglesPlaintext() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                LoginScreen()
+            }
+        }
+
+        val input = compose.onNodeWithTag("login_token_input").performScrollTo()
+        assertTrue(SemanticsProperties.Password in input.fetchSemanticsNode().config)
+
+        compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(SemanticsProperties.Password !in compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config)
+
+        compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(SemanticsProperties.Password in compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config)
     }
 
     @Test

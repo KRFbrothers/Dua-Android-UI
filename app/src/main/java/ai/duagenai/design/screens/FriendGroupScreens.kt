@@ -76,6 +76,15 @@ import kotlinx.coroutines.launch
 /** How often an open group checks for new messages (Phase 4 adds push). */
 private const val GROUP_REFRESH_MS = 5_000L
 
+/** Runs a best-effort suspend call without swallowing coroutine cancellation. */
+private suspend inline fun <T> bestEffort(block: () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}
+
 /**
  * Settings → Friend groups: the friend groups this account owns or was added
  * to, and a button to start a new one.
@@ -289,8 +298,8 @@ fun FriendGroupScreen(
     }
 
     LaunchedEffect(conversationId) {
-        runCatching { me = dataSource.accountId() }
-        runCatching { circle = dataSource.circle() }
+        bestEffort { dataSource.accountId() }?.let { me = it }
+        bestEffort { dataSource.circle() }?.let { circle = it }
         while (true) {
             reload()
             delay(GROUP_REFRESH_MS)
@@ -729,7 +738,7 @@ internal fun ArtifactSharePanel(
     val youLabel = stringResource(R.string.friend_group_you)
     val someoneLabel = stringResource(R.string.friend_group_someone)
     LaunchedEffect(artifactId) {
-        runCatching { circle = dataSource.circle() }
+        bestEffort { dataSource.circle() }?.let { circle = it }
         try {
             sharedInto = dataSource.artifactShares(artifactId)
         } catch (e: CancellationException) {
