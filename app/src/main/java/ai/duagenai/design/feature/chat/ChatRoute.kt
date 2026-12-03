@@ -82,6 +82,7 @@ fun ChatRoute(
         interrupted = stringResource(R.string.chat_reply_interrupted),
         replyFailed = stringResource(R.string.chat_reply_failed),
         defaultConversationTitle = stringResource(R.string.chat_default_title),
+        actionFailed = stringResource(R.string.chat_approval_error_generic),
     )
     val context = LocalContext.current
     val factory = remember(context) {
@@ -174,6 +175,8 @@ fun ChatRoute(
         },
         onStop = viewModel::onStop,
         onRetry = { viewModel.retryLastFailed(skills) },
+        onApproveAction = { id -> viewModel.reviewApproval(id, approve = true) },
+        onRejectAction = { id -> viewModel.reviewApproval(id, approve = false) },
         onAddContextChip = viewModel::addContextChip,
         onAddAttachment = viewModel::addAttachment,
         onRemoveContextChip = viewModel::removeContextChip,

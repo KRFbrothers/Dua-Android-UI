@@ -112,11 +112,24 @@
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
     <string name="chat_thinking">Thinking...</string>
+    <string name="chat_progress_cd">Agent status: %1$s</string>
     <string name="chat_request_timeout">The reply took too long. Tap Retry.</string>
     <string name="chat_retry">Retry</string>
     <string name="chat_reply_empty">Dua sent an empty reply. Tap Retry.</string>
     <string name="chat_reply_interrupted">The reply stopped before it finished. Please try again.</string>
     <string name="chat_reply_failed">Something went wrong with this reply. Tap Retry.</string>
+    <string name="chat_approval_badge">Approval needed</string>
+    <string name="chat_approval_approve">Approve</string>
+    <string name="chat_approval_reject">Reject</string>
+    <string name="chat_approval_submitting">Submitting\u2026</string>
+    <string name="chat_approval_done">Approved</string>
+    <string name="chat_approval_rejected">Rejected</string>
+    <string name="chat_approval_failed">Failed</string>
+    <string name="chat_approval_show_diff">Show diff</string>
+    <string name="chat_approval_hide_diff">Hide diff</string>
+    <string name="chat_approval_diff_truncated">Diff preview truncated</string>
+    <string name="chat_approval_expires_min">Expires in %1$d min</string>
+    <string name="chat_approval_error_generic">Couldn\'t submit that decision. Please try again.</string>
     <!-- Voice Dictation & Voice Note Recording -->
     <string name="voice_dictate_prompt">Speak to type...</string>
     <string name="voice_dictate_unavailable">Speech recognition is not available on this device</string>

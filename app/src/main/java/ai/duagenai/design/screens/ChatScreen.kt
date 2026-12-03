@@ -3,6 +3,7 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.SkillItem
@@ -52,6 +53,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -81,6 +83,7 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -89,6 +92,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -750,6 +754,8 @@ fun ChatScreen(
     onSend: () -> Unit = {},
     onStop: () -> Unit = {},
     onRetry: () -> Unit = {},
+    onApproveAction: (String) -> Unit = {},
+    onRejectAction: (String) -> Unit = {},
     onAddContextChip: (String) -> Unit = {},
     onAddAttachment: (ChatAttachment) -> Unit = {},
     onRemoveContextChip: (String) -> Unit = {},
@@ -773,6 +779,8 @@ fun ChatScreen(
     val isOfficialAgent = uiState.isOfficialAgent
     val messages = uiState.messages
     val agentTyping = uiState.isStreaming
+    val progressStatus = uiState.progressStatus
+    val pendingApprovals = uiState.pendingApprovals
     val contextChips = uiState.contextChips
     val errorText = uiState.errorMessage.orEmpty()
     val retryText = uiState.failedPrompt.orEmpty()
@@ -937,10 +945,11 @@ fun ChatScreen(
         }
     }
 
-    // The list is the conversation plus, while Agent is "typing", one extra row.
+    // The list is the conversation plus pending approvals, error, and active typing/progress row.
     val rows = messages.size +
-        (if (agentTyping) 1 else 0) +
-        (if (showError) 1 else 0)
+        pendingApprovals.size +
+        (if (showError) 1 else 0) +
+        (if (agentTyping) 1 else 0)
 
     // Keep the newest message in view. Keyed on the row count so it fires when a
     // message is added (and when the typing row or the error bubble appears).
@@ -1109,7 +1118,7 @@ fun ChatScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            if (messages.isEmpty() && !agentTyping) {
+            if (messages.isEmpty() && pendingApprovals.isEmpty() && !agentTyping) {
                 // An honest empty thread: no scripted opener, just a hint that
                 // points at the composer. Centered in the main area.
                 item {
@@ -1150,6 +1159,14 @@ fun ChatScreen(
                     else -> UserBubble(msg, isLatest = isLatest)
                 }
             }
+            items(pendingApprovals, key = { it.id }) { approval ->
+                AgentApprovalCard(
+                    approval = approval,
+                    chatTitle = chatTitle,
+                    onApprove = { onApproveAction(approval.id) },
+                    onReject = { onRejectAction(approval.id) },
+                )
+            }
             if (showError) {
                 item {
                     ChatErrorBubble(
@@ -1164,7 +1181,7 @@ fun ChatScreen(
                 }
             }
             if (agentTyping) {
-                item { TypingBubble(chatTitle) }
+                item { TypingBubble(chatTitle, statusLabel = progressStatus) }
             }
         }
     }
@@ -1375,9 +1392,18 @@ internal fun formatAttachmentSize(bytes: Long): String = when {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TypingBubble(chatTitle: String) {
+private fun TypingBubble(
+    chatTitle: String,
+    statusLabel: String? = null,
+) {
     val spacing = LocalDuaGenAISpacing.current
-    val typingCd = stringResource(R.string.chat_typing_cd)
+    val activeStatus = statusLabel?.takeIf { it.isNotBlank() }
+    val displayLabel = activeStatus ?: stringResource(R.string.chat_thinking)
+    val typingCd = if (activeStatus == null) {
+        stringResource(R.string.chat_typing_cd)
+    } else {
+        stringResource(R.string.chat_progress_cd, activeStatus)
+    }
     Row(verticalAlignment = Alignment.Bottom) {
         PandaMark(
             size = 28.dp,
@@ -1388,10 +1414,12 @@ private fun TypingBubble(chatTitle: String) {
             shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-            modifier = Modifier.semantics {
-                contentDescription = typingCd
-                liveRegion = LiveRegionMode.Polite
-            },
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .semantics {
+                    contentDescription = typingCd
+                    liveRegion = LiveRegionMode.Polite
+                },
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1406,12 +1434,197 @@ private fun TypingBubble(chatTitle: String) {
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
                 Text(
-                    text = stringResource(R.string.chat_thinking),
+                    text = displayLabel,
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Medium,
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Inline approval card for an engine write-tool request (`type: "approval"` SSE event).
+ * Transitions cleanly from pending Approve/Reject buttons to the settled server outcome.
+ */
+@Composable
+private fun AgentApprovalCard(
+    approval: PendingAgentApproval,
+    chatTitle: String,
+    onApprove: () -> Unit,
+    onReject: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    var showDiff by rememberSaveable(approval.id) { mutableStateOf(false) }
+    val settled = approval.resolutionStatus != null
+    val statusLabel = when (approval.resolutionStatus) {
+        "done" -> stringResource(R.string.chat_approval_done)
+        "rejected" -> stringResource(R.string.chat_approval_rejected)
+        "failed" -> stringResource(R.string.chat_approval_failed)
+        else -> stringResource(R.string.chat_approval_badge)
+    }
+    val statusColor = when (approval.resolutionStatus) {
+        "failed" -> MaterialTheme.colorScheme.error
+        "rejected" -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val border = if (settled) {
+        BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+    }
+
+    Row(verticalAlignment = Alignment.Bottom) {
+        PandaMark(
+            size = 28.dp,
+            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
+        )
+        Spacer(Modifier.width(spacing.sm))
+        Surface(
+            shape = DuaGenAITheme.shapes.agentBubble,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = border,
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .testTag("chat_approval_card_${approval.id}")
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = statusColor,
+                    )
+                    if (!settled && approval.expiresInSeconds >= 60) {
+                        Text(
+                            text = stringResource(
+                                R.string.chat_approval_expires_min,
+                                approval.expiresInSeconds / 60,
+                            ),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Text(
+                    text = approval.title,
+                    style = DuaGenAITextStyles.chatBody.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                approval.details.forEach { detail ->
+                    Text(
+                        text = detail,
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!approval.diff.isNullOrBlank()) {
+                    TextButton(
+                        onClick = { showDiff = !showDiff },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp)
+                            .testTag("chat_approval_diff_toggle_${approval.id}"),
+                    ) {
+                        Text(
+                            text = if (showDiff) {
+                                stringResource(R.string.chat_approval_hide_diff)
+                            } else {
+                                stringResource(R.string.chat_approval_show_diff)
+                            },
+                            style = DuaGenAITextStyles.button,
+                        )
+                    }
+                    if (showDiff) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("chat_approval_diff_${approval.id}"),
+                        ) {
+                            Column(modifier = Modifier.padding(spacing.sm)) {
+                                Text(
+                                    text = approval.diff,
+                                    style = DuaGenAITextStyles.chatBody.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    softWrap = false,
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                )
+                                if (approval.diffTruncated) {
+                                    Spacer(Modifier.height(spacing.xs))
+                                    Text(
+                                        text = stringResource(R.string.chat_approval_diff_truncated),
+                                        style = DuaGenAITextStyles.meta,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!approval.resolutionText.isNullOrBlank()) {
+                    Text(
+                        text = approval.resolutionText,
+                        style = DuaGenAITextStyles.chatBody,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    if (!approval.errorMessage.isNullOrBlank()) {
+                        Text(
+                            text = approval.errorMessage,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(
+                            onClick = onReject,
+                            enabled = !approval.submitting,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .heightIn(min = 48.dp)
+                                .testTag("chat_approval_reject_${approval.id}"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chat_approval_reject),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                        Button(
+                            onClick = onApprove,
+                            enabled = !approval.submitting,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .heightIn(min = 48.dp)
+                                .testTag("chat_approval_approve_${approval.id}"),
+                        ) {
+                            Text(
+                                text = if (approval.submitting) {
+                                    stringResource(R.string.chat_approval_submitting)
+                                } else {
+                                    stringResource(R.string.chat_approval_approve)
+                                },
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
