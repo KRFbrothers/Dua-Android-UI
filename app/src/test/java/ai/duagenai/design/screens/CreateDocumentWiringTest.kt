@@ -98,16 +98,23 @@ class CreateDocumentWiringTest {
             }
         }
 
-        val input = compose.onNodeWithTag("login_token_input").performScrollTo()
-        assertTrue(SemanticsProperties.Password in input.fetchSemanticsNode().config)
+        compose.onNodeWithTag("login_token_input")
+            .performScrollTo()
+            .performTextInput("secret")
+        compose.waitForIdle()
+        val maskedConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertTrue(SemanticsProperties.Password in maskedConfig)
+        assertEquals("\u2022".repeat(6), maskedConfig[SemanticsProperties.EditableText].text)
 
         compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
         compose.waitForIdle()
-        assertTrue(SemanticsProperties.Password !in compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config)
+        val plainConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertEquals("secret", plainConfig[SemanticsProperties.EditableText].text)
 
         compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
         compose.waitForIdle()
-        assertTrue(SemanticsProperties.Password in compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config)
+        val remaskedConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertEquals("\u2022".repeat(6), remaskedConfig[SemanticsProperties.EditableText].text)
     }
 
     @Test
