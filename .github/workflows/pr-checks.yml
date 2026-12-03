@@ -57,5 +57,7 @@ jobs:
         run: chmod +x gradlew
 
       # Single Gradle invocation avoids 3x cold-start overhead while running all gates.
+      # Serialize tasks and give the Kotlin compiler daemon 2 GB on CI so Debug and
+      # Release Kotlin compilations do not share a 1024m heap concurrently and OOM.
       - name: Run unit tests, Android lint, and R8 release minify check
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:minifyReleaseWithR8 --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:minifyReleaseWithR8 --no-parallel -Dkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
