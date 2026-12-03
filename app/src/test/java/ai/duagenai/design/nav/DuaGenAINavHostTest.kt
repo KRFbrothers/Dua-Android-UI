@@ -207,11 +207,9 @@ import ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG
  *    • Memory renders a real LIST (`sampleMemories`), not the empty state —
  *      [theMemoryScreenRendersTheMemoryList] asserts the first and last entries
  *      are on screen and the empty-state line is gone.
- *    • The search row's filter is a real TOGGLE, not `onClick = {}` —
- *      [theFilterButtonTogglesItsSelectedState] reads its `selected` semantics
- *      before, after one tap, and after a second.
- *    • The search pill is inert and SAYS SO — [theSearchPillIsAnnouncedAsDisabled]
- *      asserts it publishes `disabled()` while the filter beside it stays enabled.
+ *    • The search row's filter opens the filter sheet and updates `selected`
+ *      semantics when a non-All filter is active — [theFilterButtonOpensFilterSheetAndUpdatesSelectedState].
+ *    • The search pill is enabled and filters conversations — [theSearchPillIsEnabledAndFiltersConversations].
  *
  *  Run:
  *    ./gradlew :app:testDebugUnitTest --tests "ai.duagenai.design.nav.DuaGenAINavHostTest"
@@ -2084,18 +2082,14 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The filter button is a real toggle, not a dead control (audit fix #7).
-     *
-     * It used to be `onClick = {}`. Now it flips `filterActive`, which publishes
-     * `selected` semantics — so the state is readable from the node rather than
-     * from a screenshot. Tapping twice must return it to unselected.
+     * The filter button opens the Home filter sheet and reflects an active
+     * non-All selection in its `selected` semantics.
      */
     @Test
-    fun theFilterButtonTogglesItsSelectedState() {
+    fun theFilterButtonOpensFilterSheetAndUpdatesSelectedState() {
         launch()
         switchTo(HomeMode.Agent)
 
-        // Off by default.
         assertEquals(
             "the filter must start unselected",
             0,
@@ -2105,17 +2099,23 @@ class DuaGenAINavHostTest {
 
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
         compose.waitForIdle()
+        assertVisible("Filter chats")
+
+        compose.onNodeWithContentDescription("Filter: Groups").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
         assertTrue(
-            "tapping the filter must select it",
+            "choosing a filter must select the filter button",
             compose.onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1,
         )
 
-        // And back off, so the toggle is not one-way.
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
         compose.waitForIdle()
+        compose.onNodeWithText("Clear").performClick()
+        compose.waitForIdle()
         assertEquals(
-            "tapping the filter again must deselect it",
+            "clearing the filter must deselect the filter button",
             0,
             compose.onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
                 .fetchSemanticsNodes().count { isOnScreen(it) },
@@ -2123,23 +2123,19 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The search pill is inert and says so (audit fix #9).
-     *
-     * It is a presentational placeholder — this kit has no search index — so it
-     * must publish `disabled()` semantics instead of looking tappable and doing
-     * nothing. The filter beside it stays enabled, which is what makes this a
-     * guard rather than a blanket disable.
+     * The search pill is an enabled text field (no longer an inert placeholder)
+     * and the filter button beside it stays enabled.
      */
     @Test
-    fun theSearchPillIsAnnouncedAsDisabled() {
+    fun theSearchPillIsEnabledAndFiltersConversations() {
         launch()
         switchTo(HomeMode.Agent)
 
         val disabled = compose.onAllNodes(hasContentDescription("Search") and isNotEnabled())
             .fetchSemanticsNodes().count { isOnScreen(it) }
-        assertTrue("the search pill must be announced as disabled", disabled >= 1)
+        assertEquals("the search field must be enabled", 0, disabled)
+        compose.onNodeWithTag("home_search_input").assertIsEnabled()
 
-        // The filter is NOT disabled — it is a working control.
         val filterDisabled = compose.onAllNodes(
             hasContentDescription(FILTER_LABEL) and isNotEnabled(),
         ).fetchSemanticsNodes().count { isOnScreen(it) }
@@ -5978,6 +5974,56 @@ class DuaGenAINavHostTest {
             compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size,
         )
         assertNotVisible("No conversations yet")
+    }
+
+    @Test
+    fun homeSearchAndFilterFilterConversationsAndOfferClear() {
+        val items = listOf(
+            ConversationItem(id = "chat_pin_1", title = "Sprint planning", pinned = true),
+            ConversationItem(
+                id = "chat_grp_1",
+                title = "Family group",
+                agentId = ai.duagenai.design.data.FRIEND_GROUP_AGENT_ID,
+                pinned = false,
+            ),
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversationsState = ConversationsUiState.Loaded(items),
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertVisible("Sprint planning")
+        assertVisible("Family group")
+
+        compose.onNodeWithTag("home_search_input").performTextInput("family")
+        compose.waitForIdle()
+        assertVisible("Family group")
+        assertNotVisible("Sprint planning")
+
+        compose.onNodeWithTag("home_search_clear").performClick()
+        compose.waitForIdle()
+        assertVisible("Sprint planning")
+        assertVisible("Family group")
+
+        compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Filter: Pinned").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        assertVisible("Sprint planning")
+        assertNotVisible("Family group")
+
+        compose.onNodeWithTag("home_search_input").performTextInput("zzzz")
+        compose.waitForIdle()
+        compose.onNodeWithTag("home_no_match_state").assertExists()
+        compose.onNodeWithTag("home_clear_filter_button").performClick()
+        compose.waitForIdle()
+        assertVisible("Sprint planning")
+        assertVisible("Family group")
     }
 
     // ------------------------------------------------------------- labels
