@@ -1,43 +1,31 @@
-# Runs the JVM unit tests on every pull request that targets `main`.
+# Runs JVM unit tests, Android lint, and R8 minification on every PR targeting `main`.
 #
-# Why a separate file and not a `pull_request` trigger on
-# debug-apk-release.yml: that workflow publishes a GitHub Release and a new
-# `debug-apk-<run_number>` tag on every run. Running it on a pull request would
-# publish a release for unmerged code, and its `contents: write` permission
-# would be handed to PR runs. Release publishing stays push-only.
+# Why a separate file from debug-apk-release.yml: release publishing stays push-only
+# with `contents: write`. PR checks stay read-only (`contents: read`).
 #
-# Why only `testDebugUnitTest` and not `assembleDebug`: the APK build is the
-# expensive half of the release job (SDK platform download plus a full
-# assemble). A pull request only needs to know whether the code compiles and
-# the unit tests pass, so this job stops at the test task. The APK is still
-# built and published by debug-apk-release.yml after merge.
-#
-# `lintDebug` runs after the tests against `app/lint-baseline.xml`, which
-# records the warnings that existed when lint was turned on. A PR fails only on
-# a NEW lint issue.
+# Why not `assembleDebug`: PRs only need to verify compilation, unit tests, lint
+# (against app/lint-baseline.xml), and R8 keep rules.
 
 name: PR checks
 
 on:
   pull_request:
     branches: [main]
-    # `edited` covers a PR whose base was changed to main after it was opened
-    # (a stacked PR). Without it, #194 to #196 merged with no checks at all.
+    # `edited` covers a PR whose base branch was retargeted to main.
     types: [opened, synchronize, reopened, edited]
+    paths-ignore:
+      - "**.md"
 
-# Read-only: this job only checks out code and runs tests.
 permissions:
   contents: read
 
 jobs:
   unit-tests:
     name: Unit tests
-    # A title or description edit is also `edited`; only a base change re-runs.
+    # Title/description edits are also `edited`; only re-run on base branch change.
     if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # A new push to the same PR cancels the previous run. Job-level, so a
-    # skipped title edit never cancels a run in progress.
+    timeout-minutes: 25
     concurrency:
       group: pr-checks-${{ github.event.pull_request.number }}
       cancel-in-progress: true
@@ -46,8 +34,6 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      # JDK 21 matches debug-apk-release.yml: Gradle 9.9.3 + AGP 9.1.1 want 21,
-      # while the Kotlin compiler targets Java 17 bytecode (jvmTarget = JVM_17).
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
@@ -59,8 +45,6 @@ jobs:
         with:
           packages: platform-tools
 
-      # Same SDK packages as the release job, so a PR cannot pass here and then
-      # fail on `main` because of a missing platform.
       - name: Accept Android SDK licenses & install SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
@@ -69,24 +53,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # The exec bit on gradlew has been dropped by direct pushes twice
-      # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      # No upload-artifact step: this account's Actions artifact storage quota is
-      # exhausted (see the header of debug-apk-release.yml), so it would fail the
-      # job. The failing test names are printed in the log instead.
-      - name: Run JVM unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
-
-      # Blocking. A new lint warning or error fails the PR; the issues that
-      # existed when lint was turned on are recorded in app/lint-baseline.xml.
-      - name: Android lint
-        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
-
-      # The release build is minified with R8. Running R8 here (no signing,
-      # no APK) catches a missing keep rule or a missing class on the PR
-      # instead of on release day.
-      - name: R8 release minify check
-        run: ./gradlew :app:minifyReleaseWithR8 --no-daemon --stacktrace
+      # Single Gradle invocation avoids 3x cold-start overhead while running all gates.
+      - name: Run unit tests, Android lint, and R8 release minify check
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:minifyReleaseWithR8 --stacktrace
