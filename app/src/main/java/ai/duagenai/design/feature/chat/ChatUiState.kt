@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat
 
+import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.screens.SavedMessage
 import androidx.compose.runtime.Immutable
@@ -34,6 +35,8 @@ data class ChatUiState(
     val isGroup: Boolean = false,
     val messages: List<SavedMessage> = emptyList(),
     val isStreaming: Boolean = false,
+    val progressStatus: String? = null,
+    val pendingApprovals: List<PendingAgentApproval> = emptyList(),
     val isLoadingHistory: Boolean = false,
     val selectedMode: String = ChatModes.AUTO,
     val contextChips: List<String> = emptyList(),

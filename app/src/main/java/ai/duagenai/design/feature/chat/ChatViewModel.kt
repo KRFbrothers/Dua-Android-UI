@@ -7,6 +7,7 @@ import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
@@ -76,6 +77,7 @@ data class ChatStrings(
     val interrupted: String,
     val replyFailed: String,
     val defaultConversationTitle: String,
+    val actionFailed: String = "",
 )
 
 /**
@@ -265,7 +267,47 @@ class ChatViewModel(
     fun onStop() {
         replyJob?.cancel()
         replyJob = null
-        _uiState.update { it.copy(isStreaming = false) }
+        setStreaming(false)
+    }
+
+    /** Submits an owner Approve or Reject decision for a pending Agent approval card. */
+    fun reviewApproval(approvalId: String, approve: Boolean) {
+        val current = _uiState.value.pendingApprovals.firstOrNull { it.id == approvalId } ?: return
+        if (current.submitting || current.resolutionStatus != null) return
+        updateApproval(approvalId) { it.copy(submitting = true, errorMessage = null) }
+        val actualSource = chatDataSource ?: remoteChat()
+        viewModelScope.launch {
+            try {
+                val result = withContext(ioDispatcher) {
+                    actualSource.submitAgentAction(approvalId = approvalId, approve = approve)
+                }
+                updateApproval(approvalId) {
+                    it.copy(
+                        submitting = false,
+                        resolutionStatus = result.status,
+                        resolutionText = result.text,
+                        errorMessage = null,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                val message = if (e.timedOut) {
+                    strings.timeout
+                } else {
+                    safeChatErrorMessage(e.userMessage)
+                        ?: strings.actionFailed.ifEmpty { strings.replyFailed }
+                }
+                updateApproval(approvalId) { it.copy(submitting = false, errorMessage = message) }
+            } catch (_: Exception) {
+                updateApproval(approvalId) {
+                    it.copy(
+                        submitting = false,
+                        errorMessage = strings.actionFailed.ifEmpty { strings.replyFailed },
+                    )
+                }
+            }
+        }
     }
 
     fun selectMode(mode: String) {
@@ -336,7 +378,36 @@ class ChatViewModel(
     }
 
     private fun setStreaming(value: Boolean) {
-        _uiState.update { if (it.isStreaming == value) it else it.copy(isStreaming = value) }
+        _uiState.update {
+            val nextProgress = if (value) it.progressStatus else null
+            if (it.isStreaming == value && it.progressStatus == nextProgress) it
+            else it.copy(isStreaming = value, progressStatus = nextProgress)
+        }
+    }
+
+    private fun updateApproval(
+        approvalId: String,
+        transform: (PendingAgentApproval) -> PendingAgentApproval,
+    ) {
+        _uiState.update { state ->
+            state.copy(
+                pendingApprovals = state.pendingApprovals.map { item ->
+                    if (item.id == approvalId) transform(item) else item
+                },
+            )
+        }
+    }
+
+    private fun upsertApproval(approval: PendingAgentApproval) {
+        _uiState.update { state ->
+            val index = state.pendingApprovals.indexOfFirst { it.id == approval.id }
+            val updated = if (index >= 0) {
+                state.pendingApprovals.toMutableList().apply { set(index, approval) }
+            } else {
+                state.pendingApprovals + approval
+            }
+            state.copy(pendingApprovals = updated)
+        }
     }
 
     private fun conversations(): ConversationsDataSource = conversationsSource ?: remoteConversations()
@@ -503,6 +574,21 @@ class ChatViewModel(
                             syncMessages()
                         },
                         onAgentDone = { _, _ -> setStreaming(false) },
+                        onProgress = { progress ->
+                            _uiState.update { state ->
+                                if (!state.isStreaming) {
+                                    state
+                                } else if (progress.step == "wait" && !state.progressStatus.isNullOrBlank()) {
+                                    state
+                                } else {
+                                    state.copy(progressStatus = progress.label)
+                                }
+                            }
+                        },
+                        onApproval = { approval ->
+                            streamedAny = true
+                            upsertApproval(approval)
+                        },
                     )
                 }
             } catch (e: CancellationException) {

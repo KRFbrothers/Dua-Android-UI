@@ -1,26 +1,36 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.ApiConfig
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CHAT_ERROR_MESSAGE_MAX_CHARS
 import ai.duagenai.design.data.CHAT_HISTORY_MAX_CHARS
 import ai.duagenai.design.data.CHAT_HISTORY_MAX_TURNS
 import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
+import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.HttpStatusException
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.parseAgentReply
 import ai.duagenai.design.data.safeChatErrorMessage
 import ai.duagenai.design.data.streamErrorOf
 import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.feature.chat.ChatUiState
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -1090,6 +1100,122 @@ class ChatTranscriptStoreTest {
             assertTrue("the reply lands in this thread", store.threads.value[conversationUuid].orEmpty().isNotEmpty())
         } finally {
             TokenStore.token = null
+        }
+    }
+
+    @Test
+    fun `streamMessage parses progress and approval SSE events and submitAgentAction posts decision`() {
+        var actionUrl: String? = null
+        var actionBody: String? = null
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String {
+                actionUrl = url
+                actionBody = body
+                return """{"status":"done","tool":"propose_changes","text":"Created pull request #42."}"""
+            }
+
+            override fun stream(
+                method: String,
+                url: String,
+                body: String?,
+                token: String?,
+                onLine: (String) -> Unit,
+            ) {
+                onLine("""data: {"type":"progress","step":"plan","label":"Planning…","state":"active"}""")
+                onLine("")
+                onLine("""data: {"type":"approval","id":"approval_1234567890","tool":"propose_changes","title":"Create PR","details":["branch: feat/demo"],"expiresIn":900,"diff":"+ hello","diffTruncated":true}""")
+                onLine("")
+                onLine("""data: {"type":"done"}""")
+                onLine("")
+            }
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        val progressEvents = mutableListOf<ChatProgressEvent>()
+        val approvals = mutableListOf<PendingAgentApproval>()
+
+        val prevOverride = ApiConfig.overrideEngineBaseUrl
+        ApiConfig.overrideEngineBaseUrl = "https://engine.example"
+        try {
+            val reply = runBlocking {
+                source.streamMessage(
+                    chatId = AGENT_CHAT_ID,
+                    text = "ship it",
+                    skills = emptySet(),
+                    conversationId = null,
+                    onProgress = { progressEvents += it },
+                    onApproval = { approvals += it },
+                )
+            }
+            assertEquals("", reply)
+            assertEquals(listOf(ChatProgressEvent("plan", "Planning…", "active")), progressEvents)
+            assertEquals(1, approvals.size)
+            val approval = approvals.single()
+            assertEquals("approval_1234567890", approval.id)
+            assertEquals("Create PR", approval.title)
+            assertEquals(listOf("branch: feat/demo"), approval.details)
+            assertEquals("+ hello", approval.diff)
+            assertTrue(approval.diffTruncated)
+
+            val result = runBlocking {
+                source.submitAgentAction(approvalId = approval.id, approve = true)
+            }
+            assertEquals("https://engine.example/api/agent/action", actionUrl)
+            val sentAction = JSONObject(actionBody!!)
+            assertEquals("approval_1234567890", sentAction.getString("id"))
+            assertEquals("approve", sentAction.getString("decision"))
+            assertEquals("done", result.status)
+            assertEquals("Created pull request #42.", result.text)
+        } finally {
+            ApiConfig.overrideEngineBaseUrl = prevOverride
+        }
+    }
+
+    @Test
+    fun `chat screen renders live progress label and inline approval card`() {
+        val approved = mutableListOf<String>()
+        val rejected = mutableListOf<String>()
+        val approval = PendingAgentApproval(
+            id = "act_ui_1234567890",
+            tool = "propose_changes",
+            title = "Update release notes",
+            details = listOf("file: CHANGELOG.md"),
+            diff = "+ Added live progress",
+            diffTruncated = false,
+        )
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = true) {
+                    ChatScreen(
+                        uiState = ChatUiState(
+                            chatId = AGENT_CHAT_ID,
+                            chatTitle = "Dua Work",
+                            isStreaming = true,
+                            progressStatus = "Searching notes…",
+                            pendingApprovals = listOf(approval),
+                            isOfficialAgent = true,
+                        ),
+                        draftState = TextFieldState(),
+                        snackbarHostState = SnackbarHostState(),
+                        onApproveAction = { approved += it },
+                        onRejectAction = { rejected += it },
+                    )
+                }
+            }
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithText("Searching notes…").assertIsDisplayed()
+            compose.onNodeWithTag("chat_approval_card_act_ui_1234567890").assertIsDisplayed()
+            compose.onNodeWithText("Update release notes").assertIsDisplayed()
+            compose.onNodeWithTag("chat_approval_diff_toggle_act_ui_1234567890").performClick()
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithTag("chat_approval_diff_act_ui_1234567890").assertIsDisplayed()
+            compose.onNodeWithTag("chat_approval_approve_act_ui_1234567890").performClick()
+            compose.onNodeWithTag("chat_approval_reject_act_ui_1234567890").performClick()
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals(listOf("act_ui_1234567890"), approved)
+            assertEquals(listOf("act_ui_1234567890"), rejected)
+        } finally {
+            compose.mainClock.autoAdvance = true
         }
     }
 }

@@ -1,8 +1,11 @@
 package ai.duagenai.design.feature.chat
 
+import ai.duagenai.design.data.AgentActionResult
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.screens.AGENT_REPLY
 import ai.duagenai.design.screens.SavedMessage
 import androidx.lifecycle.ViewModelProvider
@@ -301,5 +304,109 @@ class ChatViewModelTest {
         val vm = viewModel()
         vm.showSnackbar("Coming soon")
         assertEquals(ChatUiEvent.ShowSnackbar("Coming soon"), vm.events.first())
+    }
+
+    @Test
+    fun `progress events update progressStatus without losing concrete steps to wait keepalive`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+            ): String {
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                onProgress(ChatProgressEvent("plan", "Planning…"))
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                gate.await()
+                onChunk(null, null, "Done!")
+                onAgentDone(null, null)
+                return "Done!"
+            }
+        }
+        val vm = viewModel(source = source)
+        vm.send("run task", emptySet())
+        runCurrent()
+
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals("Planning…", vm.uiState.value.progressStatus)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isStreaming)
+        assertNull(vm.uiState.value.progressStatus)
+        assertEquals(listOf("run task", "Done!"), vm.uiState.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `approval events render inline and reviewApproval transitions to server outcome`() = runTest(dispatcher) {
+        var submitted: Pair<String, Boolean>? = null
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+            ): String {
+                onApproval(
+                    PendingAgentApproval(
+                        id = "act_1234567890abcdef",
+                        tool = "propose_changes",
+                        title = "Edit README.md",
+                        details = listOf("repo: KRFbrothers/Dua-Android-UI"),
+                    ),
+                )
+                return ""
+            }
+
+            override suspend fun submitAgentAction(
+                approvalId: String,
+                approve: Boolean,
+            ): AgentActionResult {
+                submitted = approvalId to approve
+                return AgentActionResult(status = "done", text = "Applied update to README.md", tool = "propose_changes")
+            }
+        }
+        val vm = viewModel(source = source)
+        vm.send("update readme", emptySet())
+        advanceUntilIdle()
+
+        val card = vm.uiState.value.pendingApprovals.single()
+        assertEquals("Edit README.md", card.title)
+        assertNull(card.resolutionStatus)
+
+        vm.reviewApproval(card.id, approve = true)
+        advanceUntilIdle()
+
+        assertEquals("act_1234567890abcdef" to true, submitted)
+        val settled = vm.uiState.value.pendingApprovals.single()
+        assertFalse(settled.submitting)
+        assertEquals("done", settled.resolutionStatus)
+        assertEquals("Applied update to README.md", settled.resolutionText)
     }
 }

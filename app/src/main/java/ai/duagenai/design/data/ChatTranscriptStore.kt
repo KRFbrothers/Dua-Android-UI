@@ -187,6 +187,39 @@ class ChatTranscriptStore : ViewModel() {
  * Their default bodies drop the id and delegate to the original methods, so a
  * fake source that overrides only the original methods keeps working.
  */
+/** Live SSE progress update emitted by the agent engine (`type: "progress"`). */
+data class ChatProgressEvent(
+    val step: String,
+    val label: String,
+    val state: String = "active",
+)
+
+/**
+ * Pending owner confirmation emitted by the agent engine (`type: "approval"`).
+ * Kept immutable so Compose renders each card cleanly and transitions it in-place
+ * once `POST /api/agent/action` returns.
+ */
+data class PendingAgentApproval(
+    val id: String,
+    val tool: String,
+    val title: String,
+    val details: List<String> = emptyList(),
+    val expiresInSeconds: Int = 900,
+    val diff: String? = null,
+    val diffTruncated: Boolean = false,
+    val submitting: Boolean = false,
+    val resolutionStatus: String? = null,
+    val resolutionText: String? = null,
+    val errorMessage: String? = null,
+)
+
+/** Outcome returned by `POST /api/agent/action` (`status`: `"done"`, `"failed"`, or `"rejected"`). */
+data class AgentActionResult(
+    val status: String,
+    val text: String,
+    val tool: String = "",
+)
+
 interface ChatDataSource {
     suspend fun sendMessage(
         chatId: String,
@@ -234,6 +267,27 @@ interface ChatDataSource {
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
         onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
     ): String = streamMessage(chatId, text, skills, history, onChunk, onAgentDone)
+
+    /** [streamMessage] also surfacing structured `progress` and `approval` SSE events. */
+    suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage> = emptyList(),
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
+        onProgress: (ChatProgressEvent) -> Unit = {},
+        onApproval: (PendingAgentApproval) -> Unit = {},
+    ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
+
+    /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
+    suspend fun submitAgentAction(
+        approvalId: String,
+        approve: Boolean,
+    ): AgentActionResult {
+        throw UnsupportedOperationException("Agent approvals are unavailable offline.")
+    }
 }
 
 /**
@@ -320,6 +374,28 @@ class RemoteChatDataSource(
         conversationId: String?,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
         onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+    ): String = streamMessage(
+        chatId = chatId,
+        text = text,
+        skills = skills,
+        history = history,
+        conversationId = conversationId,
+        onChunk = onChunk,
+        onAgentDone = onAgentDone,
+        onProgress = {},
+        onApproval = {},
+    )
+
+    override suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+        onProgress: (ChatProgressEvent) -> Unit,
+        onApproval: (PendingAgentApproval) -> Unit,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
         val payload = buildChatPayload(chatId, text, skills, history, stream = true, conversationId = conversationId)
@@ -328,7 +404,12 @@ class RemoteChatDataSource(
         // The server's own `event: error` (always the LAST event of a failed
         // reply) is kept by the parser and thrown after the stream ends, so the
         // partial text already shown stays and the UI gets the server's message.
-        val parser = ChatStreamParser(onText = onChunk, onAgentDone = onAgentDone)
+        val parser = ChatStreamParser(
+            onText = onChunk,
+            onAgentDone = onAgentDone,
+            onProgress = onProgress,
+            onApproval = onApproval,
+        )
 
         try {
             client.stream("POST", url, payload.toString(), label = "Chat request") { line ->
@@ -355,6 +436,37 @@ class RemoteChatDataSource(
         }
 
         parser.finish()
+    }
+
+    override suspend fun submitAgentAction(
+        approvalId: String,
+        approve: Boolean,
+    ): AgentActionResult = withContext(Dispatchers.IO) {
+        val id = approvalId.trim()
+        if (id.isEmpty()) throw ApiError.forMalformedResponse("Agent action")
+        val payload = JSONObject()
+            .put("id", id)
+            .put("decision", if (approve) "approve" else "reject")
+            .toString()
+        val body = try {
+            client.requestOrThrow("POST", ApiConfig.engineUrl(AGENT_ACTION_PATH), payload, label = "Agent action")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            throw e.scrubbedForChat()
+        }
+        val obj = runCatching { JSONObject(body) }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("Agent action")
+        val status = obj.optString("status").trim()
+        val text = obj.optString("text").trim()
+        if (status !in VALID_ACTION_STATUSES || text.isEmpty()) {
+            throw ApiError.forMalformedResponse("Agent action")
+        }
+        AgentActionResult(
+            status = status,
+            text = text,
+            tool = obj.optString("tool").trim(),
+        )
     }
 
     private fun buildChatPayload(
@@ -405,6 +517,13 @@ class RemoteChatDataSource(
  * engine directly works only for the owner, so friends need this route.
  */
 internal const val AGENT_GATEWAY_PATH: String = "/api/agent/chat"
+
+/** Engine route for approving or rejecting one pending Agent write action (`POST /api/agent/action`). */
+internal const val AGENT_ACTION_PATH: String = "/api/agent/action"
+
+private val VALID_ACTION_STATUSES = setOf("done", "failed", "rejected")
+private const val MAX_APPROVAL_DETAIL_LINES = 12
+private const val DEFAULT_APPROVAL_EXPIRES_S = 900
 
 private val CONVERSATION_UUID =
     Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -564,6 +683,8 @@ private fun skillIds(enabled: Set<String>): JSONArray {
 internal class ChatStreamParser(
     private val onText: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
     private val onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
+    private val onProgress: (ChatProgressEvent) -> Unit = {},
+    private val onApproval: (PendingAgentApproval) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -573,6 +694,7 @@ internal class ChatStreamParser(
     private val plainBody = StringBuilder()
     private var sawData = false
     private var sawDone = false
+    private var sawApproval = false
     private var event: String? = null
 
     fun accept(rawLine: String) {
@@ -623,6 +745,18 @@ internal class ChatStreamParser(
                     onText(agentId, agentName, delta)
                 }
             }
+            "progress" -> {
+                val label = obj.optString("label").trim()
+                if (label.isNotEmpty()) {
+                    val step = obj.optString("step").trim()
+                    val state = obj.optString("state").trim().ifEmpty { "active" }
+                    onProgress(ChatProgressEvent(step = step, label = label, state = state))
+                }
+            }
+            "approval" -> parseApprovalEvent(obj)?.let { approval ->
+                sawApproval = true
+                onApproval(approval)
+            }
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
                 sawDone = true
@@ -632,14 +766,45 @@ internal class ChatStreamParser(
         }
     }
 
+    private fun parseApprovalEvent(obj: JSONObject): PendingAgentApproval? {
+        val id = obj.optString("id").trim()
+        val title = obj.optString("title").trim()
+        if (id.isEmpty() || title.isEmpty()) return null
+        val tool = obj.optString("tool").trim()
+        val detailsArray = obj.optJSONArray("details")
+        val details = buildList {
+            if (detailsArray != null) {
+                for (index in 0 until minOf(detailsArray.length(), MAX_APPROVAL_DETAIL_LINES)) {
+                    val item = detailsArray.optString(index).trim()
+                    if (item.isNotEmpty()) add(item)
+                }
+            }
+        }
+        val expiresIn = obj.optInt("expiresIn", DEFAULT_APPROVAL_EXPIRES_S).coerceAtLeast(0)
+        val diff = if (obj.has("diff") && !obj.isNull("diff")) {
+            obj.optString("diff").takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+        val diffTruncated = obj.optBoolean("diffTruncated", false)
+        return PendingAgentApproval(
+            id = id,
+            tool = tool,
+            title = title,
+            details = details,
+            expiresInSeconds = expiresIn,
+            diff = diff,
+            diffTruncated = diffTruncated,
+        )
+    }
+
     /**
      * The whole reply, or a throw.
      *
      * - a server error event: that [ApiError] (partial text stays shown);
      * - no `data:` line: the same body parsed as plain JSON;
-     * - SSE with no answer text: [ChatReplyException] `EMPTY_REPLY`, never an
-     *   empty success. (A stream with partial text and no `done` is kept as
-     *   the reply: a socket drop mid-stream already throws in the transport.)
+     * - SSE with no answer text (and no approval card): [ChatReplyException]
+     *   `EMPTY_REPLY`, never an empty success.
      */
     fun finish(): String {
         error?.let { throw it }
@@ -649,7 +814,7 @@ internal class ChatStreamParser(
             onAgentDone(null, null)
             return reply
         }
-        if (text.isEmpty()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+        if (text.isEmpty() && !sawApproval) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
         return text.toString()
     }
 
