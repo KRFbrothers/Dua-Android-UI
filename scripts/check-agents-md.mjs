@@ -784,6 +784,50 @@ claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () =>
     actual: `id=${actualId}, display-name=${actualName}`,
   };
 });
+// ---------------------------------------------------------------------------
+// Rule 6.9: Anti-Duplicate Guard
+// ---------------------------------------------------------------------------
+
+claim("6.9", "no duplicate-style filenames (V2, New, Copy, Old, Backup, Temp, Alt, Final)", () => {
+  const banned = /(V\d+|New|Copy|Old|Backup|Temp|Alt|Final)\.(kt|java|xml|kts|mjs|js|ts|tsx)$/i;
+  const badFiles = walkFiles("app/src").filter((f) => banned.test(f.split("/").pop()));
+  return {
+    ok: badFiles.length === 0,
+    expected: "0 banned duplicate filenames",
+    actual: badFiles.length === 0 ? "0 found" : `found: ${badFiles.join(", ")}`,
+  };
+});
+
+claim("6.9", "every Kotlin filename under app/src/main/java is unique across folders", () => {
+  const files = walkFiles("app/src/main/java", { exts: [".kt"] });
+  const byName = new Map();
+  for (const f of files) {
+    const name = f.split("/").pop();
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(f);
+  }
+  const dupes = [...byName.entries()]
+    .filter(([, paths]) => paths.length > 1)
+    .map(([name, paths]) => `${name} (${paths.join(" vs ")})`);
+  return {
+    ok: dupes.length === 0,
+    expected: "all .kt filenames unique",
+    actual: dupes.length === 0 ? "all unique" : `duplicates: ${dupes.join("; ")}`,
+  };
+});
+
+claim("6.9", "no unapproved top-level folders under ai/duagenai/design/", () => {
+  const base = "app/src/main/java/ai/duagenai/design";
+  const allowed = new Set(["core", "cube", "data", "feature", "nav", "screens"]);
+  const extra = readdirSync(join(ROOT, base), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !allowed.has(e.name))
+    .map((e) => e.name);
+  return {
+    ok: extra.length === 0,
+    expected: `only ${[...allowed].join(", ")}`,
+    actual: extra.length === 0 ? "clean" : `unapproved folders: ${extra.join(", ")}`,
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Section 7: Cross-repo
