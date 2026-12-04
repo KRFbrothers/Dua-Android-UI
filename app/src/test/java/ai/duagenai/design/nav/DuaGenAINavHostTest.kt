@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.isNotSelected
@@ -281,12 +283,20 @@ private const val PINNED_HEADER = "Pinned \u00b7 1"
 private const val CHATS_HEADER = "Chats \u00b7 0"
 
 /**
- * The screen-edge inset every Agent-home element shares: `DuaGenAISpacing.homeGutter`
- * (10dp, measured from the Teamily AI reference). The top bar, the search row,
- * the hero card, both section headers and the empty state all start on this one
- * vertical line.
+ * The screen-edge inset Agent home's content shares: `DuaGenAISpacing.homeGutter`
+ * (16dp, measured from the Teamily AI Chats screen). The top bar, the search
+ * row, the section headers' glyph and the empty state start on this one line.
  */
-private const val GUTTER_DP = 10f
+private const val GUTTER_DP = 16f
+
+/**
+ * Teamily's pinned (hero) card is wider than the content above and below it:
+ * 8dp from each screen edge, per the approved Penpot Chats board.
+ */
+private const val HERO_EDGE_DP = 8f
+
+/** A section header's inner padding (`spacing.sm`) before its glyph. */
+private const val HEADER_INNER_DP = 6f
 
 /** res/values/strings.xml demo_label. */
 private const val DEMO_LABEL = "Demo"
@@ -990,12 +1000,28 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Opens the sidebar drawer: Dua home's hamburger or Agent home's avatar —
-     * both are labelled "Open menu".
+     * Opens the sidebar drawer. Dua home has a hamburger labelled "Open menu".
+     * Agent home has no menu button (Teamily's header is logo · name · plus),
+     * so there the drawer opens by a left-edge swipe or, for TalkBack, the top
+     * bar's "Open menu" custom action, which this helper runs.
      */
     private fun openDrawer() {
-        compose.onNodeWithContentDescription("Open menu").performClick()
+        if (visibleDescCount("Open menu") > 0) {
+            compose.onNodeWithContentDescription("Open menu").performClick()
+        } else {
+            val bar = compose.onAllNodes(hasOpenMenuAction()).onFirst().fetchSemanticsNode()
+            compose.runOnIdle {
+                bar.config[SemanticsActions.CustomActions]
+                    .first { it.label == "Open menu" }
+                    .action()
+            }
+        }
         compose.waitForIdle()
+    }
+
+    private fun hasOpenMenuAction() = SemanticsMatcher("has an \"Open menu\" custom action") { node ->
+        node.config.getOrNull(SemanticsActions.CustomActions)
+            ?.any { it.label == "Open menu" } == true
     }
 
     /**
@@ -1340,21 +1366,29 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Settings", 0)
     }
 
-    /** Agent home's header: avatar (opens the drawer) · "Dua Gen AI" · plus. No toggle. */
+    /**
+     * Agent home's header, 1:1 with Teamily AI: "Dua Gen AI" · plus. No avatar,
+     * no menu button and no toggle. The drawer still opens: by a swipe from
+     * the left edge, and for TalkBack by the bar's "Open menu" custom action.
+     */
     @Test
-    fun agentHomeHeaderIsAvatarBrandAndPlusWithNoToggle() {
+    fun agentHomeHeaderIsBrandAndPlusAndTheDrawerOpensBySwipe() {
         launch()
         switchTo(HomeMode.Agent)
 
         assertVisible(APP_NAME_TEXT)
         assertNotVisible("Teamily AI")
-        assertVisibleDescCount("Open menu", 1)
+        assertVisibleDescCount("Open menu", 0)
         assertVisibleDescCount("New chat", 1)
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Agent mode", 0)
+        compose.onAllNodes(hasOpenMenuAction()).assertCountEquals(1)
 
-        // The avatar opens the existing drawer.
-        openDrawer()
+        // A swipe from the left edge opens the existing drawer.
+        compose.onAllNodes(isRoot()).onFirst().performTouchInput {
+            swipeRight(startX = left + 2f, endX = right * 0.8f)
+        }
+        compose.waitForIdle()
         assertVisibleDescCount(CLOSE_DRAWER, 1)
     }
 
@@ -1486,8 +1520,9 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Agent mode").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.HOME, currentRoute())
-        // Agent home: avatar, brand, +, search, Dua Work hero, Pinned, Chats, dock.
-        assertVisibleDescCount("Open menu", 1)
+        // Agent home: brand, +, search, Dua Work hero, Chats, dock. No menu
+        // button: the drawer opens by swipe there.
+        assertVisibleDescCount("Open menu", 0)
         assertVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisible("Search")
@@ -1757,10 +1792,9 @@ class DuaGenAINavHostTest {
         val density = compose.density.density
         val minHeight = 48f * density - 1f
         val rootWidth = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.width
-        // The row is inset by the screen gutter (14dp) on each side, so a
-        // full-width header is the root width minus 28dp. 1dp of tolerance for
-        // rounding.
-        val minWidth = rootWidth - 2f * GUTTER_DP * density - 1f
+        // The capsule is inset by the gutter minus its inner padding on each
+        // side, so its glyph starts on the gutter. 1dp of tolerance for rounding.
+        val minWidth = rootWidth - 2f * (GUTTER_DP - HEADER_INNER_DP) * density - 1f
 
         for (label in listOf(CHATS_HEADER)) {
             val b = compose.onNode(hasText(label) and hasClickAction())
@@ -1778,12 +1812,12 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Every Agent-home element starts on ONE left edge: the screen gutter.
+     * Agent home's content starts on ONE left edge, the 16dp home gutter, and
+     * the hero card sits 8dp from the edge, as in Teamily AI's Chats screen.
      *
-     * The hero card used to be inset 10dp, the section headers 6dp and the empty
-     * state 14dp, so the screen had three different left edges and read ragged.
-     * All three now use `DuaGenAISpacing.gutter` (14dp), which is what the top bar
-     * and the search row already used.
+     * The section header's glyph (its capsule's left edge plus the 6dp inner
+     * padding) and the empty state sit on the gutter. The hero card is the one
+     * element that is deliberately wider.
      */
     @Test
     fun agentHomeElementsShareOneLeftGutter() {
@@ -1799,14 +1833,17 @@ class DuaGenAINavHostTest {
         val heroLeft = compose
             .onNode(hasTestTag("home_hero_card") and hasClickAction())
             .fetchSemanticsNode().boundsInRoot.left
-        val chatsLeft = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
-            .fetchSemanticsNode().boundsInRoot.left
+        assertTrue(
+            "hero card must start ${HERO_EDGE_DP}dp from the edge, was ${heroLeft / density}dp",
+            kotlin.math.abs(heroLeft - HERO_EDGE_DP * density) <= tolerance,
+        )
+        val chatsGlyphLeft = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot.left + HEADER_INNER_DP * density
         val emptyLeft = compose.onNodeWithTag("home_empty_chats_state")
             .fetchSemanticsNode().boundsInRoot.left
 
         for ((name, left) in listOf(
-            "hero card" to heroLeft,
-            "Chats header" to chatsLeft,
+            "Chats header glyph" to chatsGlyphLeft,
             "empty state" to emptyLeft,
         )) {
             assertTrue(
@@ -1893,8 +1930,9 @@ class DuaGenAINavHostTest {
             .onNodeWithTag("home_section_divider", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
 
-        // 37dp: the "Pinned"/"Chats" label's left edge, used on BOTH sides.
-        val inset = (GUTTER_DP + 6f + 13f + 4f) * density
+        // 33dp: the "Pinned"/"Chats" label's left edge (gutter + 13dp glyph +
+        // 4dp gap), used on BOTH sides.
+        val inset = (GUTTER_DP + 13f + 4f) * density
         val expectedStart = inset
         val expectedEnd = rootWidth - inset
         val tolerance = 1.5f * density
