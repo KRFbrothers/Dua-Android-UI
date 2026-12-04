@@ -35,11 +35,10 @@ val DuagenAIGreenInk       = Color(0xFF066A3B)
 
 // Hero card tint — its OWN raw token, deliberately NOT DuagenAIGreenSoft.
 // The nav bar's selected pill and the Dua Work hero card used to resolve to
-// the same constant, so restyling one silently restyled the other. This is a
-// half-step deeper than the nav pill (#DDF3E5) so the two read as related but
-// distinct surfaces. Contrast on the card's own text: 12.00:1 vs #182B23
-// (title) and 4.90:1 vs #56665C (subtitle) — both clear WCAG AA.
-val DuagenAIHeroCard      = Color(0xFFD2EDDD)
+// the same constant, so restyling one silently restyled the other. They stay
+// separate tokens even though the real Teamily AI app paints them almost the
+// same pale green.
+val DuagenAIHeroCard      = Color(0xFFDDF3E6)
 
 // Hero card fill in the DARK theme, taken 1:1 from the Teamily AI reference
 // screenshot (#253D30). Kept as its own raw token so the screen never carries

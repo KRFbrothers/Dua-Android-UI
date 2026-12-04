@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
  *            bgElevated #F6F8F5 · chromeFill/composerBg #EEF2EF
  *            border #DDE6E0 · borderStrong #C9D5CD · textPrimary #182B23
  *            borderGradient (--nv-edge) 145deg #FFF 0% / #E8EDE9 35% / #CFD9D2 100%
- *    dark    AMOLED depth (freeze override by Fareed, fix/genuine-teamily-android-ui):
- *            canvas #0F1412 (#242B27 glow at 8% 92%, transparent at 48%)
+ *    dark    measured on the real Teamily AI app, 4 Dec 2026 (rulebook v0.6):
+ *            canvas #1D2120 (#242B27 glow at 8% 92%, transparent at 48%)
  *            bgSurface #1A231E · bottomnavBg #1F2521 · composerBg #222D27 · cardHero #1E3A2B
  *            border / rim #D1DAD3 @ 0x38 · borderGradient (--nv-edge) #AEBBB1 @ 0x5C -> #4B5750
  *            primary fill = brandGradient #0B8249 -> #087C45, white glyph, subtle glow
@@ -200,8 +200,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     topbarBg = Color(0xFF1D2120),
     // Top of `--nv-glass-surface` dark (spec allows solid #323B36 only as an elevated fallback).
     composerBg = Color(0xFF222D27),
-    // Floating dark dock fill: elevated above #1D2120 canvas, matching ChatBar surfaceContainerHigh.
-    bottomnavBg = DuagenAISurfaceDarkHigh,
+    // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
+    bottomnavBg = Color(0xFF1F2521),
     // Live measured primary text: #F7F9F7 (R=247, G=249, B=247)
     textPrimary = DuagenAIInkDark,
     // Section labels on the home list, sampled 8 Nov 2026: #B4BFB8
@@ -216,7 +216,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     plusIcon = DuagenAIGreenDarkOn,
     // Selected tab bubble #545A56, label #F7F9F7. Idle icons #EDF1ED.
     navSelected = Color(0xFF545A56),
-    navSelectedContent = Color(0xFFF7F9F7),
+    // Selected tab label is a pale green on the real Teamily AI app (4 Dec 2026), not white.
+    navSelectedContent = Color(0xFFC1F0CE),
     iconIdle = Color(0xFFEDF1ED),
     accent = DuagenAIGreen,
     // Dark --nv-green-600 / -800 / -50 (same ramp steps as the light values).
@@ -277,11 +278,13 @@ val TeamilyDarkPalette = TeamilyPalette(
 
 val TeamilyLightPalette = TeamilyPalette(
     // HTML phone `--canvas` (#EEF2EF). Cards stay white (`bgSurface`).
-    bgCanvas = DuagenAICanvas,
-    bgCanvasTop = DuagenAICanvas,
-    bgCanvasBottom = DuagenAICanvas,
+    // The real Teamily AI app paints its light screens pure white (measured
+    // 4 Dec 2026, rulebook v0.6), not the old #EEF2EF canvas.
+    bgCanvas = Color(0xFFFFFFFF),
+    bgCanvasTop = Color(0xFFFFFFFF),
+    bgCanvasBottom = Color(0xFFFFFFFF),
     bgCanvasGradient = Brush.verticalGradient(
-        listOf(Color(0xFFEEF2EF), Color(0xFFEEF2EF)),
+        listOf(Color(0xFFFFFFFF), Color(0xFFFFFFFF)),
     ),
     bgSurface = DuagenAISurface,
     surfaceGradient = Brush.verticalGradient(
@@ -309,16 +312,18 @@ val TeamilyLightPalette = TeamilyPalette(
     cardSummaryColor = DuagenAIGreenSoft,
     heroCardBorder = Color(0x18AEBBB1),
     surfaceRecessed = Color(0xFFF2F4F3),
-    statusbarBg = Color(0xFFFAFBFA),
-    topbarBg = Color(0xFFEEF2EF),
+    // Header sits on the white canvas (Teamily AI, 4 Dec 2026).
+    statusbarBg = Color(0xFFFFFFFF),
+    topbarBg = Color(0xFFFFFFFF),
     // Same fill as the round icon buttons (chromeFill).
     composerBg = Color(0xFFEEF2EF),
-    bottomnavBg = Color(0xFFF8FAF8),
+    bottomnavBg = Color(0xFFF8FAF7),
     textPrimary = DuagenAIInk,
     textSecondary = DuagenAIInk2,
     border = DuagenAILine,
     borderStrong = Color(0xFFC9D5CD),
-    chromeFill = Color(0xFFEEF2EF),
+    // Filter circle fill, measured on Teamily AI (4 Dec 2026).
+    chromeFill = Color(0xFFEDF2EE),
     // Light add button is solid green #0A8048 with a white glyph.
     plusFill = DuagenAIGreen,
     plusIcon = DuagenAIGreenOn,
