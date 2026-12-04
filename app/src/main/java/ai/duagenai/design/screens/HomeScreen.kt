@@ -94,6 +94,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -2438,6 +2439,21 @@ fun AgentsScreen(
     onToggleTrigger: (AgentTriggerItem) -> Unit = {},
     onRunTrigger: (AgentTriggerItem) -> Unit = {},
     onDeleteTrigger: (AgentTriggerItem) -> Unit = {},
+    /**
+     * Non-null renders the Agent Teams sub-tab (team templates with Create)
+     * for the current search query and list padding. Null keeps the empty
+     * state, so previews and older callers stay unchanged.
+     */
+    teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
+    /**
+     * Non-null (with [onOpenAutomations]) shows the Automations sub-tab:
+     * My Automations, and the Work / Life starter templates.
+     */
+    myAutomations: MyAutomationsUi? = null,
+    onLoadMyAutomations: () -> Unit = {},
+    onToggleListedTrigger: (AgentTriggerItem) -> Unit = {},
+    /** A starter template's prompt: opens a new schedule with it. */
+    onStartTemplate: (String) -> Unit = {},
 ) {
     if (automations != null) {
         AgentAutomationsScreen(
@@ -2452,9 +2468,8 @@ fun AgentsScreen(
         return
     }
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    // `borderStrong` is the light-only token, so a null value means dark mode.
-    val isDark = palette.borderStrong == null
     val effectiveAgentsState = agentsState ?: AgentsUiState.Loaded(agents)
     val agents = (effectiveAgentsState as? AgentsUiState.Loaded)?.agents.orEmpty()
 
@@ -2485,10 +2500,16 @@ fun AgentsScreen(
         }
     }
     val visible = visibleAgents ?: computedVisible
+    val listPadding = PaddingValues(
+        start = spacing.lg,
+        end = spacing.lg,
+        top = spacing.lg,
+        bottom = spacing.s108,
+    )
 
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = palette.listCanvas,
         bottomBar = bottomBar,
         // The header applies its own `statusBarsPadding()`, so the Scaffold must
         // not add the system-bar inset a second time. IME (and the nav bar when
@@ -2504,7 +2525,7 @@ fun AgentsScreen(
                 scaffoldInnerBottomPx = inner.calculateBottomPadding().roundToPx(),
             ).toDp()
         }
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
@@ -2513,150 +2534,154 @@ fun AgentsScreen(
                     top = inner.calculateTopPadding(),
                     bottom = bottomPadding,
                 ),
-            contentAlignment = Alignment.TopCenter,
         ) {
+            // The header band (Penpot Agents board): title and +, the three
+            // sub-tabs and the search row on `listHeader`, then a 1dp line.
             Column(
                 modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .background(palette.listHeader)
                     .statusBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AgentsHeader(onCreateAgent = onCreateAgent)
-
-                PullToRefreshBox(
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .testTag("agents_pull_to_refresh"),
-                ) {
-                Column(Modifier.fillMaxSize()) {
-                AgentsTabSwitcher(
-                    selected = selectedTabState,
-                    isDark = isDark,
-                    onSelect = selectTab,
-                )
-
-                when (val load = effectiveAgentsState) {
-                    is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
-                        ListLoadingState(
-                            contentDescription = stringResource(R.string.agents_loading_cd),
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            testTag = "agents_loading",
-                        )
-                    } else {
-                        AgentsSecondaryTab(selectedTabState, onCreateAgent)
-                    }
-                    is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
-                        ListErrorState(
-                            message = load.message,
-                            onRetry = onRetry,
-                            retryable = load.retryable,
-                            onSignIn = onSignIn,
-                            retryContentDescription = stringResource(R.string.agents_retry_cd),
-                            signInContentDescription = stringResource(R.string.agents_sign_in_cd),
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            testTag = "agents_error",
-                        )
-                    } else {
-                        AgentsSecondaryTab(selectedTabState, onCreateAgent)
-                    }
-                    is AgentsUiState.Loaded -> when (selectedTabState) {
-                    AgentsTab.Agents -> {
-                        AgentsSearchRow(
-                            query = queryState,
-                            onQueryChange = changeQuery,
-                            filterOpen = filterOpen,
-                            onToggleFilter = { filterOpen = !filterOpen },
-                        )
-                        if (filterOpen) {
-                            AgentsSortChips(
-                                selected = sortState,
-                                onSelect = {
-                                    changeSort(it)
-                                    filterOpen = false
-                                },
-                            )
-                        }
-                        if (onBrowseCatalog != null) {
-                            AgentCatalogEntryRow(onClick = onBrowseCatalog)
-                        }
-                        if (visible.isEmpty()) {
-                            AgentsEmptyState(
-                                modifier = Modifier.weight(1f),
-                                title = stringResource(
-                                    if (agents.isEmpty()) R.string.public_profile_no_agents
-                                    else R.string.agents_no_results_title,
-                                ),
-                                body = stringResource(
-                                    if (agents.isEmpty()) R.string.agents_empty_body
-                                    else R.string.agents_no_results_body,
-                                ),
-                                actionLabel = if (agents.isEmpty()) {
-                                    stringResource(R.string.agents_empty_action)
-                                } else {
-                                    null
-                                },
-                                onAction = onCreateAgent,
-                            )
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(spacing.s12),
-                                contentPadding = PaddingValues(
-                                    start = spacing.lg,
-                                    end = spacing.lg,
-                                    top = spacing.xs,
-                                    bottom = spacing.s108,
-                                ),
-                            ) {
-                                items(visible.size, key = { visible[it].id }) { idx ->
-                                    val agent = visible[idx]
-                                    AgentCard(
-                                        agent = agent,
-                                        onChat = { onOpenChat(agent.id, agent.name) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    AgentsTab.Teams -> AgentsEmptyState(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.agents_teams_empty_title),
-                        body = stringResource(R.string.agents_teams_empty_body),
-                        actionLabel = stringResource(R.string.agents_teams_action),
-                        onAction = onCreateAgent,
+                Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
+                    AgentsHeader(onCreateAgent = onCreateAgent)
+                    AgentsTabSwitcher(selected = selectedTabState, onSelect = selectTab)
+                    AgentsSearchRow(
+                        query = queryState,
+                        onQueryChange = changeQuery,
+                        placeholder = stringResource(
+                            if (selectedTabState == AgentsTab.Agents) R.string.agents_search_hint
+                            else R.string.agents_search_hint_short,
+                        ),
+                        showFilter = selectedTabState == AgentsTab.Agents,
+                        filterOpen = filterOpen,
+                        onToggleFilter = { filterOpen = !filterOpen },
                     )
-
-                    AgentsTab.Automations -> if (onOpenAutomations != null && agents.isNotEmpty()) {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.s12),
-                            contentPadding = PaddingValues(
-                                start = spacing.lg,
-                                end = spacing.lg,
-                                top = spacing.xs,
-                                bottom = spacing.s108,
-                            ),
-                        ) {
-                            items(agents.size, key = { agents[it].id }) { idx ->
-                                AgentAutomationRow(agent = agents[idx], onOpen = { onOpenAutomations(agents[idx]) })
-                            }
-                        }
-                    } else {
-                        AgentsEmptyState(
-                            modifier = Modifier.weight(1f),
-                            title = stringResource(R.string.agents_automations_empty_title),
-                            body = stringResource(R.string.agents_automations_empty_body),
-                            actionLabel = stringResource(R.string.agents_automations_action),
-                            onAction = onCreateAgent,
+                    if (filterOpen && selectedTabState == AgentsTab.Agents) {
+                        AgentsSortChips(
+                            selected = sortState,
+                            onSelect = {
+                                changeSort(it)
+                                filterOpen = false
+                            },
                         )
-                    }
-                    }
                     }
                 }
+            }
+            HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
+
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag("agents_pull_to_refresh"),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize()) {
+                    // Team templates do not depend on the agent roster, so the
+                    // Agent Teams sub-tab shows them whatever the roster's state.
+                    if (selectedTabState == AgentsTab.Teams && teamsPane != null) {
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            teamsPane(queryState, listPadding)
+                        }
+                    } else when (val load = effectiveAgentsState) {
+                        is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
+                            ListLoadingState(
+                                contentDescription = stringResource(R.string.agents_loading_cd),
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                testTag = "agents_loading",
+                            )
+                        } else {
+                            AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                        }
+                        is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
+                            ListErrorState(
+                                message = load.message,
+                                onRetry = onRetry,
+                                retryable = load.retryable,
+                                onSignIn = onSignIn,
+                                retryContentDescription = stringResource(R.string.agents_retry_cd),
+                                signInContentDescription = stringResource(R.string.agents_sign_in_cd),
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                testTag = "agents_error",
+                            )
+                        } else {
+                            AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                        }
+                        is AgentsUiState.Loaded -> when (selectedTabState) {
+                            AgentsTab.Agents -> {
+                                if (onBrowseCatalog != null) {
+                                    AgentCatalogEntryRow(onClick = onBrowseCatalog)
+                                }
+                                if (visible.isEmpty()) {
+                                    AgentsEmptyState(
+                                        modifier = Modifier.weight(1f),
+                                        title = stringResource(
+                                            if (agents.isEmpty()) R.string.public_profile_no_agents
+                                            else R.string.agents_no_results_title,
+                                        ),
+                                        body = stringResource(
+                                            if (agents.isEmpty()) R.string.agents_empty_body
+                                            else R.string.agents_no_results_body,
+                                        ),
+                                        actionLabel = if (agents.isEmpty()) {
+                                            stringResource(R.string.agents_empty_action)
+                                        } else {
+                                            null
+                                        },
+                                        onAction = onCreateAgent,
+                                    )
+                                } else {
+                                    LazyColumn(
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(spacing.s14),
+                                        contentPadding = listPadding,
+                                    ) {
+                                        items(visible.size, key = { visible[it].id }) { idx ->
+                                            val agent = visible[idx]
+                                            AgentCard(
+                                                agent = agent,
+                                                onChat = { onOpenChat(agent.id, agent.name) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            AgentsTab.Teams -> AgentsEmptyState(
+                                modifier = Modifier.weight(1f),
+                                title = stringResource(R.string.agents_teams_empty_title),
+                                body = stringResource(R.string.agents_teams_empty_body),
+                                actionLabel = stringResource(R.string.agents_teams_action),
+                                onAction = onCreateAgent,
+                            )
+
+                            AgentsTab.Automations -> if (onOpenAutomations != null && myAutomations != null && agents.isNotEmpty()) {
+                                AutomationsTabContent(
+                                    agents = agents,
+                                    state = myAutomations,
+                                    query = queryState,
+                                    contentPadding = listPadding,
+                                    onLoad = onLoadMyAutomations,
+                                    onOpenAgent = onOpenAutomations,
+                                    onToggle = onToggleListedTrigger,
+                                    onStartTemplate = onStartTemplate,
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                )
+                            } else {
+                                AgentsEmptyState(
+                                    modifier = Modifier.weight(1f),
+                                    title = stringResource(R.string.agents_automations_empty_title),
+                                    body = stringResource(R.string.agents_automations_empty_body),
+                                    actionLabel = stringResource(R.string.agents_automations_action),
+                                    onAction = onCreateAgent,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -2711,21 +2736,21 @@ internal fun agentsContentBottomPx(
     scaffoldInnerBottomPx: Int,
 ): Int = maxOf(imeBottomPx, navigationBarBottomPx, scaffoldInnerBottomPx)
 
-/** The three segments of the Agents tab switcher. */
-/** The order the agent list is shown in. */
 /**
- * Header: the "Agents" title and the soft tonal `+` that opens Create Agent.
- * The circle is 44dp inside a 48dp touch target.
+ * Header: the "Agents" title and the filled green `+` that opens Create Agent
+ * (`plusFill` / `plusIcon`, the same button as the Chats header). The circle is
+ * 44dp inside a 48dp touch target.
  */
 @Composable
 private fun AgentsHeader(onCreateAgent: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
     val newAgentCd = stringResource(R.string.agents_new_cd)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.lg, vertical = spacing.s12),
+            .padding(start = spacing.lg, end = spacing.s12, top = spacing.smd, bottom = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -2747,14 +2772,15 @@ private fun AgentsHeader(onCreateAgent: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(sizes.controlButton)
+                    .teamilyRestingShadow(palette, CircleShape)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(palette.plusFill),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.Add,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = palette.plusIcon,
                     modifier = Modifier.size(sizes.iconLg),
                 )
             }
@@ -2763,29 +2789,24 @@ private fun AgentsHeader(onCreateAgent: () -> Unit) {
 }
 
 /**
- * The underline tab switcher. The active label is bold and carries a 2.5dp
- * rounded bar; the inactive ones stay `onSurfaceVariant` with a transparent
- * bar so the row never shifts.
+ * The underline tab switcher: Agents, Agent Teams, Automations. The active
+ * label is bold with a `tabIndicator` bar as wide as the label; the inactive
+ * ones stay `onSurfaceVariant` with a transparent bar so the row never shifts.
  */
 @Composable
 private fun AgentsTabSwitcher(
     selected: AgentsTab,
-    isDark: Boolean,
     onSelect: (AgentsTab) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    val underline = if (isDark) {
-        MaterialTheme.colorScheme.secondary
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
+    val palette = teamilyPalette()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.lg)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.s20),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s14),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AgentsTab.entries.forEach { tab ->
@@ -2797,7 +2818,7 @@ private fun AgentsTabSwitcher(
             }
             Column(
                 modifier = Modifier
-                    .width(IntrinsicSize.Min)
+                    .width(IntrinsicSize.Max)
                     .heightIn(min = sizes.touchTarget)
                     .clickable(role = Role.Button, onClick = { onSelect(tab) })
                     .semantics {
@@ -2818,15 +2839,14 @@ private fun AgentsTabSwitcher(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(spacing.sm))
+                Spacer(Modifier.height(spacing.xs))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(sizes.strokeBarThick)
                         .clip(CircleShape)
-                        .background(if (active) underline else Color.Transparent),
+                        .background(if (active) palette.tabIndicator else Color.Transparent),
                 )
             }
         }
@@ -2834,33 +2854,35 @@ private fun AgentsTabSwitcher(
 }
 
 /**
- * The capsule search field plus the bare filter button. The field is a real
- * input: it live-filters the list by name and description.
+ * The filled capsule search field (`searchFill`) plus, on the Agents tab, the
+ * bare sliders button that opens the sort chips. The field is a real input:
+ * it live-filters the list.
  */
 @Composable
 private fun AgentsSearchRow(
     query: String,
     onQueryChange: (String) -> Unit,
+    placeholder: String,
+    showFilter: Boolean,
     filterOpen: Boolean,
     onToggleFilter: () -> Unit,
 ) {
     val sizes = LocalDuaGenAISizes.current
-    val searchCd = stringResource(R.string.agents_search_cd)
+    val palette = teamilyPalette()
     val filterCd = stringResource(R.string.agents_filter_cd)
     val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.lg, vertical = spacing.s12),
+            .padding(start = spacing.lg, end = if (showFilter) spacing.s12 else spacing.lg, top = spacing.smd, bottom = spacing.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
             modifier = Modifier
                 .weight(1f)
                 .height(sizes.touchTarget),
-            shape = RoundedCornerShape(sizes.radiusField),
-            color = Color.Transparent,
-            border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
+            shape = TeamilyShapes.capsule,
+            color = palette.searchFill,
         ) {
             Row(
                 modifier = Modifier
@@ -2872,57 +2894,62 @@ private fun AgentsSearchRow(
                     Icons.Rounded.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(sizes.iconBase),
+                    modifier = Modifier.size(sizes.iconXl),
                 )
-                Spacer(Modifier.width(spacing.md))
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.agents_search_hint),
-                            style = DuaGenAITextStyles.tabLabel,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = onQueryChange,
-                        singleLine = true,
-                        textStyle = DuaGenAITextStyles.fieldText.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = searchCd },
-                    )
-                }
+                Spacer(Modifier.width(spacing.smd))
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = DuaGenAITextStyles.fieldText.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = placeholder },
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = DuaGenAITextStyles.fieldText,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
             }
         }
-        Spacer(Modifier.width(spacing.smd))
-        Box(
-            modifier = Modifier
-                .size(sizes.touchTarget)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onToggleFilter)
-                .semantics {
-                    contentDescription = filterCd
-                    if (filterOpen) selected = true
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Rounded.Tune,
-                contentDescription = null,
-                tint = if (filterOpen) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(sizes.iconXl),
-            )
+        if (showFilter) {
+            Spacer(Modifier.width(spacing.smd))
+            Box(
+                modifier = Modifier
+                    .size(sizes.touchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onToggleFilter)
+                    .semantics {
+                        contentDescription = filterCd
+                        if (filterOpen) selected = true
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Tune,
+                    contentDescription = null,
+                    tint = if (filterOpen) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.size(sizes.iconXl),
+                )
+            }
         }
     }
 }
@@ -2982,8 +3009,36 @@ private fun AgentsSortChips(
 }
 
 /**
- * One agent row: a 48dp tonal avatar, the name and a two-line description, and
- * a compact "Chat" capsule. The capsule is 38dp tall inside a 48dp target.
+ * An agent's avatar: a pastel `avatarTints` circle, picked from [seed] so one
+ * agent keeps its colour, with the outlined robot glyph in `tileInk`.
+ */
+@Composable
+internal fun AgentTintAvatar(seed: String, size: Dp, modifier: Modifier = Modifier) {
+    val palette = teamilyPalette()
+    val tints = palette.avatarTints
+    val tint = tints[Math.floorMod(seed.hashCode(), tints.size)]
+    // [modifier] comes last so a ring (`border`) draws over the tint.
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(tint)
+            .then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Outlined.SmartToy,
+            contentDescription = null,
+            tint = palette.tileInk,
+            modifier = Modifier.size(size * 0.45f),
+        )
+    }
+}
+
+/**
+ * One agent card (Penpot Agents board): `listCard` with a 1dp `listCardEdge`,
+ * a 48dp pastel avatar, the name and a two-line description, and an outlined
+ * "Chat" pill (40dp inside a 48dp target).
  */
 @Composable
 private fun AgentCard(
@@ -2996,27 +3051,23 @@ private fun AgentCard(
     val chatCd = stringResource(R.string.agents_chat_cd, agent.name)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = TeamilyShapes.card,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
+        shape = TeamilyShapes.lg,
+        color = palette.listCard,
+        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
         Row(
-            modifier = Modifier.padding(spacing.lg),
+            modifier = Modifier.padding(start = spacing.s14, end = spacing.smd, top = spacing.lg, bottom = spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(sizes.touchTarget)
-                    .clip(CircleShape)
-                    .background(palette.primarySoft),
-                contentAlignment = Alignment.Center,
-            ) {
-                PandaMark(size = sizes.iconXxl, contentDescription = agent.name)
-            }
+            AgentTintAvatar(
+                seed = agent.id,
+                size = sizes.avatarCard,
+                modifier = Modifier.semantics { contentDescription = agent.name },
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = spacing.s14),
+                    .padding(horizontal = spacing.s12),
             ) {
                 Text(
                     text = agent.name,
@@ -3033,35 +3084,58 @@ private fun AgentCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            ListPillButton(
+                label = stringResource(R.string.agents_chat_action),
+                onClick = onChat,
+                contentDescription = chatCd,
+            )
+        }
+    }
+}
+
+/**
+ * The outlined pill on a list card ("Chat", "Create"): `pillFill` with a 1dp
+ * `pillEdge`, 40dp tall inside a 48dp touch target.
+ */
+@Composable
+internal fun ListPillButton(
+    label: String,
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Box(
+        modifier = modifier
+            .heightIn(min = sizes.touchTarget)
+            .clip(TeamilyShapes.capsule)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = TeamilyShapes.capsule,
+            color = palette.pillFill,
+            border = BorderStroke(sizes.strokeThin, palette.pillEdge),
+            modifier = Modifier.height(sizes.pillButton),
+        ) {
             Box(
-                modifier = Modifier
-                    .size(sizes.touchTarget)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onChat)
-                    .semantics { contentDescription = chatCd },
+                modifier = Modifier.padding(horizontal = spacing.lg),
                 contentAlignment = Alignment.Center,
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.height(sizes.controlChip),
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = spacing.lg),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.agents_chat_action),
-                            style = DuaGenAITextStyles.actionLabel.copy(
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                Text(
+                    text = label,
+                    style = DuaGenAITextStyles.actionLabel.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                )
             }
         }
     }

@@ -40,7 +40,22 @@ data class AgentsUiState(
     val triggerBusy: Boolean = false,
     val automationsNotice: AutomationsNotice? = null,
     val automationsError: String? = null,
+    /** A starter template's prompt to open the new-schedule form with, or null. */
+    val automationsDraft: String? = null,
+    /** Every agent's schedules for "My Automations"; null until first loaded. */
+    val allTriggers: List<AgentTriggerItem>? = null,
+    val allTriggersLoading: Boolean = false,
+    val allTriggersError: String? = null,
 )
+
+/** The three chips of the Automations sub-tab. */
+enum class AutomationsSegment { Mine, Work, Life }
+
+/** True when [trigger] matches the search [query] by its prompt. */
+internal fun triggerMatches(trigger: AgentTriggerItem, query: String): Boolean {
+    val needle = query.trim()
+    return needle.isEmpty() || trigger.prompt.contains(needle, ignoreCase = true)
+}
 
 /** The visible subset of [agents] for [query] and [sort]. */
 internal fun visibleAgents(

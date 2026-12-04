@@ -2,8 +2,11 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
@@ -16,6 +19,9 @@ import ai.duagenai.design.data.TeamCreateRequest
 import ai.duagenai.design.data.TeamTemplate
 import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.nextCatalogOffset
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,10 +43,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,6 +82,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,6 +91,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -500,10 +511,32 @@ internal fun teamCreateRequest(template: TeamTemplate, title: String, memberIds:
     return TeamCreateRequest(templateSlug = template.slug, title = name, memberIds = memberIds.toList())
 }
 
-/** The Teams view: ready-made team templates, each with its agents and a Create button. */
-@OptIn(ExperimentalLayoutApi::class)
+/** How many agent avatars a team card stacks before the "+N" circle. */
+private const val TEAM_STACK_MAX = 4
+
+/** True when [template] matches the search [query] by name, description, category or tag. */
+internal fun teamTemplateMatches(template: TeamTemplate, query: String): Boolean {
+    val needle = query.trim()
+    if (needle.isEmpty()) return true
+    return template.name.contains(needle, ignoreCase = true) ||
+        template.description.contains(needle, ignoreCase = true) ||
+        template.category.contains(needle, ignoreCase = true) ||
+        template.tags.any { it.contains(needle, ignoreCase = true) }
+}
+
+/**
+ * The Teams view: ready-made team templates as Penpot "Agent Teams" cards,
+ * each with a Create pill. Shared by the Agents tab's Agent Teams sub-tab and
+ * the catalog's Teams view. [query] filters the loaded templates.
+ */
 @Composable
-private fun TeamTemplatesList(repository: AgentsRepository, onCreate: (TeamTemplate) -> Unit) {
+internal fun TeamTemplatesList(
+    repository: AgentsRepository,
+    onCreate: (TeamTemplate) -> Unit,
+    modifier: Modifier = Modifier,
+    query: String = "",
+    contentPadding: PaddingValues? = null,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val loadFailed = stringResource(R.string.team_templates_load_failed)
     var templates by remember { mutableStateOf<List<TeamTemplate>?>(null) }
@@ -519,93 +552,245 @@ private fun TeamTemplatesList(repository: AgentsRepository, onCreate: (TeamTempl
             error = (e as? ApiError)?.userMessage ?: loadFailed
         }
     }
+    val shown = templates?.filter { teamTemplateMatches(it, query) }
     LazyColumn(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .testTag("team_templates_list"),
-        contentPadding = PaddingValues(start = spacing.gutter, end = spacing.gutter, top = spacing.sm, bottom = spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
+        contentPadding = contentPadding
+            ?: PaddingValues(start = spacing.gutter, end = spacing.gutter, top = spacing.sm, bottom = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.s14),
     ) {
-        val list = templates
         when {
             error != null -> item { AgentCatalogErrorRow(error.orEmpty(), onRetry = { attempt++ }) }
-            list == null -> item { AgentCatalogLoadingRow() }
-            list.isEmpty() -> item {
+            shown == null -> item { AgentCatalogLoadingRow() }
+            shown.isEmpty() -> item {
                 Text(
                     text = stringResource(R.string.team_templates_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(spacing.lg),
                 )
             }
         }
-        items(list.orEmpty(), key = { it.slug }) { template ->
-            val createCd = stringResource(R.string.team_create_cd, template.name)
-            OutlinedCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("team_template_card_${template.slug}"),
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = template.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            if (template.category.isNotBlank()) {
-                                Text(
-                                    text = stringResource(agentCategoryLabelRes(template.category)),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = { onCreate(template) },
-                            enabled = template.creatable,
-                            shape = TeamilyShapes.capsule,
-                            modifier = Modifier
-                                .heightIn(min = MinTouchTarget)
-                                .semantics { contentDescription = createCd },
-                        ) {
-                            Text(stringResource(R.string.team_create), maxLines = 1)
-                        }
-                    }
-                    if (template.description.isNotBlank()) {
+        items(shown.orEmpty(), key = { it.slug }) { template ->
+            TeamTemplateCard(template = template, onCreate = { onCreate(template) })
+        }
+    }
+}
+
+/**
+ * One team template card (Penpot Agent Teams board): the category in small
+ * capitals over the name, an outlined Create pill, two lines of description,
+ * a stack of agent avatars with the agent count, and the template's tags.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val createCd = stringResource(R.string.team_create_cd, template.name)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("team_template_card_${template.slug}"),
+        shape = TeamilyShapes.lg,
+        color = palette.listCard,
+        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
+    ) {
+        Column(
+            modifier = Modifier.padding(start = spacing.s12, end = spacing.smd, top = spacing.smd, bottom = spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.smd),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(top = spacing.xs)) {
+                    if (template.category.isNotBlank()) {
                         Text(
-                            text = template.description,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = stringResource(agentCategoryLabelRes(template.category)).uppercase(),
+                            style = DuaGenAITextStyles.eyebrow,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
                         )
                     }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        template.agents.forEach { agent ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AgentInitialBadge(agent.name)
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = agent.name,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (agent.available) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    }
-                    if (!template.creatable) {
-                        Text(
-                            text = stringResource(R.string.team_agent_missing),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                    Text(
+                        text = template.name,
+                        style = DuaGenAITextStyles.cardTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(spacing.smd))
+                ListPillButton(
+                    label = stringResource(R.string.team_create),
+                    onClick = onCreate,
+                    contentDescription = createCd,
+                    enabled = template.creatable,
+                )
+            }
+            if (template.description.isNotBlank()) {
+                Text(
+                    text = template.description,
+                    style = DuaGenAITextStyles.cardBody,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = spacing.xs),
+                )
+            }
+            if (template.agents.isNotEmpty()) {
+                TeamAgentStack(template)
+            }
+            if (template.tags.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    template.tags.forEach { tag -> TeamTagChip(tag) }
                 }
             }
+            if (!template.creatable) {
+                Text(
+                    text = stringResource(R.string.team_agent_missing),
+                    style = DuaGenAITextStyles.cardBody,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Overlapping agent avatars (at most [TEAM_STACK_MAX], then "+N") and, at the
+ * end, the people glyph with the agent count. Read by TalkBack as one line
+ * naming the agents.
+ */
+@Composable
+private fun TeamAgentStack(template: TeamTemplate) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val agents = template.agents
+    val shown = agents.take(TEAM_STACK_MAX)
+    val more = agents.size - shown.size
+    val stackCd = stringResource(R.string.team_agents_cd, agents.size, agents.joinToString { it.name })
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { contentDescription = stackCd },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Each circle starts one avatar minus `smd` after the previous one, so
+        // they overlap by 8dp; a 1dp `listCard` ring separates them.
+        val step = sizes.iconXl - spacing.smd
+        Box {
+            shown.forEachIndexed { idx, agent ->
+                Box(Modifier.padding(start = step * idx)) {
+                    AgentTintAvatar(
+                        seed = agent.slug,
+                        size = sizes.iconXl,
+                        modifier = Modifier.border(sizes.strokeThin, palette.listCard, CircleShape),
+                    )
+                }
+            }
+            if (more > 0) {
+                Box(
+                    modifier = Modifier
+                        .padding(start = step * shown.size)
+                        .size(sizes.iconXl)
+                        .clip(CircleShape)
+                        .background(palette.stackMore)
+                        .border(sizes.strokeThin, palette.listCard, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.team_agents_more, more),
+                        style = DuaGenAITextStyles.meta.copy(fontWeight = FontWeight.Bold),
+                        color = palette.stackMoreInk,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Icon(
+            Icons.Outlined.Group,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(sizes.iconBase),
+        )
+        Spacer(Modifier.width(spacing.xs))
+        Text(
+            text = agents.size.toString(),
+            style = DuaGenAITextStyles.actionLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = spacing.sm),
+        )
+    }
+}
+
+/** A small outlined tag chip on a team card. Not interactive. */
+@Composable
+private fun TeamTagChip(tag: String) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Surface(
+        shape = TeamilyShapes.capsule,
+        color = palette.pillFill,
+        border = BorderStroke(sizes.strokeThin, palette.pillEdge),
+    ) {
+        Text(
+            text = tag,
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xxs),
+        )
+    }
+}
+
+/**
+ * The Agents tab's Agent Teams sub-tab: [TeamTemplatesList] filtered by
+ * [query], and Create opens [TeamCreatePane] full screen. A team made there
+ * opens its chat through [onOpenChat].
+ */
+@Composable
+fun AgentTeamsPane(
+    repository: AgentsRepository,
+    query: String,
+    onOpenChat: (chatId: String, title: String) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues? = null,
+    loadCircle: suspend () -> List<CircleProfile> = { emptyList() },
+    loadAccountId: suspend () -> String? = { null },
+) {
+    var createFor by remember { mutableStateOf<TeamTemplate?>(null) }
+    TeamTemplatesList(
+        repository = repository,
+        onCreate = { createFor = it },
+        modifier = modifier,
+        query = query,
+        contentPadding = contentPadding,
+    )
+    createFor?.let { template ->
+        Dialog(
+            onDismissRequest = { createFor = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            TeamCreatePane(
+                template = template,
+                repository = repository,
+                loadCircle = loadCircle,
+                loadAccountId = loadAccountId,
+                onBack = { createFor = null },
+                onCreated = { id, title ->
+                    createFor = null
+                    onOpenChat(id, title)
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -617,7 +802,7 @@ private fun TeamTemplatesList(repository: AgentsRepository, onCreate: (TeamTempl
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TeamCreatePane(
+internal fun TeamCreatePane(
     template: TeamTemplate,
     repository: AgentsRepository,
     loadCircle: suspend () -> List<CircleProfile>,

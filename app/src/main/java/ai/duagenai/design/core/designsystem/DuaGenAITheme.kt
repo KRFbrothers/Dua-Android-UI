@@ -218,12 +218,16 @@ data class DuaGenAISizes(
     val avatarBadgeLg: Dp = 18.dp,
     /** 40dp — a list card's, a chat row's and the hero card's avatar. */
     val avatarList: Dp = 40.dp,
+    /** 48dp — an Agents, team or automation card's leading avatar circle. */
+    val avatarCard: Dp = 48.dp,
     /** 56dp — Dua home's welcome bot badge. */
     val avatarWelcome: Dp = 56.dp,
 
     /* ---- Controls ---- */
     /** 38dp — a mode-toggle cell and the Agents "Chat" capsule. */
     val controlChip: Dp = 38.dp,
+    /** 40dp — an outlined pill button on a list card ("Chat", "Create"), inside a 48dp target. */
+    val pillButton: Dp = 40.dp,
     /** 44dp — a circular header button's visual circle. */
     val controlButton: Dp = 44.dp,
     /** 48dp — the M3 minimum touch target, and a search field's height. */

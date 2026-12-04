@@ -2,6 +2,8 @@ package ai.duagenai.design.feature.agents
 
 import ai.duagenai.design.screens.AgentAutomationsUi
 import ai.duagenai.design.screens.AgentsScreen
+import ai.duagenai.design.screens.MyAutomationsUi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,6 +23,8 @@ fun AgentsRoute(
     onSignIn: () -> Unit = {},
     /** Non-null shows the row that opens the agent catalog. */
     onBrowseCatalog: (() -> Unit)? = null,
+    /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
+    teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AgentsScreen(
@@ -51,6 +55,7 @@ fun AgentsRoute(
                     busy = uiState.triggerBusy,
                     notice = uiState.automationsNotice,
                     error = uiState.automationsError,
+                    draftPrompt = uiState.automationsDraft,
                 )
             }
         },
@@ -60,5 +65,15 @@ fun AgentsRoute(
         onToggleTrigger = viewModel::toggleTrigger,
         onRunTrigger = viewModel::runTrigger,
         onDeleteTrigger = viewModel::deleteTrigger,
+        teamsPane = teamsPane,
+        myAutomations = MyAutomationsUi(
+            triggers = uiState.allTriggers,
+            loading = uiState.allTriggersLoading,
+            busy = uiState.triggerBusy,
+            error = uiState.allTriggersError,
+        ),
+        onLoadMyAutomations = viewModel::loadAllTriggers,
+        onToggleListedTrigger = viewModel::toggleListedTrigger,
+        onStartTemplate = viewModel::startTemplate,
     )
 }

@@ -240,6 +240,48 @@ class CoreTabViewModelsTest {
         assertEquals(null, vm.uiState.value.automationsAgentId)
     }
 
+    @Test
+    fun `my automations lists every agent's schedules, switches one, and a template opens the official agent`() = runTest(dispatcher) {
+        val repo = AgentsRepository(
+            dataSource = InMemoryAgentsDataSource(
+                listOf(
+                    AgentItem(id = "a1", name = "Researcher"),
+                    AgentItem(id = "dua-work", name = "Dua Work", isOfficial = true),
+                ),
+            ),
+        )
+        val vm = remember { AgentsViewModel(initialAgents = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        repo.addTrigger("a1", "schedule", "0 8 * * *", "Morning summary", null, true)
+        repo.addTrigger("dua-work", "schedule", "0 18 * * *", "Evening brief", null, true)
+
+        assertEquals(null, vm.uiState.value.allTriggers)
+        vm.loadAllTriggers()
+        advanceUntilIdle()
+        assertEquals(
+            setOf("Morning summary", "Evening brief"),
+            vm.uiState.value.allTriggers.orEmpty().map { it.prompt }.toSet(),
+        )
+        assertFalse(vm.uiState.value.allTriggersLoading)
+
+        val evening = vm.uiState.value.allTriggers.orEmpty().first { it.prompt == "Evening brief" }
+        vm.toggleListedTrigger(evening)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.allTriggers.orEmpty().first { it.id == evening.id }.enabled)
+        assertFalse(vm.uiState.value.triggerBusy)
+
+        vm.startTemplate("Every morning, summarize progress")
+        advanceUntilIdle()
+        assertEquals("dua-work", vm.uiState.value.automationsAgentId)
+        assertEquals("Every morning, summarize progress", vm.uiState.value.automationsDraft)
+
+        vm.closeAutomations()
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.automationsDraft)
+        assertEquals(2, vm.uiState.value.allTriggers.orEmpty().size)
+    }
+
     // ------------------------------------------------------------------ Memory
 
     @Test

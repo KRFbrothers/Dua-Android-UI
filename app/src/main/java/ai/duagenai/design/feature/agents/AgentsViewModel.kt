@@ -123,13 +123,17 @@ class AgentsViewModel(
         }
     }
 
-    /** Opens the schedules of agent [agentId] and loads them. */
-    fun openAutomations(agentId: String) {
+    /**
+     * Opens the schedules of agent [agentId] and loads them. A non-null
+     * [draftPrompt] (a starter template) opens the new-schedule form with it.
+     */
+    fun openAutomations(agentId: String, draftPrompt: String? = null) {
         val repo = boundAgents ?: return
         _uiState.update {
             it.copy(
                 automationsAgentId = agentId, triggers = emptyList(), triggersLoading = true,
                 triggerBusy = false, automationsNotice = null, automationsError = null,
+                automationsDraft = draftPrompt,
             )
         }
         viewModelScope.launch {
@@ -147,9 +151,66 @@ class AgentsViewModel(
     }
 
     fun closeAutomations() {
+        val wasLoaded = _uiState.value.allTriggers != null
         _uiState.update {
             it.copy(automationsAgentId = null, triggers = emptyList(), triggersLoading = false, triggerBusy = false,
-                automationsNotice = null, automationsError = null)
+                automationsNotice = null, automationsError = null, automationsDraft = null)
+        }
+        // A schedule may have been added, changed or deleted there.
+        if (wasLoaded) loadAllTriggers()
+    }
+
+    /**
+     * A starter template: opens the new-schedule form with [prompt] for the
+     * official Dua Work agent, or the first agent when it is missing.
+     */
+    fun startTemplate(prompt: String) {
+        val agents = _uiState.value.agents
+        val target = agents.firstOrNull { it.isOfficial } ?: agents.firstOrNull() ?: return
+        openAutomations(target.id, draftPrompt = prompt)
+    }
+
+    /** Loads every agent's schedules for "My Automations". */
+    fun loadAllTriggers() {
+        val repo = boundAgents ?: return
+        val agents = _uiState.value.agents
+        _uiState.update { it.copy(allTriggersLoading = true, allTriggersError = null) }
+        viewModelScope.launch {
+            try {
+                val all = agents.flatMap { repo.fetchTriggers(it.id) }
+                _uiState.update { it.copy(allTriggers = all, allTriggersLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, "Schedules load nahi ho paye."))
+                }
+            }
+        }
+    }
+
+    /** Turns one "My Automations" schedule on or off, in place. */
+    fun toggleListedTrigger(trigger: AgentTriggerItem) {
+        val repo = boundAgents ?: return
+        if (_uiState.value.triggerBusy) return
+        _uiState.update { it.copy(triggerBusy = true, allTriggersError = null) }
+        viewModelScope.launch {
+            try {
+                val saved = repo.updateTrigger(
+                    trigger.agentId, trigger.id, trigger.triggerType, trigger.cronExpr,
+                    trigger.prompt, trigger.conversationId, !trigger.enabled,
+                )
+                _uiState.update { state ->
+                    state.copy(
+                        triggerBusy = false,
+                        allTriggers = state.allTriggers?.map { if (it.id == trigger.id) saved else it },
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(triggerBusy = false, allTriggersError = triggerErrorText(e, "Schedule save nahi ho paya.")) }
+            }
         }
     }
 
