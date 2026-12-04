@@ -130,11 +130,12 @@ data class DuaGenAISpacing(
     /** Screen edge inset — 14dp, the app-wide value. */
     val gutter: Dp = 14.dp,
     /**
-     * Agent home's own screen edge inset — 10dp, measured from the Teamily AI
-     * reference. Kept separate from [gutter] so matching the reference on home
-     * does not shift the other seven screens that use the app-wide 14dp.
+     * Agent home's own screen edge inset — 16dp, measured from the Teamily AI
+     * Chats screen (filter button, plus button, section glyph and row avatars
+     * all sit 16dp from the edge). Kept separate from [gutter] so matching the
+     * reference on home does not shift the other screens that use 14dp.
      */
-    val homeGutter: Dp = 10.dp,
+    val homeGutter: Dp = 16.dp,
     /** 1dp — a hairline inset, e.g. the ring gap inside a badge. */
     val xxxs: Dp = 1.dp,
     /** 2dp — inside a chip. */
@@ -184,9 +185,9 @@ val LocalDuaGenAISpacing = staticCompositionLocalOf { DuaGenAISpacing() }
 /**
  * The component-size scale — the second half of the same idea.
  *
- * A 46dp avatar is not a gap, and putting it in [DuaGenAISpacing] would make
- * `spacing.avatarRow` read as nonsense. Sizes get their own scale so a screen
- * still never writes a bare `46.dp`, but the two scales keep their meanings:
+ * A 40dp avatar is not a gap, and putting it in [DuaGenAISpacing] would make
+ * `spacing.avatarList` read as nonsense. Sizes get their own scale so a screen
+ * still never writes a bare `40.dp`, but the two scales keep their meanings:
  * [DuaGenAISpacing] is distance BETWEEN things, this is how big a thing IS.
  *
  * Read through `LocalDuaGenAISizes`, exactly like the spacing scale.
@@ -215,12 +216,8 @@ data class DuaGenAISizes(
     val avatarBadgeSm: Dp = 17.dp,
     /** 18dp — the mini badge on a 46dp avatar. */
     val avatarBadgeLg: Dp = 18.dp,
-    /** 40dp — a list card's avatar. */
+    /** 40dp — a list card's, a chat row's and the hero card's avatar. */
     val avatarList: Dp = 40.dp,
-    /** 42dp — the top bar's user photo. */
-    val avatarTopBar: Dp = 42.dp,
-    /** 46dp — a chat row's and the hero card's avatar. */
-    val avatarRow: Dp = 46.dp,
     /** 56dp — Dua home's welcome bot badge. */
     val avatarWelcome: Dp = 56.dp,
 
@@ -235,10 +232,10 @@ data class DuaGenAISizes(
     val listCardMin: Dp = 64.dp,
     /** 72dp — one dock tab. */
     val dockTab: Dp = 72.dp,
-    /** 86dp — the hero card's minimum height (reference: 243px ≈ 86dp). */
-    val heroMin: Dp = 86.dp,
-    /** 86dp — the hero card's maximum height, so the card is a fixed 86dp. */
-    val heroMax: Dp = 86.dp,
+    /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
+    val heroMin: Dp = 75.dp,
+    /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
+    val heroMax: Dp = 75.dp,
 
     /* ---- Strokes ---- */
     /** 0.5dp — a hairline border or divider. */

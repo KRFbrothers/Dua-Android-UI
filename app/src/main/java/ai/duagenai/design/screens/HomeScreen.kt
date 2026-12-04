@@ -134,7 +134,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -146,15 +148,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -241,8 +239,7 @@ import ai.duagenai.design.core.ui.minTouchTarget
  *      (`CubeCatalog.forEntity`), so a row keeps its cube across restarts and
  *      reorderings, and it never changes when the user picks a new avatar. The
  *      USER's saved cube (CubeStore) is a different thing entirely and appears
- *      only in the drawer footer / Profile. Agent home's header avatar is the
- *      user's photo (a Painter supplied by the app), not a cube.
+ *      only in the drawer footer / Profile.
  *
  *  WHERE CHATS ARE OPENED FROM
  *      Dua's home is empty. Until a real conversation exists there is nothing
@@ -362,12 +359,6 @@ fun HomeScreen(
     profileUsername: String = "",
     /** Public profile's AGENTS list: the user's real agents, by name. */
     profileAgents: List<String> = emptyList(),
-    /**
-     * Agent home's header photo. Null draws `dua_user_avatar` in the 48.dp
-     * circle. A 10.dp `#42D982` online dot with a 2.dp `#1D2220` ring sits on
-     * that circle's top-right rim. The green app badge is [AppBadge].
-     */
-    userAvatar: Painter? = null,
     /**
      * Whether Space has unread updates. There is no real unread source yet, so
      * it defaults to false: no dot, and TalkBack says just "Space".
@@ -682,15 +673,13 @@ fun HomeScreen(
                 }
             } else {
                 /* ================= AGENT MODE =================
-                 * The reference's chat-list home: avatar · badge + "Dua Gen AI"
-                 * · plus, then filter + Search, then the scrolling list (hero
+                 * The reference's chat-list home: badge + "Dua Gen AI" · plus, then filter + Search, then the scrolling list (hero
                  * card, Pinned, Chats) with the floating dock drawn OVER it.
                  * No composer. */
                 AgentHomeTopBar(
                     onOpenDrawer = onOpenDrawer,
                     onCreateAgent = onCreateAgent,
                     onNewGroup = onNewGroup,
-                    userAvatar = userAvatar,
                 )
                 SearchRow(
                     query = activeQuery,
@@ -707,13 +696,14 @@ fun HomeScreen(
                 // Dua Work hero card is FIXED: remains pinned at top during scroll
                 DuaWorkHeroCard(
                     onClick = onOpenDuaWorkChat,
-                    // Same screen-edge inset as the top bar and the search row
-                    // above it, so the card's left edge lines up with them.
+                    // Teamily's pinned card is wider than the rows above it:
+                    // 8dp from each screen edge, ~20dp under the search pill,
+                    // with the Chats header right under it.
                     modifier = Modifier.padding(
-                        start = spacing.homeGutter,
-                        end = spacing.homeGutter,
-                        top = spacing.smd,
-                        bottom = spacing.sm,
+                        start = spacing.smd,
+                        end = spacing.smd,
+                        top = spacing.s12,
+                        bottom = spacing.xxs,
                     ),
                 )
                 Box(
@@ -1002,59 +992,44 @@ internal const val DUA_WORK_PINNED_SUBTITLE = "I'm Dua Work \u2014 the official 
 /**
  * The section header's leading glyph size and `CanvasChatRow`'s horizontal
  * padding used to live here as two `internal val`s. They are now
- * `sizes.iconSection` and `spacing.s20` on the theme scales, so the screen has
+ * `sizes.iconSection` and `spacing.homeGutter` on the theme scales, so the screen has
  * one source for every measurement instead of a local constant that could drift
  * from the scale. The divider's inset is still derived from the icon size:
- * `gutter + header inner padding + iconSection + xs`.
+ * `gutter + iconSection + xs`.
  */
 
 /**
- * Agent home's header: 48dp circular user avatar (opens the drawer) · 28dp
- * rounded-square app badge + 20sp "Dua Gen AI" · 44dp plus inside a 48dp target.
- * No Dua | Agent toggle here — the way back to Dua is the drawer's "Dua" row.
+ * Agent home's header, 1:1 with Teamily AI: 28dp rounded-square app badge +
+ * "Dua Gen AI" centred · 44dp plus inside a 48dp target. There is no avatar
+ * and no menu button: the drawer opens with a swipe from the left edge
+ * (`gesturesEnabled` in `DuaGenAINavHost`), and TalkBack reaches it through
+ * the bar's "Open menu" custom action. No Dua | Agent toggle here — the way
+ * back to Dua is the drawer's "Dua" row.
  */
 @Composable
 private fun AgentHomeTopBar(
     onOpenDrawer: () -> Unit,
     onCreateAgent: () -> Unit,
     onNewGroup: () -> Unit,
-    userAvatar: Painter?,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
+    val openMenuCd = stringResource(R.string.home_open_menu_cd)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.smd, bottom = spacing.sm),
-    ) {
-        // LEFT — the user's photo: 42.dp clean visual circle inside 48.dp touch target (no online dot, matching Teamily AI).
-        val photo = userAvatar ?: painterResource(R.drawable.dua_user_avatar)
-        val openMenuCd = stringResource(R.string.home_open_menu_cd)
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(sizes.touchTarget)
-                .clickable(role = Role.Button, onClick = onOpenDrawer)
-                .semantics { contentDescription = openMenuCd },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(sizes.avatarTopBar)
-                    .clip(CircleShape)
-                    .background(palette.chromeFill),
-            ) {
-                Image(
-                    painter = photo,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.smd, bottom = spacing.sm)
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(openMenuCd) {
+                        onOpenDrawer()
+                        true
+                    },
                 )
-            }
-        }
-
+            },
+    ) {
         // CENTER — badge + app name. The row fills the bar and keeps 48dp clear
         // on both sides, so the title stays centred and a large font stops
         // before the avatar and the plus. 8dp between badge and name is the
@@ -1458,9 +1433,9 @@ private fun HomeNoMatch(
 /**
  * The ONE filled card on Agent home: the official Dua Work agent.
  *
- * `cardHeroColor` fill, 12dp corners, a soft floating shadow and the 0.97 press
- * scale. Rendered height stays in 76–80dp (the reference's 95px card, not the
- * 129px overflow). The 46dp avatar is the panda mark.
+ * `cardHeroColor` fill, 8dp corners, a soft floating shadow and the 0.97 press
+ * scale. A fixed 75dp tall, 8dp from each screen edge, as in Teamily AI and the
+ * approved Penpot Chats board. The 40dp avatar is the panda mark.
  */
 @Composable
 internal fun DuaWorkHeroCard(
@@ -1472,11 +1447,10 @@ internal fun DuaWorkHeroCard(
     val palette = teamilyPalette()
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
-    val heroShape = TeamilyShapes.md
+    val heroShape = TeamilyShapes.xs
     val lightCard = palette.borderStrong != null
     val heroTitle = stringResource(R.string.dua_work_title)
     val heroSubtitle = stringResource(R.string.dua_work_hero_subtitle)
-    val heroTimestamp = stringResource(R.string.dua_work_hero_timestamp)
     val heroCd = stringResource(R.string.home_hero_cd, heroTitle, heroSubtitle)
     // Light: soft 4dp shadow. Colors stay the palette's low-alpha tokens.
     // Dark keeps elevation 4dp and the reduced alphas already set below.
@@ -1494,7 +1468,7 @@ internal fun DuaWorkHeroCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            // Reference card is 95px (76–80dp). This stops the fill growing to 129px.
+            // Teamily's card is a fixed 75dp; this stops the fill growing.
             .heightIn(min = sizes.heroMin, max = sizes.heroMax)
             .testTag("home_hero_card")
             .teamilyPressScale(interactionSource, targetScale = 0.97f)
@@ -1531,12 +1505,12 @@ internal fun DuaWorkHeroCard(
                 // The reference puts a verified badge on the hero avatar's
                 // bottom-end rim, so the official agent reads as verified.
                 miniBadge = true,
-                size = sizes.avatarRow,
+                size = sizes.avatarList,
                 mini = { VerifiedCheck() },
             ) {
-                PandaMark(size = sizes.avatarRow)
+                PandaMark(size = sizes.avatarList)
             }
-            Spacer(Modifier.width(spacing.md))
+            Spacer(Modifier.width(spacing.smd))
             Column(Modifier.weight(1f)) {
                 // The card carries the title only — no trailing label.
                 Text(
@@ -1556,16 +1530,9 @@ internal fun DuaWorkHeroCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // Right-aligned timestamp, 1:1 with the reference card.
-            Spacer(Modifier.width(spacing.sm))
-            Text(
-                text = heroTimestamp,
-                style = DuaGenAITextStyles.chatRowTime,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("home_hero_timestamp"),
-            )
+            // No timestamp: the card has no real last-message time yet, and a
+            // fixed sample time ("0:02") would show fake data. Add it back on
+            // the title line once the backend sends Dua Work's last message.
         }
     }
 }
@@ -1624,11 +1591,10 @@ internal fun SignalBotBadge(size: Dp) {
     PandaMark(size = size)
 }
 
-/** One chat row's 3D character, cropped to the avatar circle. */
 /**
  * One canvas row — no card box: avatar · title (+ verified ✓) / 1-line
- * subtitle · right-aligned time. 20dp side padding to align 46dp avatar with
- * the Dua Work hero card's 46dp avatar (10dp outer + 10dp inner).
+ * subtitle · right-aligned time. 40dp avatar on the 16dp home gutter, 8dp to
+ * the text, 76dp row pitch, as in Teamily AI and the Penpot Chats board.
  */
 @Composable
 private fun CanvasChatRow(
@@ -1655,13 +1621,13 @@ private fun CanvasChatRow(
                 onClick()
             },
         )
-        .padding(horizontal = spacing.s20, vertical = spacing.md)
+        .padding(horizontal = spacing.homeGutter, vertical = spacing.s14)
     Row(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         avatar()
-        Spacer(Modifier.width(spacing.md))
+        Spacer(Modifier.width(spacing.smd))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -1812,11 +1778,11 @@ private fun SectionHeader(
             // The whole row is the tap target, not just the ~100dp of content.
             // `fillMaxWidth` comes BEFORE the outer padding so the row spans the
             // list's full width and the padding insets the capsule inside it.
-            // The outer inset is the screen gutter, not `spacing.sm`: the header
-            // label then starts on the same vertical line as the hero card, the
-            // top bar and the search row.
+            // The outer inset is the gutter minus the inner `spacing.sm`, so
+            // the header's glyph starts on the gutter: the same vertical line
+            // as the search row's filter button and the chat rows' avatars.
             .fillMaxWidth()
-            .padding(horizontal = spacing.homeGutter)
+            .padding(horizontal = spacing.homeGutter - spacing.sm)
             .clip(TeamilyShapes.capsule)
             .clickable(role = Role.Button, onClick = onToggle)
             // 48dp is the Material 3 / WCAG 2.5.8 minimum touch target. The
@@ -2010,10 +1976,10 @@ private fun AgentHomeList(
                             ChatAvatar(
                                 ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
                                 miniBadge = false,
-                                size = sizes.avatarRow,
+                                size = sizes.avatarList,
                             ) {
                                 PandaMark(
-                                    size = sizes.avatarRow,
+                                    size = sizes.avatarList,
                                     contentDescription = item.title,
                                 )
                             }
@@ -2069,10 +2035,10 @@ private fun AgentHomeHeaderBlock(
                         ChatAvatar(
                             ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
                             miniBadge = false,
-                            size = sizes.avatarRow,
+                            size = sizes.avatarList,
                         ) {
                             PandaMark(
-                                size = sizes.avatarRow,
+                                size = sizes.avatarList,
                                 contentDescription = item.title,
                             )
                         }
@@ -2082,9 +2048,10 @@ private fun AgentHomeHeaderBlock(
             // The divider belongs to the Pinned block. With nothing pinned it
             // used to sit alone between the hero card and "Chats · N".
             //
-            // Inset is symmetric, on the section header's TEXT edge:
-            //   gutter (14) + header inner padding (6) + icon (13) + xs (4) = 37dp
-            val dividerInset = spacing.homeGutter + spacing.sm + sizes.iconSection + spacing.xs
+            // Inset is symmetric, on the section header's TEXT edge. The
+            // header's glyph starts on the gutter, so:
+            //   gutter (16) + icon (13) + xs (4) = 33dp
+            val dividerInset = spacing.homeGutter + sizes.iconSection + spacing.xs
             HorizontalDivider(
                 modifier = Modifier
                     .padding(

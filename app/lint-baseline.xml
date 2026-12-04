@@ -174,12 +174,5 @@
             column="39"/>
     </issue>
 
-    <issue
-        id="IconLocation"
-        message="Found bitmap drawable `res/drawable/dua_user_avatar.jpg` in densityless folder">
-        <location
-            file="src/main/res/drawable/dua_user_avatar.jpg"/>
-    </issue>
-
 
 </issues>

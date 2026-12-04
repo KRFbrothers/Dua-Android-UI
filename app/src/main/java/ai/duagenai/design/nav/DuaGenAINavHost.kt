@@ -621,8 +621,11 @@ fun DuaGenAINavHost(
         modifier = modifier,
         drawerState = drawerState,
         // The scrim is M3's own; tapping it closes the drawer, which is the
-        // "scrim tap par band hota hai" behaviour, for free.
-        gesturesEnabled = drawerState.isOpen,
+        // "scrim tap par band hota hai" behaviour, for free. Agent home has no
+        // menu button (Teamily's header is logo · name · plus only), so there
+        // a swipe from the left edge opens the drawer too.
+        gesturesEnabled = drawerState.isOpen ||
+            (mode == HomeMode.Agent && backStackEntry?.destination?.route == DuaGenAIRoutes.HOME),
         drawerContent = {
             SidebarDrawer(
                 // No hardcoded identity: the avatar only says "Signed in" /
