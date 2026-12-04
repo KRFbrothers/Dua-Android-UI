@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -1202,15 +1203,21 @@ class ChatTranscriptStoreTest {
                     )
                 }
             }
-            compose.mainClock.advanceTimeByFrame()
+            // The thread auto-scrolls to its newest row with animateScrollToItem.
+            // With the clock paused (TypingBubble animates forever), one frame is
+            // not enough for that scroll to settle, so the card can still be moving
+            // under the click. Let it settle, then bring each target into view
+            // before touching it, the way a person would scroll to it.
+            compose.mainClock.advanceTimeBy(SCROLL_SETTLE_MS)
             compose.onNodeWithText("Searching notes…").assertIsDisplayed()
             compose.onNodeWithTag("chat_approval_card_act_ui_1234567890").assertIsDisplayed()
             compose.onNodeWithText("Update release notes").assertIsDisplayed()
-            compose.onNodeWithTag("chat_approval_diff_toggle_act_ui_1234567890").performClick()
+            compose.onNodeWithTag("chat_approval_diff_toggle_act_ui_1234567890").performScrollTo().performClick()
+            compose.mainClock.advanceTimeBy(SCROLL_SETTLE_MS)
+            compose.onNodeWithTag("chat_approval_diff_act_ui_1234567890").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("chat_approval_approve_act_ui_1234567890").performScrollTo().performClick()
             compose.mainClock.advanceTimeByFrame()
-            compose.onNodeWithTag("chat_approval_diff_act_ui_1234567890").assertIsDisplayed()
-            compose.onNodeWithTag("chat_approval_approve_act_ui_1234567890").performClick()
-            compose.onNodeWithTag("chat_approval_reject_act_ui_1234567890").performClick()
+            compose.onNodeWithTag("chat_approval_reject_act_ui_1234567890").performScrollTo().performClick()
             compose.mainClock.advanceTimeByFrame()
             assertEquals(listOf("act_ui_1234567890"), approved)
             assertEquals(listOf("act_ui_1234567890"), rejected)
@@ -1219,3 +1226,6 @@ class ChatTranscriptStoreTest {
         }
     }
 }
+
+/** Long enough for animateScrollToItem to finish while the main clock is paused. */
+private const val SCROLL_SETTLE_MS = 1_000L
