@@ -5,7 +5,6 @@ import ai.duagenai.design.screens.HomeTab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
@@ -36,7 +35,6 @@ fun HomeRoute(
     profileName: String = "",
     profileUsername: String = "",
     profileAgents: List<String> = emptyList(),
-    userAvatar: Painter? = null,
     hasUnreadSpace: Boolean = false,
     userPhotoPath: String? = null,
     onSignIn: () -> Unit = {},
@@ -69,7 +67,6 @@ fun HomeRoute(
         profileName = profileName,
         profileUsername = profileUsername,
         profileAgents = profileAgents,
-        userAvatar = userAvatar,
         hasUnreadSpace = hasUnreadSpace,
         userPhotoPath = userPhotoPath,
         conversations = uiState.conversations,
