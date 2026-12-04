@@ -1451,7 +1451,6 @@ internal fun DuaWorkHeroCard(
     val lightCard = palette.borderStrong != null
     val heroTitle = stringResource(R.string.dua_work_title)
     val heroSubtitle = stringResource(R.string.dua_work_hero_subtitle)
-    val heroTimestamp = stringResource(R.string.dua_work_hero_timestamp)
     val heroCd = stringResource(R.string.home_hero_cd, heroTitle, heroSubtitle)
     // Light: soft 4dp shadow. Colors stay the palette's low-alpha tokens.
     // Dark keeps elevation 4dp and the reduced alphas already set below.
@@ -1531,16 +1530,9 @@ internal fun DuaWorkHeroCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // Right-aligned timestamp, 1:1 with the reference card.
-            Spacer(Modifier.width(spacing.sm))
-            Text(
-                text = heroTimestamp,
-                style = DuaGenAITextStyles.chatRowTime,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("home_hero_timestamp"),
-            )
+            // No timestamp: the card has no real last-message time yet, and a
+            // fixed sample time ("0:02") would show fake data. Add it back on
+            // the title line once the backend sends Dua Work's last message.
         }
     }
 }
