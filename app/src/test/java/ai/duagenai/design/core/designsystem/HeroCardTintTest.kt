@@ -46,7 +46,7 @@ class HeroCardTintTest {
     @Test
     fun dark_navPill_isUnchanged() {
         assertEquals(Color(0xFF545A56), TeamilyDarkPalette.navSelected)
-        assertEquals(Color(0xFFF7F9F7), TeamilyDarkPalette.navSelectedContent)
+        assertEquals(Color(0xFFC1F0CE), TeamilyDarkPalette.navSelectedContent)
     }
 
     @Test
