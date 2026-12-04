@@ -37,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import ai.duagenai.design.core.designsystem.MaxContentWidth
@@ -399,7 +398,6 @@ internal fun AutomationsTabContent(
     val spacing = LocalDuaGenAISpacing.current
     var segment by rememberSaveable { mutableStateOf(AutomationsSegment.Mine) }
     LaunchedEffect(agents) { onLoad() }
-    val context = LocalContext.current
     LazyColumn(
         modifier = modifier.testTag("automations_tab"),
         contentPadding = contentPadding,
@@ -454,7 +452,7 @@ internal fun AutomationsTabContent(
                 items(templates, key = { it.titleRes }) { template ->
                     AutomationTemplateRow(
                         template = template,
-                        onClick = { onStartTemplate(context.getString(template.promptRes)) },
+                        onPick = onStartTemplate,
                     )
                 }
             }
@@ -598,12 +596,13 @@ private fun MyAutomationRow(
 
 /** One starter template: glyph on `templateIconFill`, title and prompt. Tap starts a schedule with it. */
 @Composable
-private fun AutomationTemplateRow(template: AutomationTemplate, onClick: () -> Unit) {
+private fun AutomationTemplateRow(template: AutomationTemplate, onPick: (prompt: String) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
+    val prompt = stringResource(template.promptRes)
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     Surface(
-        onClick = onClick,
+        onClick = { onPick(prompt) },
         modifier = Modifier
             .fillMaxWidth()
             .testTag("automation_template_${template.titleRes}"),
@@ -638,7 +637,7 @@ private fun AutomationTemplateRow(template: AutomationTemplate, onClick: () -> U
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(template.promptRes),
+                    text = prompt,
                     style = DuaGenAITextStyles.cardBody,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
