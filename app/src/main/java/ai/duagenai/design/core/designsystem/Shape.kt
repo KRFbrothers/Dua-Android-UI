@@ -27,20 +27,10 @@ import androidx.compose.ui.unit.dp
 object DuagenAIShapeTokens {
 
     // --- Chat bubbles ------------------------------------------------------
-    // Tail = wo corner jo sender ki taraf chhota hota hai (6dp), baaki 18dp.
-    // User ka bubble right side pe hai -> bottomEnd chhota.
-    val chatBubbleMe = RoundedCornerShape(
-        topStart = 18.dp,
-        topEnd = 18.dp,
-        bottomEnd = 6.dp,
-        bottomStart = 18.dp,
-    )
+    // Approved Penpot Chat board (4 Dec 2026), 1:1 with Teamily AI: no tail.
+    // User ka bubble ek 18dp pill hai.
+    val chatBubbleMe = RoundedCornerShape(18.dp)
 
-    // Agent ka bubble left side pe hai -> bottomStart chhota.
-    val chatBubbleAgent = RoundedCornerShape(
-        topStart = 18.dp,
-        topEnd = 18.dp,
-        bottomEnd = 18.dp,
-        bottomStart = 6.dp,
-    )
+    // Agent ka message ek 20dp card hai (avatar + naam upar, card neeche).
+    val chatBubbleAgent = RoundedCornerShape(20.dp)
 }
