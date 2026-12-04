@@ -67,6 +67,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -103,6 +105,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -957,14 +960,18 @@ fun ChatScreen(
         if (rows > 0) listState.animateScrollToItem(rows - 1)
     }
 
-    // Teamily canvas behind the thread. The top bar uses the same canvas colour
+    // The chat page: `chatCanvas` with the soft `chatGlow` at the lower left,
+    // as on the Penpot Chat board. The header band uses the same canvas colour
     // so messages scroll behind an opaque header instead of through the title.
     val palette = teamilyPalette()
+    val chatPalette = remember(palette) {
+        palette.copy(atmosphereBase = palette.chatCanvas, atmosphereDeep = palette.chatGlow)
+    }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .teamilyCanvas(palette),
+            .teamilyCanvas(chatPalette),
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -974,7 +981,7 @@ fun ChatScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(palette.topbarBg),
+                        .background(palette.chatCanvas),
                 ) {
                     AgentChatHeaderPill(
                         agentId = chatId,
@@ -1050,26 +1057,17 @@ fun ChatScreen(
                 expandedHeight = 80.dp,
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.topbarBg,
-                    scrolledContainerColor = palette.topbarBg,
+                    containerColor = palette.chatCanvas,
+                    scrolledContainerColor = palette.chatCanvas,
                 ),
             )
         },
-        // The floating adaptive Gemini-style chat bar with bottom ambient glow
+        // The composer card. The page's own glow sits behind it, so the bar
+        // draws no gradient of its own.
         bottomBar = {
-            val isDark = DuaGenAITheme.isDark
-            val glowAlpha = if (isDark) 0.18f else 0.42f
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = glowAlpha),
-                            ),
-                        ),
-                    )
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.union(WindowInsets.ime),
                     ),
@@ -1095,9 +1093,13 @@ fun ChatScreen(
                     } else {
                         null
                     },
+                    // Teamily's "Auto" agent mode and Emoji have no feature
+                    // behind them yet: they say so on tap (owner's choice).
+                    onAgentModeClick = showComingSoon,
+                    onEmojiClick = showComingSoon,
                     modifier = Modifier.padding(
-                        top = 4.dp,
-                        bottom = 16.dp,
+                        top = spacing.xs,
+                        bottom = spacing.smd,
                     ),
                 )
             }
@@ -1106,82 +1108,120 @@ fun ChatScreen(
         // Padding is outside the list, then the list is clipped to that box.
         // Avatars and bubbles therefore stop at the header and cannot draw
         // behind the floating more button.
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .padding(inner)
-                .clipToBounds()
                 .fillMaxSize(),
-            contentPadding = PaddingValues(
-                horizontal = spacing.gutter,
-                vertical = spacing.md,
-            ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            if (messages.isEmpty() && pendingApprovals.isEmpty() && !agentTyping) {
-                // An honest empty thread: no scripted opener, just a hint that
-                // points at the composer. Centered in the main area.
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillParentMaxSize()
-                            .padding(horizontal = spacing.lg, vertical = spacing.md),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.chat_empty_title),
-                            style = DuaGenAITextStyles.rowTitle,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(spacing.xs))
-                        Text(
-                            text = stringResource(R.string.chat_empty_body),
-                            style = DuaGenAITextStyles.snippet,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(24.dp))
-                        ChatStarterChips(
-                            onPick = { prompt ->
-                                if (!agentTyping) {
-                                    draftState.edit { replace(0, length, prompt) }
-                                    send()
-                                }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .clipToBounds()
+                    .fillMaxSize(),
+                // 10dp side inset: agent avatars sit 10dp from the left edge and
+                // user bubbles 10dp from the right, as on the Penpot Chat board.
+                contentPadding = PaddingValues(
+                    horizontal = spacing.md,
+                    vertical = spacing.md,
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                if (messages.isEmpty() && pendingApprovals.isEmpty() && !agentTyping) {
+                    // An honest empty thread: no scripted opener, just a hint that
+                    // points at the composer. Centered in the main area.
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillParentMaxSize()
+                                .padding(horizontal = spacing.lg, vertical = spacing.md),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chat_empty_title),
+                                style = DuaGenAITextStyles.rowTitle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(Modifier.height(spacing.xs))
+                            Text(
+                                text = stringResource(R.string.chat_empty_body),
+                                style = DuaGenAITextStyles.snippet,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(24.dp))
+                            ChatStarterChips(
+                                onPick = { prompt ->
+                                    if (!agentTyping) {
+                                        draftState.edit { replace(0, length, prompt) }
+                                        send()
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+                itemsIndexed(messages) { index, msg ->
+                    val isLatest = index == messages.lastIndex
+                    when (msg.who) {
+                        SavedMessage.AGENT -> {
+                            // Teamily shows the avatar and name once per run of
+                            // messages from the same agent.
+                            val previous = messages.getOrNull(index - 1)
+                            val continues = previous != null &&
+                                previous.who == SavedMessage.AGENT &&
+                                previous.agentName == msg.agentName
+                            AgentBubble(
+                                msg,
+                                chatTitle,
+                                isLatest = isLatest && !agentTyping,
+                                showHeader = !continues,
+                            )
+                        }
+                        else -> UserBubble(msg, isLatest = isLatest)
+                    }
+                }
+                items(pendingApprovals, key = { it.id }) { approval ->
+                    AgentApprovalCard(
+                        approval = approval,
+                        chatTitle = chatTitle,
+                        onApprove = { onApproveAction(approval.id) },
+                        onReject = { onRejectAction(approval.id) },
+                    )
+                }
+                if (showError) {
+                    item {
+                        ChatErrorBubble(
+                            message = errorText,
+                            chatTitle = chatTitle,
+                            onRetry = if (retryText.isNotEmpty()) {
+                                { retry() }
+                            } else {
+                                null
                             },
                         )
                     }
                 }
-            }
-            itemsIndexed(messages) { index, msg ->
-                val isLatest = index == messages.lastIndex
-                when (msg.who) {
-                    SavedMessage.AGENT -> AgentBubble(msg, chatTitle, isLatest = isLatest && !agentTyping)
-                    else -> UserBubble(msg, isLatest = isLatest)
+                if (agentTyping) {
+                    item { TypingBubble(chatTitle, statusLabel = progressStatus) }
                 }
             }
-            items(pendingApprovals, key = { it.id }) { approval ->
-                AgentApprovalCard(
-                    approval = approval,
-                    chatTitle = chatTitle,
-                    onApprove = { onApproveAction(approval.id) },
-                    onReject = { onRejectAction(approval.id) },
+            // Teamily's round "scroll to bottom" button. It shows once at least
+            // two rows sit below the screen, so it never covers a control on
+            // the row the person is reading at the bottom edge.
+            val showScrollDown by remember {
+                derivedStateOf {
+                    val info = listState.layoutInfo
+                    val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+                    info.totalItemsCount - 1 - lastVisible >= 2
+                }
+            }
+            if (showScrollDown && rows > 0) {
+                ScrollToBottomButton(
+                    onClick = { attachmentScope.launch { listState.animateScrollToItem(rows - 1) } },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = spacing.lg - spacing.xxs, bottom = spacing.smd),
                 )
-            }
-            if (showError) {
-                item {
-                    ChatErrorBubble(
-                        message = errorText,
-                        chatTitle = chatTitle,
-                        onRetry = if (retryText.isNotEmpty()) {
-                            { retry() }
-                        } else {
-                            null
-                        },
-                    )
-                }
-            }
-            if (agentTyping) {
-                item { TypingBubble(chatTitle, statusLabel = progressStatus) }
             }
         }
     }
@@ -1404,18 +1444,17 @@ private fun TypingBubble(
     } else {
         stringResource(R.string.chat_progress_cd, activeStatus)
     }
-    Row(verticalAlignment = Alignment.Bottom) {
+    Row(verticalAlignment = Alignment.Top) {
         PandaMark(
-            size = 28.dp,
+            size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
-        Spacer(Modifier.width(spacing.sm))
+        Spacer(Modifier.width(spacing.smd))
         Surface(
             shape = DuaGenAITheme.shapes.agentBubble,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            color = teamilyPalette().bubbleAgent,
             modifier = Modifier
-                .widthIn(max = 300.dp)
+                .widthIn(max = 296.dp)
                 .semantics {
                     contentDescription = typingCd
                     liveRegion = LiveRegionMode.Polite
@@ -1478,12 +1517,12 @@ private fun AgentApprovalCard(
         BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
     }
 
-    Row(verticalAlignment = Alignment.Bottom) {
+    Row(verticalAlignment = Alignment.Top) {
         PandaMark(
-            size = 28.dp,
+            size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
-        Spacer(Modifier.width(spacing.sm))
+        Spacer(Modifier.width(spacing.smd))
         Surface(
             shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1641,12 +1680,12 @@ private fun ChatErrorBubble(
     onRetry: (() -> Unit)?,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    Row(verticalAlignment = Alignment.Bottom) {
+    Row(verticalAlignment = Alignment.Top) {
         PandaMark(
-            size = 28.dp,
+            size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
-        Spacer(Modifier.width(spacing.sm))
+        Spacer(Modifier.width(spacing.smd))
         Surface(
             shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.errorContainer,
@@ -1682,23 +1721,50 @@ private fun ChatErrorBubble(
     }
 }
 
+/**
+ * An agent message, 1:1 with the approved Penpot Chat board: a 32dp avatar
+ * and the agent's name on top, the message in a `bubbleAgent` card under the
+ * name. Consecutive messages from the same agent drop the avatar and name
+ * ([showHeader] false) and keep the card on the same left edge.
+ */
 @Composable
-private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean = false) {
+private fun AgentBubble(
+    msg: SavedMessage,
+    chatTitle: String,
+    isLatest: Boolean = false,
+    showHeader: Boolean = true,
+) {
     val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
     val effectiveTitle = msg.agentName?.takeIf { it.isNotBlank() } ?: chatTitle
-    Row(verticalAlignment = Alignment.Bottom) {
-        PandaMark(
-            size = 28.dp,
-            contentDescription = stringResource(R.string.chat_bubble_cd, effectiveTitle),
-        )
-        Spacer(Modifier.width(spacing.sm))
+    Row(verticalAlignment = Alignment.Top) {
+        if (showHeader) {
+            PandaMark(
+                size = AGENT_AVATAR_SIZE,
+                contentDescription = stringResource(R.string.chat_bubble_cd, effectiveTitle),
+            )
+        } else {
+            Spacer(Modifier.width(AGENT_AVATAR_SIZE))
+        }
+        Spacer(Modifier.width(spacing.smd))
         Column {
+            if (showHeader) {
+                Text(
+                    text = effectiveTitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = spacing.xxs),
+                )
+                Spacer(Modifier.height(spacing.sm))
+            }
             Surface(
                 shape = DuaGenAITheme.shapes.agentBubble,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                color = palette.bubbleAgent,
+                contentColor = palette.bubbleAgentText,
                 modifier = Modifier
-                    .widthIn(max = 300.dp)
+                    .widthIn(max = 296.dp)
                     .then(
                         if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         else Modifier,
@@ -1709,68 +1775,105 @@ private fun AgentBubble(msg: SavedMessage, chatTitle: String, isLatest: Boolean 
                 SelectionContainer {
                     ChatMarkdown(
                         raw = msg.text,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = spacing.s12, vertical = spacing.md),
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 4.dp),
-            ) {
-                val metaText = if (!msg.agentName.isNullOrBlank()) {
-                    "${msg.agentName} \u00b7 ${msg.time}"
-                } else {
-                    msg.time
-                }
-                Text(
-                    text = metaText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // The offline canned reply is not a real answer: say so.
-                if (msg.text == AGENT_REPLY) {
-                    Spacer(Modifier.width(spacing.xs))
-                    DemoBadge()
-                }
+            // The offline canned reply is not a real answer: say so.
+            if (msg.text == AGENT_REPLY) {
+                Spacer(Modifier.height(spacing.xs))
+                DemoBadge()
             }
         }
     }
 }
 
+/**
+ * A user message, 1:1 with the approved Penpot Chat board: a soft green
+ * 18dp pill on the right, the text and a small sent tick inside it.
+ */
 @Composable
 private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
+    val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.Bottom,
     ) {
-        Column(horizontalAlignment = Alignment.End) {
-            Surface(
-                shape = TeamilyShapes.userBubble,
-                color = palette.bubbleUser,
-                modifier = Modifier
-                    .widthIn(max = 300.dp)
-                    .then(
-                        if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        else Modifier,
-                    ),
+        Surface(
+            shape = TeamilyShapes.userBubble,
+            color = palette.bubbleUser,
+            modifier = Modifier
+                .widthIn(max = 296.dp)
+                .then(
+                    if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    else Modifier,
+                ),
+        ) {
+            Row(
+                modifier = Modifier.padding(
+                    start = spacing.s12,
+                    end = spacing.smd,
+                    top = spacing.smd,
+                    bottom = spacing.smd,
+                ),
+                verticalAlignment = Alignment.Bottom,
             ) {
                 Text(
                     text = msg.text,
                     style = DuaGenAITextStyles.chatBody,
                     color = palette.bubbleUserText,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(spacing.xs))
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    // Decorative: every saved user message is a sent one.
+                    contentDescription = null,
+                    tint = palette.bubbleUserText.copy(alpha = 0.7f),
+                    modifier = Modifier
+                        .padding(bottom = spacing.xxs)
+                        .size(14.dp),
                 )
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = msg.time,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 4.dp),
-            )
+        }
+    }
+}
+
+/** The agent avatar beside a message, as on the Penpot Chat board. */
+private val AGENT_AVATAR_SIZE = 32.dp
+
+/**
+ * A 44dp round button with a double chevron in a 48dp target: jumps to the
+ * newest message. `bubbleAgent` fill with the 1dp `chromeEdge` rim.
+ */
+@Composable
+private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = teamilyPalette()
+    val label = stringResource(R.string.chat_scroll_bottom_cd)
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = palette.bubbleAgent,
+            border = BorderStroke(1.dp, palette.chromeEdge),
+            modifier = Modifier.size(44.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardDoubleArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
     }
 }

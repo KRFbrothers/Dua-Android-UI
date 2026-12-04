@@ -13,7 +13,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -33,14 +32,13 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,9 +59,11 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -74,7 +74,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,14 +84,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -104,16 +99,23 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Adaptive Gemini-style Floating Capsule ChatBar.
+ * The chat composer, 1:1 with the approved Penpot Chat board (Teamily AI):
+ * one 28dp-corner card, 8dp from the screen edges, `composerBg` fill with a
+ * 1dp `chromeEdge` rim.
  *
- * - Single-row capsule (`+` | input | `Mic` | `Voice/Send/Stop`) expands cleanly
- *   into a multi-line card without dropping focus or keyboard via [movableContentOf].
- * - Width gently widens when focused, typing, multi-line, or IME is visible, and
- *   collapses cleanly during streaming with a wavy progress bar and Stop control.
+ * - Row 1: the text field, full width, growing to 7 lines.
+ * - Row 2: `+` · optional "Auto" agent-mode chip · optional Skills · … ·
+ *   optional Emoji · Dictate · Voice / Send / Stop.
+ *
+ * Every control keeps a 48dp target. The optional extras ([onAgentModeClick],
+ * [onEmojiClick]) only show when the row has room for them next to the
+ * working controls, so a narrow phone never squeezes a button under 48dp.
+ * While a reply streams, a wavy progress line runs along the card's top.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -135,9 +137,12 @@ fun ChatBar(
     onDismissChip: (String) -> Unit = {},
     /** Non-null shows the skills icon next to `+`; it opens the Quick Skills sheet. */
     onSkillsClick: (() -> Unit)? = null,
+    /** Non-null shows the "Auto" agent-mode chip after `+`. */
+    onAgentModeClick: (() -> Unit)? = null,
+    /** Non-null shows the emoji button before Dictate. */
+    onEmojiClick: (() -> Unit)? = null,
 ) {
     val palette = teamilyPalette()
-    val isDark = DuaGenAITheme.isDark
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -146,6 +151,9 @@ fun ChatBar(
     val sendCd = stringResource(R.string.chat_send_cd)
     val stopCd = stringResource(R.string.chat_stop_cd)
     val skillsCd = stringResource(R.string.skill_library_open_cd)
+    val agentModeCd = stringResource(R.string.chat_agent_mode_cd)
+    val agentModeLabel = stringResource(R.string.chat_agent_mode_auto)
+    val emojiCd = stringResource(R.string.chat_emoji_cd)
     val voiceCd = voiceContentDescription ?: stringResource(R.string.voice_note_cd)
 
     val hasText by remember(state) {
@@ -155,55 +163,12 @@ fun ChatBar(
     val canSend = enabled && hasSendableContent && !sending
     val showStop = sending && onStop != null
 
+    // Enter sends while the draft is one line; once it wraps or holds a
+    // newline, Enter adds a line and the Send button sends.
     var lineCount by remember(state) { mutableIntStateOf(1) }
-    var isFocused by remember { mutableStateOf(false) }
+    val isMultiLine = lineCount > 1 || state.text.contains('\n')
 
-    val density = LocalDensity.current
-    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
-
-    // Flicker-free multi-line hysteresis: enter when wrapping (>1 line) or newline,
-    // and only collapse back after backing below the entry length threshold.
-    var isMultiLine by remember(state) { mutableStateOf(false) }
-    var collapseThreshold by remember(state) { mutableIntStateOf(0) }
-    val textStr = state.text.toString()
-    val effectiveMultiLine = isMultiLine && textStr.isNotEmpty()
-    LaunchedEffect(textStr, lineCount) {
-        if (textStr.isEmpty()) {
-            isMultiLine = false
-            collapseThreshold = 0
-            lineCount = 1
-        } else if (!isMultiLine && (lineCount > 1 || textStr.contains('\n'))) {
-            isMultiLine = true
-            collapseThreshold = if (textStr.contains('\n')) 0 else (textStr.length - 6).coerceAtLeast(0)
-        } else if (isMultiLine && lineCount <= 1 && !textStr.contains('\n') && textStr.length <= collapseThreshold) {
-            isMultiLine = false
-            collapseThreshold = 0
-        }
-    }
-
-    // When IME closes and text is empty, clear focus so width smoothly shrinks back
-    LaunchedEffect(isImeVisible) {
-        if (!isImeVisible && state.text.isEmpty()) {
-            focusManager.clearFocus()
-        }
-    }
-
-    val isWide = (isImeVisible || isFocused || effectiveMultiLine || hasSendableContent) && !sending
-    val horizontalMargin by animateDpAsState(
-        targetValue = if (isWide) 12.dp else 20.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "capsuleWidth",
-    )
-
-    val targetCornerRadius = if (effectiveMultiLine) 28.dp else 40.dp
-    val animatedCornerRadius by animateDpAsState(
-        targetValue = targetCornerRadius,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "capsuleCornerRadius",
-    )
-    val containerShape = RoundedCornerShape(animatedCornerRadius)
-    val containerBorder = if (isDark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
-    val shadowElevation = if (isDark) 4.dp else 8.dp
+    val containerShape = RoundedCornerShape(28.dp)
 
     val circlePolygon = remember { PolygonShape.circle() }
     val starPolygon = remember {
@@ -233,11 +198,11 @@ fun ChatBar(
     }
 
     val scrollState = rememberScrollState()
-    val surfaceColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
+    var isFocused by remember { mutableStateOf(false) }
 
     val resolvedPlaceholder = when {
         placeholder.isNotBlank() -> placeholder
-        !hasMessages && !sending && (isFocused || isImeVisible) -> stringResource(R.string.chat_placeholder_empty_focused)
+        !hasMessages && !sending && isFocused -> stringResource(R.string.chat_placeholder_empty_focused)
         !hasMessages && !sending -> stringResource(R.string.chat_placeholder_empty)
         else -> stringResource(R.string.chat_placeholder_active)
     }
@@ -249,120 +214,20 @@ fun ChatBar(
         keyboardController?.hide()
     }
 
-    // Keep latest parameters visible inside the remembered movableContentOf slot
-    val currentEnabled by rememberUpdatedState(enabled)
-    val currentSurfaceColor by rememberUpdatedState(surfaceColor)
-    val currentMultiLine by rememberUpdatedState(effectiveMultiLine)
-    val currentHandleSend by rememberUpdatedState { handleSend() }
-
-    val movableTextField = remember(state) {
-        movableContentOf { fieldModifier: Modifier, hint: String ->
-            val topFadeModifier = if (currentMultiLine && scrollState.value > 0) {
-                Modifier.drawWithContent {
-                    drawContent()
-                    val fadeHeight = 16.dp.toPx()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(currentSurfaceColor, Color.Transparent),
-                            startY = 0f,
-                            endY = fadeHeight,
-                        ),
-                        size = Size(size.width, fadeHeight),
-                    )
-                }
-            } else {
-                Modifier
-            }
-
-            Box(
-                modifier = fieldModifier.then(topFadeModifier),
-                contentAlignment = if (currentMultiLine) Alignment.TopStart else Alignment.CenterStart,
-            ) {
-                BasicTextField(
-                    state = state,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { isFocused = it.isFocused },
-                    enabled = currentEnabled,
-                    scrollState = scrollState,
-                    textStyle = DuaGenAITextStyles.bubble.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontFamily = TeamilySansFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 16.sp,
-                        lineHeight = 22.sp,
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.None,
-                            mode = LineHeightStyle.Mode.PerLine,
-                        ),
-                    ),
-                    lineLimits = TextFieldLineLimits.MultiLine(
-                        minHeightInLines = 1,
-                        maxHeightInLines = 7,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = if (currentMultiLine) ImeAction.Default else ImeAction.Send,
-                    ),
-                    onKeyboardAction = { currentHandleSend() },
-                    onTextLayout = { getResult ->
-                        getResult()?.let { lineCount = it.lineCount }
-                    },
-                    decorator = { innerTextField ->
-                        // Full-height Box inside decorator ensures taps anywhere vertically in the
-                        // capsule hit BasicTextField directly and place focus/cursor properly.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp),
-                            contentAlignment = if (currentMultiLine) Alignment.TopStart else Alignment.CenterStart,
-                        ) {
-                            if (state.text.isEmpty()) {
-                                AnimatedContent(
-                                    targetState = hint,
-                                    transitionSpec = {
-                                        fadeIn(tween(150)) togetherWith fadeOut(tween(120))
-                                    },
-                                    label = "PlaceholderTransition",
-                                ) { targetText ->
-                                    Text(
-                                        text = targetText,
-                                        style = DuaGenAITextStyles.bubble.copy(
-                                            fontFamily = TeamilySansFontFamily,
-                                            fontWeight = FontWeight.Normal,
-                                            fontSize = 16.sp,
-                                            lineHeight = 22.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            innerTextField()
-                        }
-                    },
-                )
-            }
-        }
-    }
+    val bodyStyle = DuaGenAITextStyles.bubble.copy(
+        fontFamily = TeamilySansFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+    )
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalMargin)
-            .shadow(
-                elevation = shadowElevation,
-                shape = containerShape,
-                clip = false,
-                ambientColor = palette.restingShadowAmbient,
-                spotColor = palette.restingShadowSpot,
-            ),
+            .padding(horizontal = 8.dp),
         shape = containerShape,
-        color = surfaceColor,
-        border = containerBorder,
+        color = palette.composerBg,
+        border = BorderStroke(1.dp, palette.chromeEdge),
     ) {
         Column(
             modifier = Modifier
@@ -378,7 +243,7 @@ fun ChatBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
-                        .clip(RoundedCornerShape(topStart = animatedCornerRadius, topEnd = animatedCornerRadius)),
+                        .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = Color.Transparent,
                 )
@@ -437,233 +302,254 @@ fun ChatBar(
                 }
             }
 
-            val actionButton: @Composable () -> Unit = {
-                val actionSource = remember { MutableInteractionSource() }
-                val trailing = when {
-                    showStop -> TrailingAction.Stop
-                    hasSendableContent -> TrailingAction.Send
-                    else -> TrailingAction.Voice
-                }
-
-                AnimatedContent(
-                    targetState = trailing,
-                    transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
-                    label = "PrimaryActionTransition",
-                ) { target ->
-                    when (target) {
-                        TrailingAction.Stop -> {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .clickable(
-                                        interactionSource = actionSource,
-                                        indication = null,
-                                        role = Role.Button,
-                                        onClick = { onStop?.invoke() },
-                                    )
-                                    .semantics { contentDescription = stopCd },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(morphShape)
-                                        .background(MaterialTheme.colorScheme.errorContainer)
-                                        .indication(actionSource, LocalIndication.current),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Stop,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        }
-                        TrailingAction.Send -> {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .clickable(
-                                        enabled = canSend,
-                                        interactionSource = actionSource,
-                                        indication = null,
-                                        role = Role.Button,
-                                        onClick = { handleSend() },
-                                    )
-                                    .semantics { contentDescription = sendCd },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
-                                        .indication(actionSource, LocalIndication.current),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowUpward,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        }
-                        TrailingAction.Voice -> {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .clickable(
-                                        enabled = enabled,
-                                        interactionSource = actionSource,
-                                        indication = null,
-                                        role = Role.Button,
-                                        onClick = onVoiceMessageClick,
-                                    )
-                                    .semantics { contentDescription = voiceCd },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
-                                        .indication(actionSource, LocalIndication.current),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.GraphicEq,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            val plusButton: @Composable () -> Unit = {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            enabled = enabled,
-                            role = Role.Button,
-                            onClick = onAttachClick,
-                        )
-                        .semantics { contentDescription = attachCd },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-
-            val skillsButton: @Composable () -> Unit = {
-                if (onSkillsClick != null) {
+            // Row 1 — the text field.
+            BasicTextField(
+                state = state,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 188.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+                    .onFocusChanged { isFocused = it.isFocused },
+                enabled = enabled,
+                scrollState = scrollState,
+                textStyle = bodyStyle.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeightStyle = LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Center,
+                        trim = LineHeightStyle.Trim.None,
+                        mode = LineHeightStyle.Mode.PerLine,
+                    ),
+                ),
+                lineLimits = TextFieldLineLimits.MultiLine(
+                    minHeightInLines = 1,
+                    maxHeightInLines = 7,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = if (isMultiLine) ImeAction.Default else ImeAction.Send,
+                ),
+                onKeyboardAction = { handleSend() },
+                onTextLayout = { getResult ->
+                    getResult()?.let { lineCount = it.lineCount }
+                },
+                decorator = { innerTextField ->
+                    // A 48dp-tall box, so a tap anywhere on the first row
+                    // lands in the field and places the cursor.
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable(
-                                enabled = enabled,
-                                role = Role.Button,
-                                onClick = onSkillsClick,
-                            )
-                            .semantics { contentDescription = skillsCd },
-                        contentAlignment = Alignment.Center,
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp),
-                        )
+                        if (state.text.isEmpty()) {
+                            Text(
+                                text = resolvedPlaceholder,
+                                style = bodyStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
                     }
-                }
-            }
+                },
+            )
 
-            val micButton: @Composable () -> Unit = {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            enabled = enabled,
-                            role = Role.Button,
-                            onClick = onDictateClick,
-                        )
-                        .semantics { contentDescription = dictateCd },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Mic,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+            // Row 2 — the toolbar.
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+            ) {
+                val touch = 48.dp
+                val divider = 9.dp
+                val chipWidth = 78.dp
+                // The working controls always fit; the optional extras join
+                // only when the row still has room for them.
+                val base = touch * (if (onSkillsClick != null) 4 else 3)
+                val showAgentMode = onAgentModeClick != null && base + chipWidth + divider <= maxWidth
+                val afterChip = base + if (showAgentMode) chipWidth + divider else 0.dp
+                val showEmoji = onEmojiClick != null && afterChip + touch + divider <= maxWidth
 
-            if (!effectiveMultiLine) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 68.dp)
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    plusButton()
-                    skillsButton()
-                    Spacer(Modifier.width(4.dp))
-                    movableTextField(Modifier.weight(1f), resolvedPlaceholder)
-                    if (!sending) {
-                        micButton()
-                    }
-                    actionButton()
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    movableTextField(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp, max = 188.dp)
-                            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-                        resolvedPlaceholder,
+                    ComposerIconButton(
+                        icon = Icons.Outlined.Add,
+                        contentDescription = attachCd,
+                        enabled = enabled,
+                        onClick = onAttachClick,
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        plusButton()
-                        skillsButton()
-                        Spacer(Modifier.weight(1f))
-                        if (!sending) {
-                            micButton()
+                    if (showAgentMode && onAgentModeClick != null) {
+                        Box(
+                            modifier = Modifier
+                                .height(touch)
+                                .clip(CircleShape)
+                                .clickable(enabled = enabled, role = Role.Button, onClick = onAgentModeClick)
+                                .semantics { contentDescription = agentModeCd }
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .height(32.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.composerChip)
+                                    .padding(start = 10.dp, end = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = agentModeLabel,
+                                    style = bodyStyle.copy(fontSize = 15.sp),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                         }
-                        actionButton()
+                        ComposerDivider()
+                    }
+                    if (onSkillsClick != null) {
+                        ComposerIconButton(
+                            icon = Icons.Outlined.AutoAwesome,
+                            contentDescription = skillsCd,
+                            enabled = enabled,
+                            onClick = onSkillsClick,
+                            iconSize = 22.dp,
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (showEmoji && onEmojiClick != null) {
+                        ComposerDivider()
+                        ComposerIconButton(
+                            icon = Icons.Outlined.EmojiEmotions,
+                            contentDescription = emojiCd,
+                            enabled = enabled,
+                            onClick = onEmojiClick,
+                        )
+                    }
+                    if (!sending) {
+                        ComposerIconButton(
+                            icon = Icons.Outlined.Mic,
+                            contentDescription = dictateCd,
+                            enabled = enabled,
+                            onClick = onDictateClick,
+                        )
+                    }
+
+                    val actionSource = remember { MutableInteractionSource() }
+                    val trailing = when {
+                        showStop -> TrailingAction.Stop
+                        hasSendableContent -> TrailingAction.Send
+                        else -> TrailingAction.Voice
+                    }
+                    AnimatedContent(
+                        targetState = trailing,
+                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                        label = "PrimaryActionTransition",
+                    ) { target ->
+                        val (cd, clickEnabled, onClick) = when (target) {
+                            TrailingAction.Stop -> Triple(stopCd, true, { onStop?.invoke(); Unit })
+                            TrailingAction.Send -> Triple(sendCd, canSend, { handleSend() })
+                            TrailingAction.Voice -> Triple(voiceCd, enabled, onVoiceMessageClick)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    enabled = clickEnabled,
+                                    interactionSource = actionSource,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onClick,
+                                )
+                                .semantics { contentDescription = cd },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val (fill, ink, glyph) = when (target) {
+                                TrailingAction.Stop -> Triple(
+                                    MaterialTheme.colorScheme.errorContainer,
+                                    MaterialTheme.colorScheme.onErrorContainer,
+                                    Icons.Filled.Stop,
+                                )
+                                TrailingAction.Send -> Triple(
+                                    palette.sendButton,
+                                    palette.sendButtonIcon,
+                                    Icons.Rounded.ArrowUpward,
+                                )
+                                TrailingAction.Voice -> Triple(
+                                    palette.primarySoft,
+                                    palette.primaryInk,
+                                    Icons.Rounded.GraphicEq,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(if (target == TrailingAction.Stop) morphShape else CircleShape)
+                                    .background(fill)
+                                    .indication(actionSource, LocalIndication.current),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = glyph,
+                                    contentDescription = null,
+                                    tint = ink,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** One 48dp toolbar button with a bare glyph, as in the Teamily composer. */
+@Composable
+private fun ComposerIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    iconSize: Dp = 22.dp,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+/** The thin 1 × 18dp separator between toolbar groups. */
+@Composable
+private fun ComposerDivider() {
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 4.dp)
+            .width(1.dp)
+            .height(18.dp)
+            .background(teamilyPalette().border),
+    )
 }
 
 /**
@@ -687,6 +573,8 @@ fun ChatBar(
     contextChips: List<String> = emptyList(),
     onDismissChip: (String) -> Unit = {},
     onSkillsClick: (() -> Unit)? = null,
+    onAgentModeClick: (() -> Unit)? = null,
+    onEmojiClick: (() -> Unit)? = null,
 ) {
     val state = rememberTextFieldState(initialText = value)
     val currentValue by rememberUpdatedState(value)
@@ -724,6 +612,8 @@ fun ChatBar(
         contextChips = contextChips,
         onDismissChip = onDismissChip,
         onSkillsClick = onSkillsClick,
+        onAgentModeClick = onAgentModeClick,
+        onEmojiClick = onEmojiClick,
     )
 }
 

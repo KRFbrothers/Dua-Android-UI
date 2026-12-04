@@ -7,7 +7,6 @@ import ai.duagenai.design.data.LEGACY_OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.SkillItem
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -39,7 +38,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
@@ -97,11 +95,8 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -398,9 +393,11 @@ private fun AgentBadgeDot(size: Dp, c: AgentColors, ring: Color, modifier: Modif
 }
 
 /**
- * An agent thread's header: 3-part floating pill header
- * (< circle · auto-sizing [Avatar + Name] capsule · ⋯ circle).
- * Tapping the avatar or name opens that agent's profile; ⋯ opens its New Group / actions.
+ * An agent thread's header, 1:1 with the approved Penpot Chat board: ONE
+ * 56dp pill, 16dp from the screen edges, `composerBg` fill with a 1dp
+ * `chromeEdge` rim. Inside: back · 32dp avatar + bold name (+ verified) ·
+ * "Invite" as text. Tapping the avatar or name opens that agent's profile;
+ * Invite opens New Group with this agent. Every control keeps a 48dp target.
  */
 @Composable
 fun AgentChatHeaderPill(
@@ -412,124 +409,93 @@ fun AgentChatHeaderPill(
     modifier: Modifier = Modifier,
     verified: Boolean = isOfficialAgentThread(agentId),
 ) {
-    val c = rememberAgentColors()
+    val palette = teamilyPalette()
     val backLabel = stringResource(R.string.back)
     val inviteLabel = stringResource(R.string.agent_invite)
     val profileLabel = stringResource(R.string.agent_open_profile, name)
+    val pillShape = RoundedCornerShape(28.dp)
+    val ink = MaterialTheme.colorScheme.onSurface
 
-    Row(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .height(56.dp),
+        shape = pillShape,
+        color = palette.composerBg,
+        border = BorderStroke(1.dp, palette.chromeEdge),
     ) {
-        // 1. Left — Floating < Back Circle (44.dp drawn circle centered in 48.dp touch target)
-        Box(
-            modifier = Modifier.size(48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                onClick = onBack,
-                modifier = Modifier
-                    .size(44.dp)
-                    .semantics {
-                        contentDescription = backLabel
-                        role = Role.Button
-                    },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AgentIcon("back", 24.dp, MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
-
-        Spacer(Modifier.width(8.dp))
-
-        // 2. Middle — Auto-Sizing [Avatar + Name] Floating Capsule (44.dp visual height in 48.dp touch target)
-        Box(
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .wrapContentWidth(Alignment.Start)
-                .animateContentSize(),
-            contentAlignment = Alignment.CenterStart,
+                .fillMaxSize()
+                .padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                onClick = onOpenProfile,
+            // Back: a bare 24dp chevron in a 48dp target, no circle of its own.
+            Box(
                 modifier = Modifier
-                    .minTouchTarget()
-                    .height(44.dp)
-                    .semantics {
-                        onClick(label = profileLabel) {
-                            onOpenProfile()
-                            true
-                        }
-                        role = Role.Button
-                    },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .semantics { contentDescription = backLabel },
+                contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 6.dp, end = 16.dp),
-                ) {
-                    Box(Modifier.size(32.dp)) {
-                        AgentAvatar(agentId, name, 32.dp)
-                        AgentBadgeDot(
-                            size = 10.dp,
-                            c = c,
-                            ring = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.align(Alignment.BottomEnd),
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 16.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                AgentIcon("back", 24.dp, ink)
+            }
+
+            // Avatar + name: one tap target that opens the agent's profile.
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = profileLabel,
+                        onClick = onOpenProfile,
                     )
-                    if (verified) {
-                        Spacer(Modifier.width(4.dp))
-                        VerifiedCheck()
-                    }
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AgentAvatar(agentId, name, 32.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                    ),
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (verified) {
+                    Spacer(Modifier.width(4.dp))
+                    VerifiedCheck()
                 }
             }
-        }
 
-        Spacer(Modifier.width(8.dp))
-
-        // 3. Right — Floating ⋯ Circle (44.dp drawn circle centered in 48.dp touch target)
-        Box(
-            modifier = Modifier.size(48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                onClick = onInvite,
+            // Invite: plain bold text, as in Teamily, in a 48dp target.
+            Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .semantics {
-                        text = AnnotatedString(inviteLabel)
-                        contentDescription = inviteLabel
-                        role = Role.Button
-                    },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    .heightIn(min = 48.dp)
+                    .widthIn(min = 48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable(role = Role.Button, onClick = onInvite)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AgentIcon("more", 24.dp, MaterialTheme.colorScheme.onSurface)
-                }
+                Text(
+                    text = inviteLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                    ),
+                    color = ink,
+                    maxLines = 1,
+                )
             }
         }
     }

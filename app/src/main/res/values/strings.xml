@@ -62,6 +62,10 @@
     <string name="chat_placeholder_active">What\'s next?</string>
     <string name="chat_attach_cd">Attach</string>
     <string name="chat_dictate_cd">Dictate</string>
+    <string name="chat_scroll_bottom_cd">Scroll to bottom</string>
+    <string name="chat_agent_mode_auto">Auto</string>
+    <string name="chat_agent_mode_cd">Agent mode</string>
+    <string name="chat_emoji_cd">Emoji</string>
     <string name="chat_send_cd">Send message</string>
     <string name="chat_stop_cd">Stop</string>
     <string name="chat_voice_input_cd">Voice input</string>

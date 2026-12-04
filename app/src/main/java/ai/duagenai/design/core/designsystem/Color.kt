@@ -66,7 +66,6 @@ val DuagenAITealInk        = Color(0xFF00494C)
 val DuagenAICanvas         = Color(0xFFEEF2EF)
 val DuagenAISurface        = Color(0xFFFFFFFF)
 val DuagenAISurfaceLow     = Color(0xFFF6F8F5)
-val DuagenAISurfaceHigh    = Color(0xFFE9EFEA)
 
 // Ink (text)
 val DuagenAIInk            = Color(0xFF182B23)
@@ -100,7 +99,6 @@ val DuagenAITealDarkOn     = Color(0xFF00363A)
 val DuagenAITealDarkSoft   = Color(0xFF004F53)
 val DuagenAITealDarkInk    = Color(0xFF9BF0F4)
 
-val DuagenAISurfaceDark    = Color(0xFF1D2220)
 val DuagenAISurfaceDarkHigh = Color(0xFF272E2B)
 val DuagenAISurfaceDarkHighest = Color(0xFF323B36)
 

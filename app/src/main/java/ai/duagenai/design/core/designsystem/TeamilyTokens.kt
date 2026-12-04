@@ -29,15 +29,15 @@ import androidx.compose.ui.unit.dp
  *            accentHover #118A51 · accentPressed #066A3B · accentSoft #EEF8F2
  *            brandGradient = DuagenAIPrimaryGradient (green #087C45 -> mint #42D982)
  *    light   atmosphere: #E8F3EC ellipse at 8% 92%, transparent at 52%, over #FAFBFA
- *            bgElevated #F6F8F5 · chromeFill/composerBg #EEF2EF
+ *            bgElevated #F6F8F5 · chromeFill #EEF2EF · composerBg #F8FAF7
  *            border #DDE6E0 · borderStrong #C9D5CD · textPrimary #182B23
  *            borderGradient (--nv-edge) 145deg #FFF 0% / #E8EDE9 35% / #CFD9D2 100%
  *    dark    measured on the real Teamily AI app, 4 Dec 2026 (rulebook v0.6):
  *            canvas #1D2120 (#242B27 glow at 8% 92%, transparent at 48%)
- *            bgSurface #1A231E · bottomnavBg #1F2521 · composerBg #222D27 · cardHero #1E3A2B
+ *            bgSurface #1A231E · bottomnavBg #1F2521 · composerBg #1F2521 · cardHero #1E3A2B
  *            border / rim #D1DAD3 @ 0x38 · borderGradient (--nv-edge) #AEBBB1 @ 0x5C -> #4B5750
  *            primary fill = brandGradient #0B8249 -> #087C45, white glyph, subtle glow
- *            bubbleUser #1E4632 · bubbleAgent #1A231E
+ *            bubbleUser #1E4632 · bubbleAgent #232B27
  *
  *  Compose has no backdrop blur, so the "frosted" dock is the opaque-ish
  *  `bottomnavBg` fill plus a 1dp `borderGradient` edge — no faked blur.
@@ -75,7 +75,12 @@ data class TeamilyPalette(
     val surfaceRecessed: Color,
     val statusbarBg: Color,
     val topbarBg: Color,
+    /** Chat composer and chat header pill fill (Penpot Chat board, 4 Dec 2026). */
     val composerBg: Color,
+    /** 1dp edge on the chat header pill, the composer and the scroll-down button. */
+    val chromeEdge: Color,
+    /** The composer's "Auto" agent-mode chip fill. */
+    val composerChip: Color,
     val bottomnavBg: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -198,8 +203,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Header sits on the canvas, so it matches it (no band at the top).
     statusbarBg = Color(0xFF1D2120),
     topbarBg = Color(0xFF1D2120),
-    // Top of `--nv-glass-surface` dark (spec allows solid #323B36 only as an elevated fallback).
-    composerBg = Color(0xFF222D27),
+    // Chat composer and header pill, approved Penpot Chat board (4 Dec 2026).
+    composerBg = Color(0xFF1F2521),
+    chromeEdge = Color(0xFF454B47),
+    composerChip = Color(0xFF1D2120),
     // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
     bottomnavBg = Color(0xFF1F2521),
     // Live measured primary text: #F7F9F7 (R=247, G=249, B=247)
@@ -232,9 +239,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     gradientStart = DuagenAIGreen,
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
-    bubbleUser = DuagenAIGreen,
-    bubbleUserText = DuagenAIGreenOn,
-    bubbleAgent = DuagenAISurfaceDark,
+    // Chat bubbles, approved Penpot Chat board (4 Dec 2026).
+    bubbleUser = Color(0xFF1E4632),
+    bubbleUserText = Color(0xFFF7F9F6),
+    bubbleAgent = Color(0xFF232B27),
     bubbleAgentText = DuagenAIInkDark,
     sendButton = DuagenAIGreen,
     sendButtonIcon = DuagenAIGreenOn,
@@ -315,8 +323,10 @@ val TeamilyLightPalette = TeamilyPalette(
     // Header sits on the white canvas (Teamily AI, 4 Dec 2026).
     statusbarBg = Color(0xFFFFFFFF),
     topbarBg = Color(0xFFFFFFFF),
-    // Same fill as the round icon buttons (chromeFill).
-    composerBg = Color(0xFFEEF2EF),
+    // Chat composer and header pill, approved Penpot Chat board (4 Dec 2026).
+    composerBg = Color(0xFFF8FAF7),
+    chromeEdge = Color(0xFFE6ECE8),
+    composerChip = Color(0xFFFFFFFF),
     bottomnavBg = Color(0xFFF8FAF7),
     textPrimary = DuagenAIInk,
     textSecondary = DuagenAIInk2,
@@ -340,14 +350,17 @@ val TeamilyLightPalette = TeamilyPalette(
     gradientStart = DuagenAIGreen,
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
-    bubbleUser = DuagenAIGreen,
-    bubbleUserText = DuagenAIGreenOn,
-    bubbleAgent = DuagenAISurfaceHigh,
+    // Chat bubbles, approved Penpot Chat board (4 Dec 2026): soft green user
+    // bubble with dark ink, white agent card.
+    bubbleUser = Color(0xFFC3E6D0),
+    bubbleUserText = Color(0xFF152A21),
+    bubbleAgent = Color(0xFFFFFFFF),
     bubbleAgentText = DuagenAIInk,
     sendButton = DuagenAIGreen,
     sendButtonIcon = DuagenAIGreenOn,
-    chatCanvas = Color(0xFFFFFFFF),
-    chatGlow = Color(0xFFFFFFFF),
+    // Chat page: near-white with a soft green glow at the lower left.
+    chatCanvas = Color(0xFFFBFBFB),
+    chatGlow = Color(0xFFEBF4EF),
     // --nv-error-600 / -50 / -700.
     danger = DuagenAIError,
     dangerSoft = DuagenAIErrorSoft,
@@ -392,7 +405,7 @@ object TeamilyShapes {
     val lg = RoundedCornerShape(16.dp)
     /** `--nv-radius-xl` 20px — pinned agent, Memory and Artifact cards. */
     val card = RoundedCornerShape(20.dp)
-    /** User chat bubble. v4 tail is 6dp on an 18dp bubble. */
+    /** User chat bubble: an 18dp pill, no tail (Penpot Chat board). */
     val userBubble = DuagenAIShapeTokens.chatBubbleMe
     /** Bottom sheets and the side drawer. */
     val sheet = RoundedCornerShape(24.dp)
