@@ -336,7 +336,6 @@
     <string name="mcp_builtin_tools">Built-in tools</string>
     <string name="chat_agent_always_on">Agent · always on</string>
     <string name="chat_group_members">Group · members</string>
-    <string name="artifacts_screen_title">Artifacts</string>
     <string name="artifacts_filter_by_type">Filter by type</string>
     <string name="artifacts_open_in_new_tab">Open in new tab</string>
     <string name="artifacts_no_link">No link for this artifact</string>
@@ -386,7 +385,6 @@
     <string name="artifacts_revisions_failed">Revisions load nahi ho paye.</string>
     <string name="artifacts_revise_failed">Revision save nahi hui.</string>
     <string name="action_cancel">Cancel</string>
-    <string name="memory_screen_title">Memory</string>
     <string name="memory_no_match">Koi memory nahi mili</string>
     <string name="memory_no_match_hint">Search ya filter badal kar dekhein.</string>
     <string name="memory_empty_title">Abhi koi memory nahi hai</string>
@@ -693,7 +691,6 @@
     <string name="drawer_search_cd">Search</string>
     <string name="drawer_new_chat_cd">Start a new chat</string>
     <!-- Memory TalkBack -->
-    <string name="memory_clear_search_cd">Clear search</string>
     <string name="memory_filter_cd">Filter: %1$s</string>
     <string name="memory_open_source_cd">Open source in browser</string>
     <string name="memory_copy_text_cd">Copy memory text</string>
@@ -783,8 +780,6 @@
     <!-- Strings moved out of screens/ (AGENTS.md 6.14). English text unchanged. -->
     <string name="cd_avatar">%1$s avatar</string>
     <string name="agent_ai_badge">AI</string>
-    <string name="open_menu_cd">Open menu</string>
-    <string name="artifacts_clear_search_cd">Clear search</string>
     <string name="artifacts_filter_chip_cd">Filter: %1$s</string>
     <string name="artifacts_row_cd">%1$s, %2$s</string>
     <string name="artifacts_open_cd">Open %1$s</string>
@@ -810,7 +805,10 @@
     <string name="memory_view_list">List view</string>
     <string name="memory_view_overview">Overview</string>
     <string name="memory_group_other">Other</string>
-    <string name="memory_group_cd">%1$s, %2$d memories</string>
+    <plurals name="memory_group_cd">
+        <item quantity="one">%1$s, %2$d memory</item>
+        <item quantity="other">%1$s, %2$d memories</item>
+    </plurals>
     <string name="memory_group_expanded">Expanded</string>
     <string name="memory_group_collapsed">Collapsed</string>
     <string name="memory_card_profile">My Profile</string>

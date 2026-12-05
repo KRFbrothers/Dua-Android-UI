@@ -16,6 +16,7 @@ import ai.duagenai.design.feature.memory.memoryBadge
 import ai.duagenai.design.feature.memory.memoryGraph
 import ai.duagenai.design.feature.memory.memoryGraphPositions
 import ai.duagenai.design.R
+import androidx.compose.ui.res.pluralStringResource
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.stateDescription
@@ -1493,7 +1494,7 @@ private fun MemoryTopicHeader(topic: String, count: Int, expanded: Boolean, onTo
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val cd = stringResource(R.string.memory_group_cd, topic, count)
+    val cd = pluralStringResource(R.plurals.memory_group_cd, count, topic, count)
     val state = stringResource(if (expanded) R.string.memory_group_expanded else R.string.memory_group_collapsed)
     Row(
         modifier = Modifier
