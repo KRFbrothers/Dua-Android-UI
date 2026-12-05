@@ -3417,7 +3417,7 @@ class DuaGenAINavHostTest {
 
     /** A drawer toggle segment, found by its TalkBack action. */
     private fun modeRow(target: String) =
-        compose.onNode(hasContentDescription("Switch to $target mode") and hasClickAction())
+        compose.onNode(hasContentDescription("Switch to ${if (target == "Agent") "Work" else target} mode") and hasClickAction())
 
     /**
      * Drawer Dua | Agent toggle, directly under the title: BOTH segments are
@@ -3429,7 +3429,7 @@ class DuaGenAINavHostTest {
         launch()
         openDrawer()
         // Launch is Dua home: both segments present, Dua is selected.
-        assertVisibleDescCount("Switch to Agent mode", 1)
+        assertVisibleDescCount("Switch to Work mode", 1)
         assertVisibleDescCount("Switch to Dua mode", 1)
         modeRow("Dua").assert(isSelected())
         modeRow("Agent").assert(isNotSelected())
@@ -3508,10 +3508,10 @@ class DuaGenAINavHostTest {
 
     /**
      * Header: "Dua Gen AI" (app_name) on ONE line beside the round search
-     * button, inside a drawer no wider than 280dp.
+     * button, inside a drawer no wider than 300dp (Penpot Sidebar board).
      */
     @Test
-    fun theDrawerTitleIsTheAppNameOnOneLineWithin280dp() {
+    fun theDrawerTitleIsTheAppNameOnOneLineWithin300dp() {
         launch()
         switchTo(HomeMode.Dua)
         // Dua home draws no app name, so the only one on screen is the drawer's.
@@ -3528,21 +3528,21 @@ class DuaGenAINavHostTest {
         assertTrue("title must end before the search button", title.boundsInRoot.right <= search.boundsInRoot.left)
         val density = compose.activity.resources.displayMetrics.density
         assertTrue(
-            "drawer (search button edge) must sit inside 280dp",
-            search.boundsInRoot.right <= 280f * density + 0.5f,
+            "drawer (search button edge) must sit inside 300dp",
+            search.boundsInRoot.right <= 300f * density + 0.5f,
         )
     }
 
-    /** Both mode-row texts fit the 280dp drawer on one line, unclipped. */
+    /** Both mode-row texts fit the 300dp drawer on one line, unclipped. */
     @Test
     fun theModeRowTextFitsOnOneLine() {
         launch()
-        // Launch is Dua home, so the first row is "Agent", then "Dua".
+        // Launch is Dua home, so the first row is "Work" (Agent mode), then "Dua".
         val density = compose.activity.resources.displayMetrics.density
-        for (text in listOf("Agent", "Dua")) {
+        for (text in listOf("Work", "Dua")) {
             openDrawer()
-            // Unmerged Text node inside the 280dp drawer (the Dua-home pill
-            // also draws "Agent"/"Dua" in the strip beside the sheet).
+            // Unmerged Text node inside the 300dp drawer (the Dua-home pill
+            // also draws "Dua" in the strip beside the sheet).
             val node = compose.onAllNodesWithText(text, useUnmergedTree = true)
                 .fetchSemanticsNodes()
                 .first { isOnScreen(it) && it.boundsInRoot.left < 200f * density }
