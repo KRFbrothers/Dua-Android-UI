@@ -3248,7 +3248,6 @@ enum class DiscoverTab { Following, Feeds }
  * there is nothing to show. Search filters both the agents and the feed; the
  * filter sheet picks an artifact type.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
     modifier: Modifier = Modifier,
