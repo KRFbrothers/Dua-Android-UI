@@ -81,6 +81,31 @@ data class TeamilyPalette(
     val chromeEdge: Color,
     /** The composer's "Auto" agent-mode chip fill. */
     val composerChip: Color,
+    /** Agents tab header band: title, tabs and search (Penpot Agents board, 4 Dec 2026). */
+    val listHeader: Color,
+    /** Agents tab canvas below the header divider. */
+    val listCanvas: Color,
+    /** 1dp line between the Agents header band and the list. */
+    val listDivider: Color,
+    /** Agents, team and automation card fill. */
+    val listCard: Color,
+    /** 1dp edge on [listCard]. */
+    val listCardEdge: Color,
+    /** Agents tab search pill fill. */
+    val searchFill: Color,
+    /** Outlined pill buttons on list cards ("Chat", "Create") and tag chips: fill. */
+    val pillFill: Color,
+    /** Outlined pill buttons on list cards: 1dp edge. */
+    val pillEdge: Color,
+    /** Underline under the active Agents sub-tab. */
+    val tabIndicator: Color,
+    /** Pastel circles behind agent avatars, picked per agent. Same in both themes. */
+    val avatarTints: List<Color>,
+    /** The "+N" circle closing a team card's avatar stack, and its label. */
+    val stackMore: Color,
+    val stackMoreInk: Color,
+    /** The soft circle behind an Automations starter template's glyph. */
+    val templateIconFill: Color,
     val bottomnavBg: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -207,6 +232,19 @@ val TeamilyDarkPalette = TeamilyPalette(
     composerBg = Color(0xFF1F2521),
     chromeEdge = Color(0xFF454B47),
     composerChip = Color(0xFF1D2120),
+    listHeader = Color(0xFF1F2521),
+    listCanvas = Color(0xFF171C18),
+    listDivider = Color(0xFF404642),
+    listCard = Color(0xFF282E2C),
+    listCardEdge = Color(0xFF465048),
+    searchFill = Color(0xFF1A1F1B),
+    pillFill = Color(0xFF1D2120),
+    pillEdge = Color(0xFF465149),
+    tabIndicator = DuagenAIGreenDarkInk,
+    stackMore = Color(0xFF323B36),
+    stackMoreInk = DuagenAIInkDark,
+    templateIconFill = Color(0xFF3E4842),
+    avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
     bottomnavBg = Color(0xFF1F2521),
     // Live measured primary text: #F7F9F7 (R=247, G=249, B=247)
@@ -327,6 +365,19 @@ val TeamilyLightPalette = TeamilyPalette(
     composerBg = Color(0xFFF8FAF7),
     chromeEdge = Color(0xFFE6ECE8),
     composerChip = Color(0xFFFFFFFF),
+    listHeader = Color(0xFFF8FAF7),
+    listCanvas = Color(0xFFF9FBFA),
+    listDivider = Color(0xFFEDF2EE),
+    listCard = Color(0xFFFFFFFF),
+    listCardEdge = Color(0xFFE3EAE6),
+    searchFill = Color(0xFFEAEFEB),
+    pillFill = Color(0xFFFFFFFF),
+    pillEdge = Color(0xFFD2DBD8),
+    tabIndicator = DuagenAIGreen,
+    stackMore = DuagenAIInk2,
+    stackMoreInk = Color(0xFFFFFFFF),
+    templateIconFill = Color(0xFFEDF8F2),
+    avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     bottomnavBg = Color(0xFFF8FAF7),
     textPrimary = DuagenAIInk,
     textSecondary = DuagenAIInk2,

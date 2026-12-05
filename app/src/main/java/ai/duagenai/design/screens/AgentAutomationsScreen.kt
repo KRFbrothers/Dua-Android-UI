@@ -3,6 +3,42 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.feature.agents.AutomationsSegment
+import ai.duagenai.design.feature.agents.triggerMatches
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.data.AgentItem
@@ -59,6 +95,8 @@ data class AgentAutomationsUi(
     val busy: Boolean = false,
     val notice: AutomationsNotice? = null,
     val error: String? = null,
+    /** A starter template's prompt: the pane opens on the new-schedule form with it. */
+    val draftPrompt: String? = null,
 )
 
 /** A ready schedule the owner can pick; times are IST, which is what the backend worker reads. */
@@ -98,8 +136,8 @@ fun AgentAutomationsScreen(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     // "" = list, NEW = a new schedule, otherwise the id of the schedule being edited.
-    var editing by rememberSaveable { mutableStateOf("") }
-    var prompt by rememberSaveable { mutableStateOf("") }
+    var editing by rememberSaveable { mutableStateOf(if (state.draftPrompt != null) NEW_TRIGGER else "") }
+    var prompt by rememberSaveable { mutableStateOf(state.draftPrompt.orEmpty()) }
     var cron by rememberSaveable { mutableStateOf("") }
     val existing = state.triggers.firstOrNull { it.id == editing }
 
@@ -311,32 +349,301 @@ private fun TriggerCard(
     }
 }
 
-/** One agent in the Automations tab: tap to open its schedules. */
+/* ---------------------------------------------------------------- Automations sub-tab */
+
+/** What "My Automations" shows: every agent's schedules, or why it has none yet. */
+data class MyAutomationsUi(
+    /** Null until the first load finishes. */
+    val triggers: List<AgentTriggerItem>? = null,
+    val loading: Boolean = false,
+    val busy: Boolean = false,
+    val error: String? = null,
+)
+
+/** A fixed starter template on the Work or Life chip: glyph, title and the prompt it starts. */
+internal data class AutomationTemplate(val icon: ImageVector, val titleRes: Int, val promptRes: Int)
+
+internal val WORK_TEMPLATES: List<AutomationTemplate> = listOf(
+    AutomationTemplate(Icons.Outlined.NotificationsNone, R.string.automation_tpl_meeting_title, R.string.automation_tpl_meeting_prompt),
+    AutomationTemplate(Icons.AutoMirrored.Outlined.Article, R.string.automation_tpl_brief_title, R.string.automation_tpl_brief_prompt),
+    AutomationTemplate(Icons.Outlined.Visibility, R.string.automation_tpl_competitor_title, R.string.automation_tpl_competitor_prompt),
+    AutomationTemplate(Icons.Outlined.Science, R.string.automation_tpl_research_title, R.string.automation_tpl_research_prompt),
+)
+
+internal val LIFE_TEMPLATES: List<AutomationTemplate> = listOf(
+    AutomationTemplate(Icons.Outlined.Newspaper, R.string.automation_tpl_news_title, R.string.automation_tpl_news_prompt),
+    AutomationTemplate(Icons.Outlined.FitnessCenter, R.string.automation_tpl_workout_title, R.string.automation_tpl_workout_prompt),
+    AutomationTemplate(Icons.AutoMirrored.Outlined.ReceiptLong, R.string.automation_tpl_bills_title, R.string.automation_tpl_bills_prompt),
+    AutomationTemplate(Icons.Outlined.Event, R.string.automation_tpl_weekend_title, R.string.automation_tpl_weekend_prompt),
+)
+
+/**
+ * The Automations sub-tab (Penpot Agents board): My Automations / Work / Life
+ * chips over either every agent's schedules (with on/off switches) or the
+ * starter templates. Tapping a schedule opens its agent's schedules; tapping a
+ * template opens a new schedule with the template's prompt.
+ */
 @Composable
-internal fun AgentAutomationRow(agent: AgentItem, onOpen: () -> Unit) {
+internal fun AutomationsTabContent(
+    agents: List<AgentItem>,
+    state: MyAutomationsUi,
+    query: String,
+    contentPadding: PaddingValues,
+    onLoad: () -> Unit,
+    onOpenAgent: (AgentItem) -> Unit,
+    onToggle: (AgentTriggerItem) -> Unit,
+    onStartTemplate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = LocalDuaGenAISpacing.current
-    val cd = stringResource(R.string.automation_open_cd, agent.name)
-    OutlinedCard(
+    var segment by rememberSaveable { mutableStateOf(AutomationsSegment.Mine) }
+    LaunchedEffect(agents) { onLoad() }
+    LazyColumn(
+        modifier = modifier.testTag("automations_tab"),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        item(key = "segments") { AutomationsSegments(segment, onSelect = { segment = it }) }
+        when (segment) {
+            AutomationsSegment.Mine -> {
+                val shown = state.triggers?.filter { triggerMatches(it, query) }
+                when {
+                    state.error != null -> item(key = "error") {
+                        ListErrorState(
+                            message = state.error,
+                            onRetry = onLoad,
+                            retryable = true,
+                            onSignIn = {},
+                            retryContentDescription = stringResource(R.string.automation_retry_cd),
+                            signInContentDescription = stringResource(R.string.automation_retry_cd),
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "automations_error",
+                        )
+                    }
+                    shown == null -> item(key = "loading") {
+                        ListLoadingState(
+                            contentDescription = stringResource(R.string.automation_loading),
+                            modifier = Modifier.fillMaxWidth().padding(spacing.lg),
+                            testTag = "automations_loading",
+                        )
+                    }
+                    shown.isEmpty() -> item(key = "empty") {
+                        Text(
+                            text = stringResource(R.string.automations_mine_empty),
+                            style = DuaGenAITextStyles.cardBody,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.smd),
+                        )
+                    }
+                    else -> items(shown, key = { it.id }) { trigger ->
+                        val agent = agents.firstOrNull { it.id == trigger.agentId }
+                        MyAutomationRow(
+                            trigger = trigger,
+                            agentName = agent?.name.orEmpty(),
+                            busy = state.busy,
+                            onOpen = { agent?.let(onOpenAgent) },
+                            onToggle = { onToggle(trigger) },
+                        )
+                    }
+                }
+            }
+            AutomationsSegment.Work, AutomationsSegment.Life -> {
+                val templates = if (segment == AutomationsSegment.Work) WORK_TEMPLATES else LIFE_TEMPLATES
+                items(templates, key = { it.titleRes }) { template ->
+                    AutomationTemplateRow(
+                        template = template,
+                        onPick = onStartTemplate,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The My Automations / Work / Life chips: the active one on `navSelected`. */
+@Composable
+private fun AutomationsSegments(selected: AutomationsSegment, onSelect: (AutomationsSegment) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Row(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        AutomationsSegment.entries.forEach { option ->
+            val active = option == selected
+            val label = stringResource(
+                when (option) {
+                    AutomationsSegment.Mine -> R.string.automations_seg_mine
+                    AutomationsSegment.Work -> R.string.automations_seg_work
+                    AutomationsSegment.Life -> R.string.automations_seg_life
+                },
+            )
+            Box(
+                modifier = Modifier
+                    .heightIn(min = sizes.touchTarget)
+                    .clip(TeamilyShapes.capsule)
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .height(sizes.pillButton)
+                        .clip(TeamilyShapes.capsule)
+                        .background(if (active) palette.navSelected else Color.Transparent)
+                        .padding(horizontal = spacing.s14),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = DuaGenAITextStyles.tabLabel.copy(
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        color = if (active) palette.navSelectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One of the owner's schedules: bolt circle, what it does, when and which agent, and an on/off switch. */
+@Composable
+private fun MyAutomationRow(
+    trigger: AgentTriggerItem,
+    agentName: String,
+    busy: Boolean,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val presetRes = SCHEDULE_PRESETS.firstOrNull { it.cron == trigger.cronExpr }?.labelRes
+    val schedule = presetRes?.let { stringResource(it) } ?: trigger.cronExpr.orEmpty()
+    val meta = if (agentName.isBlank()) schedule else stringResource(R.string.automation_row_meta, schedule, agentName)
+    val switchCd = stringResource(R.string.automation_switch_cd, trigger.prompt)
+    Surface(
         onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
-            .minTouchTarget()
-            .testTag("automation_agent_${agent.id}")
-            .semantics { contentDescription = cd },
+            .testTag("my_automation_${trigger.id}"),
+        shape = TeamilyShapes.lg,
+        color = palette.listCard,
+        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
-        Column(Modifier.padding(spacing.md)) {
-            Text(
-                text = agent.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Row(
+            modifier = Modifier.padding(start = spacing.s14, end = spacing.smd, top = spacing.s14, bottom = spacing.s14),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(sizes.avatarCard - spacing.xs)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.Bolt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.size(sizes.iconXl),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = spacing.s14),
+            ) {
+                Text(
+                    text = trigger.prompt,
+                    style = DuaGenAITextStyles.cardTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconSection),
+                    )
+                    Spacer(Modifier.width(spacing.xs))
+                    Text(
+                        text = meta,
+                        style = DuaGenAITextStyles.cardBody,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Switch(
+                checked = trigger.enabled,
+                onCheckedChange = { onToggle() },
+                enabled = !busy,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = palette.plusFill,
+                    checkedThumbColor = palette.plusIcon,
+                ),
+                modifier = Modifier.minTouchTarget().semantics { contentDescription = switchCd },
             )
-            Text(
-                text = stringResource(R.string.automation_row_hint),
-                style = DuaGenAITextStyles.snippet,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        }
+    }
+}
+
+/** One starter template: glyph on `templateIconFill`, title and prompt. Tap starts a schedule with it. */
+@Composable
+private fun AutomationTemplateRow(template: AutomationTemplate, onPick: (prompt: String) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val prompt = stringResource(template.promptRes)
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Surface(
+        onClick = { onPick(prompt) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("automation_template_${template.titleRes}"),
+        shape = TeamilyShapes.lg,
+        color = palette.listCard,
+        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.s14),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(sizes.avatarCard - spacing.xs)
+                    .clip(CircleShape)
+                    .background(palette.templateIconFill),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    template.icon,
+                    contentDescription = null,
+                    tint = palette.tabIndicator,
+                    modifier = Modifier.size(sizes.iconXl),
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = spacing.s14)) {
+                Text(
+                    text = stringResource(template.titleRes),
+                    style = DuaGenAITextStyles.cardTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = prompt,
+                    style = DuaGenAITextStyles.cardBody,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

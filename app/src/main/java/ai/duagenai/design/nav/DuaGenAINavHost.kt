@@ -129,6 +129,7 @@ import ai.duagenai.design.screens.SkillLibraryScreen
 import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteImagineApi
 import ai.duagenai.design.screens.AgentCatalogScreen
+import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.decodeChannels
 import ai.duagenai.design.screens.decodeConnectors
 import ai.duagenai.design.screens.encodeChannels
@@ -1088,6 +1089,20 @@ fun DuaGenAINavHost(
                         navController.navigate(DuaGenAIRoutes.chat(chatId, title))
                     },
                     onBrowseCatalog = { navController.navigate(DuaGenAIRoutes.AGENT_CATALOG) },
+                    teamsPane = { query, padding ->
+                        AgentTeamsPane(
+                            repository = agentsRepository,
+                            query = query,
+                            contentPadding = padding,
+                            onOpenChat = { chatId, title ->
+                                // A new team is a saved conversation; History picks it up on refresh.
+                                scope.launch { conversationsRepository.refresh() }
+                                navController.navigate(DuaGenAIRoutes.chat(chatId, title))
+                            },
+                            loadCircle = { groupsDataSource.circle() },
+                            loadAccountId = { groupsDataSource.accountId() },
+                        )
+                    },
                 )
             }
             composable(DuaGenAIRoutes.AGENT_CATALOG) {

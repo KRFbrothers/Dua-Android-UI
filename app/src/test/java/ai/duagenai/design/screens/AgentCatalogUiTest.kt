@@ -193,7 +193,9 @@ class AgentCatalogUiTest {
         }
         compose.onNodeWithTag("agent_catalog_view_teams").performClick()
         waitForTag("team_template_card_launch-crew")
-        compose.onNodeWithText("Copy Writer").assertExists()
+        // The approved Penpot card shows the agents as an avatar stack; their
+        // names are in the stack's TalkBack description, not as visible text.
+        compose.onNodeWithContentDescription("Copy Writer", substring = true).assertExists()
         // A template whose agent left the catalog says so.
         compose.onNodeWithText("An agent of this team is no longer in the catalog.").assertExists()
 
