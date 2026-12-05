@@ -3545,7 +3545,7 @@ class DuaGenAINavHostTest {
             // also draws "Dua" in the strip beside the sheet).
             val node = compose.onAllNodesWithText(text, useUnmergedTree = true)
                 .fetchSemanticsNodes()
-                .first { isOnScreen(it) && it.boundsInRoot.left < 200f * density }
+                .first { isOnScreen(it) && it.boundsInRoot.left < 300f * density }
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             assertEquals("\"$text\" must not wrap", 1, layouts.first().lineCount)
