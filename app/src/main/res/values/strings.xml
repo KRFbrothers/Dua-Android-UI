@@ -312,7 +312,7 @@
     <string name="discover_tab_feeds">Feeds</string>
     <string name="discover_search_hint">Search Discover</string>
     <string name="discover_filter_cd">Filter Discover</string>
-    <string name="discover_new_cd">Start a new chat</string>
+    <string name="discover_new_cd">New chat from Discover</string>
     <string name="discover_agent_cd">Open %1$s</string>
     <string name="discover_no_posts_title">No posts found</string>
     <string name="discover_no_posts_body">Try a different category or search term</string>
