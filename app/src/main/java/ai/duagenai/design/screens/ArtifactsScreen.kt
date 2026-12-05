@@ -29,6 +29,17 @@ import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsUiState as ArtifactsTabState
 import ai.duagenai.design.R
+import androidx.compose.runtime.mutableIntStateOf
+import ai.duagenai.design.data.NotificationItem
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.border
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -65,14 +76,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -87,7 +93,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -266,8 +271,8 @@ fun ArtifactsScreen(
     onSignIn: () -> Unit = {},
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
-    /** Opens the sidebar drawer. The host owns the drawer state. */
-    onOpenDrawer: () -> Unit = {},
+    /** The header `+`: starts a new chat, where artifacts are made. */
+    onNew: () -> Unit = {},
     /**
      * The ids the user has bookmarked.
      *
@@ -303,7 +308,7 @@ fun ArtifactsScreen(
         onOpenInNewTab = onOpenInNewTab,
         onSignIn = onSignIn,
         bottomBar = bottomBar,
-        onOpenDrawer = onOpenDrawer,
+        onNew = onNew,
         onOpenMemory = onOpenMemory,
     )
 }
@@ -331,7 +336,10 @@ fun ArtifactsScreen(
     onOpenInNewTab: ((String) -> Unit)? = null,
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
-    onOpenDrawer: () -> Unit = {},
+    /** The header `+`: starts a new chat, where artifacts are made. */
+    onNew: () -> Unit = {},
+    /** Loads the owner's notifications for the header bell; null hides the bell. */
+    onLoadNotifications: (suspend () -> List<NotificationItem>)? = null,
     /** Friend groups the owner can share into; the sheet shows Share and Comments only when non-empty. */
     shareGroups: List<ConversationItem> = emptyList(),
     /** Share and comment calls; null hides the share panel. */
@@ -372,182 +380,51 @@ fun ArtifactsScreen(
     )
 
 
+    var notificationsOpen by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = palette.listCanvas,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = bottomBar,
-        topBar = {
-            // The reference's header: the title on the left, the drawer button
-            // on the right. Drawn as a plain Row rather than a TopAppBar so the
-            // title's size and the button's inset match the reference exactly.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(
-                        start = spacing.gutter,
-                        end = spacing.xs,
-                        top = spacing.smd,
-                        bottom = spacing.smd,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.artifacts_screen_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                )
-                val openMenuCd = stringResource(R.string.open_menu_cd)
-                IconButton(
-                    onClick = onOpenDrawer,
-                    modifier = Modifier
-                        .minTouchTarget()
-                        .semantics { contentDescription = openMenuCd },
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Menu,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-            }
-        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner),
-            contentAlignment = Alignment.TopCenter,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // The approved Space header: title, bell and +, the Artifact | Memory
+            // control, then search, filter and the list / grid toggle.
+            SpaceHeader(
+                pane = ArtifactPane.Artifact,
+                onSelectPane = onSelectPane,
+                onNew = onNew,
+                onOpenNotifications = onLoadNotifications?.let { { notificationsOpen = true } },
+                query = query,
+                onQueryChange = onQueryChange,
+                searchHint = stringResource(R.string.artifacts_search_hint),
+                filterActive = filter != ArtifactFilter.All,
+                onOpenFilter = { sheetOpen = true },
+                filterCd = stringResource(R.string.filter),
+                viewToggle = {
+                    SpaceViewToggle(
+                        options = listOf(
+                            Icons.AutoMirrored.Filled.ViewList to stringResource(R.string.artifacts_view_list),
+                            Icons.Filled.GridView to stringResource(R.string.artifacts_view_grid),
+                        ),
+                        selectedIndex = viewMode.ordinal,
+                        onSelect = { onViewModeChange(ArtifactViewMode.entries[it]) },
+                    )
+                },
+            )
             Column(
                 modifier = Modifier
                     .widthIn(max = MaxContentWidth)
-                    .fillMaxSize(),
+                    .fillMaxWidth()
+                    .weight(1f),
             ) {
-                // The Artifact | Memory segmented control. Full width, 48dp
-                // tall, the active cell filled with the palette's selected
-                // colour — the reference's own shape.
-                ArtifactPaneToggle(
-                    selected = uiState.selectedPane,
-                    onSelect = onSelectPane,
-                    modifier = Modifier.padding(horizontal = spacing.gutter),
-                )
-
-                // The search pill and the filter button. Only drawn when there
-                // is something to search — a search field over a fresh
-                // account's empty state would be a control with no subject.
-                if (all.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = spacing.gutter,
-                                end = spacing.gutter,
-                                top = spacing.smd,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { onQueryChange(it) },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            shape = TeamilyShapes.capsule,
-                            textStyle = DuaGenAITextStyles.snippet,
-                            placeholder = {
-                                Text(
-                                    text = stringResource(R.string.artifacts_search_hint),
-                                    style = DuaGenAITextStyles.snippet,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
-                            trailingIcon = {
-                                if (query.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { onQueryChange("") },
-                                        modifier = Modifier.minTouchTarget(),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Close,
-                                            contentDescription = stringResource(R.string.artifacts_clear_search_cd),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                            ),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        )
-                        Spacer(Modifier.width(spacing.smd))
-                        // The filter button. It OPENS a sheet and the Badge is
-                        // the active-filter count, so the button says whether a
-                        // filter is on before the sheet is opened.
-                        val activeCount = if (filter == ArtifactFilter.All) 0 else 1
-                        BadgedBox(
-                            badge = {
-                                if (activeCount > 0) {
-                                    Badge(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    ) {
-                                        Text("$activeCount")
-                                    }
-                                }
-                            },
-                        ) {
-                            val filterCd = stringResource(R.string.filter)
-                            IconButton(
-                                onClick = { sheetOpen = true },
-                                modifier = Modifier
-                                    .minTouchTarget()
-                                    .semantics { contentDescription = filterCd },
-                            ) {
-                                FilterGlyph(
-                                    tint = if (activeCount > 0) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                )
-                            }
-                        }
-                    }
-
-                    // The list / grid toggle, right-aligned under the search
-                    // row, exactly as the reference draws it.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = spacing.gutter,
-                                end = spacing.gutter,
-                                top = spacing.smd,
-                            ),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        ViewModeToggle(
-                            mode = viewMode,
-                            onModeChange = onViewModeChange,
-                        )
-                    }
-                }
-
                 // Pull-to-refresh. The box wraps the whole content area, so the
                 // gesture works over the list AND over the empty / error /
                 // no-match states (each of which is scrollable — see
@@ -665,7 +542,6 @@ fun ArtifactsScreen(
                                         top = spacing.smd,
                                         bottom = spacing.lg,
                                     ),
-                                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
                                 ) {
                                     items(visible, key = { it.id }) { artifact ->
                                         SwipeToDeleteArtifactRow(
@@ -725,6 +601,13 @@ fun ArtifactsScreen(
                 onDone = { sheetOpen = false },
             )
         }
+    }
+
+    if (notificationsOpen && onLoadNotifications != null) {
+        SpaceNotificationsSheet(
+            load = onLoadNotifications,
+            onDismiss = { notificationsOpen = false },
+        )
     }
 
     // The delete confirmation. Confirming calls the repository; the screen never
@@ -810,12 +693,87 @@ internal fun matchesArtifactQuery(item: ArtifactItem, query: String): Boolean {
 }
 
 /**
+ * The Space header, shared by the Artifact and the Memory pane (approved Penpot
+ * "Space" boards): the "Space" title with the bell (Artifact only) and the green
+ * `+`, the Artifact | Memory control, then the search field, the filter button
+ * and the pane's view toggle, on the `listHeader` band above a divider.
+ */
+@Composable
+internal fun SpaceHeader(
+    pane: ArtifactPane,
+    onSelectPane: (ArtifactPane) -> Unit,
+    onNew: () -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    searchHint: String,
+    filterActive: Boolean,
+    onOpenFilter: () -> Unit,
+    filterCd: String,
+    viewToggle: @Composable () -> Unit,
+    onOpenNotifications: (() -> Unit)? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.listHeader)
+                .statusBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
+                ListScreenHeader(
+                    title = stringResource(R.string.space_screen_title),
+                    addCd = stringResource(R.string.space_new_cd),
+                    onAdd = onNew,
+                ) {
+                    if (onOpenNotifications != null) {
+                        val bellCd = stringResource(R.string.space_notifications_cd)
+                        IconButton(
+                            onClick = onOpenNotifications,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .semantics { contentDescription = bellCd },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Notifications,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(sizes.iconXl),
+                            )
+                        }
+                    }
+                }
+                ArtifactPaneToggle(
+                    selected = pane,
+                    onSelect = onSelectPane,
+                    modifier = Modifier.padding(horizontal = spacing.lg),
+                )
+                ListSearchRow(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    placeholder = searchHint,
+                    showFilter = true,
+                    filterOpen = filterActive,
+                    onToggleFilter = onOpenFilter,
+                    filterCd = filterCd,
+                    trailing = viewToggle,
+                )
+            }
+        }
+        HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
+    }
+}
+
+/**
  * The Artifact | Memory segmented control.
  *
- * A full-width track with two equal cells; the active cell is a filled pill.
- * Drawn 48dp tall so the whole control is a legal touch target, and each cell
- * publishes `Role.RadioButton` + `selected` so TalkBack announces the pair as a
- * single-choice group.
+ * A 40dp `searchFill` track (1dp `segmentEdge` in dark) holding two equal cells;
+ * the active cell is a 32dp `segmentOn` pill with a bold label. Each cell is the
+ * full 48dp tall so it is a legal touch target, and publishes `Role.RadioButton`
+ * + `selected` so TalkBack announces the pair as a single-choice group.
  *
  * NOT `Role.Tab`: the app's bottom dock is the only tab list, and
  * `tabScreensShareTheDockAndNeverStack` counts `Role.Tab` nodes on screen to
@@ -829,93 +787,111 @@ private fun ArtifactPaneToggle(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
 
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(TeamilyShapes.capsule)
-            .background(palette.surfaceRecessed)
-            .padding(spacing.xs)
-            .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(sizes.touchTarget),
+        contentAlignment = Alignment.Center,
     ) {
-        ArtifactPane.entries.forEach { pane ->
-            val active = pane == selected
-            val label = stringResource(
-                if (pane == ArtifactPane.Artifact) {
-                    R.string.artifacts_pane_artifact
-                } else {
-                    R.string.artifacts_pane_memory
-                },
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .clip(TeamilyShapes.capsule)
-                    .background(if (active) palette.navSelected else Color.Transparent)
-                    .clickable { onSelect(pane) }
-                    .semantics {
-                        role = Role.RadioButton
-                        this.selected = active
-                        contentDescription = label
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(sizes.pillButton)
+                .clip(TeamilyShapes.capsule)
+                .background(palette.searchFill)
+                .border(sizes.strokeThin, palette.segmentEdge, TeamilyShapes.capsule),
+        )
+        Row(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(horizontal = spacing.xs)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArtifactPane.entries.forEach { pane ->
+                val active = pane == selected
+                val label = stringResource(
+                    if (pane == ArtifactPane.Artifact) {
+                        R.string.artifacts_pane_artifact
+                    } else {
+                        R.string.artifacts_pane_memory
                     },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = DuaGenAITextStyles.button,
-                    color = if (active) palette.navSelectedContent else palette.textSecondary,
                 )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable { onSelect(pane) }
+                        .semantics {
+                            role = Role.RadioButton
+                            this.selected = active
+                            contentDescription = label
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(sizes.segmentPill)
+                            .clip(TeamilyShapes.capsule)
+                            .background(if (active) palette.segmentOn else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = if (active) {
+                                DuaGenAITextStyles.fieldText.copy(fontWeight = FontWeight.Bold)
+                            } else {
+                                DuaGenAITextStyles.fieldText
+                            },
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 /**
- * The list / grid toggle.
- *
- * Two icon cells in a pill track. The active cell is filled, so the current
- * mode is readable without hovering, and each cell carries its own description
- * ("List view" / "Grid view") plus `selected`, which is what makes the mode
- * checkable from a test rather than from a screenshot.
+ * A Space pane's view toggle: icon cells in a pill track (list / grid on
+ * Artifact, list / overview on Memory). The active cell is a filled
+ * `segmentOn` circle, and each cell carries its own description plus
+ * `selected`, which is what makes the mode checkable from a test.
  */
 @Composable
-private fun ViewModeToggle(
-    mode: ArtifactViewMode,
-    onModeChange: (ArtifactViewMode) -> Unit,
+internal fun SpaceViewToggle(
+    options: List<Pair<ImageVector, String>>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
 
     Row(
         modifier = modifier
-            .height(40.dp)
+            .height(sizes.pillButton)
             .clip(TeamilyShapes.capsule)
-            .background(palette.surfaceRecessed)
-            .padding(spacing.xxs)
+            .background(palette.searchFill)
+            .border(sizes.strokeThin, palette.segmentEdge, TeamilyShapes.capsule)
+            .padding(horizontal = spacing.xxs)
             .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtifactViewMode.entries.forEach { entry ->
-            val active = entry == mode
-            val label = stringResource(
-                if (entry == ArtifactViewMode.List) {
-                    R.string.artifacts_view_list
-                } else {
-                    R.string.artifacts_view_grid
-                },
-            )
+        options.forEachIndexed { index, (icon, label) ->
+            val active = index == selectedIndex
             Box(
                 modifier = Modifier
                     .minTouchTarget()
-                    .size(36.dp)
-                    .clip(TeamilyShapes.capsule)
-                    .background(if (active) palette.navSelected else Color.Transparent)
-                    .clickable { onModeChange(entry) }
+                    .size(sizes.segmentPill)
+                    .clip(CircleShape)
+                    .background(if (active) palette.segmentOn else Color.Transparent)
+                    .clickable { onSelect(index) }
                     .semantics {
                         role = Role.RadioButton
                         this.selected = active
@@ -924,15 +900,112 @@ private fun ViewModeToggle(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = if (entry == ArtifactViewMode.List) {
-                        Icons.AutoMirrored.Filled.ViewList
-                    } else {
-                        Icons.Filled.GridView
-                    },
+                    imageVector = icon,
                     contentDescription = null,
-                    tint = if (active) palette.navSelectedContent else palette.iconIdle,
-                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(sizes.iconLg),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The bell's sheet: the owner's notifications (`GET /api/notifications`),
+ * newest first, with a refresh button, an empty line and an error line.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SpaceNotificationsSheet(
+    load: suspend () -> List<NotificationItem>,
+    onDismiss: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    var items by remember { mutableStateOf<List<NotificationItem>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reloads by remember { mutableIntStateOf(0) }
+    val fallbackError = stringResource(R.string.space_notifications_error)
+    LaunchedEffect(reloads) {
+        items = null
+        error = null
+        try {
+            items = load()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.message?.takeIf { it.isNotBlank() } ?: fallbackError
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = spacing.lg)
+                .padding(bottom = spacing.lg)
+                .testTag("space_notifications"),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.space_notifications_title),
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                val refreshCd = stringResource(R.string.space_notifications_refresh_cd)
+                IconButton(
+                    onClick = { reloads++ },
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .semantics { contentDescription = refreshCd },
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            val list = items
+            when {
+                error != null -> Text(
+                    text = error.orEmpty(),
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(vertical = spacing.lg),
+                )
+                list == null -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                list.isEmpty() -> Text(
+                    text = stringResource(R.string.space_notifications_empty),
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = spacing.xxl),
+                )
+                else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(list, key = { it.id }) { item ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = spacing.smd)) {
+                            Text(
+                                text = item.title,
+                                style = DuaGenAITextStyles.rowTitle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            if (item.body.isNotBlank()) {
+                                Text(
+                                    text = item.body,
+                                    style = DuaGenAITextStyles.snippet,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (item.createdAt.isNotBlank()) {
+                                Text(
+                                    text = item.createdAt,
+                                    style = DuaGenAITextStyles.meta,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = teamilyPalette().listDivider)
+                    }
+                }
             }
         }
     }
@@ -1071,13 +1144,16 @@ private fun ArtifactRow(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val rowCd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
+    val web = artifact.type == ArtifactFilter.Webpage.label
 
+    // Opaque canvas so the swipe's delete panel only shows where the row moved away.
+    Column(modifier = modifier.fillMaxWidth().background(palette.listCanvas)) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(TeamilyShapes.lg)
             .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
             .semantics {
                 contentDescription = rowCd
@@ -1085,19 +1161,19 @@ private fun ArtifactRow(
             .padding(vertical = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The type tile: a rounded square filled with the type's own colour, so
-        // the list is scannable by kind without reading a word.
+        // The type tile: a soft square with the type's glyph (web pages violet,
+        // everything else blue), as in the approved Space board.
         Box(
             modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(artifactTileColor(artifact.type, palette)),
+                .size(sizes.spaceTile)
+                .clip(TeamilyShapes.md)
+                .background(if (web) palette.artifactTileWeb else palette.artifactTileDoc),
             contentAlignment = Alignment.Center,
         ) {
             ArtifactTypeGlyph(
                 type = artifact.type,
-                tint = palette.tileInk,
-                modifier = Modifier.size(22.dp),
+                tint = if (web) palette.artifactIconWeb else palette.artifactIconDoc,
+                modifier = Modifier.size(sizes.iconXl),
             )
             // A stored or linked image covers the glyph once it has loaded.
             ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
@@ -1113,32 +1189,21 @@ private fun ArtifactRow(
             )
             Spacer(Modifier.height(spacing.xs))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The source chip. Every artifact in this build was produced by
-                // an agent, so the chip says so — it is a fact about the row,
-                // not a decoration.
-                ArtifactTagChip(text = stringResource(R.string.artifacts_tag_agent))
+                // The source tag. Every artifact in this build was produced by
+                // an agent, so the tag says so.
+                ArtifactTagChip(text = stringResource(R.string.artifacts_tag_agent), agent = true)
                 Spacer(Modifier.width(spacing.xs))
                 ArtifactTagChip(text = artifact.type)
-            }
-            if (artifact.preview.isNotBlank()) {
-                Spacer(Modifier.height(spacing.xs))
+                Spacer(Modifier.width(spacing.xs))
                 Text(
-                    text = artifact.preview,
+                    text = stringResource(R.string.artifacts_created, artifact.timestamp),
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("artifact_preview_${artifact.id}"),
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
-            Spacer(Modifier.height(spacing.xs))
-            Text(
-                text = stringResource(R.string.artifacts_created, artifact.timestamp),
-                style = DuaGenAITextStyles.meta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
         Spacer(Modifier.width(spacing.xs))
         IconButton(
@@ -1156,27 +1221,36 @@ private fun ArtifactRow(
             Icon(
                 imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                 contentDescription = null,
-                tint = if (bookmarked) palette.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                tint = if (bookmarked) palette.bookmarkOn else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(sizes.iconLg),
             )
         }
+    }
+    // The row divider starts under the title, past the tile.
+    HorizontalDivider(
+        thickness = sizes.strokeThin,
+        color = palette.listDivider,
+        modifier = Modifier.padding(start = sizes.spaceTile + spacing.s12),
+    )
     }
 }
 
 /** A small pill label used for the row's source and type. */
 @Composable
-private fun ArtifactTagChip(text: String) {
+private fun ArtifactTagChip(text: String, agent: Boolean = false) {
     val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
     Box(
         modifier = Modifier
-            .clip(TeamilyShapes.capsule)
-            .background(teamilyPalette().surfaceRecessed)
-            .padding(horizontal = spacing.smd, vertical = spacing.xxs),
+            .clip(TeamilyShapes.tag)
+            .background(if (agent) palette.tagAgentFill else palette.tagFill)
+            .padding(horizontal = spacing.xs + spacing.xxs, vertical = spacing.xxs),
     ) {
         Text(
             text = text,
             style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (agent) palette.tagAgentInk else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
     }
 }
@@ -1829,32 +1903,6 @@ private fun ArtifactsGlyph(tint: Color, modifier: Modifier = Modifier) {
                 lineTo(w * 0.82f, h * y)
             }
             drawPath(path = path, color = tint, style = stroke)
-        }
-    }
-}
-
-/**
- * The filter button's glyph: three staggered bars, drawn with [Canvas].
- *
- * `material-icons-core` ships no filter/sliders icon, so the shape is drawn —
- * the same call the bottom nav's `TabGlyph` makes. It takes a `tint`, never a
- * literal colour.
- */
-@Composable
-private fun FilterGlyph(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(20.dp)) {
-        val w = size.width
-        val h = size.height
-        val bar = 2.dp.toPx()
-        listOf(0.70f, 0.50f, 0.60f).forEachIndexed { index, widthFraction ->
-            val y = h * (0.28f + index * 0.22f)
-            drawLine(
-                color = tint,
-                start = Offset(w * 0.12f, y),
-                end = Offset(w * (0.12f + 0.76f * widthFraction), y),
-                strokeWidth = bar,
-                cap = StrokeCap.Round,
-            )
         }
     }
 }

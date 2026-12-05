@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.artifacts
 
 import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.NotificationItem
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.screens.ArtifactPane
 import ai.duagenai.design.screens.ArtifactsScreen
@@ -33,7 +34,10 @@ fun ArtifactsRoute(
     onOpenInNewTab: ((String) -> Unit)? = null,
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
-    onOpenDrawer: () -> Unit = {},
+    /** The Space header `+`: starts a new chat. */
+    onNew: () -> Unit = {},
+    /** Loads notifications for the Space bell; null hides the bell. */
+    onLoadNotifications: (suspend () -> List<NotificationItem>)? = null,
     onOpenMemory: () -> Unit = {},
     shareGroups: List<ConversationItem> = emptyList(),
     groupsDataSource: RemoteGroupsDataSource? = null,
@@ -88,7 +92,8 @@ fun ArtifactsRoute(
         onOpenInNewTab = onOpenInNewTab,
         onSignIn = onSignIn,
         bottomBar = bottomBar,
-        onOpenDrawer = onOpenDrawer,
+        onNew = onNew,
+        onLoadNotifications = onLoadNotifications,
         shareGroups = shareGroups,
         groupsDataSource = groupsDataSource,
     )

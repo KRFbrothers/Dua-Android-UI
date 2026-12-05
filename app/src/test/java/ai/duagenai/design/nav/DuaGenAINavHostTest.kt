@@ -357,7 +357,7 @@ private const val MEMORY_PANE_LABEL = "Memory"
 private const val MEMORY_EMPTY = "Abhi koi memory nahi hai"
 
 /** The Artifacts placeholder screen's markers (`ArtifactsScreen.kt`). */
-private const val ARTIFACTS_HEADING = "Artifacts"
+private const val ARTIFACTS_HEADING = "Space"
 private const val ARTIFACTS_EMPTY = "Abhi koi artifact nahi hai"
 
 /**
@@ -452,7 +452,7 @@ private const val MEMORY_CHIP_PREFERENCE = "Filter: Preference"
 private const val MEMORY_CHIP_TASK = "Filter: Task"
 private const val MEMORY_NO_MATCH = "Koi memory nahi mili"
 private const val MEMORY_NO_MATCH_CLEAR = "Clear filters"
-private const val MEMORY_SEARCH_HINT = "Search memories"
+private const val MEMORY_SEARCH_HINT = "Search topics"
 private const val MEMORY_PREFERENCE_ITEM = "Brand green is #087C45"
 private const val MEMORY_PROJECT_ITEM = "Q3 launch is the current priority"
 
@@ -2380,8 +2380,8 @@ class DuaGenAINavHostTest {
         assertVisible(MEMORY_PROJECT_ITEM)
         assertVisible(MEMORY_PREFERENCE_ITEM)
 
-        // The chip is addressed by its own description, because the cards also
-        // carry their category as text.
+        // The category chips live in the Space filter sheet; each is addressed by its own description.
+        compose.onNodeWithContentDescription("Filter memories").performClick()
         compose.onNodeWithContentDescription(MEMORY_CHIP_PREFERENCE).performClick()
         compose.waitForIdle()
 
@@ -2427,7 +2427,7 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
         openMemoryFromSpace()
-
+        compose.onNodeWithContentDescription("Filter memories").performClick() // chips live in the sheet
         compose.onNodeWithContentDescription(MEMORY_CHIP_TASK).performClick()
         compose.waitForIdle()
 

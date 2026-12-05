@@ -1158,6 +1158,17 @@ fun DuaGenAINavHost(
                     // not to tap Retry forever. Sign in lives only in Settings.
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                     bottomBar = tabDock,
+                    // The Space header's Artifact cell returns to the Artifact pane.
+                    onSelectArtifact = {
+                        if (!navController.popBackStack(DuaGenAIRoutes.ARTIFACTS, inclusive = false)) {
+                            navController.navigate(DuaGenAIRoutes.ARTIFACTS)
+                        }
+                    },
+                    onNew = {
+                        navController.navigate(
+                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE),
+                        )
+                    },
                 )
             }
             composable(DuaGenAIRoutes.ARTIFACTS) {
@@ -1165,9 +1176,14 @@ fun DuaGenAINavHost(
                     viewModel = artifactsViewModel,
                     onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
                     bottomBar = tabDock,
-                    // The drawer button in the screen's header. The host owns
-                    // the drawer state, so the screen only asks for it.
-                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                    // The Space header + starts a NEW Dua thread, where artifacts are made.
+                    onNew = {
+                        navController.navigate(
+                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE),
+                        )
+                    },
+                    // The bell lists the owner's notifications (GET /api/notifications).
+                    onLoadNotifications = accountDataSource::fetchNotifications,
                     // The segmented control's Memory cell is a real destination,
                     // so it navigates there instead of drawing a second copy of
                     // the Memory list inside this screen. Memory no longer has a

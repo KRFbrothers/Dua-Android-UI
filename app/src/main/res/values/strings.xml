@@ -336,7 +336,6 @@
     <string name="mcp_builtin_tools">Built-in tools</string>
     <string name="chat_agent_always_on">Agent · always on</string>
     <string name="chat_group_members">Group · members</string>
-    <string name="artifacts_screen_title">Artifacts</string>
     <string name="artifacts_filter_by_type">Filter by type</string>
     <string name="artifacts_open_in_new_tab">Open in new tab</string>
     <string name="artifacts_no_link">No link for this artifact</string>
@@ -356,7 +355,14 @@
          search row, the view toggle, the row's tag chips and the states. -->
     <string name="artifacts_pane_artifact">Artifact</string>
     <string name="artifacts_pane_memory">Memory</string>
-    <string name="artifacts_search_hint">Search artifacts</string>
+    <string name="artifacts_search_hint">Search by name</string>
+    <string name="space_screen_title">Space</string>
+    <string name="space_new_cd">New chat from Space</string>
+    <string name="space_notifications_cd">Notifications</string>
+    <string name="space_notifications_title">Notifications</string>
+    <string name="space_notifications_empty">No notifications yet</string>
+    <string name="space_notifications_error">Notifications load nahi ho payi.</string>
+    <string name="space_notifications_refresh_cd">Refresh notifications</string>
     <string name="artifacts_view_list">List view</string>
     <string name="artifacts_view_grid">Grid view</string>
     <string name="artifacts_filter_clear">Clear</string>
@@ -379,7 +385,6 @@
     <string name="artifacts_revisions_failed">Revisions load nahi ho paye.</string>
     <string name="artifacts_revise_failed">Revision save nahi hui.</string>
     <string name="action_cancel">Cancel</string>
-    <string name="memory_screen_title">Memory</string>
     <string name="memory_no_match">Koi memory nahi mili</string>
     <string name="memory_no_match_hint">Search ya filter badal kar dekhein.</string>
     <string name="memory_empty_title">Abhi koi memory nahi hai</string>
@@ -686,7 +691,6 @@
     <string name="drawer_search_cd">Search</string>
     <string name="drawer_new_chat_cd">Start a new chat</string>
     <!-- Memory TalkBack -->
-    <string name="memory_clear_search_cd">Clear search</string>
     <string name="memory_filter_cd">Filter: %1$s</string>
     <string name="memory_open_source_cd">Open source in browser</string>
     <string name="memory_copy_text_cd">Copy memory text</string>
@@ -776,8 +780,6 @@
     <!-- Strings moved out of screens/ (AGENTS.md 6.14). English text unchanged. -->
     <string name="cd_avatar">%1$s avatar</string>
     <string name="agent_ai_badge">AI</string>
-    <string name="open_menu_cd">Open menu</string>
-    <string name="artifacts_clear_search_cd">Clear search</string>
     <string name="artifacts_filter_chip_cd">Filter: %1$s</string>
     <string name="artifacts_row_cd">%1$s, %2$s</string>
     <string name="artifacts_open_cd">Open %1$s</string>
@@ -796,7 +798,27 @@
     <string name="artifacts_delete_cd">Delete %1$s</string>
     <string name="flows_reorder_cd">Reorder %1$s</string>
     <string name="create_prompt_cd">%1$s prompt</string>
-    <string name="memory_search_placeholder">Search memories</string>
+    <string name="memory_search_placeholder">Search topics</string>
+    <string name="memory_filters_cd">Filter memories</string>
+    <string name="memory_filters_title">Filters</string>
+    <string name="memory_filters_topic">Topics</string>
+    <string name="memory_view_list">List view</string>
+    <string name="memory_view_overview">Overview</string>
+    <string name="memory_group_other">Other</string>
+    <plurals name="memory_group_cd">
+        <item quantity="one">%1$s, %2$d memory</item>
+        <item quantity="other">%1$s, %2$d memories</item>
+    </plurals>
+    <string name="memory_group_expanded">Expanded</string>
+    <string name="memory_group_collapsed">Collapsed</string>
+    <string name="memory_card_profile">My Profile</string>
+    <string name="memory_card_profile_sub">Your work &amp; life profile</string>
+    <string name="memory_card_actions">Next Actions</string>
+    <string name="memory_card_actions_sub">What to do next</string>
+    <string name="memory_card_artifacts">My Artifacts</string>
+    <string name="memory_card_artifacts_sub">Everything your agents made</string>
+    <string name="memory_card_meetings">My Meetings</string>
+    <string name="memory_card_meetings_sub">Recorded meetings, playback and notes</string>
     <string name="memory_delete_body">\"%1$s\" hamesha ke liye hat jayegi.</string>
     <string name="language_title">Language</string>
     <string name="language_note_replies">App aur agent replies isi language me honge.</string>

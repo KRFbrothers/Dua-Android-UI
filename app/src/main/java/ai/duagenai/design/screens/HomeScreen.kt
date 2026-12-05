@@ -63,6 +63,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -2548,7 +2549,11 @@ fun AgentsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                    AgentsHeader(onCreateAgent = onCreateAgent)
+                    ListScreenHeader(
+                        title = stringResource(R.string.agents_screen_title),
+                        addCd = stringResource(R.string.agents_new_cd),
+                        onAdd = onCreateAgent,
+                    )
                     UnderlineTabs(
                         labels = listOf(
                             stringResource(R.string.agents_tab_agents),
@@ -2748,16 +2753,21 @@ internal fun agentsContentBottomPx(
 ): Int = maxOf(imeBottomPx, navigationBarBottomPx, scaffoldInnerBottomPx)
 
 /**
- * Header: the "Agents" title and the filled green `+` that opens Create Agent
- * (`plusFill` / `plusIcon`, the same button as the Chats header). The circle is
- * 44dp inside a 48dp touch target.
+ * A list screen's header row: the [title] on the left, optional [actions]
+ * (the Space bell), and the filled green `+` (`plusFill` / `plusIcon`, the same
+ * button as the Chats header). The circle is 44dp inside a 48dp touch target.
+ * Used by Agents and Space.
  */
 @Composable
-private fun AgentsHeader(onCreateAgent: () -> Unit) {
+internal fun ListScreenHeader(
+    title: String,
+    addCd: String,
+    onAdd: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val newAgentCd = stringResource(R.string.agents_new_cd)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2765,19 +2775,20 @@ private fun AgentsHeader(onCreateAgent: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.agents_screen_title),
+            text = title,
             style = DuaGenAITextStyles.screenTitle,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
         )
+        actions()
         Box(
             modifier = Modifier
                 .size(sizes.touchTarget)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onCreateAgent)
-                .semantics { contentDescription = newAgentCd },
+                .clickable(role = Role.Button, onClick = onAdd)
+                .semantics { contentDescription = addCd },
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -2878,6 +2889,8 @@ internal fun ListSearchRow(
     filterCd: String = stringResource(R.string.agents_filter_cd),
     onAdd: (() -> Unit)? = null,
     addCd: String = "",
+    /** Drawn after the filter (the Space list / grid toggle). */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
@@ -2887,7 +2900,7 @@ internal fun ListSearchRow(
             .fillMaxWidth()
             .padding(
                 start = spacing.lg,
-                end = if (showFilter || onAdd != null) spacing.s12 else spacing.lg,
+                end = if (trailing != null) spacing.lg else if (showFilter || onAdd != null) spacing.s12 else spacing.lg,
                 top = spacing.smd,
                 bottom = spacing.s12,
             ),
@@ -2983,6 +2996,10 @@ internal fun ListSearchRow(
                     modifier = Modifier.size(sizes.iconXl),
                 )
             }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(spacing.xs))
+            trailing()
         }
     }
 }
