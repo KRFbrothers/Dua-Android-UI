@@ -1,5 +1,9 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -70,6 +74,7 @@ class SidebarAndChipsTest {
     @Test
     fun `drawer shows the honest empty state when there is no history`() {
         drawer(history = emptyList(), state = ConversationsUiState.Loaded(emptyList()))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("No conversations yet"))
         compose.onNodeWithText("No conversations yet").assertExists()
     }
 
@@ -81,6 +86,8 @@ class SidebarAndChipsTest {
             state = null,
             onOpenChat = { id, title -> opened += id to title },
         )
+        // History now scrolls below the nav rows: bring the row into view first.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Q3 plan"))
         compose.onNodeWithText("Q3 plan").performClick()
         compose.waitForIdle()
         assertEquals(listOf("conv-7" to "Q3 plan"), opened)
@@ -94,6 +101,9 @@ class SidebarAndChipsTest {
             state = ConversationsUiState.Error("Conversations load nahi ho paye.", retryable = true),
             onRetry = { retries++ },
         )
+        // Scroll the history into view first, so the absence check is real.
+        compose.onNode(hasScrollToNodeAction())
+            .performScrollToNode(hasContentDescription("Retry loading conversations"))
         compose.onNodeWithText("No conversations yet").assertDoesNotExist()
         compose.onNodeWithContentDescription("Retry loading conversations").performClick()
         compose.waitForIdle()
