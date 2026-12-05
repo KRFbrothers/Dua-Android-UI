@@ -20,9 +20,9 @@
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
     <string name="drawer_switch_to_dua">Dua</string>
-    <string name="drawer_switch_to_agent">Agent</string>
+    <string name="drawer_switch_to_agent">Work</string>
     <string name="drawer_switch_to_dua_talkback">Switch to Dua mode</string>
-    <string name="drawer_switch_to_agent_talkback">Switch to Agent mode</string>
+    <string name="drawer_switch_to_agent_talkback">Switch to Work mode</string>
     <!-- Dua home welcome: greeting and four quick starters (a tap sends it as a new Dua chat) -->
     <string name="dua_home_greeting">How can I help you today?</string>
     <string name="dua_home_starter_explain">💡 Explain a topic</string>
@@ -219,6 +219,9 @@
     <string name="drawer_dest_videos">Videos</string>
     <string name="drawer_history_label">HISTORY</string>
     <string name="drawer_see_all">See all</string>
+    <string name="drawer_soon_tag">Jaldi</string>
+    <string name="drawer_profile_signed_in_cd">Profile, Signed in</string>
+    <string name="drawer_profile_signed_out_cd">Profile, Not signed in</string>
     <string name="drawer_new_chat">Chat</string>
     <string name="home_search_placeholder">Search</string>
     <string name="home_search_clear_cd">Clear search</string>

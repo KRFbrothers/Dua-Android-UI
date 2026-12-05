@@ -140,6 +140,14 @@ data class TeamilyPalette(
     val memoryTileInkDark: Color,
     /** Memory topic group header (chevron, label, count). */
     val memorySection: Color,
+    /** Sidebar: active Dua | Work segment and the Chat pill, and their ink. */
+    val drawerPill: Color,
+    val drawerPillInk: Color,
+    /** Sidebar footer avatar circle and its person glyph. */
+    val drawerAvatar: Color,
+    val drawerAvatarInk: Color,
+    /** Sidebar dividers (above HISTORY and above the footer). */
+    val drawerDivider: Color,
     val bottomnavBg: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -302,6 +310,11 @@ val TeamilyDarkPalette = TeamilyPalette(
     memoryTileInk = Color(0xFFFFFFFF),
     memoryTileInkDark = Color(0xFF1A1A1A),
     memorySection = Color(0xFFB5C1B7),
+    drawerPill = Color(0xFFCBE7D1),
+    drawerPillInk = Color(0xFF14301F),
+    drawerAvatar = Color(0xFF253D30),
+    drawerAvatarInk = Color(0xFFCBE7D1),
+    drawerDivider = Color(0xFF323B36),
     avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
     bottomnavBg = Color(0xFF1F2521),
@@ -459,6 +472,11 @@ val TeamilyLightPalette = TeamilyPalette(
     memoryTileInk = Color(0xFFFFFFFF),
     memoryTileInkDark = Color(0xFF1A1A1A),
     memorySection = Color(0xFF5C6B64),
+    drawerPill = Color(0xFF077C45),
+    drawerPillInk = Color(0xFFFFFFFF),
+    drawerAvatar = Color(0xFFDDF3E6),
+    drawerAvatarInk = Color(0xFF077C45),
+    drawerDivider = Color(0xFFEDF2EE),
     avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     bottomnavBg = Color(0xFFF8FAF7),
     textPrimary = DuagenAIInk,

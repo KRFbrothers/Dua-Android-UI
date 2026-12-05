@@ -636,6 +636,7 @@ fun DuaGenAINavHost(
                 // "Not signed in" until a real session supplies a name.
                 signedIn = sessionToken != null,
                 mode = mode,
+                photoPath = profilePhotoPath,
                 // The SAME list Home renders — one source, so a history row and
                 // its Home row can never disagree about a name or a cube.
                 history = remember(conversations) {
