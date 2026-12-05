@@ -1121,15 +1121,28 @@ fun DuaGenAINavHost(
                 )
             }
             composable(DuaGenAIRoutes.DISCOVER) {
+                val artifactsLoad = artifactsTabState.loadState
                 DiscoverScreen(
                     bottomBar = tabDock,
-                    // A card is a starting point: a NEW thread (fresh id) titled
-                    // with the card and carrying it as the first message.
-                    onStartChat = { prompt ->
+                    // Feeds shows the owner's own artifacts (owner's choice,
+                    // 5 Dec 2026: the backend has no public posts feed).
+                    artifacts = (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts,
+                    artifactsError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
+                    onRetryArtifacts = artifactsViewModel::retry,
+                    catalogRepository = agentsRepository,
+                    onOpenChat = { chatId, title ->
+                        navController.navigate(DuaGenAIRoutes.chat(chatId, title))
+                    },
+                    // The header + starts a NEW Dua thread (fresh id), where
+                    // artifacts are made.
+                    onNewChat = {
                         navController.navigate(
-                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), prompt, message = prompt),
+                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE),
                         )
                     },
+                    onFetchVersions = artifactsViewModel::fetchVersions,
+                    onRevise = artifactsViewModel::reviseArtifact,
+                    onFetchFileUrl = artifactsViewModel::fileUrl,
                 )
             }
             // Memory is no longer a dock tab (the reference dock is Chats /

@@ -1580,10 +1580,10 @@ class DuaGenAINavHostTest {
      * "Demo" label — and wherever the sample content was removed, the surface
      * says so honestly instead of wearing a Demo badge over a fake list.
      *
-     * Still demo-labelled: Discover's suggested starters, the Profile plan
-     * (no billing exists yet) and the offline canned reply.
-     * Honestly empty now: the drawer history, Agent home's Chats section and
-     * the Agents roster — no "Demo" badge can dress up data that is not there.
+     * Still demo-labelled: the Profile plan (no billing exists yet) and the
+     * offline canned reply. Honestly empty now: the drawer history, Agent
+     * home's Chats section, the Agents roster and the Discover feed (it shows
+     * only the owner's real artifacts).
      */
     @Test
     fun sampleDataCarriesTheDemoLabel() {
@@ -1619,7 +1619,7 @@ class DuaGenAINavHostTest {
         assertVisible("No conversations yet")
         assertEquals("agent home ships no demo sample", 0, demoCount())
 
-        // Agents is empty and honest; Discover still suggests and says Demo.
+        // Agents and Discover are empty and honest.
         compose.onNodeWithText(HomeTab.Managed.label).performClick()
         compose.waitForIdle()
         assertVisible("No agents yet")
@@ -1627,8 +1627,9 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         compose.onNodeWithText(HomeTab.Discover.label).performClick()
-        compose.waitForIdle()
-        assertTrue("Discover cards carry Demo", demoCount() >= 1)
+        compose.onNodeWithText("Following").performClick() // Feeds shows the seeded artifacts
+        assertVisible("No posts found")
+        assertEquals("discover ships no demo posts", 0, demoCount())
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
 
@@ -5662,20 +5663,19 @@ class DuaGenAINavHostTest {
         assertEquals(DuaGenAIRoutes.AGENTS, currentRoute())
     }
 
-    /** A Discover card starts a NEW thread carrying the card as its first message. */
+    /** Discover's + starts a NEW Dua thread (the sample starter cards are gone). */
     @Test
-    fun aDiscoverCardStartsANewThread() {
+    fun theDiscoverPlusStartsANewThread() {
         TokenStore.token = null
         launch()
         switchTo(HomeMode.Agent)
         compose.onNodeWithText(HomeTab.Discover.label).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Draft a landing page").performClick()
+        compose.onNodeWithContentDescription("New chat from Discover").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
         val args = navController.currentBackStackEntry?.arguments
         assertTrue(args?.getString("chatId").orEmpty().startsWith("dua-"))
-        assertEquals("Draft a landing page", args?.getString("message"))
     }
 
     /** Overview shows clean values instead of the raw [agent-id] / [agent-url] placeholders. */

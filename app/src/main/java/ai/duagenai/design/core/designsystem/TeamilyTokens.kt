@@ -106,6 +106,13 @@ data class TeamilyPalette(
     val stackMoreInk: Color,
     /** The soft circle behind an Automations starter template's glyph. */
     val templateIconFill: Color,
+    /** Discover feed card: the dark hero panel and its text (same in both themes). */
+    val feedHero: Color,
+    val feedHeroText: Color,
+    val feedHeroMuted: Color,
+    /** The amber eyebrow dot and label on a feed card, and the eyebrow pill's fill. */
+    val feedAccent: Color,
+    val feedAccentSoft: Color,
     val bottomnavBg: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -244,6 +251,11 @@ val TeamilyDarkPalette = TeamilyPalette(
     stackMore = Color(0xFF323B36),
     stackMoreInk = DuagenAIInkDark,
     templateIconFill = Color(0xFF3E4842),
+    feedHero = Color(0xFF070302),
+    feedHeroText = Color(0xFFFFFFFF),
+    feedHeroMuted = Color(0xFF9EA3AE),
+    feedAccent = Color(0xFFF4A723),
+    feedAccentSoft = Color(0xFF2A1C07),
     avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
     bottomnavBg = Color(0xFF1F2521),
@@ -377,6 +389,11 @@ val TeamilyLightPalette = TeamilyPalette(
     stackMore = DuagenAIInk2,
     stackMoreInk = Color(0xFFFFFFFF),
     templateIconFill = Color(0xFFEDF8F2),
+    feedHero = Color(0xFF070302),
+    feedHeroText = Color(0xFFFFFFFF),
+    feedHeroMuted = Color(0xFF9EA3AE),
+    feedAccent = Color(0xFFF4A723),
+    feedAccentSoft = Color(0xFF2A1C07),
     avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     bottomnavBg = Color(0xFFF8FAF7),
     textPrimary = DuagenAIInk,
