@@ -244,37 +244,38 @@ fun SidebarDrawer(
                         .padding(horizontal = spacing.lg, vertical = spacing.xs),
                 )
 
-                /* ---------- nav rows ---------- */
-                Column(Modifier.padding(vertical = spacing.xs)) {
-                    DrawerDestination.entries
-                        .filter { it != DrawerDestination.NewChat }
-                        .forEach { destination ->
-                            DrawerNavItem(
-                                destination = destination,
-                                onClick = {
-                                    if (destination.comingSoon) showComingSoon() else onSelect(destination)
-                                },
-                            )
-                        }
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
-                    thickness = sizes.strokeThin,
-                    color = palette.drawerDivider,
-                )
-
-                /* ---------- history ---------- */
-                Text(
-                    text = stringResource(R.string.drawer_history_label),
-                    style = DuaGenAITextStyles.eyebrow,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = spacing.s20, vertical = spacing.xs),
-                )
-
                 val effectiveHistoryState = historyState
                     ?: ConversationsUiState.Loaded(emptyList())
+                // Nav rows, divider and history scroll together, so a short
+                // screen still reaches every row above the fixed footer.
                 LazyColumn(modifier = Modifier.weight(1f)) {
+                    /* ---------- nav rows ---------- */
+                    item { Spacer(Modifier.height(spacing.xs)) }
+                    items(DrawerDestination.entries.filter { it != DrawerDestination.NewChat }) { destination ->
+                        DrawerNavItem(
+                            destination = destination,
+                            onClick = {
+                                if (destination.comingSoon) showComingSoon() else onSelect(destination)
+                            },
+                        )
+                    }
+                    item {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.smd),
+                            thickness = sizes.strokeThin,
+                            color = palette.drawerDivider,
+                        )
+                    }
+
+                    /* ---------- history ---------- */
+                    item {
+                        Text(
+                            text = stringResource(R.string.drawer_history_label),
+                            style = DuaGenAITextStyles.eyebrow,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = spacing.s20, vertical = spacing.xs),
+                        )
+                    }
                     when (effectiveHistoryState) {
                         is ConversationsUiState.Loading -> item {
                             ListLoadingState(
