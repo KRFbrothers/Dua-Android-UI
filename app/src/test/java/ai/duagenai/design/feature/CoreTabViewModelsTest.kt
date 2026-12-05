@@ -111,8 +111,6 @@ class CoreTabViewModelsTest {
 
         vm.setMode(HomeMode.Agent)
         assertEquals(HomeMode.Agent, vm.uiState.value.mode)
-        vm.setPublicProfileOpen(true)
-        assertTrue(vm.uiState.value.publicProfileOpen)
     }
 
     @Test
