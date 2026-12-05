@@ -74,6 +74,7 @@ class SidebarAndChipsTest {
     @Test
     fun `drawer shows the honest empty state when there is no history`() {
         drawer(history = emptyList(), state = ConversationsUiState.Loaded(emptyList()))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("No conversations yet"))
         compose.onNodeWithText("No conversations yet").assertExists()
     }
 
@@ -100,9 +101,10 @@ class SidebarAndChipsTest {
             state = ConversationsUiState.Error("Conversations load nahi ho paye.", retryable = true),
             onRetry = { retries++ },
         )
-        compose.onNodeWithText("No conversations yet").assertDoesNotExist()
+        // Scroll the history into view first, so the absence check is real.
         compose.onNode(hasScrollToNodeAction())
             .performScrollToNode(hasContentDescription("Retry loading conversations"))
+        compose.onNodeWithText("No conversations yet").assertDoesNotExist()
         compose.onNodeWithContentDescription("Retry loading conversations").performClick()
         compose.waitForIdle()
         assertEquals(1, retries)
