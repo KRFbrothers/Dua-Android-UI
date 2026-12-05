@@ -30,6 +30,10 @@ fun MemoryRoute(
     onShare: ((String, String?) -> Unit)? = null,
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** The Space header's Artifact cell. */
+    onSelectArtifact: () -> Unit = {},
+    /** The Space header `+`: starts a new chat. */
+    onNew: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(repository) {
@@ -85,5 +89,7 @@ fun MemoryRoute(
         onOpenHistory = { viewModel.openHistory(it.id) },
         onCloseHistory = viewModel::closeHistory,
         onRestoreVersion = { memory, version, message -> viewModel.restoreVersion(memory.id, version.id, message) },
+        onSelectArtifact = onSelectArtifact,
+        onNew = onNew,
     )
 }

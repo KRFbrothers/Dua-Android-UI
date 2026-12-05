@@ -113,6 +113,33 @@ data class TeamilyPalette(
     /** The amber eyebrow dot and label on a feed card, and the eyebrow pill's fill. */
     val feedAccent: Color,
     val feedAccentSoft: Color,
+    /** Space header's Artifact | Memory segmented control: selected pill and its 1dp track edge (none in light). */
+    val segmentOn: Color,
+    val segmentEdge: Color,
+    /** Space artifact rows: the green "Agent" tag, and the neutral type tag's fill. */
+    val tagAgentFill: Color,
+    val tagAgentInk: Color,
+    val tagFill: Color,
+    /** Space artifact rows: soft type tiles and their glyph tint (web pages / everything else). */
+    val artifactTileWeb: Color,
+    val artifactIconWeb: Color,
+    val artifactTileDoc: Color,
+    val artifactIconDoc: Color,
+    /** A saved (bookmarked) artifact's filled bookmark. Same in both themes. */
+    val bookmarkOn: Color,
+    /** Space Memory canvas, and the round fill behind a memory row's page glyph (none in light). */
+    val memoryCanvas: Color,
+    val memoryDocCircle: Color,
+    /** The four Memory shortcut cards' tiles (Profile, Next Actions, Artifacts, Meetings). */
+    val memoryTileProfile: Color,
+    val memoryTileActions: Color,
+    val memoryTileArtifacts: Color,
+    val memoryTileMeetings: Color,
+    /** Glyph on a white-ink tile, and on a light tile (Next Actions; Meetings in dark). */
+    val memoryTileInk: Color,
+    val memoryTileInkDark: Color,
+    /** Memory topic group header (chevron, label, count). */
+    val memorySection: Color,
     val bottomnavBg: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -256,6 +283,25 @@ val TeamilyDarkPalette = TeamilyPalette(
     feedHeroMuted = Color(0xFF9EA3AE),
     feedAccent = Color(0xFFF4A723),
     feedAccentSoft = Color(0xFF2A1C07),
+    segmentOn = Color(0xFF424C44),
+    segmentEdge = Color(0xFF424743),
+    tagAgentFill = Color(0xFF545A56),
+    tagAgentInk = Color(0xFFF7F9F6),
+    tagFill = Color(0xFF323B36),
+    artifactTileWeb = Color(0xFF22273B),
+    artifactIconWeb = Color(0xFF8B8BF0),
+    artifactTileDoc = Color(0xFF1F2A3A),
+    artifactIconDoc = Color(0xFF7AA7F5),
+    bookmarkOn = Color(0xFFF5B200),
+    memoryCanvas = Color(0xFF1B201C),
+    memoryDocCircle = Color(0xFF323B36),
+    memoryTileProfile = Color(0xFF07B6D5),
+    memoryTileActions = Color(0xFFFACC16),
+    memoryTileArtifacts = Color(0xFFA755F7),
+    memoryTileMeetings = Color(0xFFA2E4B6),
+    memoryTileInk = Color(0xFFFFFFFF),
+    memoryTileInkDark = Color(0xFF1A1A1A),
+    memorySection = Color(0xFFB5C1B7),
     avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
     bottomnavBg = Color(0xFF1F2521),
@@ -394,6 +440,25 @@ val TeamilyLightPalette = TeamilyPalette(
     feedHeroMuted = Color(0xFF9EA3AE),
     feedAccent = Color(0xFFF4A723),
     feedAccentSoft = Color(0xFF2A1C07),
+    segmentOn = Color(0xFFFFFFFF),
+    segmentEdge = Color.Transparent,
+    tagAgentFill = Color(0xFFDDF3E6),
+    tagAgentInk = Color(0xFF087C45),
+    tagFill = Color(0xFFEDF2EE),
+    artifactTileWeb = Color(0xFFEEF2FE),
+    artifactIconWeb = Color(0xFF5B5BD6),
+    artifactTileDoc = Color(0xFFEEF5FE),
+    artifactIconDoc = Color(0xFF3B82F6),
+    bookmarkOn = Color(0xFFF5B200),
+    memoryCanvas = Color(0xFFF3F7F6),
+    memoryDocCircle = Color.Transparent,
+    memoryTileProfile = Color(0xFF07B6D5),
+    memoryTileActions = Color(0xFFFACC16),
+    memoryTileArtifacts = Color(0xFFA755F7),
+    memoryTileMeetings = Color(0xFF077C45),
+    memoryTileInk = Color(0xFFFFFFFF),
+    memoryTileInkDark = Color(0xFF1A1A1A),
+    memorySection = Color(0xFF5C6B64),
     avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     bottomnavBg = Color(0xFFF8FAF7),
     textPrimary = DuagenAIInk,
@@ -465,6 +530,8 @@ val TeamilyLightPalette = TeamilyPalette(
 
 /** Corner radii — `--nv-radius-*`. */
 object TeamilyShapes {
+    /** 4dp — a small tag on a Space artifact row ("Agent", the type). */
+    val tag = RoundedCornerShape(4.dp)
     /** `--nv-radius-xs` 8px. */
     val xs = RoundedCornerShape(8.dp)
     /** `--nv-radius-md` 12px. */
