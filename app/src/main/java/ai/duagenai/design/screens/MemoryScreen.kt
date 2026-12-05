@@ -1362,15 +1362,20 @@ private fun MemoryCard(
                     modifier = Modifier.size(sizes.iconSection),
                 )
                 Spacer(Modifier.width(spacing.xs))
-                Text(
-                    text = (listOf(memory.timestamp, memory.category) + memory.tags.map { "#$it" })
-                        .filter { it.isNotBlank() }
-                        .joinToString("  "),
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Time, category and tags as separate labels on one line.
+                listOf(memory.timestamp, memory.category)
+                    .plus(memory.tags.map { "#$it" })
+                    .filter { it.isNotBlank() }
+                    .forEachIndexed { index, label ->
+                        if (index > 0) Spacer(Modifier.width(spacing.sm))
+                        Text(
+                            text = label,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
             }
         }
     }
