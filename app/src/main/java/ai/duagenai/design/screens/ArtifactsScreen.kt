@@ -1957,7 +1957,7 @@ private fun ArtifactsDark() = DuaGenAITheme(darkTheme = true) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ArtifactRevisionSheet(
+internal fun ArtifactRevisionSheet(
     artifact: ArtifactItem,
     onDismiss: () -> Unit,
     onFetchVersions: suspend () -> List<ArtifactVersionItem>,
@@ -2305,7 +2305,7 @@ private const val THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024
  * The link is fetched with no credentials: it is a signed Storage link or the image's own https url.
  */
 @Composable
-private fun ArtifactThumbnail(artifact: ArtifactItem, modifier: Modifier = Modifier) {
+internal fun ArtifactThumbnail(artifact: ArtifactItem, modifier: Modifier = Modifier) {
     val url = artifact.thumbnailUrl ?: return
     val key = artifact.filePath ?: url
     var bitmap by remember(key) { mutableStateOf(thumbnailCache.get(key)) }

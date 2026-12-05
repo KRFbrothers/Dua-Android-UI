@@ -220,6 +220,10 @@ data class DuaGenAISizes(
     val avatarList: Dp = 40.dp,
     /** 48dp — an Agents, team or automation card's leading avatar circle. */
     val avatarCard: Dp = 48.dp,
+    /** 60dp — a Discover agents-row avatar. */
+    val discoverAvatar: Dp = 60.dp,
+    /** 76dp — one cell of the Discover agents row (avatar plus name). */
+    val discoverAgent: Dp = 76.dp,
     /** 56dp — Dua home's welcome bot badge. */
     val avatarWelcome: Dp = 56.dp,
 
@@ -492,6 +496,14 @@ object DuaGenAITextStyles {
     val chipLabel: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
             fontSize = 13.5.sp,
+        )
+
+    /** A Discover feed card's hero title: 30/36 bold. */
+    val feedTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 30.sp,
+            lineHeight = 36.sp,
+            fontWeight = FontWeight.Bold,
         )
 
     /** A card's title line: 16/26 bold. */

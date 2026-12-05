@@ -86,16 +86,22 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.data.AgentCatalogItem
+import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactVersionItem
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.rounded.Add
@@ -117,8 +123,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -132,7 +136,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -2546,8 +2549,16 @@ fun AgentsScreen(
             ) {
                 Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
                     AgentsHeader(onCreateAgent = onCreateAgent)
-                    AgentsTabSwitcher(selected = selectedTabState, onSelect = selectTab)
-                    AgentsSearchRow(
+                    UnderlineTabs(
+                        labels = listOf(
+                            stringResource(R.string.agents_tab_agents),
+                            stringResource(R.string.agents_tab_teams),
+                            stringResource(R.string.agents_tab_automations),
+                        ),
+                        selectedIndex = AgentsTab.entries.indexOf(selectedTabState),
+                        onSelect = { selectTab(AgentsTab.entries[it]) },
+                    )
+                    ListSearchRow(
                         query = queryState,
                         onQueryChange = changeQuery,
                         placeholder = stringResource(
@@ -2789,14 +2800,16 @@ private fun AgentsHeader(onCreateAgent: () -> Unit) {
 }
 
 /**
- * The underline tab switcher: Agents, Agent Teams, Automations. The active
- * label is bold with a `tabIndicator` bar as wide as the label; the inactive
- * ones stay `onSurfaceVariant` with a transparent bar so the row never shifts.
+ * The underline tab switcher used by the Agents and Discover headers. The
+ * active label is bold with a `tabIndicator` bar as wide as the label; the
+ * inactive ones stay `onSurfaceVariant` with a transparent bar so the row
+ * never shifts.
  */
 @Composable
-private fun AgentsTabSwitcher(
-    selected: AgentsTab,
-    onSelect: (AgentsTab) -> Unit,
+internal fun UnderlineTabs(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -2809,18 +2822,13 @@ private fun AgentsTabSwitcher(
         horizontalArrangement = Arrangement.spacedBy(spacing.s14),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AgentsTab.entries.forEach { tab ->
-            val active = tab == selected
-            val label = when (tab) {
-                AgentsTab.Agents -> stringResource(R.string.agents_tab_agents)
-                AgentsTab.Teams -> stringResource(R.string.agents_tab_teams)
-                AgentsTab.Automations -> stringResource(R.string.agents_tab_automations)
-            }
+        labels.forEachIndexed { index, label ->
+            val active = index == selectedIndex
             Column(
                 modifier = Modifier
                     .width(IntrinsicSize.Max)
                     .heightIn(min = sizes.touchTarget)
-                    .clickable(role = Role.Button, onClick = { onSelect(tab) })
+                    .clickable(role = Role.Button, onClick = { onSelect(index) })
                     .semantics {
                         contentDescription = label
                         this.selected = active
@@ -2854,27 +2862,35 @@ private fun AgentsTabSwitcher(
 }
 
 /**
- * The filled capsule search field (`searchFill`) plus, on the Agents tab, the
- * bare sliders button that opens the sort chips. The field is a real input:
- * it live-filters the list.
+ * The filled capsule search field (`searchFill`) used by the Agents and
+ * Discover headers, plus an optional bare sliders button ([showFilter]) and
+ * an optional bare `+` ([onAdd]). The field is a real input: it live-filters
+ * the list below.
  */
 @Composable
-private fun AgentsSearchRow(
+internal fun ListSearchRow(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,
     showFilter: Boolean,
     filterOpen: Boolean,
     onToggleFilter: () -> Unit,
+    filterCd: String = stringResource(R.string.agents_filter_cd),
+    onAdd: (() -> Unit)? = null,
+    addCd: String = "",
 ) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val filterCd = stringResource(R.string.agents_filter_cd)
     val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.lg, end = if (showFilter) spacing.s12 else spacing.lg, top = spacing.smd, bottom = spacing.s12),
+            .padding(
+                start = spacing.lg,
+                end = if (showFilter || onAdd != null) spacing.s12 else spacing.lg,
+                top = spacing.smd,
+                bottom = spacing.s12,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
@@ -2947,6 +2963,23 @@ private fun AgentsSearchRow(
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
+                    modifier = Modifier.size(sizes.iconXl),
+                )
+            }
+        }
+        if (onAdd != null) {
+            Box(
+                modifier = Modifier
+                    .size(sizes.touchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onAdd)
+                    .semantics { contentDescription = addCd },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(sizes.iconXl),
                 )
             }
@@ -3202,112 +3235,453 @@ private fun AgentsEmptyState(
     }
 }
 
-/** One suggested starting point, with its leading glyph. */
-private data class DiscoverCard(val title: String, val subtitle: String, val icon: ImageVector)
+/** The two Discover sub-tabs (Penpot Discover board). */
+enum class DiscoverTab { Following, Feeds }
 
+/**
+ * The Discover tab (Penpot Discover board): a header band with the title, the
+ * Following / Feeds tabs and a search row with filter and `+`; under it a row
+ * of ready-made agents from the agent catalog, then the feed.
+ *
+ * The backend has no public posts yet (owner's choice, 5 Dec 2026): Feeds
+ * shows the owner's own saved artifacts as large cards, and Following says
+ * there is nothing to show. Search filters both the agents and the feed; the
+ * filter sheet picks an artifact type.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
     modifier: Modifier = Modifier,
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
-    /**
-     * Starts a NEW thread from a card on the shared chat route. The nav host
-     * gives it a fresh id; the card title is the title and first message.
-     */
-    onStartChat: (prompt: String) -> Unit = {},
+    /** The owner's artifacts; null while they load. */
+    artifacts: List<ArtifactItem>? = emptyList(),
+    /** Why the artifacts could not load, or null. */
+    artifactsError: String? = null,
+    onRetryArtifacts: () -> Unit = {},
+    /** The agent catalog behind the agents row; null hides the row (previews). */
+    catalogRepository: AgentsRepository? = null,
+    /** Opens a thread on the shared chat route (a catalog agent's Chat). */
+    onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    /** The header `+`: starts a new chat, where artifacts are made. */
+    onNewChat: () -> Unit = {},
+    onFetchVersions: suspend (String) -> List<ArtifactVersionItem> = { emptyList() },
+    onRevise: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
+    onFetchFileUrl: suspend (String) -> String? = { null },
 ) {
-    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
-    val discoverCards = listOf(
-        DiscoverCard(
-            stringResource(R.string.discover_card_landing_title),
-            stringResource(R.string.discover_card_landing_subtitle),
-            Icons.Outlined.Web,
-        ),
-        DiscoverCard(
-            stringResource(R.string.discover_card_deck_title),
-            stringResource(R.string.discover_card_deck_subtitle),
-            Icons.Outlined.Slideshow,
-        ),
-        DiscoverCard(
-            stringResource(R.string.discover_card_reconcile_title),
-            stringResource(R.string.discover_card_reconcile_subtitle),
-            Icons.AutoMirrored.Outlined.ReceiptLong,
-        ),
-        DiscoverCard(
-            stringResource(R.string.discover_card_pdf_title),
-            stringResource(R.string.discover_card_pdf_subtitle),
-            Icons.Outlined.Description,
-        ),
-    )
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    var tab by rememberSaveable { mutableStateOf(DiscoverTab.Feeds) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(ArtifactFilter.All) }
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var openedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val urlOpener = rememberUrlOpener()
+    val catalog = catalogRepository?.let { rememberAgentCatalogState(it) }
+    var profileFor by remember { mutableStateOf<AgentCatalogItem?>(null) }
+    LaunchedEffect(query) { catalog?.onQueryChange(query) }
+
+    val feed = remember(artifacts, query, filter) {
+        artifacts?.filter { filter.matches(it, bookmarked = it.saved) && matchesArtifactQuery(it, query) }
+    }
 
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = palette.listCanvas,
         bottomBar = bottomBar,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.discover_screen_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner),
-            contentAlignment = Alignment.TopCenter,
         ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxSize()
-                .padding(horizontal = spacing.homeGutter, vertical = spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.discover_section_start),
-                    style = DuaGenAITextStyles.eyebrow,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Sample cards, not a live catalogue yet.
-                Spacer(Modifier.width(spacing.xs))
-                DemoBadge()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.listHeader)
+                    .statusBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.discover_screen_title),
+                        style = DuaGenAITextStyles.screenTitle,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier
+                            .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.s12)
+                            .heightIn(min = sizes.controlButton)
+                            .semantics { heading() },
+                    )
+                    UnderlineTabs(
+                        labels = listOf(
+                            stringResource(R.string.discover_tab_following),
+                            stringResource(R.string.discover_tab_feeds),
+                        ),
+                        selectedIndex = tab.ordinal,
+                        onSelect = { tab = DiscoverTab.entries[it] },
+                    )
+                    ListSearchRow(
+                        query = query,
+                        onQueryChange = { query = it },
+                        placeholder = stringResource(R.string.discover_search_hint),
+                        showFilter = true,
+                        filterOpen = filter != ArtifactFilter.All,
+                        onToggleFilter = { filterOpen = true },
+                        filterCd = stringResource(R.string.discover_filter_cd),
+                        onAdd = onNewChat,
+                        addCd = stringResource(R.string.discover_new_cd),
+                    )
+                }
             }
-            discoverCards.forEach { card ->
-                TeamilyListCard(
-                    title = card.title,
-                    subtitle = card.subtitle,
-                    onClick = { onStartChat(card.title) },
-                    avatar = {
-                        val palette = teamilyPalette()
-                        Box(
-                            modifier = Modifier
-                                .size(sizes.avatarList)
-                                .clip(DuaGenAITheme.shapes.avatarList)
-                                .background(palette.primarySoft),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                card.icon,
-                                contentDescription = null,
-                                tint = palette.primaryInk,
-                                modifier = Modifier.size(sizes.iconLg),
+            HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
+
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxSize()
+                        .testTag("discover_list"),
+                    contentPadding = PaddingValues(top = spacing.lg, bottom = spacing.s108),
+                    verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                ) {
+                    if (catalog != null && catalog.items.isNotEmpty()) {
+                        item(key = "agents") {
+                            DiscoverAgentsRow(agents = catalog.items, onOpen = { profileFor = it })
+                        }
+                    }
+                    when {
+                        tab == DiscoverTab.Following -> item(key = "following_empty") {
+                            DiscoverEmpty(
+                                title = stringResource(R.string.discover_no_posts_title),
+                                body = stringResource(R.string.discover_no_posts_body),
                             )
                         }
-                    },
+                        artifactsError != null -> item(key = "error") {
+                            ListErrorState(
+                                message = artifactsError,
+                                onRetry = onRetryArtifacts,
+                                retryContentDescription = stringResource(R.string.discover_retry_cd),
+                                signInContentDescription = stringResource(R.string.discover_retry_cd),
+                                modifier = Modifier.fillMaxWidth().padding(spacing.lg),
+                                testTag = "discover_error",
+                            )
+                        }
+                        feed == null -> item(key = "loading") {
+                            ListLoadingState(
+                                contentDescription = stringResource(R.string.discover_loading_cd),
+                                modifier = Modifier.fillMaxWidth().padding(spacing.xxl),
+                                testTag = "discover_loading",
+                            )
+                        }
+                        feed.isEmpty() -> item(key = "feed_empty") {
+                            DiscoverEmpty(
+                                title = stringResource(R.string.discover_no_posts_title),
+                                body = stringResource(
+                                    if (artifacts.isNullOrEmpty()) R.string.discover_feed_empty_body
+                                    else R.string.discover_no_posts_body,
+                                ),
+                            )
+                        }
+                        else -> items(feed, key = { it.id }) { artifact ->
+                            DiscoverFeedCard(
+                                artifact = artifact,
+                                onOpen = { openedId = artifact.id },
+                                modifier = Modifier.padding(horizontal = spacing.lg),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (filterOpen) {
+        ModalBottomSheet(onDismissRequest = { filterOpen = false }) {
+            DiscoverFilterSheet(
+                selected = filter,
+                onSelect = {
+                    filter = it
+                    filterOpen = false
+                },
+            )
+        }
+    }
+    artifacts?.firstOrNull { it.id == openedId }?.let { artifact ->
+        ArtifactRevisionSheet(
+            artifact = artifact,
+            onDismiss = { openedId = null },
+            onFetchVersions = { onFetchVersions(artifact.id) },
+            onRevise = { instruction -> onRevise(artifact.id, instruction) },
+            onOpenFile = if (artifact.filePath != null) {
+                { onFetchFileUrl(artifact.id)?.let { urlOpener.open(it) } == true }
+            } else null,
+        )
+    }
+    if (catalog != null && catalogRepository != null) {
+        profileFor?.let { agent ->
+            AgentCatalogDetailsSheet(
+                agent = catalog.items.firstOrNull { it.slug == agent.slug } ?: agent,
+                repository = catalogRepository,
+                busy = agent.slug in catalog.busySlugs,
+                onChat = { item ->
+                    catalog.startChat(item) { id, name ->
+                        profileFor = null
+                        onOpenChat(id, name)
+                    }
+                },
+                onDismiss = { profileFor = null },
+            )
+        }
+    }
+}
+
+/** The horizontal row of catalog agents: a 60dp pastel avatar over a one-line name. */
+@Composable
+private fun DiscoverAgentsRow(agents: List<AgentCatalogItem>, onOpen: (AgentCatalogItem) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().testTag("discover_agents_row"),
+        contentPadding = PaddingValues(horizontal = spacing.s12),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        items(agents, key = { it.slug }) { agent ->
+            val cd = stringResource(R.string.discover_agent_cd, agent.name)
+            Column(
+                modifier = Modifier
+                    .width(sizes.discoverAgent)
+                    .clip(TeamilyShapes.md)
+                    .clickable(role = Role.Button, onClick = { onOpen(agent) })
+                    .semantics(mergeDescendants = true) { contentDescription = cd }
+                    .padding(vertical = spacing.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AgentTintAvatar(seed = agent.slug, size = sizes.discoverAvatar)
+                Spacer(Modifier.height(spacing.sm))
+                Text(
+                    text = agent.name,
+                    style = DuaGenAITextStyles.chatRowTime,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+    }
+}
+
+/**
+ * One feed card: a three-colour stripe, the dark hero with the type eyebrow,
+ * the title, the preview (or the image) and the date and type, then the title
+ * again on the card's light footer. The whole card opens the artifact.
+ */
+@Composable
+private fun DiscoverFeedCard(artifact: ArtifactItem, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val cd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
+    val eyebrow = listOf(
+        stringResource(discoverKindLabel(artifact)),
+        stringResource(if (artifact.source == "chat") R.string.discover_source_chat else R.string.discover_source_saved),
+    ).joinToString(" · ").uppercase()
+    Surface(
+        onClick = onOpen,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("discover_card_${artifact.id}")
+            .semantics { contentDescription = cd },
+        shape = TeamilyShapes.lg,
+        color = palette.listCard,
+        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
+    ) {
+        Column {
+            Row(Modifier.fillMaxWidth().height(sizes.strokeBarThick + sizes.strokeBar)) {
+                Box(Modifier.weight(1f).fillMaxHeight().background(palette.signalGreen))
+                Box(Modifier.weight(1f).fillMaxHeight().background(palette.feedAccent))
+                Box(Modifier.weight(2f).fillMaxHeight().background(palette.tileRed))
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.feedHero)
+                    .padding(horizontal = spacing.s20, vertical = spacing.xxl),
+                verticalArrangement = Arrangement.spacedBy(spacing.lg),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(TeamilyShapes.capsule)
+                        .background(palette.feedAccentSoft)
+                        .border(sizes.strokeThin, palette.feedAccent.copy(alpha = 0.4f), TeamilyShapes.capsule)
+                        .padding(horizontal = spacing.s12, vertical = spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(spacing.smd).clip(CircleShape).background(palette.feedAccent))
+                    Spacer(Modifier.width(spacing.smd))
+                    Text(
+                        text = eyebrow,
+                        style = DuaGenAITextStyles.eyebrow,
+                        color = palette.feedAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = artifact.title,
+                    style = DuaGenAITextStyles.feedTitle,
+                    color = palette.feedHeroText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (artifact.thumbnailUrl != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .clip(TeamilyShapes.md)
+                            .background(palette.feedAccentSoft),
+                    ) {
+                        ArtifactThumbnail(artifact, Modifier.fillMaxSize())
+                    }
+                } else if (artifact.preview.isNotBlank()) {
+                    Text(
+                        text = artifact.preview,
+                        style = DuaGenAITextStyles.cardBody,
+                        color = palette.feedHeroMuted,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                    if (artifact.timestamp.isNotBlank()) {
+                        DiscoverMeta(stringResource(R.string.discover_meta_date), artifact.timestamp)
+                    }
+                    if (artifact.type.isNotBlank()) {
+                        DiscoverMeta(stringResource(R.string.discover_meta_type), artifact.type)
+                    }
+                }
+            }
+            Text(
+                text = artifact.title,
+                style = DuaGenAITextStyles.cardTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12),
+            )
+        }
+    }
+}
+
+/** A small label over a bold value, on the feed card's hero. */
+@Composable
+private fun DiscoverMeta(label: String, value: String) {
+    val palette = teamilyPalette()
+    Column {
+        Text(text = label.uppercase(), style = DuaGenAITextStyles.meta, color = palette.feedHeroMuted, maxLines = 1)
+        Text(
+            text = value,
+            style = DuaGenAITextStyles.actionLabel.copy(fontWeight = FontWeight.Bold),
+            color = palette.feedHeroText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The eyebrow name of an artifact's kind (falls back to its type label). */
+private fun discoverKindLabel(artifact: ArtifactItem): Int = when (artifact.kind.ifBlank { artifact.type.lowercase() }) {
+    "website", "webpage" -> R.string.discover_kind_website
+    "document" -> R.string.discover_kind_document
+    "image" -> R.string.discover_kind_image
+    "code" -> R.string.discover_kind_code
+    "data" -> R.string.discover_kind_data
+    else -> R.string.discover_kind_other
+}
+
+/** "No posts found" and one line under it, centred. */
+@Composable
+private fun DiscoverEmpty(title: String, body: String) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xxxl, vertical = spacing.huge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = title,
+            style = DuaGenAITextStyles.cardTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(spacing.xs))
+        Text(
+            text = body,
+            style = DuaGenAITextStyles.cardBody,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** The Filters sheet: "Category" and one chip per artifact type; the active chip on `navSelected`. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DiscoverFilterSheet(selected: ArtifactFilter, onSelect: (ArtifactFilter) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = spacing.xxl, end = spacing.xxl, bottom = spacing.xxxl),
+        verticalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        Text(
+            text = stringResource(R.string.discover_filters_title),
+            style = DuaGenAITextStyles.screenTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = stringResource(R.string.discover_filters_category),
+            style = DuaGenAITextStyles.chipLabel.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            ArtifactFilter.entries.forEach { option ->
+                val active = option == selected
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = sizes.touchTarget)
+                        .clip(TeamilyShapes.capsule)
+                        .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .testTag("discover_filter_${option.name}"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .height(sizes.pillButton)
+                            .clip(TeamilyShapes.capsule)
+                            .background(if (active) palette.navSelected else Color.Transparent)
+                            .padding(horizontal = spacing.s14),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = option.label,
+                            style = DuaGenAITextStyles.tabLabel.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (active) palette.navSelectedContent else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
         }
     }
 }
