@@ -1627,7 +1627,7 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         compose.onNodeWithText(HomeTab.Discover.label).performClick()
-        compose.waitForIdle()
+        compose.onNodeWithText("Following").performClick() // Feeds shows the seeded artifacts
         assertVisible("No posts found")
         assertEquals("discover ships no demo posts", 0, demoCount())
         compose.activity.onBackPressedDispatcher.onBackPressed()
@@ -5671,7 +5671,7 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Agent)
         compose.onNodeWithText(HomeTab.Discover.label).performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Start a new chat").performClick()
+        compose.onNodeWithContentDescription("New chat from Discover").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
         val args = navController.currentBackStackEntry?.arguments
