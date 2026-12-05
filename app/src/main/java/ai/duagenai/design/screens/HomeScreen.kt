@@ -354,16 +354,6 @@ fun HomeScreen(
     onFilterChange: ((HomeFilter) -> Unit)? = null,
     /** Filtered conversations supplied by [HomeViewModel]; null filters [conversations] locally. */
     visibleConversations: List<ConversationItem>? = null,
-    /** Optional public profile overlay state (kept for host/preview compatibility). */
-    publicProfileOpen: Boolean = false,
-    onPublicProfileOpenChange: ((Boolean) -> Unit)? = null,
-    /** Public profile's top-right menu. */
-    onPublicProfileSettings: () -> Unit = {},
-    /** Public profile's identity: the signed-in user's name and handle. */
-    profileName: String = "",
-    profileUsername: String = "",
-    /** Public profile's AGENTS list: the user's real agents, by name. */
-    profileAgents: List<String> = emptyList(),
     /**
      * Whether Space has unread updates. There is no real unread source yet, so
      * it defaults to false: no dot, and TalkBack says just "Space".
@@ -408,7 +398,6 @@ fun HomeScreen(
     }
     val filterOn = activeFilter != HomeFilter.All
     val hasActiveFilter = activeQuery.isNotBlank() || filterOn
-    val closeProfile = { onPublicProfileOpenChange?.invoke(false) ?: Unit }
 
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
@@ -749,17 +738,6 @@ fun HomeScreen(
                     )
                 }
             }
-        }
-        if (mode == HomeMode.Agent && publicProfileOpen) {
-            androidx.activity.compose.BackHandler(onBack = closeProfile)
-            PublicProfileScreen(
-                displayName = profileName,
-                username = profileUsername,
-                agents = profileAgents,
-                onBack = closeProfile,
-                onOpenSettings = onPublicProfileSettings,
-                modifier = Modifier.fillMaxSize(),
-            )
         }
         if (mode == HomeMode.Agent && filterSheetOpen) {
             val sheetState = rememberBottomSheetState(
@@ -2821,6 +2799,8 @@ internal fun UnderlineTabs(
     labels: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    /** True splits the row into equal columns (the Me profile's tabs). */
+    fillWidth: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -2837,7 +2817,7 @@ internal fun UnderlineTabs(
             val active = index == selectedIndex
             Column(
                 modifier = Modifier
-                    .width(IntrinsicSize.Max)
+                    .then(if (fillWidth) Modifier.weight(1f) else Modifier.width(IntrinsicSize.Max))
                     .heightIn(min = sizes.touchTarget)
                     .clickable(role = Role.Button, onClick = { onSelect(index) })
                     .semantics {

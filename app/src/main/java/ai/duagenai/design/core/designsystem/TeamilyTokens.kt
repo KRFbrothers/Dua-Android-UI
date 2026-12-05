@@ -649,10 +649,6 @@ object TeamilyMarks {
     val tileMusic = Color(0xFF7986CB)
     val tileModel = Color(0xFF4DD0E1)
 
-    /** Public-agent row tints on Discover. */
-    val publicAgentMint = Color(0xFF79C79A)
-    val publicAgentLilac = Color(0xFFE0D7FF)
-
     val gmail = Color(0xFFEA4335)
     val gmailFold = Color(0xFFC5221F)
     val googleBlue = Color(0xFF4285F4)

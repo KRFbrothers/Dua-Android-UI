@@ -1689,11 +1689,7 @@ class DuaGenAINavHostTest {
         assertTabSelected(HomeTab.Chats.label)
     }
 
-    /**
-     * The four tab screens show the same five-tab dock; switching tabs never
-     * stacks screens (Home + one tab at most), Chats pops back to Home, and
-     * Back from any tab returns Home.
-     */
+    /** Tab screens share the dock and never stack; Me is a pushed page (no dock); Back returns Home. */
     @Test
     fun tabScreensShareTheDockAndNeverStack() {
         launch()
@@ -1703,15 +1699,11 @@ class DuaGenAINavHostTest {
             HomeTab.Managed to DuaGenAIRoutes.AGENTS,
             HomeTab.Discover to DuaGenAIRoutes.DISCOVER,
             HomeTab.Space to DuaGenAIRoutes.ARTIFACTS,
-            HomeTab.Me to DuaGenAIRoutes.PROFILE,
         )) {
             compose.onAllNodes(hasText(tab.label) and hasClickAction()).onLast().performClick()
             compose.waitForIdle()
             assertEquals(route, currentRoute())
             assertTabSelected(tab.label)
-            // Exactly five tabs in the dock on every tab screen. Counted on
-            // screen only: the closed drawer stays composed off screen and its
-            // Dua | Agent toggle is also a pair of tabs.
             assertEquals(
                 5,
                 compose.onAllNodes(
@@ -1720,7 +1712,14 @@ class DuaGenAINavHostTest {
             )
         }
 
-        // Four tab hops later, Back still lands on Home: nothing stacked.
+        // Three tab hops later, Back still lands on Home: nothing stacked.
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        compose.onAllNodes(hasText(HomeTab.Me.label) and hasClickAction()).onLast().performClick()
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.ME, currentRoute())
+        assertVisible("Likes & Saves")
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.HOME, currentRoute())
@@ -2056,7 +2055,8 @@ class DuaGenAINavHostTest {
         assertEquals(HomeTab.Managed, homeTabFor(DuaGenAIRoutes.AGENTS))
         assertEquals(HomeTab.Discover, homeTabFor(DuaGenAIRoutes.DISCOVER))
         assertEquals(HomeTab.Space, homeTabFor(DuaGenAIRoutes.ARTIFACTS))
-        assertEquals(HomeTab.Me, homeTabFor(DuaGenAIRoutes.PROFILE))
+        assertEquals(HomeTab.Me, homeTabFor(DuaGenAIRoutes.ME))
+        assertEquals(null, homeTabFor(DuaGenAIRoutes.PROFILE))
         // Memory is a real route but NOT a dock tab any more.
         assertEquals(null, homeTabFor(DuaGenAIRoutes.MEMORY))
         assertEquals(null, homeTabFor(DuaGenAIRoutes.SETTINGS))

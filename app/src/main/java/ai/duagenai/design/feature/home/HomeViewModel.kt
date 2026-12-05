@@ -49,7 +49,6 @@ class HomeViewModel(
             filter = saved.get<String>(KEY_FILTER)?.let { name ->
                 HomeFilter.entries.firstOrNull { it.name == name }
             } ?: HomeFilter.All,
-            publicProfileOpen = saved.get<Boolean>(KEY_PROFILE) ?: false,
         ),
     )
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -189,11 +188,6 @@ class HomeViewModel(
         }
     }
 
-    fun setPublicProfileOpen(open: Boolean) {
-        saved[KEY_PROFILE] = open
-        _uiState.update { it.copy(publicProfileOpen = open) }
-    }
-
     fun refresh() {
         val repo = bound
         val agents = boundAgents
@@ -210,7 +204,6 @@ class HomeViewModel(
         private const val KEY_MODE = "home_mode"
         private const val KEY_QUERY = "home_search_query"
         private const val KEY_FILTER = "home_filter"
-        private const val KEY_PROFILE = "home_public_profile"
         private const val SEARCH_DEBOUNCE_MS = 300L
         val REPOSITORY_KEY = object : CreationExtras.Key<ConversationsRepository> {}
 
