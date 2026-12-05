@@ -19,6 +19,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -67,10 +69,16 @@ class MemoryPagesUiTest {
         }
         waitForText("Launch plan")
         assertEquals(1, count("New"))
-        compose.onNodeWithContentDescription("Topic: Health").performClick()
+        // The topic chips live in the Space filter sheet (approved Space Memory board).
+        // The sheet is a second window, so its chips are clicked through their semantics action.
+        compose.onNodeWithContentDescription("Filter memories").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasContentDescription("Topic: Health")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Topic: Health").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(timeoutMillis = 5_000) { count("Launch plan") == 0 }
         assertEquals(1, count("Sleep"))
-        compose.onNodeWithContentDescription("Topic: all").performClick()
+        compose.onNodeWithContentDescription("Topic: all").performSemanticsAction(SemanticsActions.OnClick)
         waitForText("Launch plan")
     }
 
@@ -147,6 +155,9 @@ class MemoryPagesUiTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = MemoryRepository(dataSource = source)) }
         }
+        waitForText("Launch plan")
+        // Counts, Reorganize and the generated pages sit in the Overview view.
+        compose.onNodeWithContentDescription("Overview").performClick()
         waitForText("Pages: 2 · Topics: 2")
         assertEquals(1, count("Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati."))
 
@@ -223,6 +234,8 @@ class MemoryPagesUiTest {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repository()) }
         }
         waitForText("Launch plan")
+        compose.onNodeWithContentDescription("Overview").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("memory_graph").assertExists()
         compose.onNodeWithContentDescription("Memory graph. Pages: 2. Links: 0").assertExists()
     }
