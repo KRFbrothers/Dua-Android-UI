@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -64,7 +63,6 @@ import androidx.navigation.navArgument
 import ai.duagenai.design.cube.CreateAgentScreen
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.AgentsUiState
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
@@ -82,7 +80,6 @@ import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.SkillsUiState
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
@@ -531,14 +528,10 @@ fun DuaGenAINavHost(
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val themeMode = settingsState.themeMode
     val profilePhotoPath = settingsState.profilePhotoPath
-    val profilePhotoVersion = settingsState.profilePhotoVersion
     val mutedAgents = settingsState.mutedAgents
     val pinnedAgents = settingsState.pinnedAgents
     val profileName = settingsState.profileName
-    val profileAbout = settingsState.profileAbout
     val profileUsername = settingsState.profileUsername
-    val profilePhone = settingsState.profilePhone
-    val profileLinks = settingsState.profileLinks
 
     LaunchedEffect(settingsViewModel) {
         settingsViewModel.events.collect { event ->
