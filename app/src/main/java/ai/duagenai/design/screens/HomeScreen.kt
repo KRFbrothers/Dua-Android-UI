@@ -2241,12 +2241,13 @@ private fun TabGlyph(
         return
     }
     // Me is the user's face, not a drawn glyph: the same avatar the Profile
-    // screen shows, at the dock's icon size.
+    // screen shows, at the dock's icon size. The tab label is the accessible
+    // name, so the photo stays decorative, same as the Chats panda mark.
     if (tab == HomeTab.Me) {
         ProfileOrCubeAvatar(
             photoPath = userPhotoPath,
             size = sizes.iconLg,
-            contentDescription = "",
+            contentDescription = null,
         )
         return
     }
