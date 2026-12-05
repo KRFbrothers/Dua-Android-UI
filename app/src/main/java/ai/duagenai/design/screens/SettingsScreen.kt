@@ -2250,7 +2250,7 @@ internal fun ProfilePictureSheet(
 internal fun ProfileOrCubeAvatar(
     photoPath: String?,
     size: Dp,
-    contentDescription: String,
+    contentDescription: String?,
     modifier: Modifier = Modifier,
     /** Bumped on every photo save/clear, so a replaced file always reloads. */
     photoVersion: Long = 0L,
