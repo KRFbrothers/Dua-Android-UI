@@ -2380,8 +2380,8 @@ class DuaGenAINavHostTest {
         assertVisible(MEMORY_PROJECT_ITEM)
         assertVisible(MEMORY_PREFERENCE_ITEM)
 
-        // The chip is addressed by its own description, because the cards also
-        // carry their category as text.
+        // The category chips live in the Space filter sheet; each is addressed by its own description.
+        compose.onNodeWithContentDescription("Filter memories").performClick()
         compose.onNodeWithContentDescription(MEMORY_CHIP_PREFERENCE).performClick()
         compose.waitForIdle()
 
@@ -2427,7 +2427,7 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
         openMemoryFromSpace()
-
+        compose.onNodeWithContentDescription("Filter memories").performClick() // chips live in the sheet
         compose.onNodeWithContentDescription(MEMORY_CHIP_TASK).performClick()
         compose.waitForIdle()
 
