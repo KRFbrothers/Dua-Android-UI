@@ -88,6 +88,7 @@ import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.screens.FriendGroupScreen
 import ai.duagenai.design.screens.FriendGroupsScreen
+import ai.duagenai.design.screens.PublicProfileScreen
 import android.widget.Toast
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_WORK_TITLE
@@ -195,8 +196,8 @@ import kotlinx.coroutines.launch
  *  SETTINGS is reached from the DRAWER FOOTER AVATAR. The route and its
  *  `SettingsScreen` destination already existed; the avatar now navigates
  *  there through the same `navController.navigate(...)` every other
- *  destination uses — no new route, no new screen. PROFILE is reached only
- *  via Settings → Edit profile. Back from Settings pops to whatever opened
+ *  destination uses — no new route, no new screen. PROFILE is reached via
+ *  Settings → Edit profile or the Me tab's avatar. Back from Settings pops to whatever opened
  *  the drawer, which is Home in the normal flow.
  *
  *  Why not from Home: Dua's home is deliberately empty (Dua is a chatbot, not an
@@ -213,6 +214,8 @@ object DuaGenAIRoutes {
     const val MEMORY = "memory"
     const val ARTIFACTS = "artifacts"
     const val PROFILE = "profile"
+    /** The Me tab: the user's public profile (Teamily layout, no dock). */
+    const val ME = "me"
     const val SETTINGS = "settings"
     /** Settings → Friend groups (Phase 2). */
     const val FRIEND_GROUPS = "friend_groups"
@@ -321,8 +324,8 @@ internal fun homeTabFor(route: String?): HomeTab? = when (route) {
     DuaGenAIRoutes.DISCOVER -> HomeTab.Discover
     // The Space tab is the artifact library: same route, same screen, new name.
     DuaGenAIRoutes.ARTIFACTS -> HomeTab.Space
-    // The Me tab is the existing profile screen.
-    DuaGenAIRoutes.PROFILE -> HomeTab.Me
+    // The Me tab is the public profile; Edit profile (PROFILE) is pushed from it.
+    DuaGenAIRoutes.ME -> HomeTab.Me
     else -> null
 }
 
@@ -341,7 +344,7 @@ internal fun NavController.navigateToTab(tab: HomeTab) {
         HomeTab.Managed -> DuaGenAIRoutes.AGENTS
         HomeTab.Discover -> DuaGenAIRoutes.DISCOVER
         HomeTab.Space -> DuaGenAIRoutes.ARTIFACTS
-        HomeTab.Me -> DuaGenAIRoutes.PROFILE
+        HomeTab.Me -> DuaGenAIRoutes.ME
     }
     navigate(route) {
         popUpTo(DuaGenAIRoutes.HOME) { saveState = true }
@@ -734,10 +737,6 @@ fun DuaGenAINavHost(
                     onSignIn = openSignIn,
                     onCreateAgent = { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) },
                     onNewGroup = { navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_NEW_GROUP)) },
-                    onPublicProfileSettings = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
-                    profileName = profileName,
-                    profileUsername = profileUsername,
-                    profileAgents = remoteAgents.map { it.name },
                 )
             }
 
@@ -752,9 +751,22 @@ fun DuaGenAINavHost(
                     onOpenChats = { navController.navigate(DuaGenAIRoutes.PROFILE_CHATS) },
                     onOpenAgents = { navController.navigate(DuaGenAIRoutes.PROFILE_AGENTS) },
                     onOpenArtifacts = { navController.navigate(DuaGenAIRoutes.PROFILE_ARTIFACTS) },
-                    // Me is a dock tab, so the profile screen carries the same
-                    // dock as every other tab screen.
-                    bottomBar = tabDock,
+                )
+            }
+
+            // The Me tab. A pushed-style screen with a back arrow and no dock,
+            // per the approved Penpot "Me" board.
+            composable(DuaGenAIRoutes.ME) {
+                PublicProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
+                    displayName = profileName,
+                    username = profileUsername,
+                    agents = remoteAgents.map { it.name },
+                    photoPath = profilePhotoPath,
+                    onEditProfile = { navController.navigate(DuaGenAIRoutes.PROFILE) },
+                    onOpenContacts = { navController.navigate(DuaGenAIRoutes.FRIEND_GROUPS) },
+                    onLoadNotifications = accountDataSource::fetchNotifications,
                 )
             }
 

@@ -60,7 +60,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Api
 import androidx.compose.material.icons.outlined.Build
@@ -135,6 +135,21 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.core.ui.minTouchTarget
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.data.NotificationItem
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -514,6 +529,12 @@ internal fun ProfileListScreen(
     }
 }
 
+/**
+ * The Me tab: the signed-in user's public profile, laid out like Teamily's
+ * profile page (approved Penpot board "Me"). A pushed screen with a back
+ * arrow, so it carries no dock. Followers, likes and posts have no backend
+ * source yet, so the counts read 0 and the tabs show their empty card.
+ */
 @Composable
 internal fun PublicProfileScreen(
     onBack: () -> Unit,
@@ -522,27 +543,34 @@ internal fun PublicProfileScreen(
     displayName: String = "",
     username: String = "",
     agents: List<String> = emptyList(),
+    photoPath: String? = null,
+    onEditProfile: () -> Unit = {},
+    onOpenContacts: () -> Unit = {},
+    onLoadNotifications: (suspend () -> List<NotificationItem>)? = null,
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
-    val tabPosts = stringResource(R.string.public_profile_tab_posts)
-    val tabFavorites = stringResource(R.string.public_profile_tab_favorites)
-    val tabLikes = stringResource(R.string.public_profile_tab_likes)
-    var tab by rememberSaveable { mutableStateOf(tabPosts) }
-    var following by rememberSaveable { mutableStateOf(false) }
-    var alertsOn by rememberSaveable { mutableStateOf(false) }
-    val tabs = listOf(tabPosts, tabFavorites, tabLikes)
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val tabs = listOf(
+        stringResource(R.string.public_profile_tab_posts),
+        stringResource(R.string.public_profile_tab_favorites),
+        stringResource(R.string.public_profile_tab_likes),
+    )
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var notificationsOpen by rememberSaveable { mutableStateOf(false) }
     val empty = when (tab) {
-        tabFavorites -> stringResource(R.string.public_profile_empty_favorites)
-        tabLikes -> stringResource(R.string.public_profile_empty_likes)
+        1 -> stringResource(R.string.public_profile_empty_favorites)
+        2 -> stringResource(R.string.public_profile_empty_likes)
         else -> stringResource(R.string.public_profile_empty_posts)
     }
     val profileHandle = displayName.ifBlank { username.ifBlank { stringResource(R.string.app_name) } }
     val shareTitle = stringResource(R.string.public_profile_share)
+    val editCd = stringResource(R.string.public_profile_edit_cd)
     Column(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(palette.listCanvas)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -557,58 +585,79 @@ internal fun PublicProfileScreen(
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.settings_title))
+                Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.settings_title))
             }
         }
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.gutter, vertical = spacing.md),
+                .verticalScroll(rememberScrollState()),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = spacing.lg, end = spacing.xs, top = spacing.smd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(DuaGenAITheme.shapes.avatarProfile)
-                        .background(DuaGenAITheme.colors.logoMint),
+                        .minTouchTarget()
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = editCd, onClick = onEditProfile),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = displayName.trim().take(1).uppercase().ifBlank { "?" },
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = DuaGenAITheme.colors.onLogoMint,
-                    )
+                    if (photoPath != null) {
+                        ProfileOrCubeAvatar(
+                            photoPath = photoPath,
+                            size = sizes.listCardMin,
+                            contentDescription = editCd,
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(sizes.listCardMin)
+                                .clip(CircleShape)
+                                .background(palette.accentSoft)
+                                .semantics { contentDescription = editCd },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.Person,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(sizes.iconXxl),
+                            )
+                        }
+                    }
                 }
-                Spacer(Modifier.width(spacing.md))
+                Spacer(Modifier.width(spacing.lg))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = displayName.ifBlank { stringResource(R.string.profile_not_signed_in) },
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = DuaGenAITextStyles.screenTitle,
                         color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(spacing.xs))
                     Text(
-                        text = username.ifBlank { stringResource(R.string.app_name) },
+                        text = stringResource(R.string.app_name),
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            Spacer(Modifier.height(spacing.md))
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                TextButton(
-                    onClick = { following = !following },
-                    modifier = Modifier.minTouchTarget(),
-                ) {
-                    Text(stringResource(if (following) R.string.public_profile_following else R.string.public_profile_follow))
+                IconButton(onClick = onOpenContacts) {
+                    Icon(Icons.Outlined.Group, contentDescription = stringResource(R.string.public_profile_contacts_cd))
                 }
-                TextButton(
-                    onClick = { alertsOn = !alertsOn },
-                    modifier = Modifier.minTouchTarget(),
-                ) {
-                    Text(stringResource(if (alertsOn) R.string.public_profile_alerts_on else R.string.public_profile_notifications))
+                if (onLoadNotifications != null) {
+                    IconButton(onClick = { notificationsOpen = true }) {
+                        Icon(
+                            Icons.Outlined.Notifications,
+                            contentDescription = stringResource(R.string.space_notifications_cd),
+                        )
+                    }
                 }
-                TextButton(
+                IconButton(
                     onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -620,99 +669,125 @@ internal fun PublicProfileScreen(
                             )
                         }
                     },
-                    modifier = Modifier.minTouchTarget(),
                 ) {
-                    Text(stringResource(R.string.public_profile_share))
-                }
-            }
-            Spacer(Modifier.height(spacing.md))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                PublicStat("0", "Following")
-                PublicStat("0", "Followers")
-                PublicStat("0", "Likes & Saves")
-            }
-            Spacer(Modifier.height(spacing.lg))
-            Row(Modifier.fillMaxWidth().selectableGroup()) {
-                for (name in tabs) {
-                    val selected = name == tab
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .minTouchTarget()
-                            .clip(DuaGenAITheme.shapes.pill)
-                            .then(
-                                if (selected) Modifier.background(DuaGenAITheme.colors.brandSoft)
-                                else Modifier,
-                            )
-                            .clickable(role = Role.Tab) { tab = name }
-                            .semantics { this.selected = selected }
-                            .padding(vertical = spacing.sm),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = name,
-                            textAlign = TextAlign.Center,
-                            style = DuaGenAITextStyles.button,
-                            color = if (selected) DuaGenAITheme.colors.onBrandSoft
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Icon(Icons.Outlined.Share, contentDescription = shareTitle)
                 }
             }
             Spacer(Modifier.height(spacing.lg))
-            Text(
+            Row(Modifier.fillMaxWidth().padding(horizontal = spacing.lg)) {
+                PublicStat("0", stringResource(R.string.public_profile_following), Modifier.weight(1f))
+                PublicStat("0", stringResource(R.string.public_profile_followers), Modifier.weight(1f))
+                PublicStat("0", stringResource(R.string.public_profile_likes_saves), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(spacing.smd))
+            UnderlineTabs(labels = tabs, selectedIndex = tab, onSelect = { tab = it }, fillWidth = true)
+            HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
+            PublicEmptyCard(
                 text = empty,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                style = DuaGenAITextStyles.snippet,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = spacing.s12, vertical = spacing.lg + spacing.lg),
             )
-            Spacer(Modifier.height(spacing.lg))
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = spacing.lg),
+                thickness = sizes.strokeThin,
+                color = palette.listDivider,
+            )
             Text(
-                text = stringResource(R.string.profile_stat_agents),
-                style = DuaGenAITextStyles.eyebrow,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(R.string.public_profile_agents_heading),
+                modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(Modifier.height(spacing.sm))
+            Spacer(Modifier.height(spacing.md))
             if (agents.isEmpty()) {
                 Text(
                     text = stringResource(R.string.public_profile_no_agents),
+                    modifier = Modifier.padding(horizontal = spacing.lg),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                agents.forEach { name -> PublicAgentRow(name, TeamilyMarks.publicAgentMint) }
+                agents.forEach { name -> PublicAgentRow(name) }
             }
+            Spacer(Modifier.height(spacing.lg))
         }
     }
-}
-
-@Composable
-private fun PublicStat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = value, style = DuaGenAITextStyles.statNumber, color = MaterialTheme.colorScheme.onBackground)
-        Text(text = label, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val loadNotifications = onLoadNotifications
+    if (notificationsOpen && loadNotifications != null) {
+        SpaceNotificationsSheet(load = loadNotifications, onDismiss = { notificationsOpen = false })
     }
 }
 
 @Composable
-private fun PublicAgentRow(label: String, swatch: Color) {
+private fun PublicStat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = DuaGenAITextStyles.cardTitle.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = label,
+            style = DuaGenAITextStyles.snippet,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** The profile tab's empty state: a dashed, rounded card (Teamily's look). */
+@Composable
+private fun PublicEmptyCard(text: String, modifier: Modifier = Modifier) {
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    val shape = TeamilyShapes.lg
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(PublicEmptyCardHeight)
+            .clip(shape)
+            .background(palette.listCard)
+            .drawBehind {
+                val stroke = sizes.strokeThin.toPx()
+                val radius = TeamilyShapes.lg.topStart.toPx(size, this)
+                drawRoundRect(
+                    color = palette.pillEdge,
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(radius, radius),
+                    style = Stroke(
+                        width = stroke,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                    ),
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private val PublicEmptyCardHeight = 200.dp
+
+@Composable
+private fun PublicAgentRow(name: String) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .sizeIn(minHeight = 48.dp)
-            .padding(vertical = spacing.sm),
+            .heightIn(min = sizes.touchTarget)
+            .padding(horizontal = spacing.s12 + spacing.lg, vertical = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(DuaGenAITheme.shapes.avatarList)
-                .background(swatch),
+        AgentTintAvatar(seed = name, size = sizes.avatarList)
+        Spacer(Modifier.width(spacing.s12))
+        Text(
+            text = name,
+            style = DuaGenAITextStyles.cardTitle.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.width(spacing.md))
-        Text(text = label, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

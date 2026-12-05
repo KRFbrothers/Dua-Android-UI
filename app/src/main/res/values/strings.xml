@@ -560,10 +560,12 @@
     <string name="memory_action_close">Close</string>
     <string name="memory_copied_toast">Copied</string>
     <!-- Public profile, Skill config & CreateKind -->
-    <string name="public_profile_follow">Follow</string>
     <string name="public_profile_following">Following</string>
-    <string name="public_profile_notifications">Notifications</string>
-    <string name="public_profile_alerts_on">Alerts on</string>
+    <string name="public_profile_followers">Followers</string>
+    <string name="public_profile_likes_saves">Likes &amp; Saves</string>
+    <string name="public_profile_edit_cd">Edit your profile</string>
+    <string name="public_profile_contacts_cd">Contacts</string>
+    <string name="public_profile_agents_heading">Agents</string>
     <string name="public_profile_share">Share</string>
     <string name="public_profile_tab_posts">Posts</string>
     <string name="public_profile_tab_favorites">Favorites</string>

@@ -52,5 +52,4 @@ data class HomeUiState(
     val filter: HomeFilter = HomeFilter.All,
     val visibleConversations: List<ConversationItem> = emptyList(),
     val isRefreshing: Boolean = false,
-    val publicProfileOpen: Boolean = false,
 )
