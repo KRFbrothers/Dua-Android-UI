@@ -5,6 +5,13 @@
 #
 # Why not `assembleDebug`: PRs only need to verify compilation, unit tests, lint
 # (against app/lint-baseline.xml), and R8 keep rules.
+#
+# Why two jobs: Debug (unit tests + lint, ~7 min) and Release (R8, ~6 min) used to
+# run one after the other in one job, ~13-14 min per PR. They are independent, so
+# they now run side by side on two runners and the PR waits ~7-8 min instead.
+# Each job is its own machine with its own memory, so the Kotlin daemon OOM that
+# PR #233/#234 fixed (Debug and Release compiling in one JVM) cannot come back.
+# Every check that ran before still runs; nothing was dropped.
 
 name: PR checks
 
@@ -19,16 +26,19 @@ on:
 permissions:
   contents: read
 
+# A new push to the same PR cancels the older run of BOTH jobs, so stale runs
+# never hold a runner.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   unit-tests:
     name: Unit tests
     # Title/description edits are also `edited`; only re-run on base branch change.
     if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    concurrency:
-      group: pr-checks-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
+    timeout-minutes: 20
 
     steps:
       - name: Check out the repository
@@ -56,11 +66,46 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      # Run Debug (unit tests + lint) and Release (R8) in separate --no-daemon invocations
-      # with --max-workers=1 so Debug and Release Kotlin compilations never share one
-      # Kotlin compiler daemon concurrently (single-module :app ignores --no-parallel).
+      # --max-workers=1 keeps memory low on the 2-core private runner.
+      # The step timeout stops a hung test after 12 min (a green run takes
+      # ~6-7 min) instead of letting it burn the whole job timeout.
       - name: Run unit tests and Android lint
+        timeout-minutes: 12
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
+  r8-release:
+    name: R8 release minify
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Accept Android SDK licenses & install SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      # A green R8 run takes ~4-6 min; stop a hang after 10.
       - name: R8 release minify check
+        timeout-minutes: 10
         run: ./gradlew :app:minifyReleaseWithR8 --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
