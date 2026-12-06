@@ -306,7 +306,7 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `dua work never falls back to the non-streaming post the engine rejects`() {
+    fun `dua ai never falls back to the non-streaming post the engine rejects`() {
         var posts = 0
         val failing = HttpTransport { _, _, _, _ ->
             posts++
@@ -327,7 +327,7 @@ class ChatTranscriptStoreTest {
         assertEquals("only the stream POST", 1, posts)
     }
 
-    // ---- Dua Work history (the engine thread used to get only 1 message) ----
+    // ---- Dua AI history (the engine thread used to get only 1 message) ----
 
     /** Captures every request body; replies with one SSE text chunk. */
     private fun recordingSource(bodies: MutableList<String?>): RemoteChatDataSource {
@@ -339,11 +339,11 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `dua work sends prior turns in order as user and model with the new turn last`() {
+    fun `dua ai sends prior turns in order as user and model with the new turn last`() {
         val bodies = mutableListOf<String?>()
         val history = listOf(
             SavedMessage(SavedMessage.USER, "mera naam Fareed hai", "9:00 PM"),
-            SavedMessage(SavedMessage.AGENT, "Hi Fareed!", "9:00 PM", agentId = "dua-work"),
+            SavedMessage(SavedMessage.AGENT, "Hi Fareed!", "9:00 PM", agentId = "dua-ai"),
             SavedMessage(SavedMessage.AGENT, "   ", "9:00 PM"),
             SavedMessage("system", "not a chat turn", "9:00 PM"),
         )
@@ -368,7 +368,7 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `dua work history keeps the newest 20 turns within the 24000 char cap`() {
+    fun `dua ai history keeps the newest 20 turns within the 24000 char cap`() {
         val many = (1..30).map { i ->
             SavedMessage(if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT, "turn $i", "9:00 PM")
         }
@@ -687,7 +687,7 @@ class ChatTranscriptStoreTest {
         assertEquals(1, garbage.posts)
     }
 
-    /** Opens a Dua Work thread whose first send gets [body] from the "server". */
+    /** Opens a Dua AI thread whose first send gets [body] from the "server". */
     private fun showThreadReplying(body: String): Pair<ChatTranscriptStore, CountingTransport> {
         val store = ChatTranscriptStore()
         val transport = CountingTransport { body }
@@ -696,7 +696,7 @@ class ChatTranscriptStoreTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
                     chatId = AGENT_CHAT_ID,
-                    chatTitle = "Dua Work",
+                    chatTitle = "Dua AI",
                     transcriptStore = store,
                     chatDataSource = source,
                     conversationId = conversationUuid,
@@ -908,7 +908,7 @@ class ChatTranscriptStoreTest {
         assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId(conversationUuid))
         assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("dua-$conversationUuid"))
         assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("group_$conversationUuid"))
-        for (none in listOf("chat_1", AGENT_CHAT_ID, "dua-work", "made_agent_x", "group_x", "dua-")) {
+        for (none in listOf("chat_1", AGENT_CHAT_ID, "dua-ai", "made_agent_x", "group_x", "dua-")) {
             assertNull("no server id for $none", ai.duagenai.design.data.serverConversationId(none))
         }
     }
@@ -981,12 +981,12 @@ class ChatTranscriptStoreTest {
     }
 
     /**
-     * P4: the Dua Work thread of a signed-in user gets a server conversation
-     * (agentId `dua-work`) before its first send, and the engine request
+     * P4: the Dua AI thread of a signed-in user gets a server conversation
+     * (agentId `dua-ai`) before its first send, and the engine request
      * carries its UUID, so the engine saves the turn in dua_messages.
      */
     @Test
-    fun `a signed in dua work thread sends its server conversation uuid to the engine`() {
+    fun `a signed in dua ai thread sends its server conversation uuid to the engine`() {
         val added = mutableListOf<ai.duagenai.design.data.ConversationItem>()
         val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
             ai.duagenai.design.data.InMemoryConversationsDataSource() {
@@ -1003,7 +1003,7 @@ class ChatTranscriptStoreTest {
                 DuaGenAITheme(darkTheme = false) {
                     ChatScreen(
                         chatId = AGENT_CHAT_ID,
-                        chatTitle = "Dua Work",
+                        chatTitle = "Dua AI",
                         transcriptStore = store,
                         chatDataSource = recordingSource(bodies),
                         conversationsSource = conversations,
@@ -1021,11 +1021,11 @@ class ChatTranscriptStoreTest {
         }
     }
 
-    /** An existing dua-work conversation is reused, not created again. */
+    /** An existing dua-ai conversation is reused, not created again. */
     @Test
-    fun `a dua work thread reuses the owners existing dua work conversation`() {
+    fun `a dua ai thread reuses the owners existing dua ai conversation`() {
         val existing = ai.duagenai.design.data.ConversationItem(
-            id = conversationUuid, title = "Dua Work", agentId = ai.duagenai.design.data.OFFICIAL_AGENT_ID,
+            id = conversationUuid, title = "Dua AI", agentId = ai.duagenai.design.data.OFFICIAL_AGENT_ID,
         )
         var adds = 0
         val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
@@ -1043,7 +1043,7 @@ class ChatTranscriptStoreTest {
                 DuaGenAITheme(darkTheme = false) {
                     ChatScreen(
                         chatId = AGENT_CHAT_ID,
-                        chatTitle = "Dua Work",
+                        chatTitle = "Dua AI",
                         transcriptStore = store,
                         chatDataSource = recordingSource(bodies),
                         conversationsSource = conversations,
@@ -1061,12 +1061,12 @@ class ChatTranscriptStoreTest {
     }
 
     /**
-     * A saved Dua Work conversation opened from History (a UUID chat id with
-     * agentId dua-work) is answered by the engine with its own UUID, not by
+     * A saved Dua AI conversation opened from History (a UUID chat id with
+     * agentId dua-ai) is answered by the engine with its own UUID, not by
      * the Node chat, and no new conversation is created.
      */
     @Test
-    fun `a dua work conversation opened from history stays on the engine`() {
+    fun `a dua ai conversation opened from history stays on the engine`() {
         var adds = 0
         val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
             ai.duagenai.design.data.InMemoryConversationsDataSource() {
@@ -1083,11 +1083,11 @@ class ChatTranscriptStoreTest {
                 DuaGenAITheme(darkTheme = false) {
                     ChatScreen(
                         chatId = conversationUuid,
-                        chatTitle = "Dua Work",
+                        chatTitle = "Dua AI",
                         transcriptStore = store,
                         chatDataSource = recordingSource(bodies),
                         conversationsSource = conversations,
-                        isDuaWorkConversation = true,
+                        isDuaAiConversation = true,
                         initialMessage = "hello",
                     )
                 }
@@ -1190,7 +1190,7 @@ class ChatTranscriptStoreTest {
                     ChatScreen(
                         uiState = ChatUiState(
                             chatId = AGENT_CHAT_ID,
-                            chatTitle = "Dua Work",
+                            chatTitle = "Dua AI",
                             isStreaming = true,
                             progressStatus = "Searching notes…",
                             pendingApprovals = listOf(approval),

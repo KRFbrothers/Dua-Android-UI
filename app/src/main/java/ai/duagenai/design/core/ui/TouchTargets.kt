@@ -42,7 +42,7 @@ fun Modifier.minTouchTarget(): Modifier = minimumInteractiveComponentSize()
  *
  * [minTouchTarget] grows the element's layout box to 48dp, which is right for a
  * control in a flexible row but MOVES its neighbours when the drawn control is
- * pinned by offsets (the Dua Agent screens are laid out at the SVG's exact
+ * pinned by offsets (the Dua AI screens are laid out at the SVG's exact
  * coordinates). This variant keeps the drawn size and position pixel-identical:
  * the element still reports its drawn size to its parent, while the
  * [interaction] modifier (clickable / toggleable / semantics) sits on a box

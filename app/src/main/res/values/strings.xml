@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Dua Gen AI</string>
-    <!-- Official agent (Dua Work) -->
-    <string name="dua_work_title">Dua Work</string>
-    <string name="dua_work_hero_subtitle">[Custom Message]</string>
+    <!-- Official agent (Dua AI) -->
+    <string name="dua_ai_title">Dua AI</string>
+    <string name="dua_ai_hero_subtitle">[Custom Message]</string>
     <!-- Hero card's right-aligned timestamp, 1:1 with the reference. -->
-    <string name="dua_work_pinned_subtitle">I\'m Dua Work — the official agent of Dua Gen AI</string>
+    <string name="dua_ai_pinned_subtitle">I\'m Dua AI — the official agent of Dua Gen AI</string>
     <!-- Honest empty states: no demo rows stand in for real data -->
     <string name="agent_no_conversations">No conversations yet</string>
     <string name="public_profile_no_agents">No agents yet</string>
@@ -405,7 +405,7 @@
     <string name="flow_no_match_hint">Doosra shabd try karein.</string>
     <string name="capability_engine_title">Agent Capability Engine</string>
     <string name="capability_active_count">%1$d Active</string>
-    <string name="capability_engine_body">Configure personas, native ADK execution tools, and Model Context Protocol (MCP) servers connected to Dua Work.</string>
+    <string name="capability_engine_body">Configure personas, native ADK execution tools, and Model Context Protocol (MCP) servers connected to Dua AI.</string>
     <string name="capability_active">Active</string>
     <string name="mcp_tool_count">%1$d tools</string>
     <string name="mcp_server_command">%1$s • %2$s</string>
@@ -453,7 +453,7 @@
     <string name="runtimes_api_title">Node API</string>
     <string name="runtimes_api_subtitle">Chats, agents, artifacts, memory</string>
     <string name="runtimes_engine_title">Python engine</string>
-    <string name="runtimes_engine_subtitle">Dua Work agent chat</string>
+    <string name="runtimes_engine_subtitle">Dua AI agent chat</string>
     <string name="runtimes_python_title">Python</string>
     <string name="runtimes_python_subtitle">Scripts, data processing, ML</string>
     <string name="runtimes_node_title">Node.js</string>
@@ -582,7 +582,7 @@
     <string name="public_profile_empty_posts">No posts yet.</string>
     <string name="public_profile_empty_favorites">No favorites yet.</string>
     <string name="public_profile_empty_likes">No likes yet.</string>
-    <string name="mcp_configured_note">Configured tools &amp; MCP servers are automatically exposed to Dua Work in Agent Engine mode.</string>
+    <string name="mcp_configured_note">Configured tools &amp; MCP servers are automatically exposed to Dua AI in Agent Engine mode.</string>
     <string name="mcp_dialog_title">Add MCP Server</string>
     <string name="mcp_dialog_name_label">Server Name</string>
     <string name="mcp_dialog_command_label">Command / URL</string>
@@ -591,7 +591,7 @@
     <string name="create_document_banao">Banao</string>
     <string name="create_document_writing">Likh raha hai…</string>
     <string name="create_document_save_hint">Banao dabane par yeh page Artifacts mein save hoga.</string>
-    <!-- Dua Work Agent Screens -->
+    <!-- Dua AI Agent Screens -->
     <string name="agent_search_chat_history">Search chat history</string>
     <string name="agent_voice_call">Voice call</string>
     <string name="agent_auto_translation">Auto-translation</string>
@@ -834,8 +834,8 @@
     <string name="language_title">Language</string>
     <string name="language_note_replies">App aur agent replies isi language me honge.</string>
     <string name="language_note_rtl">Language badalne se Arabic par layout right-to-left ho jata hai. Chats translate nahi hote.</string>
-    <string name="channels_title">Channels for Dua Work</string>
-    <string name="channels_note_intro">Woh jagah jahan se Dua Work tak baat pahunchti hai.</string>
+    <string name="channels_title">Channels for Dua AI</string>
+    <string name="channels_note_intro">Woh jagah jahan se Dua AI tak baat pahunchti hai.</string>
     <string name="channels_note_unverified">Switch is device ki state badalta hai. Koi asli channel verify nahi hota.</string>
     <string name="memory_delete_title">Delete memory?</string>
     <string name="memory_open">Open</string>
@@ -868,7 +868,7 @@
     <string name="skill_library_remove_cd">Turn off %1$s</string>
     <string name="skill_library_details_cd">Details for %1$s</string>
     <string name="skill_library_title">Skill Library</string>
-    <string name="skill_library_subtitle">Browse, upload, or create skills to enhance Dua Work.</string>
+    <string name="skill_library_subtitle">Browse, upload, or create skills to enhance Dua AI.</string>
     <string name="skill_library_back_cd">Back</string>
     <string name="skill_library_read_only_banner">This is a friend\'s agent. Skills are view-only.</string>
     <string name="skill_library_tab_browse">Browse</string>
@@ -990,7 +990,7 @@
     <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_progress_cd">Step %1$d of %2$d</string>
     <string name="onboarding_agents_title">Specialized AI agents</string>
-    <string name="onboarding_agents_body">Switch between Dua Work and your own agents in one calm, focused workspace.</string>
+    <string name="onboarding_agents_body">Switch between Dua AI and your own agents in one calm, focused workspace.</string>
     <string name="onboarding_agents_row_dua">Your everyday work agent</string>
     <string name="onboarding_agents_row_own_title">Your own agents</string>
     <string name="onboarding_agents_row_own">Make one for any job, in a minute</string>

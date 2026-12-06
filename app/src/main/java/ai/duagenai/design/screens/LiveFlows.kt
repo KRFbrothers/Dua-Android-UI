@@ -175,12 +175,12 @@ internal data class ProfileListRow(
 internal fun profileChatRows(): List<ProfileListRow> = emptyList()
 
 /**
- * The Profile "Agents" list: the single official pinned agent ([DUA_WORK_TITLE])
+ * The Profile "Agents" list: the single official pinned agent ([DUA_AI_TITLE])
  * plus the agents the user really made in Create Agent. The sample guild chats
  * that used to fill this list are gone — they were not the user's agents.
  */
 internal fun profileAgentRows(created: List<String>): List<ProfileListRow> = buildList {
-    add(ProfileListRow(AGENT_CHAT_ID, DUA_WORK_TITLE, DUA_WORK_PINNED_SUBTITLE))
+    add(ProfileListRow(AGENT_CHAT_ID, DUA_AI_TITLE, DUA_AI_PINNED_SUBTITLE))
     created.forEachIndexed { index, line ->
         add(ProfileListRow(madeAgentId(line, index), madeAgentName(line), "Your agent"))
     }
@@ -349,7 +349,7 @@ internal data class ChannelRow(
  * channels and six unread messages on a device with no channel connected.
  */
 internal fun defaultChannels(): List<ChannelRow> = listOf(
-    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua Work", false),
+    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua AI", false),
     ChannelRow("telegram", "Telegram", "Bot handle se messages", false),
     ChannelRow("slack", "Slack", "Workspace channels me mention", false),
     ChannelRow("email", "Email", "Agent ka apna inbox address", false),
@@ -857,7 +857,7 @@ internal fun SettingsDirectory(
         DirRow("AI & Agent Setup", "Runtimes", "Python 3.11, Node 20, Chromium", icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
         DirRow("AI & Agent Setup", "Skill Configuration", icon = Icons.Outlined.Build, onClick = onOpenSkills),
         DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage),
-        DirRow("AI & Agent Setup", "Channels for Dua Work", "Where Dua Work can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels),
+        DirRow("AI & Agent Setup", "Channels for Dua AI", "Where Dua AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels),
         DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi),
         DirRow("Preferences & Security", "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }),
         DirRow("Preferences & Security", "Task completion alerts", checked = taskAlerts, onClick = { taskAlerts = !taskAlerts }),
@@ -1753,7 +1753,7 @@ internal fun SkillConfigScreen(
                 }
             }
 
-            // Section 1: Personas (Dua Agent Skills)
+            // Section 1: Personas (Dua AI Skills)
             if (selectedCategory == 0 || selectedCategory == 1) {
                 val matchingSkills = DuaAgentSkills.all.filter {
                     query.isEmpty() || it.title.lowercase().contains(query) || it.summary.lowercase().contains(query)

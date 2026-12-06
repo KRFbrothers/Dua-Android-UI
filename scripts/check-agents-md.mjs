@@ -726,15 +726,15 @@ claim("6.17", "DuaAgentSkills hardcodes the number of starter skills AGENTS.md c
   }),
 );
 
-claim("6.17", "BaseRemoteRepository maps official agent ids (dua-work / legacy dua-agent) to Dua Work", () => {
+claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to Dua AI", () => {
   const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
   const ok =
-    src.includes('OFFICIAL_AGENT_ID = "dua-work"') &&
-    src.includes('LEGACY_OFFICIAL_AGENT_ID = "dua-agent"') &&
-    src.includes("isOfficialAgentId(agentId) -> DUA_WORK_TITLE");
+    src.includes('OFFICIAL_AGENT_ID = "dua-ai"') &&
+    !src.includes("LEGACY_OFFICIAL_AGENT_ID") &&
+    src.includes("isOfficialAgentId(agentId) -> DUA_AI_TITLE");
   return {
     ok,
-    expected: "BaseRemoteRepository maps isOfficialAgentId (dua-work / dua-agent) to DUA_WORK_TITLE",
+    expected: "BaseRemoteRepository maps isOfficialAgentId (dua-ai only) to DUA_AI_TITLE",
     actual: ok ? "found" : "mapping not found",
   };
 });
@@ -750,15 +750,15 @@ claim("6.17", "InMemorySkillsDataSource seeds every skill with isStarter = true"
   has("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt", "isStarter = true"),
 );
 
-claim("6.17", "HomeScreen hero card is the only Dua Work row and AGENTS.md says so", () => {
+claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so", () => {
   const src = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
   const agents = read("AGENTS.md");
   const ok =
-    src.includes("fun DuaWorkHeroCard(") &&
-    src.includes("R.string.dua_work_title") &&
+    src.includes("fun DuaAiHeroCard(") &&
+    src.includes("R.string.dua_ai_title") &&
     !src.includes("PERSONAL_AGENT_TITLE") &&
     !src.includes("home_pinned_official_row") &&
-    agents.includes("does not repeat Dua Work as a pinned row");
+    agents.includes("does not repeat Dua AI as a pinned row");
   return {
     ok,
     expected: "hero card only, no home_pinned_official_row, AGENTS.md states that",
@@ -782,6 +782,19 @@ claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () =>
     ok: claimedId === actualId && claimedName === actualName,
     expected: `AGENTS.md says id=${claimedId}, display-name=${claimedName}`,
     actual: `id=${actualId}, display-name=${actualName}`,
+  };
+});
+claim("6.17", "retired official-agent and task names have 0 matches in app/src", () => {
+  const src = read("AGENTS.md");
+  const stated = src.includes("0 matches for the retired official-agent and task names");
+  const counts = ["dua-work", "dua-agent", "Dua Work", "/api/orhan"].map(
+    (needle) => `${needle}=${grepOccurrences(needle, ["app/src"])}`,
+  );
+  const ok = stated && counts.every((c) => c.endsWith("=0"));
+  return {
+    ok,
+    expected: "AGENTS.md states 0 and every name has 0 matches",
+    actual: `${stated ? "stated" : "sentence missing"}; ${counts.join(", ")}`,
   };
 });
 // ---------------------------------------------------------------------------

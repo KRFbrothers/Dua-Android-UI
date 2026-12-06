@@ -1,7 +1,7 @@
 package ai.duagenai.design.data
 
 import ai.duagenai.design.screens.ChatRow
-import ai.duagenai.design.screens.DUA_WORK_TITLE
+import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.nowLabel
@@ -428,15 +428,11 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
  *  Conversations & Chat Messages
  * ==========================================================================*/
 
-/** Canonical id of the single official pinned agent, Dua Work. */
-const val OFFICIAL_AGENT_ID = "dua-work"
+/** Id of the single official pinned agent, Dua AI. No legacy alias is accepted. */
+const val OFFICIAL_AGENT_ID = "dua-ai"
 
-/** Legacy backend agent id still accepted as a fallback for Dua Work. */
-const val LEGACY_OFFICIAL_AGENT_ID = "dua-agent"
-
-/** True when [id] identifies the official Dua Work agent (canonical or legacy backend alias). */
-fun isOfficialAgentId(id: String?): Boolean =
-    id == OFFICIAL_AGENT_ID || id == LEGACY_OFFICIAL_AGENT_ID
+/** True when [id] is the official Dua AI agent. */
+fun isOfficialAgentId(id: String?): Boolean = id == OFFICIAL_AGENT_ID
 
 data class ConversationItem(
     override val id: String,
@@ -661,7 +657,7 @@ fun parseMessages(body: String): List<SavedMessage> {
         val createdAt = obj.optString("createdAt", "")
         val agentId = obj.optString("agentId").takeIf { it.isNotBlank() && it != "null" }
         val agentName = when {
-            isOfficialAgentId(agentId) -> DUA_WORK_TITLE
+            isOfficialAgentId(agentId) -> DUA_AI_TITLE
             else -> agentId
         }
         val who = if (role.equals("user", ignoreCase = true)) SavedMessage.USER else SavedMessage.AGENT
