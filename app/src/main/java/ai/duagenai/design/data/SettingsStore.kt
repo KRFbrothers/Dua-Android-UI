@@ -115,8 +115,21 @@ class SettingsStore(private val context: Context) : SettingsRepository {
      */
     private val bookmarkedArtifactsKey = stringSetPreferencesKey("artifact_bookmarked_ids")
 
+    /** True once the first-run tour (OnboardingScreen) was finished or skipped. */
+    private val onboardingDoneKey = booleanPreferencesKey("onboarding_done")
+
     /** Artifact ids the user has already seen on the Space tab (the unread source). */
     private val seenArtifactsKey = stringSetPreferencesKey("artifact_seen_ids")
+
+    /** Whether the first-run tour has been seen. False on a fresh install. */
+    val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { prefs ->
+        prefs[onboardingDoneKey] == true
+    }
+
+    /** Stores that the first-run tour was finished or skipped, so it never shows again. */
+    suspend fun setOnboardingDone() {
+        context.settingsDataStore.edit { it[onboardingDoneKey] = true }
+    }
 
     /** The saved theme mode. Unknown / missing values fall back to System. */
     override val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->

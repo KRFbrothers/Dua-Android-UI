@@ -1,0 +1,374 @@
+package ai.duagenai.design.screens
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.minTouchTarget
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+
+/** How many steps the first-run tour has. */
+internal const val ONBOARDING_STEPS = 3
+
+/**
+ * Stitch "Onboarding": a three-step first-run tour (agents, Voice Live, Space
+ * Memory). Step dots and Skip on top, one illustration card plus a title and a
+ * line of copy in the middle, and Next / Get started at the bottom. Skip and
+ * Get started both call [onDone]; Back goes to the previous step.
+ *
+ * Shown once, by `MainActivity`, until [onDone] stores that it was seen.
+ */
+@Composable
+fun OnboardingScreen(
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    val last = step == ONBOARDING_STEPS - 1
+
+    BackHandler(enabled = step > 0) { step -= 1 }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("onboarding"),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxSize()
+                .padding(horizontal = spacing.lg, vertical = spacing.lg),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StepDots(step = step, modifier = Modifier.weight(1f))
+                TextButton(
+                    onClick = onDone,
+                    modifier = Modifier.minTouchTarget().testTag("onboarding_skip"),
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_skip),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            AnimatedContent(
+                targetState = step,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                label = "onboardingStep",
+            ) { current ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                ) {
+                    when (current) {
+                        0 -> AgentsIllustration()
+                        1 -> VoiceIllustration()
+                        else -> MemoryIllustration()
+                    }
+                    StepCopy(step = current)
+                }
+            }
+
+            DuaButton(
+                onClick = { if (last) onDone() else step += 1 },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minTouchTarget()
+                    .testTag("onboarding_next"),
+            ) {
+                Text(
+                    text = stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                )
+                Spacer(Modifier.width(spacing.xs))
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Three dots; the current step is a 32dp primary capsule, the others 12dp. */
+@Composable
+private fun StepDots(step: Int, modifier: Modifier = Modifier) {
+    val progress = stringResource(R.string.onboarding_progress_cd, step + 1, ONBOARDING_STEPS)
+    Row(
+        modifier = modifier.semantics { contentDescription = progress },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(ONBOARDING_STEPS) { index ->
+            val active = index == step
+            val width by animateDpAsState(if (active) 32.dp else 12.dp, label = "onboardingDot")
+            Box(
+                Modifier
+                    .size(width = width, height = 8.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+            )
+        }
+    }
+}
+
+/** The centred title and one line of copy under each illustration. */
+@Composable
+private fun StepCopy(step: Int) {
+    val (title, body) = when (step) {
+        0 -> R.string.onboarding_agents_title to R.string.onboarding_agents_body
+        1 -> R.string.onboarding_voice_title to R.string.onboarding_voice_body
+        else -> R.string.onboarding_memory_title to R.string.onboarding_memory_body
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = stringResource(body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Step 1: Dua Work and the user's own agents, as two rows in one card. */
+@Composable
+private fun AgentsIllustration() {
+    DuaCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AgentPreviewRow(
+                icon = Icons.Outlined.SmartToy,
+                title = stringResource(R.string.dua_work_title),
+                subtitle = stringResource(R.string.onboarding_agents_row_dua),
+                container = MaterialTheme.colorScheme.primaryContainer,
+                bubble = MaterialTheme.colorScheme.primary,
+                bubbleInk = MaterialTheme.colorScheme.onPrimary,
+                outlined = false,
+            )
+            AgentPreviewRow(
+                icon = Icons.Outlined.Edit,
+                title = stringResource(R.string.onboarding_agents_row_own_title),
+                subtitle = stringResource(R.string.onboarding_agents_row_own),
+                container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                bubble = MaterialTheme.colorScheme.secondaryContainer,
+                bubbleInk = MaterialTheme.colorScheme.onSecondaryContainer,
+                outlined = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AgentPreviewRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    container: Color,
+    bubble: Color,
+    bubbleInk: Color,
+    outlined: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(TeamilyShapes.card)
+            .background(container)
+            .then(
+                if (outlined) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.card) else Modifier,
+            )
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(bubble),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = bubbleInk, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Step 2: the Voice Live orb with a live caption. */
+@Composable
+private fun VoiceIllustration() {
+    DuaCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.GraphicEq,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+            Text(
+                text = stringResource(R.string.onboarding_voice_caption_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_voice_caption),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Step 3: a Space Memory card with its Synced pill. */
+@Composable
+private fun MemoryIllustration() {
+    DuaCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.onboarding_memory_card_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_memory_card_pill),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+            Text(
+                text = stringResource(R.string.onboarding_memory_card_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Preview(name = "Onboarding — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun OnboardingLight() = DuaGenAITheme(darkTheme = false) { OnboardingScreen(onDone = {}) }
+
+@Preview(name = "Onboarding — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun OnboardingDark() = DuaGenAITheme(darkTheme = true) { OnboardingScreen(onDone = {}) }
