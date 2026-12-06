@@ -351,6 +351,7 @@
     <string name="artifacts_clear_filter">Filter hata kar saari artifacts dekhein.</string>
     <string name="artifacts_empty_title">Abhi koi artifact nahi hai</string>
     <string name="artifacts_empty_body">Artifacts yahan dikhengi — jo files, pages aur decks Dua aur Agent banayenge.</string>
+    <string name="meta_separator">" · "</string>
     <string name="artifacts_revisions_title">%1$s · Revisions</string>
     <string name="artifacts_current_type">Current Type: %1$s · %2$s</string>
     <string name="artifacts_version_history">Version History (%1$d)</string>
