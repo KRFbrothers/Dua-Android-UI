@@ -533,8 +533,8 @@ internal fun ProfileListScreen(
 }
 
 /**
- * The Me tab: the signed-in user's public profile, laid out like Teamily's
- * profile page (approved Penpot board "Me"). A pushed screen with a back
+ * The Me tab: the signed-in user's public profile, laid out as the Stitch
+ * "Me" screen on the plain background. A pushed screen with a back
  * arrow, so it carries no dock. Followers, likes and posts have no backend
  * source yet, so the counts read 0 and the tabs show their empty card.
  */
@@ -573,7 +573,7 @@ internal fun PublicProfileScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(palette.listCanvas)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -620,14 +620,14 @@ internal fun PublicProfileScreen(
                             modifier = Modifier
                                 .size(sizes.listCardMin)
                                 .clip(CircleShape)
-                                .background(palette.accentSoft)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                                 .semantics { contentDescription = editCd },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Outlined.Person,
                                 contentDescription = null,
-                                tint = palette.accent,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(sizes.iconXxl),
                             )
                         }
@@ -650,13 +650,20 @@ internal fun PublicProfileScreen(
                     )
                 }
                 IconButton(onClick = onOpenContacts) {
-                    Icon(Icons.Outlined.Group, contentDescription = stringResource(R.string.public_profile_contacts_cd))
+                    Icon(
+                        Icons.Outlined.Group,
+                        contentDescription = stringResource(R.string.public_profile_contacts_cd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase),
+                    )
                 }
                 if (onLoadNotifications != null) {
                     IconButton(onClick = { notificationsOpen = true }) {
                         Icon(
                             Icons.Outlined.Notifications,
                             contentDescription = stringResource(R.string.space_notifications_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(sizes.iconBase),
                         )
                     }
                 }
@@ -673,7 +680,12 @@ internal fun PublicProfileScreen(
                         }
                     },
                 ) {
-                    Icon(Icons.Outlined.Share, contentDescription = shareTitle)
+                    Icon(
+                        Icons.Outlined.Share,
+                        contentDescription = shareTitle,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase),
+                    )
                 }
             }
             Spacer(Modifier.height(spacing.lg))
@@ -687,7 +699,7 @@ internal fun PublicProfileScreen(
             HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
             PublicEmptyCard(
                 text = empty,
-                modifier = Modifier.padding(horizontal = spacing.s12, vertical = spacing.lg + spacing.lg),
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.lg + spacing.smd),
             )
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = spacing.lg),
@@ -737,23 +749,26 @@ private fun PublicStat(value: String, label: String, modifier: Modifier = Modifi
     }
 }
 
-/** The profile tab's empty state: a dashed, rounded card (Teamily's look). */
+/**
+ * The profile tab's empty state (Stitch "Me"): a 24dp rounded surface card
+ * with a dashed outlineVariant edge.
+ */
 @Composable
 private fun PublicEmptyCard(text: String, modifier: Modifier = Modifier) {
-    val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
-    val shape = TeamilyShapes.lg
+    val shape = TeamilyShapes.sheet
+    val edge = MaterialTheme.colorScheme.outlineVariant
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(PublicEmptyCardHeight)
             .clip(shape)
-            .background(palette.listCard)
+            .background(MaterialTheme.colorScheme.surface)
             .drawBehind {
                 val stroke = sizes.strokeThin.toPx()
-                val radius = TeamilyShapes.lg.topStart.toPx(size, this)
+                val radius = shape.topStart.toPx(size, this)
                 drawRoundRect(
-                    color = palette.pillEdge,
+                    color = edge,
                     topLeft = Offset(stroke / 2, stroke / 2),
                     size = Size(size.width - stroke, size.height - stroke),
                     cornerRadius = CornerRadius(radius, radius),
@@ -779,10 +794,10 @@ private fun PublicAgentRow(name: String) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = sizes.touchTarget)
-            .padding(horizontal = spacing.s12 + spacing.lg, vertical = spacing.smd),
+            .padding(horizontal = spacing.lg, vertical = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DuaAvatar(seed = name, size = sizes.avatarList)
+        DuaAvatar(seed = name, size = sizes.controlButton)
         Spacer(Modifier.width(spacing.s12))
         Text(
             text = name,
