@@ -64,10 +64,10 @@ class FriendGroupsTest {
     fun `a shared or marked conversation is a friend group, an AI chat is not`() {
         val list = parseConversations(
             """{"conversations":[
-              {"id":"c1","title":"Mine AI","agentId":"dua-agent","ownerId":"u1","mine":true},
+              {"id":"c1","title":"Mine AI","agentId":"dua-ai","ownerId":"u1","mine":true},
               {"id":"c2","title":"Weekend","agentId":"friend-group","ownerId":"u1","mine":true},
-              {"id":"c3","title":"Shared","agentId":"dua-agent","ownerId":"u2","mine":false},
-              {"id":"c4","title":"Old backend","agentId":"dua-agent"}]}""",
+              {"id":"c3","title":"Shared","agentId":"dua-ai","ownerId":"u2","mine":false},
+              {"id":"c4","title":"Old backend","agentId":"dua-ai"}]}""",
         )
         assertEquals(listOf(false, true, true, false), list.map { it.isFriendGroup })
         assertEquals("u2", list[2].ownerId)

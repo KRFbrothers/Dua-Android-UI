@@ -197,7 +197,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
  *
- *  Dua Gen AI is one package: Dua AI, Dua Work, and Dua Workspace.
+ *  Dua Gen AI is one package: Dua, the official Dua AI agent, and its workspace.
  *  The Home UI has two modes:
  *
  *    DUA   = a chatbot. Simple chat, Q&A, no agent work.
@@ -223,9 +223,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
  *        badge + bold "Dua Gen AI" · 48dp circular plus (New chat). NO
  *        Dua | Agent toggle here: the drawer's "Dua" row switches back.
  *      • search row: 48dp circular filter button + full-width "Search" pill
- *      • ONE filled hero card: Dua Work (cardHeroColor);
- *        tapping it opens the Dua Work thread
- *      • canvas rows with no card boxes: "Pinned · 1" → Dua Work ✓, a thin
+ *      • ONE filled hero card: Dua AI (cardHeroColor);
+ *        tapping it opens the Dua AI thread
+ *      • canvas rows with no card boxes: "Pinned · 1" → Dua AI ✓, a thin
  *        divider, then "Chats · N"; both section headers collapse
  *      • bottom: floating 5-tab capsule dock (Chats · Agents · Discover ·
  *        Memory · Artifacts) drawn over the list, as in the reference.
@@ -319,10 +319,10 @@ fun HomeScreen(
      */
     selectedTab: HomeTab = HomeTab.Chats,
     /**
-     * Opens Dua Work's thread. Both the hero card and the pinned "Dua Work" row
+     * Opens Dua AI's thread. Both the hero card and the pinned "Dua AI" row
      * route [AGENT_CHAT_ID] through the same `chat/{chatId}` path.
      */
-    onOpenDuaWorkChat: () -> Unit = {},
+    onOpenDuaAiChat: () -> Unit = {},
     /**
      * Opens one of the chat rows. Each row already has a stable id; the
      * host uses the same chat route as the drawer history. No rows exist
@@ -683,9 +683,9 @@ fun HomeScreen(
                         bottom = spacing.smd,
                     ),
                 )
-                // Dua Work hero card is FIXED: remains pinned at top during scroll
-                DuaWorkHeroCard(
-                    onClick = onOpenDuaWorkChat,
+                // Dua AI hero card is FIXED: remains pinned at top during scroll
+                DuaAiHeroCard(
+                    onClick = onOpenDuaAiChat,
                     // Teamily's pinned card is wider than the rows above it:
                     // 8dp from each screen edge, ~20dp under the search pill,
                     // with the Chats header right under it.
@@ -862,16 +862,16 @@ private fun ModeToggle(
  *  AGENT HOME — the Teamily chat-list layout (agent-home-reference.jpg)
  *
  *  Header (avatar · badge + "Dua Gen AI" · plus) → filter + Search pill →
- *  ONE filled hero card (Dua Work) → canvas rows with no card boxes
- *  (Pinned · N → Dua Work ✓ + pinned chats, divider, Chats · N → listed chats) →
+ *  ONE filled hero card (Dua AI) → canvas rows with no card boxes
+ *  (Pinned · N → Dua AI ✓ + pinned chats, divider, Chats · N → listed chats) →
  *  floating 5-tab dock drawn OVER the list, so the last row sits under it.
  * ==========================================================================*/
 
-/** Official pinned agent identity (Dua Work). Copy in UI reads from `strings.xml`. */
-internal const val DUA_WORK_TITLE = "Dua Work"
-/** Mirrors `R.string.dua_work_hero_subtitle`; the UI reads the resource. */
-internal const val DUA_WORK_HERO_SUBTITLE = "[Custom Message]"
-internal const val DUA_WORK_PINNED_SUBTITLE = "I'm Dua Work \u2014 the official agent of Dua Gen AI"
+/** Official pinned agent identity (Dua AI). Copy in UI reads from `strings.xml`. */
+internal const val DUA_AI_TITLE = "Dua AI"
+/** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
+internal const val DUA_AI_HERO_SUBTITLE = "[Custom Message]"
+internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agent of Dua Gen AI"
 
 /**
  * The section header's leading glyph size and `CanvasChatRow`'s horizontal
@@ -1265,7 +1265,7 @@ private fun HomeNoMatch(
 }
 
 /**
- * The ONE filled card on Agent home: the official Dua Work agent.
+ * The ONE filled card on Agent home: the official Dua AI agent.
  *
  * As the Stitch "Chats" screen: a flat `cardHeroColor` tint with the 20dp
  * card corners, no shadow and no border, and the 0.97 press scale. A fixed
@@ -1273,7 +1273,7 @@ private fun HomeNoMatch(
  * with the verified badge.
  */
 @Composable
-internal fun DuaWorkHeroCard(
+internal fun DuaAiHeroCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1283,8 +1283,8 @@ internal fun DuaWorkHeroCard(
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
     val heroShape = TeamilyShapes.card
-    val heroTitle = stringResource(R.string.dua_work_title)
-    val heroSubtitle = stringResource(R.string.dua_work_hero_subtitle)
+    val heroTitle = stringResource(R.string.dua_ai_title)
+    val heroSubtitle = stringResource(R.string.dua_ai_hero_subtitle)
     val heroCd = stringResource(R.string.home_hero_cd, heroTitle, heroSubtitle)
     Surface(
         modifier = modifier
@@ -1345,7 +1345,7 @@ internal fun DuaWorkHeroCard(
             }
             // No timestamp: the card has no real last-message time yet, and a
             // fixed sample time ("0:02") would show fake data. Add it back on
-            // the title line once the backend sends Dua Work's last message.
+            // the title line once the backend sends Dua AI's last message.
         }
     }
 }
@@ -1504,7 +1504,7 @@ private fun EmptyChatsMessage(
     }
 }
 
-/** The dark emerald green verified check with white tick next to "Dua Work", matching Teamily AI. */
+/** The dark emerald green verified check with white tick next to "Dua AI", matching Teamily AI. */
 @Composable
 internal fun VerifiedCheck() {
     val palette = teamilyPalette()
@@ -1637,7 +1637,7 @@ private fun SectionHeader(
 /**
  * Agent home's scrolling body: Pinned section (only the user's real pinned
  * chats, hidden when there are none) and Chats section, matching the exact Teamily AI mobile app hierarchy.
- * The Dua Work hero card remains fixed at the top during scroll.
+ * The Dua AI hero card remains fixed at the top during scroll.
  */
 @Composable
 private fun AgentHomeList(
@@ -1779,7 +1779,7 @@ private fun AgentHomeList(
 /**
  * The Pinned and Chats header block: "Pinned · N" → the user's pinned chats →
  * a thin divider → "Chats · N". The divider is part of the Pinned block, so it
- * is absent when nothing is pinned. Dua Work is not repeated here: it lives on
+ * is absent when nothing is pinned. Dua AI is not repeated here: it lives on
  * the hero card only, and the Pinned section is drawn only when real pinned
  * chats exist, so its count is always the real one. Shared by the scrolling
  * list and the empty layout so the two cannot drift apart.

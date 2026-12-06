@@ -3,7 +3,6 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.data.AgentInstructionItem
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.ConversationItem
-import ai.duagenai.design.data.LEGACY_OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.SkillItem
 
@@ -120,7 +119,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
- *  Dua Agent — profile & workspace (approved SVG set dua-agent-01 … 13)
+ *  Dua AI — profile & workspace (approved SVG set 01 … 13)
  *
  *  Thirteen frames, nine destinations:
  *      01 / 02 / 04 / 05  DuaAgentProfileScreen    one scrolling list; Skills and
@@ -335,7 +334,6 @@ const val MADE_AGENT_PREFIX = "made_agent_"
 internal val BUILT_IN_AGENT_IDS: Set<String> = setOf(
     AGENT_CHAT_ID,
     OFFICIAL_AGENT_ID,
-    LEGACY_OFFICIAL_AGENT_ID,
     "chat_webpage_developer",
     "chat_slides_assistant",
     "chat_market_research",
@@ -683,7 +681,7 @@ fun DuaAgentProfileScreen(
     onOpenConnectApp: () -> Unit = {},
     /** Opens Live Voice. */
     onOpenVoiceCall: () -> Unit = {},
-    agentName: String = DUA_WORK_TITLE,
+    agentName: String = DUA_AI_TITLE,
     agentId: String = AGENT_CHAT_ID,
     onOpenOverview: () -> Unit = {},
     skillsList: List<SkillItem> = emptyList(),
@@ -1152,7 +1150,7 @@ fun DuaAgentWorkspaceScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onOpen: (AgentWorkspaceDestination) -> Unit = {},
-    agentName: String = DUA_WORK_TITLE,
+    agentName: String = DUA_AI_TITLE,
     agentId: String = AGENT_CHAT_ID,
     onAgentHome: () -> Unit = onBack,
     conversations: List<ConversationItem> = emptyList(),
@@ -1265,13 +1263,13 @@ fun DuaAgentWorkspaceScreen(
 fun DuaAgentOverviewScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    agentName: String = DUA_WORK_TITLE,
+    agentName: String = DUA_AI_TITLE,
     agentId: String = AGENT_CHAT_ID,
     conversations: List<ConversationItem> = emptyList(),
     onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
 ) {
     val description = if (isOfficialAgentThread(agentId)) {
-        stringResource(R.string.dua_work_pinned_subtitle)
+        stringResource(R.string.dua_ai_pinned_subtitle)
     } else {
         stringResource(R.string.agent_overview_description, agentName)
     }
@@ -1471,7 +1469,7 @@ private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, c
 
 /** SVG 10 — Agent API, Setup tab. */
 @Composable
-fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_WORK_TITLE) {
+fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_AI_TITLE) {
     val c = rememberAgentColors()
     val toggles = remember { mutableStateMapOf<String, Boolean>() }
     val apiTabs = listOf(
@@ -1569,7 +1567,7 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
 
 /** SVG 11 — Live Sites empty state. */
 @Composable
-fun DuaAgentLiveSitesScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_WORK_TITLE) {
+fun DuaAgentLiveSitesScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_AI_TITLE) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(c, subtitle = stringResource(R.string.agent_live_sites_subtitle, agentName)) {
@@ -1694,7 +1692,7 @@ fun DuaAgentNewGroupScreen(
     onCreate: (String) -> Unit = {},
     /** The agent the group starts with ("Selected 1"). */
     agentId: String = AGENT_CHAT_ID,
-    agentName: String = DUA_WORK_TITLE,
+    agentName: String = DUA_AI_TITLE,
 ) {
     val c = rememberAgentColors()
     var query by rememberSaveable { mutableStateOf("") }

@@ -67,7 +67,7 @@ fun ChatRoute(
     chatDataSource: ChatDataSource? = null,
     conversationsSource: ConversationsDataSource? = null,
     onConversationSaved: () -> Unit = {},
-    isDuaWorkConversation: Boolean = false,
+    isDuaAiConversation: Boolean = false,
     conversationId: String? = null,
     initialMessage: String? = null,
     seed: List<SavedMessage> = emptyList(),
@@ -103,7 +103,7 @@ fun ChatRoute(
                 chatId = chatId,
                 chatTitle = chatTitle,
                 isGroup = isGroup,
-                isDuaWorkConversation = isDuaWorkConversation,
+                isDuaAiConversation = isDuaAiConversation,
                 conversationId = conversationId,
                 initialMessage = initialMessage,
                 seed = seed,
@@ -144,8 +144,8 @@ fun ChatRoute(
         viewModel.onConversationSaved = { currentOnConversationSaved() }
         onDispose { viewModel.onConversationSaved = null }
     }
-    LaunchedEffect(viewModel, chatTitle, isGroup, isDuaWorkConversation, conversationId) {
-        viewModel.updateArgs(chatTitle, isGroup, isDuaWorkConversation, conversationId)
+    LaunchedEffect(viewModel, chatTitle, isGroup, isDuaAiConversation, conversationId) {
+        viewModel.updateArgs(chatTitle, isGroup, isDuaAiConversation, conversationId)
     }
     LaunchedEffect(viewModel) { viewModel.start(currentSkills) }
 

@@ -233,9 +233,9 @@ import androidx.compose.material3.LocalContentColor
 const val SAMPLE_CHAT_ID = "chat_webpage_developer"
 
 /**
- * Dua Work's local conversation id.
+ * Dua AI's local conversation id.
  *
- * The hero card and the pinned "Dua Work" row on Agent home open this thread. A
+ * The hero card and the pinned "Dua AI" row on Agent home open this thread. A
  * signed-in send posts `mode: "agent"` and `stream: true` to the engine, with
  * the enabled skill ids. It is a stable id, so `CubeCatalog.forEntity` gives
  * the thread a cube the same way it gives every other thread one.
@@ -243,15 +243,14 @@ const val SAMPLE_CHAT_ID = "chat_webpage_developer"
 const val AGENT_CHAT_ID = "chat_agent"
 
 /**
- * True for the single official Dua Work agent thread — whether opened from
- * Home's local route ([AGENT_CHAT_ID]) or from backend agent id `"dua-work"` /
- * legacy fallback `"dua-agent"`.
+ * True for the single official Dua AI agent thread — whether opened from
+ * Home's local route ([AGENT_CHAT_ID]) or from backend agent id `"dua-ai"`.
  */
 fun isOfficialAgentThread(chatId: String): Boolean =
     chatId == AGENT_CHAT_ID || isOfficialAgentId(chatId)
 
 /** The title Agent's thread shows in its preview top bar. */
-const val AGENT_CHAT_TITLE = DUA_WORK_TITLE
+const val AGENT_CHAT_TITLE = DUA_AI_TITLE
 
 sealed interface Message {
     val text: String
@@ -680,11 +679,11 @@ fun ChatScreen(
     /** Called after a new thread was saved on the server, so the history list can refresh. */
     onConversationSaved: () -> Unit = {},
     /**
-     * True when [chatId] is a saved Dua Work conversation (a server UUID whose
-     * `agentId` is `dua-work`, opened from History). Such a thread is answered
-     * by the Dua Work engine like the home Dua Work thread, not by the Node chat.
+     * True when [chatId] is a saved Dua AI conversation (a server UUID whose
+     * `agentId` is `dua-ai`, opened from History). Such a thread is answered
+     * by the Dua AI engine like the home Dua AI thread, not by the Node chat.
      */
-    isDuaWorkConversation: Boolean = false,
+    isDuaAiConversation: Boolean = false,
     /**
      * The server conversation UUID of this thread, when it has one. Sent to
      * `/api/chat` as `conversation_id` when it is a UUID (see `chatConversationId`);
@@ -729,7 +728,7 @@ fun ChatScreen(
         chatDataSource = chatDataSource,
         conversationsSource = conversationsSource,
         onConversationSaved = onConversationSaved,
-        isDuaWorkConversation = isDuaWorkConversation,
+        isDuaAiConversation = isDuaAiConversation,
         conversationId = conversationId,
         initialMessage = initialMessage,
         seed = seed.map { it.toSaved() },
@@ -958,7 +957,7 @@ fun ChatScreen(
         if (rows > 0) listState.animateScrollToItem(rows - 1)
     }
 
-    // The chat page (Stitch "Dua Agent Chat"): the plain M3 background. The
+    // The chat page (Stitch "Dua AI Chat"): the plain M3 background. The
     // header band uses the same colour so messages scroll behind an opaque
     // header instead of through the title.
     val palette = teamilyPalette()
@@ -1080,7 +1079,7 @@ fun ChatScreen(
                     onStop = { stop() },
                     contextChips = contextChips,
                     onDismissChip = onRemoveContextChip,
-                    // Skills belong to agent threads (Dua Work or a made agent).
+                    // Skills belong to agent threads (Dua AI or a made agent).
                     onSkillsClick = if (
                         skillsRepository != null && onOpenSkillLibrary != null &&
                         (isOfficialAgent || onOpenAgentProfile != null)
@@ -1787,7 +1786,7 @@ private fun AgentBubble(
 }
 
 /**
- * A user message (Stitch "Dua Agent Chat"): a primaryContainer 18dp pill on
+ * A user message (Stitch "Dua AI Chat"): a primaryContainer 18dp pill on
  * the right, the text and a small sent tick inside it.
  */
 @Composable

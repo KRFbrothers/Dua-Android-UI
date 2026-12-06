@@ -88,7 +88,7 @@ import ai.duagenai.design.screens.FriendGroupsScreen
 import ai.duagenai.design.screens.PublicProfileScreen
 import android.widget.Toast
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_WORK_TITLE
+import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.DiscoverScreen
 import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.screens.AgentWorkspaceDestination
@@ -242,9 +242,9 @@ object DuaGenAIRoutes {
 
     fun create(kind: String): String = "create/${Uri.encode(kind)}"
 
-    // Agent profile & workspace (approved SVG set dua-agent-01..13), reused
+    // Agent profile & workspace (approved SVG set 01..13), reused
     // for EVERY agent: each route carries the agent's chat id and display
-    // name. Both default to Dua Work, so Dua Work behaves consistently across tabs.
+    // name. Both default to Dua AI, so Dua AI behaves consistently across tabs.
     private const val AGENT_ARGS = "?agentId={agentId}&name={name}"
     const val AGENT_PROFILE = "agent/profile$AGENT_ARGS"
     const val AGENT_CONNECT_APP = "agent/connect_app$AGENT_ARGS"
@@ -261,8 +261,8 @@ object DuaGenAIRoutes {
      * Builds one of the AGENT_* routes for [agentId] / [name]. Both are
      * URL-encoded, like [chat], because a name can hold `/`, `?` or `&`.
      */
-    fun agent(route: String): String = agent(route, AGENT_CHAT_ID, DUA_WORK_TITLE)
-    fun agent(route: String, agentId: String): String = agent(route, agentId, DUA_WORK_TITLE)
+    fun agent(route: String): String = agent(route, AGENT_CHAT_ID, DUA_AI_TITLE)
+    fun agent(route: String, agentId: String): String = agent(route, agentId, DUA_AI_TITLE)
     fun agent(route: String, agentId: String, name: String): String {
         val base = route.substringBefore('?')
         return "$base?agentId=${Uri.encode(agentId)}&name=${Uri.encode(name)}"
@@ -296,7 +296,7 @@ object DuaGenAIRoutes {
     fun newDuaChatId(): String = "dua-${java.util.UUID.randomUUID()}"
 }
 
-/** The `agentId` / `name` arguments every AGENT_* route declares (Dua Work by default). */
+/** The `agentId` / `name` arguments every AGENT_* route declares (Dua AI by default). */
 private val agentArguments = listOf(
     navArgument("agentId") {
         type = NavType.StringType
@@ -304,7 +304,7 @@ private val agentArguments = listOf(
     },
     navArgument("name") {
         type = NavType.StringType
-        defaultValue = DUA_WORK_TITLE
+        defaultValue = DUA_AI_TITLE
     },
 )
 
@@ -312,7 +312,7 @@ private fun NavBackStackEntry.agentId(): String =
     arguments?.getString("agentId").orEmpty().ifBlank { AGENT_CHAT_ID }
 
 private fun NavBackStackEntry.agentName(): String =
-    arguments?.getString("name").orEmpty().ifBlank { DUA_WORK_TITLE }
+    arguments?.getString("name").orEmpty().ifBlank { DUA_AI_TITLE }
 
 /**
  * The dock tab a route belongs to, or null when the route is not one of the
@@ -558,7 +558,7 @@ fun DuaGenAINavHost(
     // The app launches into Dua home (greeting, starters, composer, pill).
     // Dua home's top bar has the Dua | Agent switch; from Agent home the
     // drawer's Dua | Agent toggle (TalkBack: "Switch to Dua mode") switches back.
-// The thread composer's agent tools — which Dua Agent skills are on and
+// The thread composer's agent tools — which Dua AI skills are on and
     // whether MCP tools are enabled. Hoisted here (not per thread) so the choice
     // is one app-wide setting every thread's composer reads. Default: all five
     // skills on, MCP on. Persisted, so it survives rotation and a restart.
@@ -720,12 +720,12 @@ fun DuaGenAINavHost(
                     // Home's own dock is a second HomeBottomNav, so it needs the
                     // same flag or the dot would appear on four tabs and not here.
                     hasUnreadSpace = hasUnreadSpace,
-                    // Both the hero card and the pinned "Dua Work" row open the
-                    // single official Dua Work engine thread ([AGENT_CHAT_ID]).
+                    // Both the hero card and the pinned "Dua AI" row open the
+                    // single official Dua AI engine thread ([AGENT_CHAT_ID]).
                     // The listed chats below use the same chat route as the drawer.
-                    onOpenDuaWorkChat = {
+                    onOpenDuaAiChat = {
                         navController.navigate(
-                            DuaGenAIRoutes.chat(AGENT_CHAT_ID, DUA_WORK_TITLE),
+                            DuaGenAIRoutes.chat(AGENT_CHAT_ID, DUA_AI_TITLE),
                         )
                     },
                     onOpenListedChat = { chatId, title ->
@@ -889,8 +889,8 @@ fun DuaGenAINavHost(
                     initialMessage = firstMessage.ifBlank { null },
                     // A new thread saved on the server appears in History.
                     onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
-                    // A saved Dua Work conversation opened from History stays on the engine.
-                    isDuaWorkConversation = isOfficialAgentId(
+                    // A saved Dua AI conversation opened from History stays on the engine.
+                    isDuaAiConversation = isOfficialAgentId(
                         (conversationsState as? ConversationsUiState.Loaded)
                             ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
                     ),

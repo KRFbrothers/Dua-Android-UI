@@ -6,7 +6,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * The Dua Work hero card and the nav bar's selected pill must be independent
+ * The Dua AI hero card and the nav bar's selected pill must be independent
  * tokens.
  *
  * They used to resolve to the same raw constant (`DuagenAIGreenSoft`) in the

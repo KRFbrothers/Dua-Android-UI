@@ -161,7 +161,7 @@ class AgentsViewModel(
 
     /**
      * A starter template: opens the new-schedule form with [prompt] for the
-     * official Dua Work agent, or the first agent when it is missing.
+     * official Dua AI agent, or the first agent when it is missing.
      */
     fun startTemplate(prompt: String) {
         val agents = _uiState.value.agents

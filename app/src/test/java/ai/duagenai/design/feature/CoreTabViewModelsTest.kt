@@ -244,7 +244,7 @@ class CoreTabViewModelsTest {
             dataSource = InMemoryAgentsDataSource(
                 listOf(
                     AgentItem(id = "a1", name = "Researcher"),
-                    AgentItem(id = "dua-work", name = "Dua Work", isOfficial = true),
+                    AgentItem(id = "dua-ai", name = "Dua AI", isOfficial = true),
                 ),
             ),
         )
@@ -252,7 +252,7 @@ class CoreTabViewModelsTest {
         vm.retry()
         advanceUntilIdle()
         repo.addTrigger("a1", "schedule", "0 8 * * *", "Morning summary", null, true)
-        repo.addTrigger("dua-work", "schedule", "0 18 * * *", "Evening brief", null, true)
+        repo.addTrigger("dua-ai", "schedule", "0 18 * * *", "Evening brief", null, true)
 
         assertEquals(null, vm.uiState.value.allTriggers)
         vm.loadAllTriggers()
@@ -271,7 +271,7 @@ class CoreTabViewModelsTest {
 
         vm.startTemplate("Every morning, summarize progress")
         advanceUntilIdle()
-        assertEquals("dua-work", vm.uiState.value.automationsAgentId)
+        assertEquals("dua-ai", vm.uiState.value.automationsAgentId)
         assertEquals("Every morning, summarize progress", vm.uiState.value.automationsDraft)
 
         vm.closeAutomations()
