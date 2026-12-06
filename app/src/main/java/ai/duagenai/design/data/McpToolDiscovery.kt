@@ -201,12 +201,16 @@ class McpToolDiscovery(
             }
 
             try {
-                val sessionId = initialize(url)
+                val sessionId = when (val handshake = initialize(url)) {
+                    is InitializeOutcome.Rejected -> return@withContext McpDiscoveryResult.Failed(
+                        message = handshake.message,
+                        retryable = handshake.retryable,
+                    )
+                    is InitializeOutcome.Accepted -> handshake.sessionId
+                }
                 val headers = buildMap {
                     sessionId?.let { put(SESSION_HEADER, it) }
-                    tokenProvider.token()?.trim()?.takeIf { it.isNotEmpty() }?.let {
-                        put("Authorization", "Bearer $it")
-                    }
+                    putAll(authHeaders())
                 }
                 val response = transport.post(
                     url,
@@ -251,12 +255,30 @@ class McpToolDiscovery(
         }
 
     /**
+     * The auth header, or nothing when there is no token.
+     *
+     * One function so `initialize`, `notifications/initialized` and `tools/list`
+     * cannot drift apart. They used to: `tools/list` sent the bearer token and
+     * `initialize` sent `emptyMap()`, so an auth-gated server answered the
+     * handshake with 401, no session id was issued, and the user was told the
+     * server had failed \u2014 with a token that was perfectly valid.
+     */
+    private fun authHeaders(): Map<String, String> {
+        val token = tokenProvider.token()?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyMap()
+        return mapOf("Authorization" to "Bearer $token")
+    }
+
+    /**
      * Runs the MCP handshake and returns the session id, if the server issued one.
      *
      * A server that does not require a session simply omits the header, and the
      * later calls go out without it \u2014 which is correct, not a failure.
+     *
+     * A non-2xx answer is NOT swallowed into `null`: a 401 here is the one
+     * failure the user can actually act on (their token is wrong or missing),
+     * and reporting it as a generic `tools/list` error hides that.
      */
-    private fun initialize(url: String): String? {
+    private fun initialize(url: String): InitializeOutcome {
         val body = rpcRequest(
             id = 1,
             method = "initialize",
@@ -266,8 +288,16 @@ class McpToolDiscovery(
                 put("clientInfo", JSONObject().put("name", CLIENT_NAME).put("version", CLIENT_VERSION))
             },
         )
-        val response = transport.post(url, body, emptyMap())
-        if (response.status !in 200..299) return null
+        val response = transport.post(url, body, authHeaders())
+        if (response.status !in 200..299) {
+            return InitializeOutcome.Rejected(
+                message = when (response.status) {
+                    401, 403 -> "Server ne token accept nahi kiya (HTTP ${response.status})."
+                    else -> "Server ne handshake pe HTTP ${response.status} diya."
+                },
+                retryable = response.status >= 500 || response.status == 429,
+            )
+        }
         val sessionId = response.headers[SESSION_HEADER.lowercase()]
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
@@ -282,10 +312,19 @@ class McpToolDiscovery(
                     .put("jsonrpc", "2.0")
                     .put("method", "notifications/initialized")
                     .toString(),
-                buildMap { sessionId?.let { put(SESSION_HEADER, it) } },
+                buildMap {
+                    sessionId?.let { put(SESSION_HEADER, it) }
+                    putAll(authHeaders())
+                },
             )
         }
-        return sessionId
+        return InitializeOutcome.Accepted(sessionId)
+    }
+
+    /** What the handshake produced: a session id, or the reason it was refused. */
+    private sealed interface InitializeOutcome {
+        data class Accepted(val sessionId: String?) : InitializeOutcome
+        data class Rejected(val message: String, val retryable: Boolean) : InitializeOutcome
     }
 
     /**
