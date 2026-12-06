@@ -146,6 +146,9 @@ import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIconButton
+import androidx.compose.ui.text.style.TextOverflow
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.
@@ -212,7 +215,6 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
     val invites = remember(invitesDataSource) { invitesDataSource ?: RemoteInvitesDataSource() }
     var showFriendCircle by rememberSaveable { mutableStateOf(false) }
     val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
@@ -243,38 +245,40 @@ fun SettingsScreen(
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            // Stitch "Settings": the round back button and the title on the
+            // plain background; search stays as the second round button.
             TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
+                    DuaIconButton(
+                        onClick = onBack,
+                        contentDescription = stringResource(R.string.back),
+                        modifier = Modifier.padding(start = spacing.smd),
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
                 },
                 actions = {
-                    IconButton(onClick = { searchFocus.requestFocus() }) {
-                        Icon(
-                            Icons.Filled.Search,
-                            contentDescription = stringResource(R.string.settings_search_action),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
+                    DuaIconButton(
+                        onClick = { searchFocus.requestFocus() },
+                        contentDescription = stringResource(R.string.settings_search_action),
+                        modifier = Modifier.padding(end = spacing.smd),
+                    ) {
+                        Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.atmosphereBase,
-                    scrolledContainerColor = palette.atmosphereBase,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
                 ),
             )
         },
@@ -291,41 +295,6 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .verticalScroll(scroll),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .teamilyCanvas(palette)
-                        .padding(horizontal = spacing.gutter, vertical = spacing.lg),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = openProfileLabel
-                            }
-                            .clickable(role = Role.Button, onClick = onOpenProfile),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        ProfileOrCubeAvatar(
-                            photoPath = photoPath,
-                            photoVersion = photoVersion,
-                            size = 96.dp,
-                            contentDescription = avatarCd,
-                        )
-                        Spacer(Modifier.height(spacing.md))
-                        Text(
-                            text = headerName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
                     Column(
                         modifier = Modifier.padding(
                             horizontal = spacing.gutter,
@@ -333,9 +302,55 @@ fun SettingsScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
+                        // The Stitch identity card: avatar, name and a chevron;
+                        // the whole card opens Profile.
+                        DuaCard(
+                            onClick = onOpenProfile,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = openProfileLabel
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(spacing.lg),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ProfileOrCubeAvatar(
+                                    photoPath = photoPath,
+                                    photoVersion = photoVersion,
+                                    size = 48.dp,
+                                    contentDescription = avatarCd,
+                                )
+                                Spacer(Modifier.width(spacing.s12))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = headerName,
+                                        style = DuaGenAITextStyles.rowTitle.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_edit_profile_subtitle),
+                                        style = DuaGenAITextStyles.snippet,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+
                         Text(
                             text = stringResource(R.string.settings_section_account),
-                            style = DuaGenAITextStyles.eyebrow,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Column(
@@ -409,19 +424,14 @@ fun SettingsScreen(
 
                         Text(
                             text = stringResource(R.string.settings_section_about),
-                            style = DuaGenAITextStyles.eyebrow,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        val isDark = DuaGenAITheme.isDark
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = segmentedShape(SegmentedItemPosition.Single),
-                            color = if (isDark) {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
@@ -467,7 +477,6 @@ fun SettingsScreen(
                             searchFocusRequester = searchFocus,
                         )
                     }
-                }
             }
         }
     }
@@ -1772,10 +1781,10 @@ internal enum class SegmentedItemPosition {
 }
 
 internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape = when (position) {
-    SegmentedItemPosition.Single -> RoundedCornerShape(20.dp)
+    SegmentedItemPosition.Single -> RoundedCornerShape(24.dp)
     SegmentedItemPosition.First -> RoundedCornerShape(
-        topStart = 20.dp,
-        topEnd = 20.dp,
+        topStart = 24.dp,
+        topEnd = 24.dp,
         bottomStart = 6.dp,
         bottomEnd = 6.dp,
     )
@@ -1783,8 +1792,8 @@ internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape
     SegmentedItemPosition.Last -> RoundedCornerShape(
         topStart = 6.dp,
         topEnd = 6.dp,
-        bottomStart = 20.dp,
-        bottomEnd = 20.dp,
+        bottomStart = 24.dp,
+        bottomEnd = 24.dp,
     )
 }
 
@@ -2305,18 +2314,11 @@ internal fun SettingsRow(
     position: SegmentedItemPosition? = null,
     shape: Shape = if (position != null) segmentedShape(position) else RoundedCornerShape(16.dp),
 ) {
-    val isDark = DuaGenAITheme.isDark
-    val containerColor = if (position != null) {
-        if (isDark) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
-    } else {
-        Color.Transparent
-    }
+    // Stitch "Settings" rows: a surface card with a 1dp outline when the row
+    // stands alone in a segmented group; transparent inside a grouped card.
+    val containerColor = if (position != null) MaterialTheme.colorScheme.surface else Color.Transparent
     val borderStroke = if (position != null) {
-        BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     } else {
         null
     }
@@ -2353,27 +2355,19 @@ internal fun SettingsRow(
                 leading()
                 Spacer(Modifier.width(16.dp))
             } else if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Bold,
                     ),
                     color = when {
                         titleColor != Color.Unspecified -> titleColor
