@@ -268,8 +268,6 @@ data class DuaGenAISizes(
     val radiusField: Dp = 28.dp,
 
     /* ---- Elevation ---- */
-    /** 4dp — the hero card's dark-theme shadow. */
-    val elevationCard: Dp = 4.dp,
 
     /* ---- The filter glyph's three bars, longest on top ---- */
     /** 15dp — the filter glyph's top bar. */
