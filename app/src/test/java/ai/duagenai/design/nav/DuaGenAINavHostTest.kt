@@ -1124,8 +1124,7 @@ class DuaGenAINavHostTest {
         // Freeze primary stays #087C45 in both schemes.
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), light.primary)
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), dark.primary)
-        // Dialog container (surfaceContainerHigh) comes from the palette, not M3
-        // baseline: the Stitch DESIGN.md values #EAEFEB (light) / #282E2C (dark).
+        // Dialog container (surfaceContainerHigh) comes from the palette, not M3 baseline (Stitch #EAEFEB / #282E2C).
         org.junit.Assert.assertEquals(lp.searchFill, light.surfaceContainerHigh)
         org.junit.Assert.assertEquals(dp.listCard, dark.surfaceContainerHigh)
         val lightRoles = listOf(
@@ -1138,10 +1137,7 @@ class DuaGenAINavHostTest {
             dark.surfaceContainerHigh, dark.surfaceContainerHighest, dark.surfaceDim,
             dark.surfaceBright, dark.surfaceTint,
         )
-        val lightTokens = setOf(
-            lp.bgSurface, ai.duagenai.design.core.designsystem.DuagenAICanvas,
-            lp.surfaceRecessed, lp.searchFill, lp.bgCanvas, lp.accent,
-        )
+        val lightTokens = setOf(lp.bgSurface, ai.duagenai.design.core.designsystem.DuagenAICanvas, lp.surfaceRecessed, lp.searchFill, lp.bgCanvas, lp.accent)
         val darkTokens = setOf(dp.surfaceRecessed, dp.bgCanvas, dp.bgSurface, dp.listCard, dp.chromeFill, dp.accent)
         org.junit.Assert.assertTrue(lightTokens.containsAll(lightRoles))
         org.junit.Assert.assertTrue(darkTokens.containsAll(darkRoles))
