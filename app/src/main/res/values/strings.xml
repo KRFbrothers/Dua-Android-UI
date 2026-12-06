@@ -1003,4 +1003,13 @@
     <string name="onboarding_memory_card_title">Space Memory</string>
     <string name="onboarding_memory_card_pill">Synced</string>
     <string name="onboarding_memory_card_body">Your preferences and notes stay remembered across every chat.</string>
+    <string name="meeting_notes_title">Meeting Notes</string>
+    <string name="meeting_notes_ask_dua">Ask Dua about this meeting</string>
+    <string name="meeting_notes_action_items">Action Items</string>
+    <string name="meeting_notes_highlights">Transcript Highlights</string>
+    <string name="meeting_notes_highlight_label">%1$s · %2$s</string>
+    <string name="meeting_notes_sample">Sample</string>
+    <string name="meeting_notes_play">Play recording</string>
+    <string name="meeting_notes_pause">Pause recording</string>
+    <string name="meeting_notes_ask_prompt">Tell me about the meeting \"%1$s\": what was decided and what is still open?</string>
 </resources>

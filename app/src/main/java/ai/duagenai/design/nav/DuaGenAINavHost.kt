@@ -146,6 +146,8 @@ import ai.duagenai.design.screens.ConnectorRow
 import ai.duagenai.design.screens.ThemeMode
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
+import ai.duagenai.design.screens.MeetingNotesScreen
+import ai.duagenai.design.screens.sampleMeetingNote
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import kotlinx.coroutines.launch
@@ -253,6 +255,7 @@ object DuaGenAIRoutes {
     const val AGENT_LIVE_SITES = "agent/live_sites$AGENT_ARGS"
     const val AGENT_MAIL = "agent/mail$AGENT_ARGS"
     const val AGENT_NEW_GROUP = "agent/new_group$AGENT_ARGS"
+    const val MEETING_NOTES = "agent/meeting_notes$AGENT_ARGS"
 
     /**
      * Builds one of the AGENT_* routes for [agentId] / [name]. Both are
@@ -1024,10 +1027,24 @@ fun DuaGenAINavHost(
                                     AgentWorkspaceDestination.Mail -> DuaGenAIRoutes.AGENT_MAIL
                                     AgentWorkspaceDestination.Artifacts -> DuaGenAIRoutes.AGENT_ARTIFACTS
                                     AgentWorkspaceDestination.AgentApi -> DuaGenAIRoutes.AGENT_API
+                                    AgentWorkspaceDestination.MeetingNotes -> DuaGenAIRoutes.MEETING_NOTES
                                 },
                                 id,
                                 name,
                             ),
+                        )
+                    },
+                )
+            }
+            composable(DuaGenAIRoutes.MEETING_NOTES, arguments = agentArguments) {
+                // No meetings API yet: the screen shows the labelled sample meeting.
+                val askPrompt = stringResource(R.string.meeting_notes_ask_prompt, sampleMeetingNote.title)
+                MeetingNotesScreen(
+                    note = sampleMeetingNote,
+                    onBack = { navController.popBackStack() },
+                    onAskDua = {
+                        navController.navigate(
+                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE, askPrompt),
                         )
                     },
                 )
