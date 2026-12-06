@@ -214,8 +214,7 @@ data class TeamilyPalette(
     val notificationOutline: Color,
     /** Ring around the agent-home avatar online dot. Reference header #1D2220. */
     val avatarOnlineRing: Color,
-    /** `--nv-shadow-resting` for glass cards. */
-    val restingShadowElevation: Dp,
+    /** `--nv-shadow-resting` colours for glass cards. */
     val restingShadowAmbient: Color,
     val restingShadowSpot: Color,
     /** `--nv-primary-shadow-hover` green glow. Null disables it. */
@@ -378,7 +377,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     notificationOutline = Color(0xFF141816),
     // Matches the dark header (= canvas).
     avatarOnlineRing = Color(0xFF1D2120),
-    restingShadowElevation = 6.dp,
     restingShadowAmbient = Color(0x55000000),
     restingShadowSpot = Color(0x88000000),
     // Subtle emerald ambient glow under the Send disc / primary CTAs.
@@ -527,7 +525,6 @@ val TeamilyLightPalette = TeamilyPalette(
     // --nv-notification-outline = --nv-neutral-0.
     notificationOutline = Color(0xFFFFFFFF),
     avatarOnlineRing = Color(0xFFEEF2EF),
-    restingShadowElevation = 4.dp,
     restingShadowAmbient = Color(0x0A284735),
     restingShadowSpot = Color(0x1F284735),
     // --nv-primary-shadow-hover: #06482a33 ambient, #087c4566 spot
