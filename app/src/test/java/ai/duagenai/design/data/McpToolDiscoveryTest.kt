@@ -241,4 +241,105 @@ class McpToolDiscoveryTest {
 
         assertEquals(1, (result as McpDiscoveryResult.Found).tools.size)
     }
+
+    // ---- The auth header on the handshake ------------------------------------
+    //
+    // The bug this pins: `tools/list` sent `Authorization: Bearer <token>` and
+    // `initialize` sent `emptyMap()`. An auth-gated server answered the
+    // handshake with 401, no session id was issued, and the user was told the
+    // server had failed while their token was perfectly valid.
+
+    @Test
+    fun `initialize carries the same bearer token as tools list`() = runBlocking {
+        val server = FakeServer { method, _ ->
+            when (method) {
+                "initialize" -> McpHttpResponse(200, """{"jsonrpc":"2.0","id":1,"result":{}}""")
+                "notifications/initialized" -> McpHttpResponse(202, "")
+                else -> jsonRpc("""{"tools":[{"name":"a"}]}""")
+            }
+        }
+
+        McpToolDiscovery(server, TokenProvider { "tok-abc" })
+            .discover("http", "https://mcp.example.com/rpc")
+
+        assertEquals(
+            listOf("initialize", "notifications/initialized", "tools/list"),
+            server.methods,
+        )
+        server.headers.forEachIndexed { index, headers ->
+            assertEquals(
+                "call ${server.methods[index]} must carry the token",
+                "Bearer tok-abc",
+                headers["Authorization"],
+            )
+        }
+    }
+
+    @Test
+    fun `a 401 on initialize is reported as a token problem, not a broken server`() = runBlocking {
+        val server = FakeServer { method, _ ->
+            if (method == "initialize") McpHttpResponse(401, """{"error":"unauthorized"}""")
+            else error("tools/list must not run after a refused handshake")
+        }
+
+        val result = McpToolDiscovery(server, TokenProvider { "stale" })
+            .discover("http", "https://mcp.example.com/rpc")
+
+        assertTrue("expected Failed, got $result", result is McpDiscoveryResult.Failed)
+        val failed = result as McpDiscoveryResult.Failed
+        assertTrue(
+            "the message must name the token, got: ${failed.message}",
+            failed.message.contains("token"),
+        )
+        assertFalse("a bad token is not worth retrying", failed.retryable)
+        assertFalse("the message must not leak a hostname", failed.message.contains("mcp.example.com"))
+        assertEquals("no tools/list after a refused handshake", listOf("initialize"), server.methods)
+    }
+
+    @Test
+    fun `a 500 on initialize is a retryable failure`() = runBlocking {
+        val server = FakeServer { _, _ -> McpHttpResponse(503, "cold start") }
+
+        val result = McpToolDiscovery(server, TokenProvider { "tok" })
+            .discover("http", "https://mcp.example.com/rpc")
+
+        assertTrue(result is McpDiscoveryResult.Failed)
+        assertTrue("a 5xx handshake is worth retrying", (result as McpDiscoveryResult.Failed).retryable)
+    }
+
+    @Test
+    fun `no token means no Authorization header at all`() = runBlocking {
+        val server = FakeServer { method, _ ->
+            when (method) {
+                "initialize" -> McpHttpResponse(200, """{"jsonrpc":"2.0","id":1,"result":{}}""")
+                "notifications/initialized" -> McpHttpResponse(202, "")
+                else -> jsonRpc("""{"tools":[]}""")
+            }
+        }
+
+        McpToolDiscovery(server, TokenProvider { null })
+            .discover("http", "https://mcp.example.com/rpc")
+
+        server.headers.forEach { headers ->
+            assertFalse("an anonymous server must not get an empty bearer", headers.containsKey("Authorization"))
+        }
+    }
+
+    @Test
+    fun `a blank token is treated as no token`() = runBlocking {
+        val server = FakeServer { method, _ ->
+            when (method) {
+                "initialize" -> McpHttpResponse(200, """{"jsonrpc":"2.0","id":1,"result":{}}""")
+                "notifications/initialized" -> McpHttpResponse(202, "")
+                else -> jsonRpc("""{"tools":[]}""")
+            }
+        }
+
+        McpToolDiscovery(server, TokenProvider { "   " })
+            .discover("http", "https://mcp.example.com/rpc")
+
+        server.headers.forEach { headers ->
+            assertFalse("whitespace is not a token", headers.containsKey("Authorization"))
+        }
+    }
 }

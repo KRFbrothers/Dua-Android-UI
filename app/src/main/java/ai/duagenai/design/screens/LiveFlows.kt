@@ -14,6 +14,7 @@ import ai.duagenai.design.data.McpToolDiscovery
 import ai.duagenai.design.data.McpToolInfo
 import ai.duagenai.design.data.RuntimeProbe
 import ai.duagenai.design.data.RuntimeStatus
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -1601,7 +1602,10 @@ internal fun SkillConfigScreen(
     // asking (in flight / found / failed / cannot be probed); the count itself
     // is written back into `mcpServers`, so it survives rotation through
     // [McpServerListSaver] while the probe state does not need to.
-    val discovery = remember { McpToolDiscovery() }
+    // The token seam is wired here, not left at its anonymous default: an
+    // auth-gated MCP server refuses the `initialize` handshake without it, and
+    // the failure then looks like a broken server rather than a missing token.
+    val discovery = remember { McpToolDiscovery(tokenProvider = TokenStore.provider) }
     val scope = rememberCoroutineScope()
     var mcpProbes by remember { mutableStateOf<Map<String, McpProbeState>>(emptyMap()) }
 
