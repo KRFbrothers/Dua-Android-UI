@@ -169,7 +169,7 @@ class ChatTranscriptStore : ViewModel() {
  *  Live chat — one turn against dua-backend.
  *
  *  A normal thread goes to the Node API (`mode: "auto"`, `stream: false`).
- *  Dua Work ([AGENT_CHAT_ID] / [OFFICIAL_AGENT_ID]) goes to the Python engine
+ *  Dua AI ([AGENT_CHAT_ID] / [OFFICIAL_AGENT_ID]) goes to the Python engine
  *  (`mode: "agent"`, `stream: true`) with the enabled skill ids. The screen
  *  stays on the canned offline reply until a session token exists, unless a
  *  caller injects a source.
@@ -178,9 +178,9 @@ class ChatTranscriptStore : ViewModel() {
 /**
  * Sends one user turn and returns the assistant text.
  *
- * @param skills the enabled Dua Work skill ids. A normal thread ignores them.
+ * @param skills the enabled Dua AI skill ids. A normal thread ignores them.
  * @param history the turns the user saw BEFORE [text], oldest first. Only the
- *   Dua Work engine thread sends them (see [chatHistoryTurns]); a normal Node
+ *   Dua AI engine thread sends them (see [chatHistoryTurns]); a normal Node
  *   thread ignores them, so its payload is unchanged. Defaults to empty.
  *
  * The overloads that take a `conversationId` are what the chat screen calls.
@@ -509,7 +509,7 @@ class RemoteChatDataSource(
 }
 
 /**
- * Dua Work's chat route: the Node API's agent gateway, not the engine.
+ * Dua AI's chat route: the Node API's agent gateway, not the engine.
  *
  * dua-api checks the session, friend-circle membership and the daily quota
  * there, then forwards the same body to the Python engine's `/api/chat`
@@ -534,7 +534,7 @@ private val CONVERSATION_UUID =
  *
  * [conversationId] (the caller's active thread UUID) wins; otherwise the
  * [chatId] is used when it is itself a UUID. Null, blank and non-UUID values
- * (local route ids such as `chat_agent`, `dua-work`, `dua-<uuid>`,
+ * (local route ids such as `chat_agent`, `dua-ai`, `dua-<uuid>`,
  * `group_<uuid>`, `made_agent_…`) give null, and the key is omitted.
  */
 /** Route-id prefixes the app gives a thread it creates locally, each followed by a UUID. */
@@ -547,7 +547,7 @@ private val LOCAL_CONVERSATION_PREFIXES = listOf("dua-", GROUP_CHAT_PREFIX)
  * - a thread the app made (`dua-<uuid>` from Home, `group_<uuid>` from New
  *   Group) keeps the UUID after its prefix, so it is saved on the server under
  *   that UUID while the route id keeps its prefix for the UI;
- * - anything else (`chat_…`, `dua-work`, `made_agent_…`) has none.
+ * - anything else (`chat_…`, `dua-ai`, `made_agent_…`) has none.
  *
  * Only for creating or loading the server row. A request sends this id as
  * `conversation_id` only once the row exists ([chatConversationId] never
@@ -569,7 +569,7 @@ internal fun chatConversationId(conversationId: String?, chatId: String): String
     listOfNotNull(conversationId?.trim(), chatId.trim())
         .firstOrNull { CONVERSATION_UUID.matches(it) }
 
-/** At most this many prior turns go to the engine with a Dua Work message. */
+/** At most this many prior turns go to the engine with a Dua AI message. */
 internal const val CHAT_HISTORY_MAX_TURNS = 20
 
 /** Longest prior user turn the Node API accepts. */
@@ -616,7 +616,7 @@ internal fun chatHistoryTurns(history: List<SavedMessage>): JSONArray {
 }
 
 /**
- * The turns the user saw before [text], for the next Dua Work request.
+ * The turns the user saw before [text], for the next Dua AI request.
  *
  * [transcript] is the thread as it is in the store when the reply starts.
  * - A normal send ([alreadyRecorded] = false) reads the store BEFORE the new

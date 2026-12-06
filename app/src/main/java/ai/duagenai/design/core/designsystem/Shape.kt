@@ -31,6 +31,6 @@ object DuagenAIShapeTokens {
     // User ka bubble ek 18dp pill hai.
     val chatBubbleMe = RoundedCornerShape(18.dp)
 
-    // Agent ka message ek 24dp outlined card hai (Stitch "Dua Agent Chat").
+    // Agent ka message ek 24dp outlined card hai (Stitch "Dua AI Chat").
     val chatBubbleAgent = RoundedCornerShape(24.dp)
 }

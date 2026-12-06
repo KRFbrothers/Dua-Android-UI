@@ -106,10 +106,10 @@ import androidx.compose.foundation.layout.PaddingValues
  *    default". So the sheet shows the none state instead of inventing servers.
  * ==========================================================================*/
 
-/** One of the skills installed inside Dua Agent. Clients send the id. */
+/** One of the skills installed inside Dua AI. Clients send the id. */
 data class DuaAgentSkill(val id: String, val title: String, val summary: String)
 
-/** The five Dua Agent skills — mirrored from Dua-ai's `DuaAgentSkills`. */
+/** The five Dua AI skills — mirrored from Dua-ai's `DuaAgentSkills`. */
 object DuaAgentSkills {
     val all = listOf(
         DuaAgentSkill("frontend-developer", "Frontend Developer", "UI, screens, design implementation, web pages"),
@@ -797,7 +797,7 @@ private fun QuickActionSheetPreview() {
     }
 }
 
-/** The Skills sheet: one 48dp+ switch row per Dua Agent skill. */
+/** The Skills sheet: one 48dp+ switch row per Dua AI skill. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComposerSkillsSheet(

@@ -23,7 +23,7 @@ import androidx.compose.runtime.Immutable
  *   null when the failure is not retryable (or there is no failure).
  * @property errorMessage the error bubble's sentence (from `strings.xml` or a
  *   safe server message), or null when there is no failure.
- * @property isOfficialAgent the Dua Work thread (home or a saved Dua Work
+ * @property isOfficialAgent the Dua AI thread (home or a saved Dua AI
  *   conversation): drives the header badge and the engine routing.
  * @property remoteSkills the signed-in user's skills for the Skills sheet, or
  *   null until fetched / when signed out.

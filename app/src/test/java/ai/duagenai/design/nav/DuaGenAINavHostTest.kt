@@ -83,7 +83,6 @@ import ai.duagenai.design.data.InMemoryConversationsDataSource
 import ai.duagenai.design.data.AgentsDataSource
 import kotlinx.coroutines.CompletableDeferred
 import ai.duagenai.design.data.InMemoryAgentsDataSource
-import ai.duagenai.design.data.LEGACY_OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.parseMessages
@@ -112,8 +111,8 @@ import ai.duagenai.design.screens.SETTINGS_SIGN_OUT_LABEL
 import ai.duagenai.design.screens.SettingsScreen
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_WORK_HERO_SUBTITLE
-import ai.duagenai.design.screens.DUA_WORK_TITLE
+import ai.duagenai.design.screens.DUA_AI_HERO_SUBTITLE
+import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -195,10 +194,10 @@ import ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG
  *
  *  AGENT'S OWN THREAD
  *  ------------------
- *  Dua Work has a conversation of its own (single official pinned agent).
- *  Both the hero card and the pinned "Dua Work" row open it through the SAME
+ *  Dua AI has a conversation of its own (single official pinned agent).
+ *  Both the hero card and the pinned "Dua AI" row open it through the SAME
  *  `chat/{chatId}` route every other thread uses, with [AGENT_CHAT_ID]. No
- *  new route was invented. Dua Work's pain area holds Agent's and the user's
+ *  new route was invented. Dua AI's pain area holds Agent's and the user's
  *  messages, and it carries the composer.
  *
  *  THE MEMORY TAB, THE FILTER AND THE INERT GUARD
@@ -271,11 +270,11 @@ private const val COMPOSER_PLACEHOLDER = "Type a message..."
 private const val AGENT_COMPOSER_HINT = "Ask Dua..."
 
 /**
- * The Agent-home hero card's title and subtitle (Dua Work — the single
+ * The Agent-home hero card's title and subtitle (Dua AI — the single
  * official pinned agent).
  */
-private const val AGENT_ROLE_LINE = DUA_WORK_TITLE
-private const val HERO_SUBTITLE = DUA_WORK_HERO_SUBTITLE
+private const val AGENT_ROLE_LINE = DUA_AI_TITLE
+private const val HERO_SUBTITLE = DUA_AI_HERO_SUBTITLE
 
 /** Agent home's section headers and header brand. */
 private const val PINNED_HEADER = "Pinned \u00b7 1"
@@ -978,7 +977,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(MCP_LABEL, 0)
     }
 
-    /** Opens Dua Work's thread the way a user does: Agent mode -> pinned row. */
+    /** Opens Dua AI's thread the way a user does: Agent mode -> pinned row. */
     private fun openAgentThread() {
         launch()
         switchTo(HomeMode.Agent)
@@ -1190,7 +1189,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Settings", 1)
         assertVisibleDescCount("New chat", 0)
 
-        // Dua's pill carries no Skills / MCP icons (Dua Agent capabilities).
+        // Dua's pill carries no Skills / MCP icons (Dua AI capabilities).
         // Attach (+) and Voice are announced ENABLED now: + opens the Quick
         // Actions sheet and Voice explains "coming soon" on tap.
         assertVisibleDescCount(SKILLS_LABEL, 0)
@@ -1312,16 +1311,16 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Agent)
 
         // The reference's chat-list home: search row, hero card, the (empty)
-        // Chats section, and the floating dock. Dua Work appears once, on the
+        // Chats section, and the floating dock. Dua AI appears once, on the
         // hero card; the Pinned section is absent because nothing is pinned.
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
         assertNotVisible(PINNED_HEADER)
         assertEquals(
-            "Dua Work must render once, on the hero card only",
+            "Dua AI must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
+            compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         compose.onNodeWithTag("home_hero_card").assertExists()
         // The hero avatar carries the reference's verified badge.
@@ -1505,14 +1504,14 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Agent mode").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.HOME, currentRoute())
-        // Agent home: menu, brand, +, search, Dua Work hero, Chats, dock.
+        // Agent home: menu, brand, +, search, Dua AI hero, Chats, dock.
         assertVisibleDescCount("Open menu", 1)
         assertVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
-        // Dua Work lives on the hero card only; no Pinned section without
+        // Dua AI lives on the hero card only; no Pinned section without
         // real pinned chats.
         assertNotVisible(PINNED_HEADER)
         assertVisible(CHATS_HEADER)
@@ -1990,7 +1989,7 @@ class DuaGenAINavHostTest {
         //
         // Note we deliberately do NOT assert on the title's measured width. A
         // Compose Text reports its intrinsic (text) width, not the width it was
-        // offered, so a short title like "Dua Work" never fills
+        // offered, so a short title like "Dua AI" never fills
         // the card even when nothing competes with it. Asserting a width
         // fraction tests the string, not the layout.
         val textNodesInCard = compose
@@ -3833,7 +3832,7 @@ class DuaGenAINavHostTest {
     // ------------------------------------------------- Agent's own thread
 
     /**
-     * The hero card opens Dua Work's official thread.
+     * The hero card opens Dua AI's official thread.
      *
      * That thread is [AGENT_CHAT_ID], so a signed-in send posts `mode: "agent"`
      * and the skill ids to the engine. It uses the same `chat/{chatId}` route
@@ -3857,18 +3856,18 @@ class DuaGenAINavHostTest {
         )
         val args = navController.currentBackStackEntry?.arguments
         assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
-        assertEquals(DUA_WORK_TITLE, args?.getString("title"))
+        assertEquals(DUA_AI_TITLE, args?.getString("title"))
     }
 
     /**
-     * The hero card opens Dua Work's thread.
+     * The hero card opens Dua AI's thread.
      *
      * The id is [AGENT_CHAT_ID], which is what sends `mode: "agent"` and the
      * skill ids to the engine. The Pinned section no longer carries a second
-     * Dua Work row, so the hero card is the one entry point.
+     * Dua AI row, so the hero card is the one entry point.
      */
     @Test
-    fun tappingTheDuaWorkHeroCardOpensTheAgentThread() {
+    fun tappingTheDuaAiHeroCardOpensTheAgentThread() {
         launch()
         switchTo(HomeMode.Agent)
 
@@ -3879,7 +3878,7 @@ class DuaGenAINavHostTest {
         assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
         val args = navController.currentBackStackEntry?.arguments
         assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
-        assertEquals(DUA_WORK_TITLE, args?.getString("title"))
+        assertEquals(DUA_AI_TITLE, args?.getString("title"))
     }
 
     /** One of the listed chats opens its own existing thread id. */
@@ -3917,8 +3916,8 @@ class DuaGenAINavHostTest {
         // The thread is open…
         assertOnChat()
 
-        // …it is Dua Work's, so its top bar carries that name…
-        assertVisible(DUA_WORK_TITLE)
+        // …it is Dua AI's, so its top bar carries that name…
+        assertVisible(DUA_AI_TITLE)
 
         // …and the pain area is the honest empty thread, not a scripted
         // dialogue. Saying something fills it — that flow has its own test.
@@ -3999,7 +3998,7 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Quick Actions' Skills row opens the Skills sheet: five Dua Agent skills, all on, toggleable. */
+    /** Quick Actions' Skills row opens the Skills sheet: five Dua AI skills, all on, toggleable. */
     @Test
     fun thePlusSheetOpensTheSkillsSheetAndTogglesASkill() {
         openAgentThread()
@@ -4929,7 +4928,7 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * A normal thread posts `mode: "auto"` to the API. Dua Work posts
+     * A normal thread posts `mode: "auto"` to the API. Dua AI posts
      * `mode: "agent"` plus the skill ids to the engine, and SSE text chunks
      * are joined. A non-SSE agent body falls back to `{"text":"..."}`.
      */
@@ -4962,7 +4961,7 @@ class DuaGenAINavHostTest {
         assertEquals("from api", auto)
         assertEquals("Hello world", agent)
         assertEquals("https://api.example/api/chat", transport.calls[0].second)
-        // Dua Work goes through the Node agent gateway (friend circle + daily quota), not the engine host.
+        // Dua AI goes through the Node agent gateway (friend circle + daily quota), not the engine host.
         assertEquals("https://api.example/api/agent/chat", transport.calls[1].second)
 
         val autoBody = JSONObject(transport.bodies[0]!!)
@@ -5100,9 +5099,9 @@ class DuaGenAINavHostTest {
 
     // ------------------------------------------- genuine Teamily UI wiring
 
-    /** The hero card opens Dua Work's official thread, where sending yields an agent reply. */
+    /** The hero card opens Dua AI's official thread, where sending yields an agent reply. */
     @Test
-    fun heroCardOpensDuaWorkOfficialThreadAndSendsMessage() {
+    fun heroCardOpensDuaAiOfficialThreadAndSendsMessage() {
         TokenStore.token = null
         launch()
         switchTo(HomeMode.Agent)
@@ -5113,10 +5112,10 @@ class DuaGenAINavHostTest {
             navController.currentBackStackEntry?.arguments?.getString("chatId"),
         )
         assertEquals(
-            DUA_WORK_TITLE,
+            DUA_AI_TITLE,
             navController.currentBackStackEntry?.arguments?.getString("title"),
         )
-        assertVisible(DUA_WORK_TITLE)
+        assertVisible(DUA_AI_TITLE)
         assertVisible("No messages yet")
         compose.onNode(hasSetTextAction()).performTextInput("Plan our sprint")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
@@ -5127,7 +5126,7 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Dua Work's thread header pill: verified check; avatar/name open Dua
+     * Dua AI's thread header pill: verified check; avatar/name open Dua
      * Work's profile, whose robot action opens the workspace.
      */
     @Test
@@ -5135,14 +5134,14 @@ class DuaGenAINavHostTest {
         openAgentThread()
         assertVisibleDescCount("Verified", 1)
         assertVisible("Invite")
-        clickVisibleText(DUA_WORK_TITLE)
+        clickVisibleText(DUA_AI_TITLE)
         assertEquals(DuaGenAIRoutes.AGENT_PROFILE, currentRoute())
         assertEquals(AGENT_CHAT_ID, navController.currentBackStackEntry?.arguments?.getString("agentId"))
         compose.onNodeWithContentDescription("Open agent workspace").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.AGENT_WORKSPACE, currentRoute())
         assertVisible("Agent workspace")
-        assertVisible(DUA_WORK_TITLE)
+        assertVisible(DUA_AI_TITLE)
     }
 
     // ------------------------------------- every agent: profile & workspace
@@ -5163,7 +5162,7 @@ class DuaGenAINavHostTest {
         clickVisibleText("Webpage Developer")
     }
 
-    /** A regular agent's header pill opens THAT agent's profile, not Dua Work's. */
+    /** A regular agent's header pill opens THAT agent's profile, not Dua AI's. */
     @Test
     fun aRegularAgentsHeaderOpensItsOwnProfile() {
         launch()
@@ -5177,7 +5176,7 @@ class DuaGenAINavHostTest {
         assertEquals("chat_webpage_developer", args?.getString("agentId"))
         assertEquals("Webpage Developer", args?.getString("name"))
         assertTrue(compose.onAllNodesWithText("Webpage Developer").fetchSemanticsNodes().count { isOnScreen(it) } >= 2)
-        assertNotVisible(DUA_WORK_TITLE)
+        assertNotVisible(DUA_AI_TITLE)
         assertVisible("AI")
     }
 
@@ -5342,7 +5341,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Pin to Top").assertIsOn()
     }
 
-    /** The agent's workspace and Overview carry its name, not "Dua Work". */
+    /** The agent's workspace and Overview carry its name, not "Dua AI". */
     @Test
     fun workspaceAndOverviewShowTheAgentsName() {
         openWebpageDeveloperProfile()
@@ -5351,14 +5350,14 @@ class DuaGenAINavHostTest {
         assertEquals(DuaGenAIRoutes.AGENT_WORKSPACE, currentRoute())
         assertVisible("Agent workspace")
         assertVisible("Webpage Developer")
-        assertNotVisible(DUA_WORK_TITLE)
+        assertNotVisible(DUA_AI_TITLE)
 
         compose.onNodeWithText("Overview").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.AGENT_OVERVIEW, currentRoute())
         assertVisible("Pick up where Webpage Developer left off")
         assertVisible("Webpage Developer")
-        assertNotVisible("Pick up where Dua Work left off")
+        assertNotVisible("Pick up where Dua AI left off")
     }
 
     /** Waits for the switch labelled [label] to read On (Mute / Pin persist asynchronously). */
@@ -5723,14 +5722,14 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * HomeScreen renders Dua Work once (the hero card), includes pinned
+     * HomeScreen renders Dua AI once (the hero card), includes pinned
      * conversations in `Pinned \u00b7 <count>`, renders non-pinned conversations
      * in `Chats \u00b7 <count>`, preserves collapse/expand, and wires the hero
      * and regular-row clicks.
      */
     @Test
-    fun homeScreenRendersDuaWorkHeroPinnedAndRegularChatsAndCollapse() {
-        var duaWorkClicks = 0
+    fun homeScreenRendersDuaAiHeroPinnedAndRegularChatsAndCollapse() {
+        var duaAiClicks = 0
         val listedClicks = mutableListOf<Pair<String, String>>()
         val items = listOf(
             ConversationItem(id = "chat_pin_1", title = "Launch Checklist", pinned = true),
@@ -5742,7 +5741,7 @@ class DuaGenAINavHostTest {
                 HomeScreen(
                     mode = HomeMode.Agent,
                     conversations = items,
-                    onOpenDuaWorkChat = { duaWorkClicks++ },
+                    onOpenDuaAiChat = { duaAiClicks++ },
                     onOpenListedChat = { chatId, title -> listedClicks += chatId to title },
                 )
             }
@@ -5751,12 +5750,12 @@ class DuaGenAINavHostTest {
 
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
-        // Dua Work appears exactly once: the hero card. The Pinned section
+        // Dua AI appears exactly once: the hero card. The Pinned section
         // holds only real pinned chats, so its count is the real one.
         assertEquals(
-            "Dua Work must render once, on the hero card only",
+            "Dua AI must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(DUA_WORK_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
+            compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         assertVisible("Pinned \u00b7 1")
         assertVisible("Launch Checklist")
@@ -5768,7 +5767,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.onNodeWithText("Research Notes").performClick()
         compose.waitForIdle()
-        assertEquals(1, duaWorkClicks)
+        assertEquals(1, duaAiClicks)
         assertEquals(listOf("chat_reg_1" to "Research Notes"), listedClicks)
 
         compose.onNodeWithText("Pinned \u00b7 1").performClick()
@@ -5782,34 +5781,35 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Official agent helpers recognize `"dua-work"` and fallback `"dua-agent"`
-     * while rejecting non-official agent ids, map backend agentIds cleanly,
-     * route official chats to the engine, and protect official agents from
-     * deletion.
+     * The official agent is `"dua-ai"` and nothing else: any other id is not
+     * official, is not mapped to Dua AI, is not routed to the agent gateway and
+     * can be deleted like any other agent. There is no legacy alias.
      */
     @Test
-    fun officialAgentMappingSupportsDuaWorkAndLegacyFallback() {
+    fun officialAgentMappingIsDuaAiOnly() {
         val customAgentId = "custom-agent"
+        val otherIds = listOf("dua", "dua-ai-old", "agent")
+        assertEquals("dua-ai", OFFICIAL_AGENT_ID)
         assertTrue(isOfficialAgentId(OFFICIAL_AGENT_ID))
-        assertTrue(isOfficialAgentId(LEGACY_OFFICIAL_AGENT_ID))
         assertFalse(isOfficialAgentId(customAgentId))
+        otherIds.forEach { assertFalse(it, isOfficialAgentId(it)) }
 
         assertTrue(isOfficialAgentThread(AGENT_CHAT_ID))
         assertTrue(isOfficialAgentThread(OFFICIAL_AGENT_ID))
-        assertTrue(isOfficialAgentThread(LEGACY_OFFICIAL_AGENT_ID))
         assertFalse(isOfficialAgentThread(customAgentId))
+        otherIds.forEach { assertFalse(it, isOfficialAgentThread(it)) }
 
         val body = """
             {"messages":[
-              {"role":"assistant","content":"hi","agentId":"dua-work","createdAt":"1"},
-              {"role":"assistant","content":"legacy","agentId":"dua-agent","createdAt":"2"},
+              {"role":"assistant","content":"hi","agentId":"dua-ai","createdAt":"1"},
+              {"role":"assistant","content":"old","agentId":"old-agent","createdAt":"2"},
               {"role":"assistant","content":"custom","agentId":"$customAgentId","createdAt":"3"}
             ]}
         """.trimIndent()
         val parsed = parseMessages(body)
         assertEquals(3, parsed.size)
-        assertEquals(DUA_WORK_TITLE, parsed[0].agentName)
-        assertEquals(DUA_WORK_TITLE, parsed[1].agentName)
+        assertEquals("Dua AI", parsed[0].agentName)
+        assertEquals("old-agent", parsed[1].agentName)
         assertEquals(customAgentId, parsed[2].agentName)
 
         val prevApi = ApiConfig.overrideBaseUrl
@@ -5829,11 +5829,11 @@ class DuaGenAINavHostTest {
             )
             runBlocking {
                 source.sendMessage(OFFICIAL_AGENT_ID, "a", emptySet())
-                source.sendMessage(LEGACY_OFFICIAL_AGENT_ID, "b", emptySet())
+                source.sendMessage("old-agent", "b", emptySet())
                 source.sendMessage(customAgentId, "c", emptySet())
             }
             assertEquals("https://api.example/api/agent/chat", transport.calls[0].second)
-            assertEquals("https://api.example/api/agent/chat", transport.calls[1].second)
+            assertEquals("https://api.example/api/chat", transport.calls[1].second)
             assertEquals("https://api.example/api/chat", transport.calls[2].second)
         } finally {
             ApiConfig.overrideBaseUrl = prevApi
@@ -5842,18 +5842,17 @@ class DuaGenAINavHostTest {
 
         val ds = InMemoryAgentsDataSource(
             seed = listOf(
-                AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_WORK_TITLE),
-                AgentItem(id = LEGACY_OFFICIAL_AGENT_ID, name = DUA_WORK_TITLE),
+                AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE),
+                AgentItem(id = "old-agent", name = "Old"),
                 AgentItem(id = customAgentId, name = "Custom"),
             ),
         )
         runBlocking {
-            val duaWorkBlocked = runCatching { ds.delete(OFFICIAL_AGENT_ID) }.isFailure
-            val legacyBlocked = runCatching { ds.delete(LEGACY_OFFICIAL_AGENT_ID) }.isFailure
-            assertTrue(duaWorkBlocked)
-            assertTrue(legacyBlocked)
+            val officialBlocked = runCatching { ds.delete(OFFICIAL_AGENT_ID) }.isFailure
+            assertTrue(officialBlocked)
+            ds.delete("old-agent")
             ds.delete(customAgentId)
-            assertEquals(listOf(OFFICIAL_AGENT_ID, LEGACY_OFFICIAL_AGENT_ID), ds.fetch().map { it.id })
+            assertEquals(listOf(OFFICIAL_AGENT_ID), ds.fetch().map { it.id })
         }
     }
 

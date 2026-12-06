@@ -53,7 +53,7 @@ data class TeamilyPalette(
     val cardGradient: Brush,
     val borderGradient: Brush,
     /**
-     * Fill of the official agent hero card (Dua Work).
+     * Fill of the official agent hero card (Dua AI).
      *
      * Its own token, NOT an alias of [navSelected]: the two used to share the
      * raw `DuagenAIGreenSoft` constant, so a change to the nav pill's selected

@@ -128,7 +128,7 @@ class SkillLibraryUiTest {
             }
         }
         compose.onNodeWithText("Skill Library").assertExists()
-        compose.onNodeWithText("Browse, upload, or create skills to enhance Dua Work.").assertExists()
+        compose.onNodeWithText("Browse, upload, or create skills to enhance Dua AI.").assertExists()
         waitForTag("skill_browse_grid")
 
         compose.onNodeWithTag("skill_tab_upload").performClick()

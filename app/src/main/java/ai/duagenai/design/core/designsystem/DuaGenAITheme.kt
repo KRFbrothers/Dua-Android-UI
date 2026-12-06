@@ -106,7 +106,7 @@ data class DuaGenAIShapes(
     val avatarList: Shape,
     /** The big Profile avatar (72dp art in an 18dp round). */
     val avatarProfile: Shape,
-    /** The rounded stat tile on Dua Agent's workspace. */
+    /** The rounded stat tile on Dua AI's workspace. */
     val statTile: Shape,
 )
 
@@ -669,7 +669,7 @@ object DuaGenAITheme {
         primary = p.accent,
         onPrimary = p.textPrimary,
         // Roles below follow the Stitch DESIGN.md dark scheme (6 Dec 2026).
-        // primary-container is #253D30, the same fill as the Dua Work hero card.
+        // primary-container is #253D30, the same fill as the Dua AI hero card.
         primaryContainer = p.cardHeroColor,
         onPrimaryContainer = p.textPrimary,
         secondary = DuagenAISecondaryDark,

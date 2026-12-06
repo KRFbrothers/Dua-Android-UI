@@ -213,7 +213,7 @@ private fun StepCopy(step: Int) {
     }
 }
 
-/** Step 1: Dua Work and the user's own agents, as two rows in one card. */
+/** Step 1: Dua AI and the user's own agents, as two rows in one card. */
 @Composable
 private fun AgentsIllustration() {
     DuaCard(modifier = Modifier.fillMaxWidth()) {
@@ -223,7 +223,7 @@ private fun AgentsIllustration() {
         ) {
             AgentPreviewRow(
                 icon = Icons.Outlined.SmartToy,
-                title = stringResource(R.string.dua_work_title),
+                title = stringResource(R.string.dua_ai_title),
                 subtitle = stringResource(R.string.onboarding_agents_row_dua),
                 container = MaterialTheme.colorScheme.primaryContainer,
                 bubble = MaterialTheme.colorScheme.primary,

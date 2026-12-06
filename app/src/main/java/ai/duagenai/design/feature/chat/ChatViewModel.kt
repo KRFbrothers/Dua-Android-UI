@@ -61,7 +61,7 @@ data class ChatArgs(
     val chatId: String,
     val chatTitle: String,
     val isGroup: Boolean = false,
-    val isDuaWorkConversation: Boolean = false,
+    val isDuaAiConversation: Boolean = false,
     val conversationId: String? = null,
     val initialMessage: String? = null,
     val seed: List<SavedMessage> = emptyList(),
@@ -120,7 +120,7 @@ class ChatViewModel(
     // (a preview harness, a plain unit test) a local map keeps it in memory.
     private val saved: SavedValues = SavedValues(savedState)
     private var chatTitle = args.chatTitle
-    private var isDuaWorkConversation = args.isDuaWorkConversation
+    private var isDuaAiConversation = args.isDuaAiConversation
     private var conversationId = args.conversationId
     private val initialMessage = args.initialMessage
 
@@ -129,7 +129,7 @@ class ChatViewModel(
     private val initialSeed: List<SavedMessage> = if (initialMessage != null) emptyList() else args.seed
 
     private val isOfficialAgent: Boolean
-        get() = isOfficialAgentThread(chatId) || isDuaWorkConversation
+        get() = isOfficialAgentThread(chatId) || isDuaAiConversation
 
     /** The server UUID of a thread the app made, once its conversation row exists. */
     private var savedConversationId: String?
@@ -146,7 +146,7 @@ class ChatViewModel(
             contextChips = saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty(),
             failedPrompt = saved[KEY_RETRY],
             errorMessage = saved[KEY_ERROR],
-            isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaWorkConversation,
+            isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation,
         ),
     )
 
@@ -211,8 +211,8 @@ class ChatViewModel(
         } else if (sessionToken() != null && isOfficialAgent &&
             (chatDataSource == null || conversationsSource != null)
         ) {
-            // Dua Work: reload the saved thread from its server conversation.
-            loadHistory(serverIdOf = { duaWorkConversation(create = false) })
+            // Dua AI: reload the saved thread from its server conversation.
+            loadHistory(serverIdOf = { duaAiConversation(create = false) })
         } else if (sessionToken() != null && !isOfficialAgent && serverConversationId(chatId) != null) {
             // A local `dua-<uuid>` / `group_<uuid>` thread reads its server UUID.
             loadHistory(
@@ -344,17 +344,17 @@ class ChatViewModel(
 
     /**
      * Refreshes the caller-owned fields that may change while the thread is
-     * open (the nav host learns `isDuaWorkConversation` once History loads).
+     * open (the nav host learns `isDuaAiConversation` once History loads).
      */
-    fun updateArgs(chatTitle: String, isGroup: Boolean, isDuaWorkConversation: Boolean, conversationId: String?) {
+    fun updateArgs(chatTitle: String, isGroup: Boolean, isDuaAiConversation: Boolean, conversationId: String?) {
         this.chatTitle = chatTitle
-        this.isDuaWorkConversation = isDuaWorkConversation
+        this.isDuaAiConversation = isDuaAiConversation
         this.conversationId = conversationId
         _uiState.update {
             it.copy(
                 chatTitle = chatTitle,
                 isGroup = isGroup,
-                isOfficialAgent = isOfficialAgentThread(chatId) || isDuaWorkConversation,
+                isOfficialAgent = isOfficialAgentThread(chatId) || isDuaAiConversation,
             )
         }
     }
@@ -433,13 +433,13 @@ class ChatViewModel(
     }
 
     /**
-     * The server conversation of the one Dua Work thread: the owner's existing
-     * `dua-work` conversation, or (when [create]) a new one. Its UUID goes to
+     * The server conversation of the one Dua AI thread: the owner's existing
+     * `dua-ai` conversation, or (when [create]) a new one. Its UUID goes to
      * the engine as `conversation_id`, which makes the engine save the turn in
      * `dua_messages`. Null on any failure: the chat still works, the turn is
      * just not saved.
      */
-    private suspend fun findOrCreateDuaWorkConversation(create: Boolean): String? = try {
+    private suspend fun findOrCreateDuaAiConversation(create: Boolean): String? = try {
         val found = withContext(ioDispatcher) {
             val conversations = conversations()
             conversations.fetch(null as String?)
@@ -469,13 +469,13 @@ class ChatViewModel(
         null
     }
 
-    private suspend fun duaWorkConversation(create: Boolean): String? {
-        // A Dua Work conversation opened from History already is its server row.
+    private suspend fun duaAiConversation(create: Boolean): String? {
+        // A Dua AI conversation opened from History already is its server row.
         serverConversationId(chatId)?.takeIf { it == chatId }?.let {
             savedConversationId = it
             return it
         }
-        return findOrCreateDuaWorkConversation(create)
+        return findOrCreateDuaAiConversation(create)
     }
 
     /**
@@ -484,7 +484,7 @@ class ChatViewModel(
      * null when the thread has no server id or the save failed.
      */
     private suspend fun ensureServerConversation(): String? {
-        if (isOfficialAgent) return duaWorkConversation(create = true)
+        if (isOfficialAgent) return duaAiConversation(create = true)
         val localId = serverConversationId(chatId) ?: return null
         if (localId == chatId) return null
         return try {
@@ -554,7 +554,7 @@ class ChatViewModel(
             try {
                 withContext(ioDispatcher) {
                     actualSource.streamMessage(
-                        // Every Dua Work thread goes to the engine, whose route id
+                        // Every Dua AI thread goes to the engine, whose route id
                         // is the home thread's; the transcript stays under chatId.
                         chatId = if (official) AGENT_CHAT_ID else chatId,
                         text = text,
