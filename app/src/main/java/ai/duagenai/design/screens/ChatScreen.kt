@@ -996,7 +996,7 @@ fun ChatScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // The official agent carries its SignalBotBadge in front of the title.
                         if (isOfficialAgent) {
-                            SignalBotBadge(32.dp)
+                            PandaMark(size = 32.dp)
                             Spacer(Modifier.width(spacing.sm))
                         }
                         Column {

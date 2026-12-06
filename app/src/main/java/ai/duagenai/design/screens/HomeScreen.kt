@@ -99,7 +99,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.rounded.Add
@@ -193,6 +192,7 @@ import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaAvatar
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -981,7 +981,7 @@ private fun AgentHomeTopBar(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppBadge(size = sizes.iconXxl)
+            PandaMark(size = sizes.iconXxl)
             Spacer(Modifier.width(spacing.smd))
             Text(
                 text = stringResource(R.string.app_name),
@@ -1064,7 +1064,7 @@ private fun DuaHomeWelcome(
                 .padding(horizontal = spacing.homeGutter),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BotBadge(sizes.avatarWelcome)
+            PandaMark(size = sizes.avatarWelcome)
             Spacer(Modifier.height(spacing.md))
             Text(
                 text = stringResource(R.string.dua_home_greeting),
@@ -1082,15 +1082,6 @@ private fun DuaHomeWelcome(
             )
         }
     }
-}
-
-/**
- * The app badge: the panda mark, at [size]. The panda is already a circle
- * with transparent corners, so this does not add a green tile behind it.
- */
-@Composable
-private fun AppBadge(size: Dp) {
-    PandaMark(size = size)
 }
 
 /**
@@ -1427,7 +1418,7 @@ private fun ChatAvatar(
     // The default badge is resolved HERE, not in the parameter list: a default
     // argument cannot read a composition local, so `sizes` is not in scope
     // there. Null means "use the standard badge".
-    val badge: @Composable () -> Unit = mini ?: { AppBadge(size = sizes.avatarBadge) }
+    val badge: @Composable () -> Unit = mini ?: { PandaMark(size = sizes.avatarBadge) }
     val badgeSize = if (size > sizes.controlButton) sizes.avatarBadgeLg else sizes.avatarBadgeSm
     Box(Modifier.size(size + spacing.xs)) {
         Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
@@ -1445,23 +1436,6 @@ private fun ChatAvatar(
             }
         }
     }
-}
-
-/**
- * Dua welcome avatar: the panda mark.
- */
-@Composable
-internal fun BotBadge(size: Dp) {
-    PandaMark(size = size)
-}
-
-/**
- * Dua Work's official row avatar: the panda mark, at [size]. The panda
- * already fills the circle, so this does not add a green disc behind it.
- */
-@Composable
-internal fun SignalBotBadge(size: Dp) {
-    PandaMark(size = size)
 }
 
 /**
@@ -2860,33 +2834,6 @@ private fun AgentsSortChips(
 }
 
 /**
- * An agent's avatar: a pastel `avatarTints` circle, picked from [seed] so one
- * agent keeps its colour, with the outlined robot glyph in `tileInk`.
- */
-@Composable
-internal fun AgentTintAvatar(seed: String, size: Dp, modifier: Modifier = Modifier) {
-    val palette = teamilyPalette()
-    val tints = palette.avatarTints
-    val tint = tints[Math.floorMod(seed.hashCode(), tints.size)]
-    // [modifier] comes last so a ring (`border`) draws over the tint.
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(tint)
-            .then(modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            Icons.Outlined.SmartToy,
-            contentDescription = null,
-            tint = palette.tileInk,
-            modifier = Modifier.size(size * 0.45f),
-        )
-    }
-}
-
-/**
  * One agent card (Penpot Agents board): `listCard` with a 1dp `listCardEdge`,
  * a 48dp pastel avatar, the name and a two-line description, and an outlined
  * "Chat" pill (40dp inside a 48dp target).
@@ -2910,7 +2857,7 @@ private fun AgentCard(
             modifier = Modifier.padding(start = spacing.s14, end = spacing.smd, top = spacing.lg, bottom = spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AgentTintAvatar(
+            DuaAvatar(
                 seed = agent.id,
                 size = sizes.avatarCard,
                 modifier = Modifier.semantics { contentDescription = agent.name },
@@ -3229,7 +3176,7 @@ private fun DiscoverAgentsRow(agents: List<AgentCatalogItem>, onOpen: (AgentCata
                     .padding(vertical = spacing.xs),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AgentTintAvatar(seed = agent.slug, size = sizes.discoverAvatar)
+                DuaAvatar(seed = agent.slug, size = sizes.discoverAvatar)
                 Spacer(Modifier.height(spacing.sm))
                 Text(
                     text = agent.name,
