@@ -1012,4 +1012,14 @@
     <string name="meeting_notes_play">Play recording</string>
     <string name="meeting_notes_pause">Pause recording</string>
     <string name="meeting_notes_ask_prompt">Tell me about the meeting \"%1$s\": what was decided and what is still open?</string>
+    <string name="next_actions_title">Next Actions</string>
+    <string name="next_actions_add">Add task with Dua</string>
+    <string name="next_actions_filter_all">All</string>
+    <string name="next_actions_filter_today">Due Today</string>
+    <string name="next_actions_filter_agent">Agent Tasks</string>
+    <string name="next_actions_today">Today</string>
+    <string name="next_actions_upcoming">Upcoming</string>
+    <string name="next_actions_sample">Sample</string>
+    <string name="next_actions_empty">Nothing here right now.</string>
+    <string name="next_actions_add_prompt">Help me add a new task to my next actions.</string>
 </resources>

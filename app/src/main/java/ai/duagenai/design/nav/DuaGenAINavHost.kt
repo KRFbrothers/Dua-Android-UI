@@ -148,6 +148,8 @@ import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
 import ai.duagenai.design.screens.MeetingNotesScreen
 import ai.duagenai.design.screens.sampleMeetingNote
+import ai.duagenai.design.screens.NextActionsScreen
+import ai.duagenai.design.screens.sampleNextActions
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import kotlinx.coroutines.launch
@@ -256,6 +258,7 @@ object DuaGenAIRoutes {
     const val AGENT_MAIL = "agent/mail$AGENT_ARGS"
     const val AGENT_NEW_GROUP = "agent/new_group$AGENT_ARGS"
     const val MEETING_NOTES = "agent/meeting_notes$AGENT_ARGS"
+    const val NEXT_ACTIONS = "agent/next_actions$AGENT_ARGS"
 
     /**
      * Builds one of the AGENT_* routes for [agentId] / [name]. Both are
@@ -1028,6 +1031,7 @@ fun DuaGenAINavHost(
                                     AgentWorkspaceDestination.Artifacts -> DuaGenAIRoutes.AGENT_ARTIFACTS
                                     AgentWorkspaceDestination.AgentApi -> DuaGenAIRoutes.AGENT_API
                                     AgentWorkspaceDestination.MeetingNotes -> DuaGenAIRoutes.MEETING_NOTES
+                                    AgentWorkspaceDestination.NextActions -> DuaGenAIRoutes.NEXT_ACTIONS
                                 },
                                 id,
                                 name,
@@ -1045,6 +1049,20 @@ fun DuaGenAINavHost(
                     onAskDua = {
                         navController.navigate(
                             DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE, askPrompt),
+                        )
+                    },
+                )
+            }
+            composable(DuaGenAIRoutes.NEXT_ACTIONS, arguments = agentArguments) {
+                // No actions API yet: the screen shows the labelled sample actions.
+                val addPrompt = stringResource(R.string.next_actions_add_prompt)
+                NextActionsScreen(
+                    actions = sampleNextActions,
+                    isSample = true,
+                    onBack = { navController.popBackStack() },
+                    onAdd = {
+                        navController.navigate(
+                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE, addPrompt),
                         )
                     },
                 )
