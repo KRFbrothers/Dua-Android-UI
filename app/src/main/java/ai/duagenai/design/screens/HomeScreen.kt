@@ -106,7 +106,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -193,6 +192,8 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -2967,58 +2968,12 @@ private fun AgentCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            ListPillButton(
-                label = stringResource(R.string.agents_chat_action),
+            DuaButton(
                 onClick = onChat,
-                contentDescription = chatCd,
-            )
-        }
-    }
-}
-
-/**
- * The outlined pill on a list card ("Chat", "Create"): `pillFill` with a 1dp
- * `pillEdge`, 40dp tall inside a 48dp touch target.
- */
-@Composable
-internal fun ListPillButton(
-    label: String,
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    Box(
-        modifier = modifier
-            .heightIn(min = sizes.touchTarget)
-            .clip(TeamilyShapes.capsule)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = TeamilyShapes.capsule,
-            color = palette.pillFill,
-            border = BorderStroke(sizes.strokeThin, palette.pillEdge),
-            modifier = Modifier.height(sizes.pillButton),
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = spacing.lg),
-                contentAlignment = Alignment.Center,
+                modifier = Modifier.semantics { contentDescription = chatCd },
+                variant = DuaButtonVariant.Tonal,
             ) {
-                Text(
-                    text = label,
-                    style = DuaGenAITextStyles.actionLabel.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                )
+                Text(stringResource(R.string.agents_chat_action), maxLines = 1)
             }
         }
     }
@@ -3606,16 +3561,11 @@ internal fun ListErrorState(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.lg))
-            Button(
+            DuaButton(
                 onClick = if (retryable) onRetry else onSignIn,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .semantics { contentDescription = actionCd },
-                shape = DuaGenAITheme.shapes.pill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
             ) {
                 Text(
                     text = stringResource(

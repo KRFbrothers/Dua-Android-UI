@@ -3,7 +3,6 @@ package ai.duagenai.design.screens
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -74,7 +73,6 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -148,6 +146,8 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.
@@ -1649,13 +1649,8 @@ private fun ArtifactsError(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.lg))
-            Button(
+            DuaButton(
                 onClick = if (retryable) onRetry else onSignIn,
-                shape = DuaGenAITheme.shapes.pill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
             ) {
                 Text(
                     text = stringResource(
@@ -1715,13 +1710,8 @@ private fun ArtifactsNoMatch(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.lg))
-            Button(
+            DuaButton(
                 onClick = onClear,
-                shape = DuaGenAITheme.shapes.pill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
             ) {
                 Text(
                     text = stringResource(R.string.artifacts_clear_filter_action),
@@ -1966,13 +1956,13 @@ internal fun ArtifactRevisionSheet(
 
             onOpenFile?.let { open ->
                 val fileFailedText = stringResource(R.string.artifacts_open_file_failed)
-                OutlinedButton(
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
                     onClick = {
                         scope.launch {
                             if (!open()) errorText = fileFailedText
                         }
                     },
-                    shape = DuaGenAITheme.shapes.pill,
                     modifier = Modifier.minTouchTarget().testTag("artifact_open_file"),
                 ) {
                     Text(text = stringResource(R.string.artifacts_open_file), style = DuaGenAITextStyles.button)
@@ -2111,10 +2101,10 @@ internal fun ArtifactRevisionSheet(
                     )
                 }
                 Spacer(Modifier.width(spacing.xs))
-                Button(
+                DuaButton(
                     onClick = {
                         val instruction = instructionText.trim()
-                        if (instruction.isEmpty() || isSubmitting) return@Button
+                        if (instruction.isEmpty() || isSubmitting) return@DuaButton
                         isSubmitting = true
                         errorText = null
                         scope.launch {
@@ -2137,7 +2127,6 @@ internal fun ArtifactRevisionSheet(
                         }
                     },
                     enabled = instructionText.isNotBlank() && !isSubmitting,
-                    shape = DuaGenAITheme.shapes.pill,
                     modifier = Modifier.minTouchTarget(),
                 ) {
                     Text(

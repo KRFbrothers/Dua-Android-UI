@@ -51,12 +51,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -105,6 +103,8 @@ import androidx.graphics.shapes.circle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Create Agent — opened ONLY from Agent home's plus menu ("Create Agent").
@@ -171,7 +171,7 @@ fun CreateAgentScreen(
             )
         },
         bottomBar = {
-            Button(
+            DuaButton(
                 onClick = { onCreate(name.trim(), silhouette, swatch, description.trim(), prompt.trim()) },
                 enabled = canCreate,
                 modifier = Modifier
@@ -181,11 +181,6 @@ fun CreateAgentScreen(
                     .imePadding()
                     .padding(horizontal = spacing.gutter, vertical = spacing.md)
                     .sizeIn(minHeight = MinTouchTarget),
-                shape = DuaGenAITheme.shapes.pill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
             ) {
                 Text(stringResource(R.string.create_agent_action), style = DuaGenAITextStyles.button)
             }
@@ -311,7 +306,8 @@ fun CreateAgentScreen(
                     placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
                 )
                 Spacer(Modifier.height(spacing.xs))
-                OutlinedButton(
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
                     onClick = {
                         generating = true
                         generateFailed = false

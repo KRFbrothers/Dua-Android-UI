@@ -152,6 +152,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.data.NotificationItem
 import ai.duagenai.design.core.ui.DuaSwitchRow
+import ai.duagenai.design.core.ui.DuaButton
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -2191,7 +2192,7 @@ internal fun CreateKindScreen(
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(
+                    DuaButton(
                         onClick = onSignIn,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2201,10 +2202,10 @@ internal fun CreateKindScreen(
                     }
                 } else {
                     val banaoLabel = stringResource(R.string.create_document_banao)
-                    Button(
+                    DuaButton(
                         onClick = {
                             val topic = draft.trim()
-                            if (topic.isEmpty() || busy) return@Button
+                            if (topic.isEmpty() || busy) return@DuaButton
                             busy = true
                             error = null
                             scope.launch {
@@ -2282,7 +2283,7 @@ private fun BuildStudioPanel(
             style = DuaGenAITextStyles.meta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
+        DuaButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.sign_in_title))
         }
         return
@@ -2297,10 +2298,10 @@ private fun BuildStudioPanel(
         isError = repository.isNotEmpty() && !BuildApi.isValidRepository(repository),
     )
     val askLabel = stringResource(R.string.build_ask)
-    Button(
+    DuaButton(
         onClick = {
             val text = request.trim()
-            if (text.isEmpty() || busy) return@Button
+            if (text.isEmpty() || busy) return@DuaButton
             busy = true
             error = null
             reply = null
@@ -2344,9 +2345,9 @@ private fun BuildStudioPanel(
             }
             val done = pullRequest
             if (done == null) {
-                Button(
+                DuaButton(
                     onClick = {
-                        if (busy) return@Button
+                        if (busy) return@DuaButton
                         busy = true
                         error = null
                         scope.launch {
@@ -2400,16 +2401,16 @@ private fun ImagineStudioPanel(
             style = DuaGenAITextStyles.meta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
+        DuaButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.sign_in_title))
         }
         return
     }
     val label = stringResource(R.string.imagine_generate)
-    Button(
+    DuaButton(
         onClick = {
             val text = prompt.trim()
-            if (text.isEmpty() || busy) return@Button
+            if (text.isEmpty() || busy) return@DuaButton
             busy = true
             error = null
             scope.launch {

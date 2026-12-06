@@ -57,17 +57,14 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -112,6 +109,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Skill Library — three parts over the backend's skill endpoints.
@@ -580,7 +579,7 @@ fun SkillLibraryScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    Button(
+                    DuaButton(
                         onClick = onBack,
                         modifier = Modifier.heightIn(min = MinTouchTarget),
                     ) {
@@ -885,14 +884,13 @@ private fun AddPill(
     val pillModifier = modifier
         .heightIn(min = MinTouchTarget)
         .semantics { contentDescription = cd }
-    if (added) {
-        FilledTonalButton(onClick = onClick, enabled = enabled, modifier = pillModifier, shape = TeamilyShapes.capsule) {
-            Text(label, maxLines = 1)
-        }
-    } else {
-        OutlinedButton(onClick = onClick, enabled = enabled, modifier = pillModifier, shape = TeamilyShapes.capsule) {
-            Text(label, maxLines = 1)
-        }
+    DuaButton(
+        onClick = onClick,
+        modifier = pillModifier,
+        variant = if (added) DuaButtonVariant.Tonal else DuaButtonVariant.Outline,
+        enabled = enabled,
+    ) {
+        Text(label, maxLines = 1)
     }
 }
 
@@ -1009,7 +1007,8 @@ private fun UploadTab(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(
+        DuaButton(
+            variant = DuaButtonVariant.Outline,
             onClick = { picker.launch(arrayOf("text/markdown", "text/x-markdown", "text/plain")) },
             enabled = !readOnly,
             modifier = Modifier
@@ -1023,7 +1022,7 @@ private fun UploadTab(
         }
         parsed?.let { skill ->
             SkillPreviewCard(title = skill.name, summary = skill.description, body = skill.body)
-            Button(
+            DuaButton(
                 onClick = {
                     saving = true
                     scope.launch {
@@ -1125,7 +1124,7 @@ private fun CreateTab(
                 .fillMaxWidth()
                 .testTag("skill_create_prompt"),
         )
-        Button(
+        DuaButton(
             onClick = {
                 generating = true
                 scope.launch {
@@ -1156,7 +1155,7 @@ private fun CreateTab(
         }
         draft?.let { skill ->
             SkillPreviewCard(title = skill.title, summary = skill.summary, body = skill.body)
-            Button(
+            DuaButton(
                 onClick = {
                     saving = true
                     scope.launch {

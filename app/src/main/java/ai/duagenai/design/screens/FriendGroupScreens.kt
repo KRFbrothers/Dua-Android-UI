@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.ui.DuaButton
 
 /** How often an open group checks for new messages (Phase 4 adds push). */
 private const val GROUP_REFRESH_MS = 5_000L
@@ -158,7 +159,7 @@ fun FriendGroupsScreen(
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        Button(onClick = onRetry, modifier = Modifier.minTouchTarget()) {
+                        DuaButton(onClick = onRetry, modifier = Modifier.minTouchTarget()) {
                             Text(stringResource(R.string.action_retry))
                         }
                     }
@@ -558,7 +559,7 @@ internal fun GroupMembersDialog(
                         }
                     }
                     if (!isOwner && me != null) {
-                        Button(
+                        DuaButton(
                             enabled = !busy,
                             onClick = {
                                 launchCall {

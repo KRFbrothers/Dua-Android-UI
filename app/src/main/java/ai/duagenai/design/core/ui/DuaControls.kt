@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -373,3 +376,45 @@ fun DuaSegmentedControl(
 /** Stitch `shadow-sm` under the selected cell only. */
 private fun Modifier.activePill(active: Boolean): Modifier =
     if (active) shadow(1.dp, TeamilyShapes.capsule) else this
+
+/** The three Stitch button styles ("Create", "Chat", "Invite" in the component library). */
+enum class DuaButtonVariant { Primary, Tonal, Outline }
+
+/**
+ * The one text button: a capsule in the Stitch component library's styles.
+ * [DuaButtonVariant.Primary] is the filled green call to action,
+ * [DuaButtonVariant.Tonal] the pale green chip-like action, and
+ * [DuaButtonVariant.Outline] the white button with green text. Disabled
+ * colours stay the Material defaults. The touch target is at least 48dp
+ * because Material's [Button] enforces it.
+ */
+@Composable
+fun DuaButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: DuaButtonVariant = DuaButtonVariant.Primary,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val sizes = LocalDuaGenAISizes.current
+    val (container, ink) = when (variant) {
+        DuaButtonVariant.Primary -> scheme.primary to scheme.onPrimary
+        DuaButtonVariant.Tonal -> scheme.primaryContainer to scheme.onPrimaryContainer
+        DuaButtonVariant.Outline -> scheme.surface to scheme.primary
+    }
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = TeamilyShapes.capsule,
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
+        border = if (variant == DuaButtonVariant.Primary) null else BorderStroke(sizes.strokeThin, scheme.outline),
+        contentPadding = when (variant) {
+            DuaButtonVariant.Primary -> PaddingValues(horizontal = 24.dp, vertical = 10.dp)
+            DuaButtonVariant.Tonal -> PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+            DuaButtonVariant.Outline -> PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+        },
+        content = content,
+    )
+}
