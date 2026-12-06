@@ -7,6 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import ai.duagenai.design.screens.OnboardingScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.data.SettingsStore
@@ -52,8 +55,17 @@ class MainActivity : ComponentActivity() {
             // no-op below API 33 and asks at most once per process.
             val notificationPermission = rememberNotificationPermission()
             RequestNotificationPermissionOnOpen(notificationPermission)
+            // The first-run tour shows once, before the app, until it is
+            // finished or skipped. Null while DataStore loads: draw nothing for
+            // that frame rather than flash the tour at a returning user.
+            val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle(initialValue = null)
+            val scope = rememberCoroutineScope()
             DuaGenAITheme(darkTheme = isDark) {
-                DuaGenAINavHost()
+                when (onboardingDone) {
+                    null -> Unit
+                    false -> OnboardingScreen(onDone = { scope.launch { settings.setOnboardingDone() } })
+                    true -> DuaGenAINavHost()
+                }
             }
         }
     }

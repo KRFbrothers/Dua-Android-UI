@@ -984,4 +984,23 @@
     <string name="build_creating_pr">PR ban rahi hai…</string>
     <string name="build_open_pr">PR %1$s kholo</string>
     <string name="build_hint">Dua kuch likhta nahi. Create PR dabane par hi draft PR banti hai, merge tum karoge. Build abhi sirf owner ke liye hai.</string>
+    <!-- Onboarding: the three-step first-run tour (Stitch "Onboarding") -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_progress_cd">Step %1$d of %2$d</string>
+    <string name="onboarding_agents_title">Specialized AI agents</string>
+    <string name="onboarding_agents_body">Switch between Dua Work and your own agents in one calm, focused workspace.</string>
+    <string name="onboarding_agents_row_dua">Your everyday work agent</string>
+    <string name="onboarding_agents_row_own_title">Your own agents</string>
+    <string name="onboarding_agents_row_own">Make one for any job, in a minute</string>
+    <string name="onboarding_voice_title">Voice Live, hands-free</string>
+    <string name="onboarding_voice_body">Start a real-time voice session from any chat and just talk.</string>
+    <string name="onboarding_voice_caption_label">Live captions</string>
+    <string name="onboarding_voice_caption">"Aaj ke kaam ka chhota sa summary bana do."</string>
+    <string name="onboarding_memory_title">Memory that stays with you</string>
+    <string name="onboarding_memory_body">Keep your Space organized so every agent starts with the right context.</string>
+    <string name="onboarding_memory_card_title">Space Memory</string>
+    <string name="onboarding_memory_card_pill">Synced</string>
+    <string name="onboarding_memory_card_body">Your preferences and notes stay remembered across every chat.</string>
 </resources>
