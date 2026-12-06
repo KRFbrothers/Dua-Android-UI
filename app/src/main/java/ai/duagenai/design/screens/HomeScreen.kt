@@ -79,7 +79,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -194,6 +193,8 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIconButton
+import androidx.compose.material3.LocalContentColor
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -796,16 +797,11 @@ private fun HomeTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        CircleIconButton(
+        DuaIconButton(
             onClick = onOpenDrawer,
             contentDescription = stringResource(R.string.home_open_menu_cd),
         ) {
-            Icon(
-                Icons.Filled.Menu,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(sizes.iconBase),
-            )
+            Icon(Icons.Filled.Menu, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
 
         ModeToggle(
@@ -814,74 +810,24 @@ private fun HomeTopBar(
             modifier = Modifier.weight(1f),
         )
 
-        // Agent mode's "+" (New chat) is the polish's header pill: plusFill
-        // with a plusIcon glyph. Dua mode's gear keeps the neutral circle.
-        val isPlus = mode == HomeMode.Agent
-        CircleIconButton(
+        // Agent mode's "+" (New chat) is the green primary circle, as in the
+        // Stitch "Add" button. Dua mode's gear keeps the neutral circle.
+        DuaIconButton(
             onClick = if (mode == HomeMode.Dua) onOpenSettings else onNewChat,
             contentDescription = if (mode == HomeMode.Dua) {
                 stringResource(R.string.settings_title)
             } else {
                 stringResource(R.string.home_new_chat_cd)
             },
-            fill = if (isPlus) teamilyPalette().plusFill else null,
+            primary = mode == HomeMode.Agent,
         ) {
             Icon(
                 if (mode == HomeMode.Dua) Icons.Filled.Settings else Icons.Filled.Add,
                 contentDescription = null,
-                tint = if (isPlus) teamilyPalette().plusIcon
-                else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(sizes.iconBase),
             )
         }
     }
-}
-
-/**
- * A 44dp circular white button with a soft shadow — the reference's header
- * control. Built from [Surface] so the shadow and the shape come from M3 rather
- * than from a hand-rolled `Modifier.shadow`.
- *
- * [active] is the optional toggle state (the filter button uses it): when true
- * the circle takes the kit's `brandSoft` fill and `onBrandSoft` ink, and the
- * node publishes `selected` semantics so the state is announced, not only drawn.
- *
- * TOUCH TARGET (audit fix #10) — the circle stays 44dp visually, but
- * `minimumInteractiveComponentSize()` raises the touch area to the M3 48dp
- * minimum, so the control is reachable without changing the design.
- */
-@Composable
-private fun CircleIconButton(
-    onClick: () -> Unit,
-    contentDescription: String,
-    active: Boolean = false,
-    /** Optional fill override (the Agent-mode "+" uses `plusFill`). */
-    fill: Color? = null,
-    content: @Composable () -> Unit,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    val colors = DuaGenAITheme.colors
-    val palette = teamilyPalette()
-    Surface(
-        onClick = onClick,
-        // 44dp is the VISUAL size; `minimumInteractiveComponentSize` raises the
-        // touch target to the M3 48dp minimum without changing the circle.
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .size(sizes.controlButton)
-            .semantics {
-                this.contentDescription = contentDescription
-                if (active) selected = true
-            },
-        shape = CircleShape,
-        color = fill ?: if (active) colors.brandSoft else MaterialTheme.colorScheme.surface,
-        shadowElevation = palette.restingShadowElevation,
-        content = {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                content()
-            }
-        },
-    )
 }
 
 /**
@@ -1114,31 +1060,13 @@ private fun SearchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        Box(
-            modifier = Modifier
-                .size(sizes.touchTarget)
-                .clip(CircleShape)
-                .background(if (filterActive) colors.brandSoft else palette.surfaceRecessed)
-                .then(
-                    if (palette.borderStrong == null) {
-                        Modifier.border(
-                            width = sizes.strokeThin,
-                            color = if (filterActive) colors.brandSoft else palette.border,
-                            shape = CircleShape,
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                .clickable(role = Role.Button, onClick = onOpenFilter)
-                .semantics {
-                    contentDescription = filterCd
-                    if (filterActive) selected = true
-                },
-            contentAlignment = Alignment.Center,
+        DuaIconButton(
+            onClick = onOpenFilter,
+            contentDescription = filterCd,
+            selected = filterActive,
         ) {
             // Three centred bars, longest on top — the reference's filter glyph.
-            val ink = if (filterActive) colors.onBrandSoft else MaterialTheme.colorScheme.onSurface
+            val ink = LocalContentColor.current
             Column(
                 verticalArrangement = Arrangement.spacedBy(spacing.s3),
                 horizontalAlignment = Alignment.CenterHorizontally,
