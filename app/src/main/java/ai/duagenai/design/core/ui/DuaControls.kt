@@ -61,6 +61,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.ui.unit.Dp
 
 // ===========================================================================
 //  Shared controls from the Stitch "Dua Gen AI — Component Library":
@@ -475,6 +478,51 @@ fun DuaChip(
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * The one agent avatar from the Stitch component library: a circle in one of
+ * the palette's soft tints, picked from [seed] so the same agent always gets
+ * the same colour, holding the robot glyph. With [initials] it is the pale
+ * green monogram circle ("FR") instead. [modifier] is applied last so a ring
+ * (`border`) draws over the fill.
+ */
+@Composable
+fun DuaAvatar(
+    seed: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    initials: String? = null,
+) {
+    val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
+    val tints = palette.avatarTints
+    val fill = if (initials != null) scheme.primaryContainer else tints[Math.floorMod(seed.hashCode(), tints.size)]
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(fill)
+            .then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (initials != null) {
+            Text(
+                text = initials,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onPrimaryContainer,
+                maxLines = 1,
+            )
+        } else {
+            Icon(
+                Icons.Outlined.SmartToy,
+                contentDescription = null,
+                tint = palette.tileInk,
+                modifier = Modifier.size(size * 0.5f),
             )
         }
     }

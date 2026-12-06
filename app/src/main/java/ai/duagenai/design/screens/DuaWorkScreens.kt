@@ -359,19 +359,6 @@ fun isGroupChatId(chatId: String): Boolean = chatId.startsWith(GROUP_CHAT_PREFIX
 /** Only agents the user made can be deleted; built-in agents cannot. */
 fun isUserMadeAgent(agentId: String): Boolean = agentId.startsWith(MADE_AGENT_PREFIX)
 
-/**
- * One agent's avatar: the panda mark. [agentId] is kept so call sites stay
- * unchanged; every agent now shares the same mark.
- */
-@Composable
-internal fun AgentAvatar(agentId: String, name: String, size: Dp, modifier: Modifier = Modifier) {
-    PandaMark(
-        size = size,
-        contentDescription = stringResource(R.string.cd_avatar, name),
-        modifier = modifier,
-    )
-}
-
 /** The Activity behind [this] context, unwrapping ContextWrappers; null if none. */
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -455,7 +442,7 @@ fun AgentChatHeaderPill(
                     .padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AgentAvatar(agentId, name, 32.dp)
+                PandaMark(size = 32.dp, contentDescription = stringResource(R.string.cd_avatar, name))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = name,
@@ -751,7 +738,7 @@ fun DuaAgentProfileScreen(
                 // Hero — top-bar colour down to content.
                 Box(Modifier.fillMaxWidth().height(230.dp).background(c.topbar)) {
                     Box(Modifier.align(Alignment.TopCenter).offset(y = 12.dp).size(96.dp)) {
-                        AgentAvatar(agentId, agentName, 92.dp, Modifier.align(Alignment.TopStart))
+                        PandaMark(size = 92.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.align(Alignment.TopStart))
                         // Edit pencil on the avatar (reference). Display only:
                         // agent avatars have no editor yet.
                         Box(
@@ -1170,7 +1157,7 @@ fun DuaAgentWorkspaceScreen(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(10.dp))
             Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp)).background(c.body)) {
-                AgentAvatar(agentId, agentName, 36.dp, Modifier.offset(14.dp, 9.dp))
+                PandaMark(size = 36.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(14.dp, 9.dp))
                 Text(agentName, style = t(15, 20, true), color = c.ink, modifier = Modifier.offset(58.dp, 8.dp))
                 Row(
                     Modifier
@@ -1247,7 +1234,7 @@ fun DuaAgentWorkspaceScreen(
                         subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
                         time = item.lastMessageAt,
                         onClick = { onOpenConversation(item.id, item.title) },
-                        avatar = { AgentAvatar(item.agentId, item.title, 40.dp) },
+                        avatar = { PandaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
                     )
                 }
             }
@@ -1289,7 +1276,7 @@ fun DuaAgentOverviewScreen(
                 Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(RoundedCornerShape(20.dp))
                     .background(c.chrome).border(1.dp, c.border, RoundedCornerShape(20.dp)),
             ) {
-                AgentAvatar(agentId, agentName, 52.dp, Modifier.offset(16.dp, 16.dp))
+                PandaMark(size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
                 Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
                 Text(
                     agentName, style = t(18, 26, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1386,7 +1373,7 @@ fun DuaAgentOverviewScreen(
                         subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
                         time = item.lastMessageAt,
                         onClick = { onOpenConversation(item.id, item.title) },
-                        avatar = { AgentAvatar(item.agentId, item.title, 40.dp) },
+                        avatar = { PandaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
                     )
                 }
             }
@@ -1800,7 +1787,7 @@ fun DuaAgentNewGroupScreen(
                 Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(R.string.agent_new_group_selected_one), style = t(13, 18), color = c.ink2, modifier = Modifier.padding(top = 6.dp))
                     Box(Modifier.size(30.dp)) {
-                        AgentAvatar(agentId, agentName, 28.dp)
+                        PandaMark(size = 28.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
                         AgentBadgeDot(9.dp, c, c.body, Modifier.align(Alignment.BottomEnd))
                     }
                 }

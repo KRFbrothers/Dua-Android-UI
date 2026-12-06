@@ -100,6 +100,7 @@ import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaAvatar
 
 /* ============================================================================
  *  Agent catalog — ready-made agents over the backend's agent catalog
@@ -686,7 +687,7 @@ private fun TeamAgentStack(template: TeamTemplate) {
         Box {
             shown.forEachIndexed { idx, agent ->
                 Box(Modifier.padding(start = step * idx)) {
-                    AgentTintAvatar(
+                    DuaAvatar(
                         seed = agent.slug,
                         size = sizes.iconXl,
                         modifier = Modifier.border(sizes.strokeThin, palette.listCard, CircleShape),
@@ -894,7 +895,7 @@ internal fun TeamCreatePane(
             )
             template.agents.forEach { agent ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AgentInitialBadge(agent.name)
+                    DuaAvatar(seed = agent.name, size = 40.dp, initials = agentInitials(agent.name))
                     Spacer(Modifier.width(12.dp))
                     Text(agent.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
@@ -961,7 +962,7 @@ private fun AgentCatalogCard(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AgentInitialBadge(agent.name)
+            DuaAvatar(seed = agent.name, size = 40.dp, initials = agentInitials(agent.name))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -1020,24 +1021,6 @@ private fun AgentChatButton(
         enabled = !busy,
     ) {
         content()
-    }
-}
-
-@Composable
-private fun AgentInitialBadge(name: String) {
-    Surface(
-        shape = TeamilyShapes.capsule,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.size(40.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = agentInitials(name),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-            )
-        }
     }
 }
 
@@ -1137,7 +1120,7 @@ fun AgentCatalogDetailsSheet(
                     .padding(start = spacing.gutter, end = spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AgentInitialBadge(agent.name)
+                DuaAvatar(seed = agent.name, size = 40.dp, initials = agentInitials(agent.name))
                 Spacer(Modifier.width(spacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(

@@ -152,6 +152,7 @@ import ai.duagenai.design.data.NotificationItem
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaAvatar
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -781,7 +782,7 @@ private fun PublicAgentRow(name: String) {
             .padding(horizontal = spacing.s12 + spacing.lg, vertical = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AgentTintAvatar(seed = name, size = sizes.avatarList)
+        DuaAvatar(seed = name, size = sizes.avatarList)
         Spacer(Modifier.width(spacing.s12))
         Text(
             text = name,
