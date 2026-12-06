@@ -55,6 +55,21 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.data.ArtifactItem
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -1395,30 +1410,213 @@ fun DuaAgentOverviewScreen(
 // 09  Artifacts (empty)
 // ---------------------------------------------------------------------------
 
-/** SVG 09 — Artifacts empty state. */
+/** The type chips on an agent's artifacts folder, each with the backend `kind` it keeps. */
+enum class AgentArtifactKind(val kind: String?) { All(null), Docs("document"), Code("code"), Web("website"), Images("image") }
+
+/** True when [artifact] belongs under [filter]; an empty `kind` falls back to the type name. */
+internal fun AgentArtifactKind.matches(artifact: ArtifactItem): Boolean {
+    val wanted = kind ?: return true
+    val actual = artifact.kind.ifBlank { artifact.type }.lowercase()
+    return actual == wanted
+}
+
+/**
+ * An agent's artifacts folder (Stitch "Space Folder Detail"): a summary card,
+ * type chips and the agent's files in one outlined card. [artifacts] null means
+ * still loading; [loadError] shows a retry. [onNew] starts a chat to make one.
+ */
 @Composable
-fun DuaAgentArtifactsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
-    val c = rememberAgentColors()
-    Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, subtitle = stringResource(R.string.agent_artifacts_subtitle)) {
-            AgentAppBar(stringResource(R.string.agent_artifacts_title), c, onBack, center = true, icon = "layers")
+fun DuaAgentArtifactsScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    agentName: String = DUA_AI_TITLE,
+    artifacts: List<ArtifactItem>? = emptyList(),
+    loadError: String? = null,
+    onRetry: () -> Unit = {},
+    onNew: () -> Unit = {},
+    onOpen: (ArtifactItem) -> Unit = {},
+) {
+    val scheme = MaterialTheme.colorScheme
+    val space = LocalDuaGenAISpacing.current
+    var filter by rememberSaveable { mutableStateOf(AgentArtifactKind.All) }
+    val all = artifacts.orEmpty()
+    val shown = all.filter { filter.matches(it) }
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(scheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+            }
+            Text(
+                stringResource(R.string.agent_artifacts_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                modifier = Modifier.weight(1f).padding(horizontal = space.md),
+            )
+            DuaIconButton(
+                onClick = onNew,
+                contentDescription = stringResource(R.string.agent_artifacts_new),
+                primary = true,
+                modifier = Modifier.testTag("agent_artifacts_new"),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+            }
         }
-        Spacer(Modifier.height(15.dp))
-        Text(stringResource(R.string.agent_artifacts_counts_zero), style = t(14, 20), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
-        Spacer(Modifier.height(12.dp))
-        Box(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(88.dp).drawBehind {
-                val w = 1.5.dp.toPx()
-                drawRoundRect(
-                    color = c.dashed,
-                    topLeft = Offset.Zero,
-                    size = size,
-                    cornerRadius = CornerRadius(20.dp.toPx()),
-                    style = Stroke(width = w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))),
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = space.lg, vertical = space.xs),
+            verticalArrangement = Arrangement.spacedBy(space.lg),
+        ) {
+            DuaCard(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.padding(space.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space.md),
+                ) {
+                    Box(
+                        Modifier.size(48.dp).background(scheme.primary, TeamilyShapes.md),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = scheme.onPrimary)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
+                        Text(
+                            stringResource(R.string.agent_artifacts_subtitle),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface,
+                        )
+                        Text(
+                            pluralStringResource(R.plurals.agent_artifacts_count, all.size, all.size, agentName),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(space.smd),
+            ) {
+                AgentArtifactKind.entries.forEach { option ->
+                    DuaChip(
+                        label = stringResource(
+                            when (option) {
+                                AgentArtifactKind.All -> R.string.agent_artifacts_filter_all
+                                AgentArtifactKind.Docs -> R.string.agent_artifacts_filter_docs
+                                AgentArtifactKind.Code -> R.string.agent_artifacts_filter_code
+                                AgentArtifactKind.Web -> R.string.agent_artifacts_filter_web
+                                AgentArtifactKind.Images -> R.string.agent_artifacts_filter_images
+                            },
+                        ),
+                        selected = filter == option,
+                        onClick = { filter = option },
+                        role = Role.RadioButton,
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.agent_artifacts_files),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = space.xs),
+            )
+            when {
+                loadError != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                    Text(loadError, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                    DuaButton(onClick = onRetry, variant = DuaButtonVariant.Outline) {
+                        Text(stringResource(R.string.agent_artifacts_retry))
+                    }
+                }
+                artifacts == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                shown.isEmpty() -> Text(
+                    stringResource(R.string.agent_artifacts_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = space.xs),
                 )
-            },
+                else -> DuaCard(Modifier.fillMaxWidth()) {
+                    Column {
+                        shown.forEachIndexed { index, artifact ->
+                            if (index > 0) HorizontalDivider(color = scheme.outline)
+                            AgentArtifactRow(artifact, onClick = { onOpen(artifact) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgentArtifactRow(artifact: ArtifactItem, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val space = LocalDuaGenAISpacing.current
+    val isDoc = AgentArtifactKind.Docs.matches(artifact)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = space.md, vertical = space.smd)
+            .testTag("agent_artifact_${artifact.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(space.md),
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .background(if (isDoc) scheme.primaryContainer else scheme.surfaceVariant, TeamilyShapes.md),
             contentAlignment = Alignment.Center,
-        ) { Text(stringResource(R.string.agent_artifacts_empty), style = t(15, 22), color = c.ink2) }
+        ) {
+            Icon(
+                when {
+                    isDoc -> Icons.Outlined.Description
+                    AgentArtifactKind.Code.matches(artifact) -> Icons.Outlined.Code
+                    AgentArtifactKind.Web.matches(artifact) -> Icons.Outlined.Language
+                    AgentArtifactKind.Images.matches(artifact) -> Icons.Outlined.Image
+                    else -> Icons.Outlined.Inventory2
+                },
+                contentDescription = null,
+                tint = if (isDoc) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                artifact.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                artifact.timestamp,
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+        )
     }
 }
 
