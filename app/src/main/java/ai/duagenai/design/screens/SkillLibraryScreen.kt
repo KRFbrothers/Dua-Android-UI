@@ -44,8 +44,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -59,7 +57,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -111,6 +108,9 @@ import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaSegment
+import ai.duagenai.design.core.ui.DuaSegmentedControl
 
 /* ============================================================================
  *  Skill Library — three parts over the backend's skill endpoints.
@@ -673,47 +673,23 @@ private fun SkillTabPill(
     onSelect: (SkillLibraryTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = TeamilyShapes.capsule,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(4.dp)
-                .selectableGroup(),
-        ) {
-            SkillLibraryTab.entries.forEach { tab ->
-                val label = when (tab) {
-                    SkillLibraryTab.Browse -> stringResource(R.string.skill_library_tab_browse)
-                    SkillLibraryTab.Upload -> stringResource(R.string.skill_library_tab_upload)
-                    SkillLibraryTab.Create -> stringResource(R.string.skill_library_tab_create)
-                    SkillLibraryTab.Installed -> stringResource(R.string.skill_library_tab_installed, installedCount)
-                }
-                val isSelected = tab == selected
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .sizeIn(minHeight = MinTouchTarget)
-                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
-                        .testTag("skill_tab_${tab.name.lowercase()}"),
-                    shape = TeamilyShapes.capsule,
-                    color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.sizeIn(minHeight = MinTouchTarget)) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                    }
-                }
-            }
-        }
+    val segments = SkillLibraryTab.entries.map { tab ->
+        DuaSegment(
+            label = when (tab) {
+                SkillLibraryTab.Browse -> stringResource(R.string.skill_library_tab_browse)
+                SkillLibraryTab.Upload -> stringResource(R.string.skill_library_tab_upload)
+                SkillLibraryTab.Create -> stringResource(R.string.skill_library_tab_create)
+                SkillLibraryTab.Installed -> stringResource(R.string.skill_library_tab_installed, installedCount)
+            },
+            testTag = "skill_tab_${tab.name.lowercase()}",
+        )
     }
+    DuaSegmentedControl(
+        segments = segments,
+        selectedIndex = SkillLibraryTab.entries.indexOf(selected),
+        onSelect = { onSelect(SkillLibraryTab.entries[it]) },
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -737,12 +713,11 @@ private fun BrowseTab(
             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             items(SKILL_CATALOG_CATEGORIES) { category ->
-                FilterChip(
+                DuaChip(
                     selected = state.category == category,
                     onClick = { state.selectCategory(category) },
-                    label = { Text(stringResource(categoryLabelRes(category))) },
+                    label = stringResource(categoryLabelRes(category)),
                     modifier = Modifier
-                        .heightIn(min = MinTouchTarget)
                         .testTag("skill_category_$category"),
                 )
             }

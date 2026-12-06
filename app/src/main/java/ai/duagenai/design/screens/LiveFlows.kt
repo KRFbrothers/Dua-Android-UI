@@ -82,8 +82,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -153,6 +151,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.data.NotificationItem
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaChip
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -1717,16 +1716,10 @@ internal fun SkillConfigScreen(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 categories.forEachIndexed { index, label ->
-                    FilterChip(
+                    DuaChip(
                         selected = selectedCategory == index,
                         onClick = { selectedCategory = index },
-                        label = { Text(label) },
-                        modifier = Modifier.minTouchTarget(),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        border = if (selectedCategory == index) BorderStroke(1.dp, palette.primaryInk) else null,
+                        label = label,
                     )
                 }
             }

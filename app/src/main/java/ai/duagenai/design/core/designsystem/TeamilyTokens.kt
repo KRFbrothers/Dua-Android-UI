@@ -116,10 +116,6 @@ data class TeamilyPalette(
     /** Space header's Artifact | Memory segmented control: selected pill and its 1dp track edge (none in light). */
     val segmentOn: Color,
     val segmentEdge: Color,
-    /** Space artifact rows: the green "Agent" tag, and the neutral type tag's fill. */
-    val tagAgentFill: Color,
-    val tagAgentInk: Color,
-    val tagFill: Color,
     /** Space artifact rows: soft type tiles and their glyph tint (web pages / everything else). */
     val artifactTileWeb: Color,
     val artifactIconWeb: Color,
@@ -295,9 +291,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     feedAccentSoft = Color(0xFF2A1C07),
     segmentOn = Color(0xFF424C44),
     segmentEdge = Color(0xFF424743),
-    tagAgentFill = Color(0xFF545A56),
-    tagAgentInk = Color(0xFFF7F9F6),
-    tagFill = Color(0xFF323B36),
     artifactTileWeb = Color(0xFF22273B),
     artifactIconWeb = Color(0xFF8B8BF0),
     artifactTileDoc = Color(0xFF1F2A3A),
@@ -457,9 +450,6 @@ val TeamilyLightPalette = TeamilyPalette(
     feedAccentSoft = Color(0xFF2A1C07),
     segmentOn = Color(0xFFFFFFFF),
     segmentEdge = Color.Transparent,
-    tagAgentFill = Color(0xFFDDF3E6),
-    tagAgentInk = Color(0xFF087C45),
-    tagFill = Color(0xFFEDF2EE),
     artifactTileWeb = Color(0xFFEEF2FE),
     artifactIconWeb = Color(0xFF5B5BD6),
     artifactTileDoc = Color(0xFFEEF5FE),

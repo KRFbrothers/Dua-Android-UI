@@ -53,7 +53,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,6 +99,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaChip
 
 /* ============================================================================
  *  Agent catalog — ready-made agents over the backend's agent catalog
@@ -394,20 +394,18 @@ fun AgentCatalogScreen(
                 modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                FilterChip(
+                DuaChip(
                     selected = !showTeams,
                     onClick = { showTeams = false },
-                    label = { Text(stringResource(R.string.agent_catalog_view_agents)) },
+                    label = stringResource(R.string.agent_catalog_view_agents),
                     modifier = Modifier
-                        .heightIn(min = MinTouchTarget)
                         .testTag("agent_catalog_view_agents"),
                 )
-                FilterChip(
+                DuaChip(
                     selected = showTeams,
                     onClick = { showTeams = true },
-                    label = { Text(stringResource(R.string.agent_catalog_view_teams)) },
+                    label = stringResource(R.string.agent_catalog_view_teams),
                     modifier = Modifier
-                        .heightIn(min = MinTouchTarget)
                         .testTag("agent_catalog_view_teams"),
                 )
             }
@@ -433,12 +431,11 @@ fun AgentCatalogScreen(
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 items(AGENT_CATALOG_CATEGORIES) { category ->
-                    FilterChip(
+                    DuaChip(
                         selected = state.category == category,
                         onClick = { state.selectCategory(category) },
-                        label = { Text(stringResource(agentCategoryLabelRes(category))) },
+                        label = stringResource(agentCategoryLabelRes(category)),
                         modifier = Modifier
-                            .heightIn(min = MinTouchTarget)
                             .testTag("agent_category_$category"),
                     )
                 }
@@ -649,7 +646,7 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
-                    template.tags.forEach { tag -> TeamTagChip(tag) }
+                    template.tags.forEach { tag -> DuaChip(label = tag) }
                 }
             }
             if (!template.creatable) {
@@ -728,27 +725,6 @@ private fun TeamAgentStack(template: TeamTemplate) {
             style = DuaGenAITextStyles.actionLabel,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(end = spacing.sm),
-        )
-    }
-}
-
-/** A small outlined tag chip on a team card. Not interactive. */
-@Composable
-private fun TeamTagChip(tag: String) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    Surface(
-        shape = TeamilyShapes.capsule,
-        color = palette.pillFill,
-        border = BorderStroke(sizes.strokeThin, palette.pillEdge),
-    ) {
-        Text(
-            text = tag,
-            style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xxs),
         )
     }
 }
@@ -943,14 +919,13 @@ internal fun TeamCreatePane(
                     circle.forEach { person ->
                         val name = person.displayName.ifBlank { person.userId.take(8) }
                         val cd = stringResource(R.string.team_create_friend_cd, name)
-                        FilterChip(
+                        DuaChip(
                             selected = person.userId in selected,
                             onClick = {
                                 selected = if (person.userId in selected) selected - person.userId else selected + person.userId
                             },
-                            label = { Text(name) },
+                            label = name,
                             modifier = Modifier
-                                .heightIn(min = MinTouchTarget)
                                 .semantics { contentDescription = cd },
                         )
                     }

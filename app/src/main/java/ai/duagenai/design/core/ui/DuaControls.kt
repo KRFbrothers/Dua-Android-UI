@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -277,6 +278,8 @@ data class DuaSegment(
     val icon: ImageVector? = null,
     /** What TalkBack reads, and what a test finds. Defaults to [label]. */
     val contentDescription: String = label,
+    /** Optional test tag on the cell. */
+    val testTag: String? = null,
 )
 
 /**
@@ -320,6 +323,7 @@ fun DuaSegmentedControl(
                 val cell = Modifier
                     .selectable(selected = active, role = role, onClick = { onSelect(index) })
                     .semantics { contentDescription = segment.contentDescription }
+                    .then(if (segment.testTag != null) Modifier.testTag(segment.testTag) else Modifier)
                 if (segment.icon != null) {
                     Box(
                         modifier = Modifier
@@ -417,4 +421,61 @@ fun DuaButton(
         },
         content = content,
     )
+}
+
+/**
+ * The one chip, in the Stitch component library's two looks: a selected chip
+ * is a pale green capsule ("My Automations"); an unselected chip or a plain
+ * tag is a grey capsule with a 1dp outline ("engineering-ai"). An [icon] is
+ * drawn 16dp in the brand green before the label ("Web Page").
+ *
+ * With [onClick] null it is a static tag. With [onClick] it is selectable with
+ * [role] (a filter is a [Role.Checkbox], a tab row a [Role.Tab]), or a plain
+ * button when [role] is [Role.Button]. A tappable chip keeps its drawn size and
+ * gets the 48dp touch box from [minTouchTarget].
+ */
+@Composable
+fun DuaChip(
+    label: String,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    icon: ImageVector? = null,
+    role: Role = Role.Checkbox,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val interaction = when {
+        onClick == null -> Modifier
+        role == Role.Button -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).clickable(role = role, onClick = onClick)
+        else -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).selectable(selected = selected, role = role, onClick = onClick)
+    }
+    Surface(
+        modifier = modifier.then(interaction),
+        shape = TeamilyShapes.capsule,
+        color = if (selected) scheme.primaryContainer else scheme.surfaceVariant,
+        border = if (selected) null else BorderStroke(sizes.strokeThin, scheme.outline),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = if (selected) 16.dp else 14.dp, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(spacing.xs))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = when {
+                    selected -> scheme.onPrimaryContainer
+                    icon != null || onClick != null -> scheme.onSurface
+                    else -> scheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
