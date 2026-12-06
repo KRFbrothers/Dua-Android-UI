@@ -47,8 +47,6 @@ val DuagenAIHeroFill      = Color(0xFF253D30)
 
 // Mint accent — sirf dots / indicators ke liye, TEXT ke liye nahi
 val DuagenAIMint           = Color(0xFF42D982)
-val DuagenAIBrandSoft      = Color(0xFFCBE7D2)
-val DuagenAIBrandSoftInk   = Color(0xFF0A3A22)
 
 // Primary gradient — brand green → mint. CTA / hero surfaces ke liye.
 // Dono stop already-defined brand tokens hain, koi naya hex nahi.
@@ -69,11 +67,20 @@ val DuagenAISurfaceLow     = Color(0xFFF6F8F5)
 
 // Ink (text)
 val DuagenAIInk            = Color(0xFF182B23)
-val DuagenAIInk2           = Color(0xFF56665C)
+// Stitch DESIGN.md light on-surface-variant (6 Dec 2026).
+val DuagenAIInk2           = Color(0xFF59625D)
 
 // Lines
 val DuagenAILine           = Color(0xFFDDE6E0)
 val DuagenAILineStrong     = Color(0xFF7D8D84)
+
+// Secondary — Stitch DESIGN.md light secondary / on-secondary (6 Dec 2026).
+val DuagenAISecondary      = Color(0xFF42664D)
+val DuagenAISecondaryOn    = Color(0xFFFFFFFF)
+
+// Warning — Stitch DESIGN.md light warning. No M3 role; screens adopt it
+// when a warning state is restyled to the Stitch design.
+val DuagenAIWarning        = Color(0xFF9B6E00)
 
 // Error
 val DuagenAIError          = Color(0xFFB3261E)
@@ -90,9 +97,7 @@ val DuagenAIGreenDarkOn    = Color(0xFF17201B)
 val DuagenAIGreenDarkSoft  = Color(0xFF235039)
 val DuagenAIGreenDarkInk   = Color(0xFFA2E4B6)
 
-val DuagenAIMintDarkInk    = Color(0xFF06291A)
 val DuagenAIBrandSoftDark  = Color(0xFF183826)
-val DuagenAIBrandSoftDarkInk = Color(0xFFA6E6B9)
 
 val DuagenAITealDark       = Color(0xFF7FD3D8)
 val DuagenAITealDarkOn     = Color(0xFF00363A)
@@ -103,7 +108,12 @@ val DuagenAISurfaceDarkHigh = Color(0xFF272E2B)
 val DuagenAISurfaceDarkHighest = Color(0xFF323B36)
 
 val DuagenAIInkDark        = Color(0xFFF7F9F7)
-val DuagenAIInk2Dark       = Color(0xFFCBD4CE)
+// Stitch DESIGN.md dark on-surface-variant (6 Dec 2026).
+val DuagenAIInk2Dark       = Color(0xFFB4BFB8)
+
+// Secondary / warning — Stitch DESIGN.md dark values (6 Dec 2026).
+val DuagenAISecondaryDark  = Color(0xFFA8D0B1)
+val DuagenAIWarningDark    = Color(0xFFFFD100)
 
 val DuagenAIErrorDark      = Color(0xFFF2B8B5)
 val DuagenAIErrorDarkOn    = Color(0xFF601410)

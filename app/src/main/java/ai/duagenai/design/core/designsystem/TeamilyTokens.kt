@@ -236,8 +236,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     bgCanvasGradient = Brush.verticalGradient(
         listOf(Color(0xFF1D2120), Color(0xFF1D2120), Color(0xFF1D2120)),
     ),
-    // Elevated dark surface (+1 M3 tonal step above #1D2120 bgCanvas, below #272E2B bgElevated).
-    bgSurface = Color(0xFF232B27),
+    // Dark card surface, Stitch DESIGN.md dark `surface` #1A231E (owner choice,
+    // 6 Dec 2026). Cards are told apart from the #1D2120 canvas by their
+    // hairline border, as in the Stitch screens.
+    bgSurface = Color(0xFF1A231E),
     // --nv-glass-2-surface dark
     surfaceGradient = Brush.verticalGradient(
         0f to Color(0xBD2F3932),
@@ -303,9 +305,9 @@ val TeamilyDarkPalette = TeamilyPalette(
     bookmarkOn = Color(0xFFF5B200),
     memoryCanvas = Color(0xFF1B201C),
     memoryDocCircle = Color(0xFF323B36),
-    memoryTileProfile = Color(0xFF07B6D5),
-    memoryTileActions = Color(0xFFFACC16),
-    memoryTileArtifacts = Color(0xFFA755F7),
+    memoryTileProfile = Color(0xFF00B4D8),
+    memoryTileActions = Color(0xFFFFD100),
+    memoryTileArtifacts = Color(0xFF9D4EDD),
     memoryTileMeetings = Color(0xFFA2E4B6),
     memoryTileInk = Color(0xFFFFFFFF),
     memoryTileInkDark = Color(0xFF1A1A1A),
@@ -315,7 +317,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     drawerAvatar = Color(0xFF253D30),
     drawerAvatarInk = Color(0xFFCBE7D1),
     drawerDivider = Color(0xFF323B36),
-    avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
+    avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
     bottomnavBg = Color(0xFF1F2521),
     // Live measured primary text: #F7F9F7 (R=247, G=249, B=247)
@@ -465,9 +467,9 @@ val TeamilyLightPalette = TeamilyPalette(
     bookmarkOn = Color(0xFFF5B200),
     memoryCanvas = Color(0xFFF3F7F6),
     memoryDocCircle = Color.Transparent,
-    memoryTileProfile = Color(0xFF07B6D5),
-    memoryTileActions = Color(0xFFFACC16),
-    memoryTileArtifacts = Color(0xFFA755F7),
+    memoryTileProfile = Color(0xFF00B4D8),
+    memoryTileActions = Color(0xFFFFD100),
+    memoryTileArtifacts = Color(0xFF9D4EDD),
     memoryTileMeetings = Color(0xFF077C45),
     memoryTileInk = Color(0xFFFFFFFF),
     memoryTileInkDark = Color(0xFF1A1A1A),
@@ -477,12 +479,12 @@ val TeamilyLightPalette = TeamilyPalette(
     drawerAvatar = Color(0xFFDDF3E6),
     drawerAvatarInk = Color(0xFF077C45),
     drawerDivider = Color(0xFFEDF2EE),
-    avatarTints = listOf(Color(0xFFFDE7B0), Color(0xFFCDEFFB), Color(0xFFFAD7E6), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
+    avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     bottomnavBg = Color(0xFFF8FAF7),
     textPrimary = DuagenAIInk,
     textSecondary = DuagenAIInk2,
     border = DuagenAILine,
-    borderStrong = Color(0xFFC9D5CD),
+    borderStrong = Color(0xFFCBD4CE),
     // Filter circle fill, measured on Teamily AI (4 Dec 2026).
     chromeFill = Color(0xFFEDF2EE),
     // Light add button is solid green #0A8048 with a white glyph.
@@ -587,6 +589,20 @@ object TeamilyMotion {
     const val durationBase = 240
     const val durationLarge = 320
     const val durationExtraLarge = 480
+
+    // Stitch DESIGN.md motion tokens (6 Dec 2026).
+    /** `state-change`: a press, a toggle, ease-out. */
+    const val durationStateChange = 120
+    /** `tab-switch`: a tab or segment indicator slide. */
+    const val durationTabSwitch = 180
+    /** `surface-enter`: a sheet or expanding section opening. */
+    const val durationSurfaceEnter = 220
+    /** `surface-exit`: a sheet or section closing. */
+    const val durationSurfaceExit = 150
+    /** Stitch `cubic-bezier(0.2, 0, 0, 1)`, used by tab-switch and surface-enter. */
+    val easeStandard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    /** Stitch `cubic-bezier(0.3, 0, 1, 1)`, used by surface-exit. */
+    val easeStandardExit = CubicBezierEasing(0.3f, 0f, 1f, 1f)
     /** `--nv-ease-enter` cubic-bezier(.2,.2,.2,1). */
     val easeEnter = CubicBezierEasing(0.2f, 0.2f, 0.2f, 1f)
     /** `--nv-ease-change` cubic-bezier(.4,.1,.2,1). */
