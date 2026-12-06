@@ -66,6 +66,9 @@ import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
@@ -1078,8 +1081,31 @@ fun DuaGenAINavHost(
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable(DuaGenAIRoutes.AGENT_ARTIFACTS, arguments = agentArguments) {
-                DuaAgentArtifactsScreen(onBack = { navController.popBackStack() })
+            composable(DuaGenAIRoutes.AGENT_ARTIFACTS, arguments = agentArguments) { entry ->
+                val id = entry.agentId()
+                // The official agent's route id is the local thread id; its artifacts carry OFFICIAL_AGENT_ID.
+                val owner = if (isOfficialAgentThread(id)) OFFICIAL_AGENT_ID else id
+                val load = artifactsTabState.loadState
+                val urlOpener = rememberUrlOpener()
+                val newPrompt = stringResource(R.string.agent_artifacts_new_prompt)
+                DuaAgentArtifactsScreen(
+                    agentName = entry.agentName(),
+                    artifacts = (load as? ArtifactsUiState.Loaded)?.artifacts?.filter { it.agentId == owner },
+                    loadError = (load as? ArtifactsUiState.Error)?.message,
+                    onRetry = artifactsViewModel::retry,
+                    onBack = { navController.popBackStack() },
+                    onNew = {
+                        navController.navigate(
+                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE, newPrompt),
+                        )
+                    },
+                    onOpen = { artifact ->
+                        val chatId = artifact.conversationId
+                        if (!urlOpener.open(artifact.url) && chatId != null) {
+                            navController.navigate(DuaGenAIRoutes.chat(chatId, artifact.title))
+                        }
+                    },
+                )
             }
             composable(DuaGenAIRoutes.AGENT_API, arguments = agentArguments) { entry ->
                 DuaAgentApiScreen(agentName = entry.agentName(), onBack = { navController.popBackStack() })

@@ -628,9 +628,21 @@
     <string name="agent_overview_view_public_profile">View public profile</string>
     <string name="agent_overview_pick_up">Pick up where %1$s left off</string>
     <string name="agent_artifacts_title">Artifacts</string>
-    <string name="agent_artifacts_subtitle">Work created and shared by this Agent</string>
-    <string name="agent_artifacts_counts_zero">0 published · 0 draft</string>
+    <string name="agent_artifacts_subtitle">Everything this agent created</string>
     <string name="agent_artifacts_empty">No artifacts yet.</string>
+    <string name="agent_artifacts_new">Make a new artifact in chat</string>
+    <string name="agent_artifacts_files">Files</string>
+    <string name="agent_artifacts_retry">Try again</string>
+    <string name="agent_artifacts_filter_all">All</string>
+    <string name="agent_artifacts_filter_docs">Docs</string>
+    <string name="agent_artifacts_filter_code">Code</string>
+    <string name="agent_artifacts_filter_web">Web</string>
+    <string name="agent_artifacts_filter_images">Images</string>
+    <string name="agent_artifacts_new_prompt">Help me make a new artifact.</string>
+    <plurals name="agent_artifacts_count">
+        <item quantity="one">%1$d artifact by %2$s</item>
+        <item quantity="other">%1$d artifacts by %2$s</item>
+    </plurals>
     <string name="agent_api_title">Agent API</string>
     <string name="agent_api_subtitle">How websites, programs and other agents reach %1$s, and what happened there</string>
     <string name="agent_api_status_on">On</string>
