@@ -1,0 +1,73 @@
+package ai.duagenai.design.screens
+
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Next Actions: sections, filters, checking off, and the add button. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class NextActionsScreenTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var adds = 0
+
+    private fun screen() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                NextActionsScreen(actions = sampleNextActions, isSample = true, onAdd = { adds++ })
+            }
+        }
+    }
+
+    @Test
+    fun showsBothSectionsAndTheSampleLabel() {
+        screen()
+        compose.onNodeWithText("Today").assertIsDisplayed()
+        compose.onNodeWithText("Upcoming").assertIsDisplayed()
+        compose.onNodeWithText("Sample").assertIsDisplayed()
+        compose.onNodeWithTag("next_action_n4").assertIsOn()
+    }
+
+    @Test
+    fun dueTodayHidesUpcomingAndCheckingTogglesARow() {
+        screen()
+        compose.onNodeWithText("Due Today").performClick()
+        compose.onNodeWithText("Upcoming").assertDoesNotExist()
+        compose.onNodeWithTag("next_action_n1").assertIsOff().performClick()
+        compose.onNodeWithTag("next_action_n1").assertIsOn()
+    }
+
+    @Test
+    fun addAsksDua() {
+        screen()
+        compose.onNodeWithTag("next_actions_add").performClick()
+        assertEquals(1, adds)
+    }
+
+    @Test
+    fun filtersMatchTheirRule() {
+        val agent = sampleNextActions.first { it.byAgent && it.due == NextActionDue.Upcoming }
+        val human = sampleNextActions.first { !it.byAgent }
+        assertTrue(agent.matches(NextActionFilter.AgentTasks))
+        assertFalse(agent.matches(NextActionFilter.DueToday))
+        assertFalse(human.matches(NextActionFilter.AgentTasks))
+        assertTrue(human.matches(NextActionFilter.All))
+    }
+}
