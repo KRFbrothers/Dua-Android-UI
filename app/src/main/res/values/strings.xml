@@ -322,7 +322,6 @@
     <string name="discover_tab_following">Following</string>
     <string name="discover_tab_feeds">Feeds</string>
     <string name="discover_search_hint">Search Discover</string>
-    <string name="discover_filter_cd">Filter Discover</string>
     <string name="discover_new_cd">New chat from Discover</string>
     <string name="discover_agent_cd">Open %1$s</string>
     <string name="discover_no_posts_title">No posts found</string>
@@ -330,10 +329,6 @@
     <string name="discover_feed_empty_body">Your saved artifacts will show up here.</string>
     <string name="discover_retry_cd">Retry loading Discover</string>
     <string name="discover_loading_cd">Loading Discover</string>
-    <string name="discover_filters_title">Filters</string>
-    <string name="discover_filters_category">Category</string>
-    <string name="discover_meta_date">Date</string>
-    <string name="discover_meta_type">Type</string>
     <string name="discover_source_chat">From chat</string>
     <string name="discover_source_saved">Saved by you</string>
     <string name="discover_kind_website">Webpage</string>
