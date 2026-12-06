@@ -95,8 +95,6 @@ data class TeamilyPalette(
     val searchFill: Color,
     /** Outlined pill buttons on list cards ("Chat", "Create") and tag chips: fill. */
     val pillFill: Color,
-    /** Outlined pill buttons on list cards: 1dp edge. */
-    val pillEdge: Color,
     /** Underline under the active Agents sub-tab. */
     val tabIndicator: Color,
     /** Pastel circles behind agent avatars, picked per agent. Same in both themes. */
@@ -263,7 +261,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     listCardEdge = Color(0xFF465048),
     searchFill = Color(0xFF1A1F1B),
     pillFill = Color(0xFF1D2120),
-    pillEdge = Color(0xFF465149),
     tabIndicator = DuagenAIGreenDarkInk,
     stackMore = Color(0xFF323B36),
     stackMoreInk = DuagenAIInkDark,
@@ -409,7 +406,6 @@ val TeamilyLightPalette = TeamilyPalette(
     listCardEdge = Color(0xFFE3EAE6),
     searchFill = Color(0xFFEAEFEB),
     pillFill = Color(0xFFFFFFFF),
-    pillEdge = Color(0xFFD2DBD8),
     tabIndicator = DuagenAIGreen,
     stackMore = DuagenAIInk2,
     stackMoreInk = Color(0xFFFFFFFF),
