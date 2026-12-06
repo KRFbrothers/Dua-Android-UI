@@ -17,11 +17,8 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.annotation.StringRes
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
@@ -60,11 +56,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,7 +76,6 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.ListErrorState
@@ -441,84 +431,27 @@ private fun DrawerModeToggle(
     onModeChange: (HomeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = teamilyPalette()
-    val sizes = LocalDuaGenAISizes.current
-    val trackColor = palette.searchFill
-    val edgeColor = palette.segmentEdge
-    Row(
-        modifier = modifier
-            .height(MinTouchTarget)
-            .drawBehind {
-                val inset = (MinTouchTarget - ToggleVisualHeight).toPx() / 2f
-                val h = ToggleVisualHeight.toPx()
-                drawRoundRect(
-                    color = trackColor,
-                    topLeft = Offset(0f, inset),
-                    size = Size(size.width, h),
-                    cornerRadius = CornerRadius(h / 2f),
-                )
-                val stroke = sizes.strokeThin.toPx()
-                drawRoundRect(
-                    color = edgeColor,
-                    topLeft = Offset(stroke / 2f, inset + stroke / 2f),
-                    size = Size(size.width - stroke, h - stroke),
-                    cornerRadius = CornerRadius(h / 2f),
-                    style = Stroke(width = stroke),
-                )
-            }
-            .padding(horizontal = ToggleInset)
-            .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        HomeMode.entries.forEach { entry ->
-            val active = entry == mode
-            val label = stringResource(
+    val segments = HomeMode.entries.map { entry ->
+        DuaSegment(
+            label = stringResource(
                 if (entry == HomeMode.Dua) R.string.drawer_switch_to_dua else R.string.drawer_switch_to_agent,
-            )
-            val talkback = stringResource(
+            ),
+            contentDescription = stringResource(
                 if (entry == HomeMode.Dua) {
                     R.string.drawer_switch_to_dua_talkback
                 } else {
                     R.string.drawer_switch_to_agent_talkback
                 },
-            )
-            val interaction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    // 48dp tall tap area; the drawn cell sits inside it.
-                    .clickable(interaction, indication = null) { onModeChange(entry) }
-                    .semantics {
-                        contentDescription = talkback
-                        role = Role.Tab
-                        selected = active
-                    }
-                    .padding(vertical = (MinTouchTarget - ToggleVisualHeight) / 2 + ToggleInset)
-                    .clip(DuaGenAITheme.shapes.pill)
-                    .background(if (active) palette.drawerPill else Color.Transparent)
-                    .indication(interaction, LocalIndication.current),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = DuaGenAITextStyles.tabLabel.copy(
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    ),
-                    color = if (active) palette.drawerPillInk else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+            ),
+        )
     }
+    DuaSegmentedControl(
+        segments = segments,
+        selectedIndex = HomeMode.entries.indexOf(mode),
+        onSelect = { onModeChange(HomeMode.entries[it]) },
+        modifier = modifier,
+    )
 }
-
-/** Drawn height of the drawer toggle's track (the touch row stays 48dp). */
-private val ToggleVisualHeight = 40.dp
-
-/** Gap between the drawer toggle's track edge and its cells. */
-private val ToggleInset = 3.dp
 
 /** One nav row: outline icon, label, and a "Jaldi" tag on coming-soon rows. */
 @Composable

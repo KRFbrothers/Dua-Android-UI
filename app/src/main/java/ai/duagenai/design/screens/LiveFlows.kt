@@ -151,6 +151,7 @@ import androidx.compose.ui.graphics.PathEffect
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.data.NotificationItem
+import ai.duagenai.design.core.ui.DuaSwitchRow
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -905,7 +906,12 @@ internal fun SettingsDirectory(
                 )
             }
             if (row.checked != null) {
-                SwitchLine(title = row.title, checked = row.checked, onCheckedChange = { row.onClick() })
+                DuaSwitchRow(
+                    title = row.title,
+                    checked = row.checked,
+                    onCheckedChange = { row.onClick() },
+                    contentPadding = PaddingValues(spacing.md),
+                )
             } else {
                 val trailing = row.trailing
                 SettingsRow(
@@ -940,28 +946,6 @@ internal fun SettingsDirectory(
                 TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
-    }
-}
-
-@Composable
-private fun SwitchLine(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val spacing = LocalDuaGenAISpacing.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .sizeIn(minHeight = 48.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .semantics { contentDescription = title }
-            .padding(horizontal = spacing.md, vertical = spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            style = DuaGenAITextStyles.rowTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

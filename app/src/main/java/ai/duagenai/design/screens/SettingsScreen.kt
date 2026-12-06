@@ -91,7 +91,6 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -145,6 +144,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ai.duagenai.design.core.ui.DuaSwitchRow
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.
@@ -1583,10 +1583,11 @@ fun NotificationsScreen(
                     Column {
                         NotificationSetting.values().forEachIndexed { index, setting ->
                             if (index > 0) HorizontalDivider(color = colors.hairline)
-                            NotificationRow(
-                                setting = setting,
+                            DuaSwitchRow(
+                                title = setting.label,
                                 checked = enabled[setting] == true,
                                 onCheckedChange = { onToggle(setting, it) },
+                                contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
                             )
                         }
                     }
@@ -1601,40 +1602,6 @@ fun NotificationsScreen(
             }
         }
         }
-    }
-}
-
-/**
- * One notification switch.
- *
- * The whole row is the touch target (48dp+), not just the switch, so a tap
- * anywhere on the row toggles it — the same affordance the Profile rows have.
- */
-@Composable
-private fun NotificationRow(
-    setting: NotificationSetting,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .sizeIn(minHeight = 48.dp)
-            .padding(horizontal = spacing.md, vertical = spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = setting.label,
-            style = DuaGenAITextStyles.rowTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(spacing.sm))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-        )
     }
 }
 

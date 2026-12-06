@@ -131,6 +131,8 @@ import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.core.ui.DuaSegment
+import ai.duagenai.design.core.ui.DuaSegmentedControl
 
 /* ============================================================================
  *  Memory — M3 components used:
@@ -460,13 +462,14 @@ fun MemoryScreen(
                 onOpenFilter = { filterOpen = true },
                 filterCd = stringResource(R.string.memory_filters_cd),
                 viewToggle = {
-                    SpaceViewToggle(
-                        options = listOf(
-                            Icons.AutoMirrored.Filled.ViewList to stringResource(R.string.memory_view_list),
-                            Icons.Filled.AccountTree to stringResource(R.string.memory_view_overview),
+                    DuaSegmentedControl(
+                        segments = listOf(
+                            DuaSegment(label = stringResource(R.string.memory_view_list), icon = Icons.AutoMirrored.Filled.ViewList),
+                            DuaSegment(label = stringResource(R.string.memory_view_overview), icon = Icons.Filled.AccountTree),
                         ),
                         selectedIndex = if (overview) 1 else 0,
                         onSelect = { overview = it == 1 },
+                        role = Role.RadioButton,
                     )
                 },
             )

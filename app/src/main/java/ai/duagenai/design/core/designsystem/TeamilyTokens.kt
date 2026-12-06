@@ -653,8 +653,6 @@ object TeamilyMarks {
     val wellPinLight = Color(0xFFD9DCF6)
     val wellPinInkDark = Color(0xFFA8B0F0)
     val wellPinInkLight = Color(0xFF2A2F7A)
-    val trackDark = Color(0xFF3A423D)
-    val thumbDark = Color(0xFFD1DAD3)
     val needsYouDark = Color(0xFFE0A04A)
     val needsYouLight = Color(0xFFC47A22)
     val scrimDark = Color(0xA8000000)
