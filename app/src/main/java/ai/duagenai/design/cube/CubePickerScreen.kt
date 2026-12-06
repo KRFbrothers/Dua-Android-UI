@@ -54,7 +54,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -105,6 +104,7 @@ import kotlin.math.sin
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.duaFieldColors
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.width
@@ -322,7 +322,7 @@ fun CreateAgentScreen(
                     modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
                     singleLine = true,
                     shape = TeamilyShapes.card,
-                    colors = createAgentFieldColors(),
+                    colors = duaFieldColors(),
                     placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
@@ -338,7 +338,7 @@ fun CreateAgentScreen(
                         modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
                         minLines = 2,
                         shape = TeamilyShapes.card,
-                        colors = createAgentFieldColors(),
+                        colors = duaFieldColors(),
                         placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
                     )
                     Spacer(Modifier.height(spacing.xs))
@@ -383,7 +383,7 @@ fun CreateAgentScreen(
                             modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
                             minLines = 4,
                             shape = TeamilyShapes.card,
-                            colors = createAgentFieldColors(),
+                            colors = duaFieldColors(),
                             label = { Text(stringResource(R.string.create_agent_prompt_label)) },
                         )
                     }
@@ -435,15 +435,6 @@ private fun CreateAgentCard(content: @Composable ColumnScope.() -> Unit) {
         content = content,
     )
 }
-
-/** Stitch form fields: filled with surfaceContainerHigh, outline border, primary when focused. */
-@Composable
-private fun createAgentFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-)
 
 /** One shape in the Create Agent grid: a 56dp cell, ringed in primary when selected. */
 @Composable
