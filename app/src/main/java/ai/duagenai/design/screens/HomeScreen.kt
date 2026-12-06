@@ -183,7 +183,6 @@ import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
-import ai.duagenai.design.core.ui.QuickActionChips
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSegment
@@ -195,6 +194,11 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.ui.graphics.vector.ImageVector
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -986,47 +990,120 @@ private fun AgentHomeTopBar(
 }
 
 /**
- * Dua home's body: a centred bot badge, a greeting and four quick starters.
- * Copy lives in `strings.xml` (`dua_home_greeting`, `dua_home_starter_*`).
+ * One Dua home starter: what the card shows and the prompt a tap sends.
+ * Copy lives in `strings.xml` (`dua_home_starter_*`).
+ */
+private data class DuaStarter(
+    val icon: ImageVector,
+    @StringRes val title: Int,
+    @StringRes val subtitle: Int,
+    @StringRes val prompt: Int,
+)
+
+private val DuaStarters = listOf(
+    DuaStarter(Icons.Outlined.Edit, R.string.dua_home_starter_draft_title, R.string.dua_home_starter_draft_subtitle, R.string.dua_home_starter_draft_prompt),
+    DuaStarter(Icons.Outlined.Description, R.string.dua_home_starter_notes_title, R.string.dua_home_starter_notes_subtitle, R.string.dua_home_starter_notes_prompt),
+    DuaStarter(Icons.Outlined.Code, R.string.dua_home_starter_code_title, R.string.dua_home_starter_code_subtitle, R.string.dua_home_starter_code_prompt),
+    DuaStarter(Icons.Outlined.Event, R.string.dua_home_starter_brief_title, R.string.dua_home_starter_brief_subtitle, R.string.dua_home_starter_brief_prompt),
+)
+
+/**
+ * Dua home's body, as the Stitch "Home (1st Tab)" Dua panel: a greeting and
+ * four starter cards in a 2 x 2 grid (icon tile, title, one-line hint). A tap
+ * sends the card's prompt as a new Dua chat. Stitch also draws a "Morning
+ * Brief" card above the grid; there is no brief data yet, so the greeting
+ * holds that place.
  */
 @Composable
 private fun DuaHomeWelcome(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
-    val starters = listOf(
-        stringResource(R.string.dua_home_starter_explain),
-        stringResource(R.string.dua_home_starter_email),
-        stringResource(R.string.dua_home_starter_ideas),
-        stringResource(R.string.dua_home_starter_plan),
-    )
     // Box + centred Column: centred when it fits, scrollable when it does not
     // (small phones, large font scale, keyboard up).
     Box(modifier, contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.homeGutter),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = spacing.homeGutter, vertical = spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
-            PandaMark(size = sizes.avatarWelcome)
-            Spacer(Modifier.height(spacing.md))
             Text(
                 text = stringResource(R.string.dua_home_greeting),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = spacing.xs)
+                    .semantics { heading() },
             )
-            Spacer(Modifier.height(spacing.sm))
-            QuickActionChips(
-                label = null,
-                actions = starters,
-                onPick = onPick,
-                horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.CenterHorizontally),
-            )
+            DuaStarters.chunked(2).forEachIndexed { rowIndex, row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                ) {
+                    row.forEachIndexed { colIndex, starter ->
+                        val prompt = stringResource(starter.prompt)
+                        DuaStarterCard(
+                            starter = starter,
+                            index = rowIndex * 2 + colIndex,
+                            onClick = { onPick(prompt) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A starter card: [DuaCard] with a 40dp rounded icon tile over a title and a
+ * hint. The first tile is brand green (primaryContainer / primary); the rest
+ * take the shared avatar tints with `tileInk`, as [DuaAvatar] does.
+ */
+@Composable
+private fun DuaStarterCard(
+    starter: DuaStarter,
+    index: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
+    val tileFill = if (index == 0) scheme.primaryContainer else palette.avatarTints[(index - 1) % palette.avatarTints.size]
+    val tileInk = if (index == 0) scheme.primary else palette.tileInk
+    DuaCard(onClick = onClick, modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.s12),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(sizes.avatarList)
+                    .clip(TeamilyShapes.md)
+                    .background(tileFill),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(starter.icon, contentDescription = null, tint = tileInk, modifier = Modifier.size(sizes.iconBase))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Text(
+                    text = stringResource(starter.title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+                Text(
+                    text = stringResource(starter.subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

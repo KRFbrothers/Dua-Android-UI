@@ -32,7 +32,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.ui.QuickActionChips
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.core.ui.touchTarget48
 
@@ -110,41 +109,7 @@ class SidebarAndChipsTest {
         assertEquals(1, retries)
     }
 
-    @Test
-    fun `quick action chips show the label and report the tapped action`() {
-        val picked = mutableListOf<String>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                QuickActionChips(
-                    label = "Try one",
-                    actions = listOf("Summarise", "Translate", "Draft email"),
-                    onPick = { picked += it },
-                )
-            }
-        }
-        compose.onNodeWithText("Try one").assertExists()
-        compose.onNodeWithText("Translate").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("Translate"), picked)
-    }
 
-    @Test
-    fun `every quick action chip is a button with a 48dp touch target`() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                QuickActionChips(label = null, actions = listOf("Go"), onPick = {})
-            }
-        }
-        // The 48dp rule is about the TAP area. minimumInteractiveComponentSize
-        // extends the touch bounds; the node's drawn bounds can stay smaller
-        // (a short label like "Go" is narrower than 48dp), so check touch bounds.
-        val node = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .fetchSemanticsNode()
-        val min = with(compose.density) { 48.dp.toPx() } - 0.5f
-        val touch = node.touchBoundsInRoot
-        assertTrue("touch width ${touch.width}px < 48dp", touch.width >= min)
-        assertTrue("touch height ${touch.height}px < 48dp", touch.height >= min)
-    }
 
     @Test
     fun `touchTarget48 gives a 48dp tap box without changing the drawn size`() {

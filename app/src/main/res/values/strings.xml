@@ -23,12 +23,20 @@
     <string name="drawer_switch_to_agent">Work</string>
     <string name="drawer_switch_to_dua_talkback">Switch to Dua mode</string>
     <string name="drawer_switch_to_agent_talkback">Switch to Work mode</string>
-    <!-- Dua home welcome: greeting and four quick starters (a tap sends it as a new Dua chat) -->
+    <!-- Dua home welcome: greeting and four starter cards (a tap sends the card's prompt as a new Dua chat) -->
     <string name="dua_home_greeting">How can I help you today?</string>
-    <string name="dua_home_starter_explain">💡 Explain a topic</string>
-    <string name="dua_home_starter_email">✍️ Write an email</string>
-    <string name="dua_home_starter_ideas">🧠 Brainstorm ideas</string>
-    <string name="dua_home_starter_plan">🗓️ Plan my day</string>
+    <string name="dua_home_starter_draft_title">Draft &amp; Polish</string>
+    <string name="dua_home_starter_draft_subtitle">Emails, specs, notes</string>
+    <string name="dua_home_starter_draft_prompt">Help me draft and polish an email, a spec or a note.</string>
+    <string name="dua_home_starter_notes_title">Summarize Notes</string>
+    <string name="dua_home_starter_notes_subtitle">Meetings &amp; decisions</string>
+    <string name="dua_home_starter_notes_prompt">Summarize my meeting notes into key decisions and next steps.</string>
+    <string name="dua_home_starter_code_title">Code &amp; Review</string>
+    <string name="dua_home_starter_code_subtitle">Debug, refactor, PRs</string>
+    <string name="dua_home_starter_code_prompt">Help me debug, refactor or review some code.</string>
+    <string name="dua_home_starter_brief_title">Daily Briefing</string>
+    <string name="dua_home_starter_brief_subtitle">Tasks &amp; next actions</string>
+    <string name="dua_home_starter_brief_prompt">Plan my day: my tasks and next actions.</string>
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
