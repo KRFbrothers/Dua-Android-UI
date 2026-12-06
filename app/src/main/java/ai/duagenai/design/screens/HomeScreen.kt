@@ -1923,9 +1923,10 @@ private fun AgentHomeHeaderBlock(
 }
 
 /**
- * The floating bottom dock: a detached 999dp capsule (16dp side margin, 12dp
- * bottom margin) on `bottomnavBg`, 1dp `borderGradient` rim and a drop
- * shadow. Five tabs; the active one sits in a `navSelected` pill.
+ * The floating bottom dock: a detached capsule (16dp side margin) on
+ * `surfaceContainerLow` with a 1dp `outline` rim and no shadow, as in the
+ * Stitch component library. Five tabs; the active one sits in a `navSelected`
+ * pill, idle tabs use `onSurfaceVariant`.
  *
  * Internal so the nav host can hand the SAME dock to the four tab screens
  * (Agents, Discover, Memory, Artifacts) through their `bottomBar` slot.
@@ -1948,37 +1949,18 @@ internal fun HomeBottomNav(
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
 
-    val lightDock = palette.borderStrong != null
-    // Lower than the shared resting elevation, and tinted by the palette so
-    // Light stays glassy. Dark uses the same tokens at a lower alpha.
-    val dockElevation = if (lightDock) sizes.elevationDock else sizes.elevationCard
-    val dockAmbient = if (lightDock) {
-        palette.restingShadowAmbient
-    } else {
-        palette.restingShadowAmbient.copy(alpha = 0.12f)
-    }
-    val dockSpot = if (lightDock) {
-        palette.restingShadowSpot
-    } else {
-        palette.restingShadowSpot.copy(alpha = 0.18f)
-    }
+    val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .fillMaxWidth()
             // Edge-to-edge: clear the gesture bar, then 4dp. A 12dp margin
             // sat the capsule about 12dp above the Teamily reference.
             .navigationBarsPadding()
-            .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xs)
-            .shadow(
-                elevation = dockElevation,
-                shape = TeamilyShapes.capsule,
-                clip = false,
-                ambientColor = dockAmbient,
-                spotColor = dockSpot,
-            ),
+            .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xs),
+        // Stitch component library: surface-container-low with a 1dp outline, no shadow.
         shape = TeamilyShapes.capsule,
-        color = palette.bottomnavBg,
-        border = BorderStroke(sizes.strokeThin, palette.borderGradient),
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(sizes.strokeThin, scheme.outline),
     ) {
         Row(
             // `selectableGroup()` makes the five tabs one tab list for TalkBack
@@ -1995,7 +1977,7 @@ internal fun HomeBottomNav(
                     tabLabel
                 }
                 val tint = if (active) palette.navSelectedContent
-                else palette.iconIdle
+                else scheme.onSurfaceVariant
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center,
