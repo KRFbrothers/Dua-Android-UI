@@ -29,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,6 +70,7 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -137,8 +139,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.PandaMark
-import ai.duagenai.design.core.designsystem.teamilyCanvas
-import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -512,8 +513,6 @@ fun LoginScreen(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    val isDark = DuaGenAITheme.isDark
     val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
     val storedEncryptedToken = remember(sessionToken) {
         EncryptedTokenStore.readToken(context) ?: sessionToken
@@ -533,19 +532,9 @@ fun LoginScreen(
     val savedToastText = stringResource(R.string.login_token_saved_toast)
     val clearedToastText = stringResource(R.string.login_token_cleared_toast)
 
-    val cardColor = if (isDark) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    val cardBorder = BorderStroke(
-        0.5.dp,
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-    )
-
     Scaffold(
         modifier = modifier.testTag("login_screen"),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -557,22 +546,20 @@ fun LoginScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
+                    DuaIconButton(
                         onClick = onBack,
-                        modifier = Modifier
-                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                            .testTag("login_back_button"),
+                        contentDescription = stringResource(R.string.back),
+                        modifier = Modifier.testTag("login_back_button"),
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            tint = MaterialTheme.colorScheme.onBackground,
+                            contentDescription = null,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.atmosphereBase,
-                    scrolledContainerColor = palette.atmosphereBase,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
                 ),
             )
         },
@@ -589,40 +576,56 @@ fun LoginScreen(
                     .fillMaxSize()
                     .verticalScroll(scroll),
             ) {
-                Row(
+                // Stitch "Sign In": a primary brand tile, then the centred
+                // welcome heading and subtitle on the plain background.
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .teamilyCanvas(palette)
-                        .padding(horizontal = spacing.gutter, vertical = spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                        .padding(horizontal = spacing.gutter, vertical = spacing.lg),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PandaMark(
-                        size = 48.dp,
-                        contentDescription = stringResource(R.string.profile_avatar_cd),
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.login_screen_heading),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Spacer(Modifier.height(spacing.xxs))
-                        Text(
-                            text = stringResource(R.string.login_screen_subtitle),
-                            style = DuaGenAITextStyles.snippet,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(TeamilyShapes.sheet)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.SmartToy,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(28.dp),
                         )
                     }
+                    Spacer(Modifier.height(spacing.md))
+                    Text(
+                        text = stringResource(R.string.login_screen_heading),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(spacing.xs))
+                    Text(
+                        text = stringResource(R.string.login_screen_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
 
+                // The auth card: surface, 1dp outline, 24dp corners.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
                             horizontal = spacing.gutter,
                             vertical = spacing.md,
-                        ),
+                        )
+                        .clip(TeamilyShapes.sheet)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.sheet)
+                        .padding(spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
                     Text(
@@ -793,7 +796,7 @@ fun LoginScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(cardColor, segmentedShape(SegmentedItemPosition.Single))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, TeamilyShapes.md)
                             .padding(spacing.md)
                             .testTag("login_status_card"),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm),
