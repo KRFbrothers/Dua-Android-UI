@@ -193,6 +193,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaCard
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -2190,58 +2191,6 @@ private fun TabGlyph(
 // Agents & Discover dock tab destinations
 // ---------------------------------------------------------------------------
 
-/**
- * The Agents / Discover list card: `TeamilyShapes.card` on `bgSurface`, a 1dp
- * `border` edge and the resting glass shadow, with a leading [avatar], a title
- * and one subtitle line. The whole card is one 48dp+ button for TalkBack.
- */
-@Composable
-internal fun TeamilyListCard(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    avatar: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    val spacing = LocalDuaGenAISpacing.current
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = sizes.listCardMin)
-            .teamilyRestingShadow(palette, TeamilyShapes.card),
-        shape = TeamilyShapes.card,
-        color = palette.bgSurface,
-        border = BorderStroke(sizes.strokeThin, palette.border),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            avatar()
-            Spacer(Modifier.width(spacing.md))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = DuaGenAITextStyles.rowTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun AgentsScreen(
     modifier: Modifier = Modifier,
@@ -2847,11 +2796,8 @@ private fun AgentCard(
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val chatCd = stringResource(R.string.agents_chat_cd, agent.name)
-    Surface(
+    DuaCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = TeamilyShapes.lg,
-        color = palette.listCard,
-        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
         Row(
             modifier = Modifier.padding(start = spacing.s14, end = spacing.smd, top = spacing.lg, bottom = spacing.lg),
@@ -3205,15 +3151,12 @@ private fun DiscoverFeedCard(artifact: ArtifactItem, onOpen: () -> Unit, modifie
         stringResource(discoverKindLabel(artifact)),
         stringResource(if (artifact.source == "chat") R.string.discover_source_chat else R.string.discover_source_saved),
     ).joinToString(" · ").uppercase()
-    Surface(
+    DuaCard(
         onClick = onOpen,
         modifier = modifier
             .fillMaxWidth()
             .testTag("discover_card_${artifact.id}")
             .semantics { contentDescription = cd },
-        shape = TeamilyShapes.lg,
-        color = palette.listCard,
-        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
         Column {
             Row(Modifier.fillMaxWidth().height(sizes.strokeBarThick + sizes.strokeBar)) {

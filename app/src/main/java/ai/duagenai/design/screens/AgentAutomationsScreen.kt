@@ -4,11 +4,9 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.feature.agents.AutomationsSegment
 import ai.duagenai.design.feature.agents.triggerMatches
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +26,6 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
@@ -81,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaCard
 
 /** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
 data class AgentAutomationsUi(
@@ -497,14 +495,11 @@ private fun MyAutomationRow(
     val schedule = presetRes?.let { stringResource(it) } ?: trigger.cronExpr.orEmpty()
     val meta = if (agentName.isBlank()) schedule else stringResource(R.string.automation_row_meta, schedule, agentName)
     val switchCd = stringResource(R.string.automation_switch_cd, trigger.prompt)
-    Surface(
+    DuaCard(
         onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("my_automation_${trigger.id}"),
-        shape = TeamilyShapes.lg,
-        color = palette.listCard,
-        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
         Row(
             modifier = Modifier.padding(start = spacing.s14, end = spacing.smd, top = spacing.s14, bottom = spacing.s14),
@@ -574,14 +569,11 @@ private fun AutomationTemplateRow(template: AutomationTemplate, onPick: (prompt:
     val prompt = stringResource(template.promptRes)
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    Surface(
+    DuaCard(
         onClick = { onPick(prompt) },
         modifier = Modifier
             .fillMaxWidth()
             .testTag("automation_template_${template.titleRes}"),
-        shape = TeamilyShapes.lg,
-        color = palette.listCard,
-        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.s14),
