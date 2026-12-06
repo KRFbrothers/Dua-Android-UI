@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
  *            bgSurface #1A231E · bottomnavBg #1F2521 · composerBg #1F2521 · cardHero #1E3A2B
  *            border / rim #D1DAD3 @ 0x38 · borderGradient (--nv-edge) #AEBBB1 @ 0x5C -> #4B5750
  *            primary fill = brandGradient #0B8249 -> #087C45, white glyph, subtle glow
- *            bubbleUser #1E4632 · bubbleAgent #232B27
  *
  *  Compose has no backdrop blur, so the "frosted" dock is the opaque-ish
  *  `bottomnavBg` fill plus a 1dp `borderGradient` edge — no faked blur.
@@ -149,14 +148,8 @@ data class TeamilyPalette(
     val gradientStart: Color,
     val gradientEnd: Color,
     val brandGradient: Brush,
-    val bubbleUser: Color,
-    val bubbleUserText: Color,
-    val bubbleAgent: Color,
-    val bubbleAgentText: Color,
     val sendButton: Color,
     val sendButtonIcon: Color,
-    val chatCanvas: Color,
-    val chatGlow: Color,
     val danger: Color,
     val dangerSoft: Color,
     val dangerInk: Color,
@@ -312,16 +305,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     gradientStart = DuagenAIGreen,
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
-    // Chat bubbles, approved Penpot Chat board (4 Dec 2026).
-    bubbleUser = Color(0xFF1E4632),
-    bubbleUserText = Color(0xFFF7F9F6),
-    bubbleAgent = Color(0xFF232B27),
-    bubbleAgentText = DuagenAIInkDark,
     sendButton = DuagenAIGreen,
     sendButtonIcon = DuagenAIGreenOn,
-    // Blank chat page. Right side stays #171C19. Lower left lifts to #222926.
-    chatCanvas = Color(0xFF171C19),
-    chatGlow = Color(0xFF222926),
     // Dark --nv-error-600 / -50 / -700.
     danger = DuagenAIErrorDark,
     dangerSoft = DuagenAIErrorDarkSoft,
@@ -448,17 +433,8 @@ val TeamilyLightPalette = TeamilyPalette(
     gradientStart = DuagenAIGreen,
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
-    // Chat bubbles, approved Penpot Chat board (4 Dec 2026): soft green user
-    // bubble with dark ink, white agent card.
-    bubbleUser = Color(0xFFC3E6D0),
-    bubbleUserText = Color(0xFF152A21),
-    bubbleAgent = Color(0xFFFFFFFF),
-    bubbleAgentText = DuagenAIInk,
     sendButton = DuagenAIGreen,
     sendButtonIcon = DuagenAIGreenOn,
-    // Chat page: near-white with a soft green glow at the lower left.
-    chatCanvas = Color(0xFFFBFBFB),
-    chatGlow = Color(0xFFEBF4EF),
     // --nv-error-600 / -50 / -700.
     danger = DuagenAIError,
     dangerSoft = DuagenAIErrorSoft,

@@ -161,7 +161,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import ai.duagenai.design.core.designsystem.teamilyCanvas
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.ComposerMcpSheet
@@ -961,18 +960,16 @@ fun ChatScreen(
         if (rows > 0) listState.animateScrollToItem(rows - 1)
     }
 
-    // The chat page: `chatCanvas` with the soft `chatGlow` at the lower left,
-    // as on the Penpot Chat board. The header band uses the same canvas colour
-    // so messages scroll behind an opaque header instead of through the title.
+    // The chat page (Stitch "Dua Agent Chat"): the plain M3 background. The
+    // header band uses the same colour so messages scroll behind an opaque
+    // header instead of through the title.
     val palette = teamilyPalette()
-    val chatPalette = remember(palette) {
-        palette.copy(atmosphereBase = palette.chatCanvas, atmosphereDeep = palette.chatGlow)
-    }
+    val canvas = MaterialTheme.colorScheme.background
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .teamilyCanvas(chatPalette),
+            .background(canvas),
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -982,7 +979,7 @@ fun ChatScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(palette.chatCanvas),
+                        .background(canvas),
                 ) {
                     AgentChatHeaderPill(
                         agentId = chatId,
@@ -1058,8 +1055,8 @@ fun ChatScreen(
                 expandedHeight = 80.dp,
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.chatCanvas,
-                    scrolledContainerColor = palette.chatCanvas,
+                    containerColor = canvas,
+                    scrolledContainerColor = canvas,
                 ),
             )
         },
@@ -1453,7 +1450,8 @@ private fun TypingBubble(
         Spacer(Modifier.width(spacing.smd))
         Surface(
             shape = DuaGenAITheme.shapes.agentBubble,
-            color = teamilyPalette().bubbleAgent,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier
                 .widthIn(max = 296.dp)
                 .semantics {
@@ -1725,7 +1723,7 @@ private fun ChatErrorBubble(
 
 /**
  * An agent message, 1:1 with the approved Penpot Chat board: a 32dp avatar
- * and the agent's name on top, the message in a `bubbleAgent` card under the
+ * and the agent's name on top, the message in an outlined surface card under the
  * name. Consecutive messages from the same agent drop the avatar and name
  * ([showHeader] false) and keep the card on the same left edge.
  */
@@ -1763,8 +1761,9 @@ private fun AgentBubble(
             }
             Surface(
                 shape = DuaGenAITheme.shapes.agentBubble,
-                color = palette.bubbleAgent,
-                contentColor = palette.bubbleAgentText,
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
                     .widthIn(max = 296.dp)
                     .then(
@@ -1791,8 +1790,8 @@ private fun AgentBubble(
 }
 
 /**
- * A user message, 1:1 with the approved Penpot Chat board: a soft green
- * 18dp pill on the right, the text and a small sent tick inside it.
+ * A user message (Stitch "Dua Agent Chat"): a primaryContainer 18dp pill on
+ * the right, the text and a small sent tick inside it.
  */
 @Composable
 private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
@@ -1805,7 +1804,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
     ) {
         Surface(
             shape = TeamilyShapes.userBubble,
-            color = palette.bubbleUser,
+            color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier
                 .widthIn(max = 296.dp)
                 .then(
@@ -1825,7 +1824,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
                 Text(
                     text = msg.text,
                     style = DuaGenAITextStyles.chatBody,
-                    color = palette.bubbleUserText,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(spacing.xs))
@@ -1833,7 +1832,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
                     imageVector = Icons.Rounded.Check,
                     // Decorative: every saved user message is a sent one.
                     contentDescription = null,
-                    tint = palette.bubbleUserText.copy(alpha = 0.7f),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     modifier = Modifier
                         .padding(bottom = spacing.xxs)
                         .size(14.dp),
@@ -1848,7 +1847,7 @@ private val AGENT_AVATAR_SIZE = 32.dp
 
 /**
  * A 44dp round button with a double chevron in a 48dp target: jumps to the
- * newest message. `bubbleAgent` fill with the 1dp `chromeEdge` rim.
+ * newest message, as the shared [DuaIconButton].
  */
 @Composable
 private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
