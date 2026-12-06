@@ -287,6 +287,8 @@
     <string name="automation_edit">Edit</string>
     <string name="automation_delete">Delete</string>
     <string name="automation_last_run">Last run: %1$s</string>
+    <string name="automation_status_active">Active</string>
+    <string name="automation_status_paused">Paused</string>
     <string name="automation_switch_cd">Schedule on ya off: %1$s</string>
     <string name="automation_notice_saved">Schedule save ho gaya</string>
     <string name="automation_notice_deleted">Schedule hata diya</string>
