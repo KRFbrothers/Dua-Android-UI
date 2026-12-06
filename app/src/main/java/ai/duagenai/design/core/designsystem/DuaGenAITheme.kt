@@ -250,6 +250,10 @@ data class DuaGenAISizes(
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
     val heroMax: Dp = 75.dp,
+    /** 56dp — a top app bar's height (Stitch DESIGN.md, Layout & Spacing). */
+    val topAppBar: Dp = 56.dp,
+    /** 96dp — bottom padding so scrolling content clears the floating dock (Stitch). */
+    val dockContentPadding: Dp = 96.dp,
 
     /* ---- Strokes ---- */
     /** 0.5dp — a hairline border or divider. */
@@ -470,13 +474,13 @@ object DuaGenAITextStyles {
             lineHeight = 16.sp,
         )
 
-    /** A screen's own title ("Agents"): 26/26 bold.
-     *  Base is bodyLarge, not headlineMedium, because the call site had no
-     *  `style` and so took its 26sp line height from LocalTextStyle. */
+    /** A screen's own title ("Agents", "Space"): Stitch `display-lg-mobile`
+     *  28/34 bold (6 Dec 2026). */
     val screenTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.displaySmall.copy(
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            letterSpacing = (-0.3).sp,
         )
 
     /** A segmented control's tab label: 15/26. Weight is set by the caller. */
@@ -633,11 +637,12 @@ object DuaGenAITheme {
         primary = p.accent,
         onPrimary = p.accentContrast,
         primaryContainer = p.accentSoft,
-        onPrimaryContainer = p.primaryInk,
-        secondary = DuagenAIGreenInk,
-        onSecondary = DuagenAIGreenOn,
-        secondaryContainer = DuagenAIBrandSoft,
-        onSecondaryContainer = DuagenAIBrandSoftInk,
+        // Roles below follow the Stitch DESIGN.md light scheme (6 Dec 2026).
+        onPrimaryContainer = p.textPrimary,
+        secondary = DuagenAISecondary,
+        onSecondary = DuagenAISecondaryOn,
+        secondaryContainer = p.searchFill,
+        onSecondaryContainer = p.textPrimary,
         tertiary = DuagenAITeal,
         onTertiary = DuagenAITealOn,
         tertiaryContainer = DuagenAITealSoft,
@@ -646,10 +651,12 @@ object DuaGenAITheme {
         onBackground = p.textPrimary,
         surface = p.bgSurface,
         onSurface = p.textPrimary,
-        surfaceVariant = p.bgElevated,
+        surfaceVariant = p.surfaceRecessed,
         onSurfaceVariant = p.textSecondary,
-        outline = p.fieldEdge,
-        outlineVariant = p.border,
+        // Stitch `outline` is the 1px hairline (#E3EAE6); `outline-variant` the
+        // stronger divider (#CBD4CE).
+        outline = p.listCardEdge,
+        outlineVariant = p.borderStrong ?: p.border,
         error = p.danger,
         onError = DuagenAIErrorOn,
         errorContainer = p.dangerSoft,
@@ -659,10 +666,11 @@ object DuaGenAITheme {
         // M3 surface roles (dialogs, menus, sheets, nav bars read these).
         // Unset, they fall back to M3's baseline purple-grey tones. Mapped
         // lightest -> darkest from existing palette tokens; no new colors.
+        // Low / container / high are the Stitch values #EEF2EF / #F2F4F3 / #EAEFEB.
         surfaceContainerLowest = p.bgSurface,
-        surfaceContainerLow = p.bottomnavBg,
-        surfaceContainer = p.bgElevated,
-        surfaceContainerHigh = p.surfaceRecessed,
+        surfaceContainerLow = DuagenAICanvas,
+        surfaceContainer = p.surfaceRecessed,
+        surfaceContainerHigh = p.searchFill,
         surfaceContainerHighest = p.bgCanvas,
         surfaceDim = p.bgCanvas,
         surfaceBright = p.bgSurface,
@@ -676,12 +684,14 @@ object DuaGenAITheme {
         // accentContrast (#17201B), which fails contrast on this fill.
         primary = p.accent,
         onPrimary = p.textPrimary,
-        primaryContainer = p.accentSoft,
-        onPrimaryContainer = p.primaryInk,
-        secondary = DuagenAIMint,
-        onSecondary = DuagenAIMintDarkInk,
-        secondaryContainer = DuagenAIBrandSoftDark,
-        onSecondaryContainer = DuagenAIBrandSoftDarkInk,
+        // Roles below follow the Stitch DESIGN.md dark scheme (6 Dec 2026).
+        // primary-container is #253D30, the same fill as the Dua Work hero card.
+        primaryContainer = p.cardHeroColor,
+        onPrimaryContainer = p.textPrimary,
+        secondary = DuagenAISecondaryDark,
+        onSecondary = DuagenAIInk,
+        secondaryContainer = p.listCard,
+        onSecondaryContainer = p.textPrimary,
         tertiary = DuagenAITealDark,
         onTertiary = DuagenAITealDarkOn,
         tertiaryContainer = DuagenAITealDarkSoft,
@@ -690,10 +700,11 @@ object DuaGenAITheme {
         onBackground = p.textPrimary,
         surface = p.bgSurface,
         onSurface = p.textPrimary,
-        surfaceVariant = p.bgElevated,
+        surfaceVariant = p.bottomnavBg,
         onSurfaceVariant = p.textSecondary,
-        outline = p.fieldEdge,
-        outlineVariant = p.border,
+        // Stitch dark `outline` #323B36 (hairline) and `outline-variant` #545A56.
+        outline = DuagenAISurfaceDarkHighest,
+        outlineVariant = p.navSelected,
         error = DuagenAIErrorDark,
         onError = DuagenAIErrorDarkOn,
         errorContainer = DuagenAIErrorDarkSoft,
@@ -705,7 +716,8 @@ object DuaGenAITheme {
         surfaceContainerLowest = p.surfaceRecessed,
         surfaceContainerLow = p.bgCanvas,
         surfaceContainer = p.bgSurface,
-        surfaceContainerHigh = p.bgElevated,
+        // Stitch dark surface-container-high #282E2C.
+        surfaceContainerHigh = p.listCard,
         surfaceContainerHighest = p.chromeFill,
         surfaceDim = p.surfaceRecessed,
         surfaceBright = p.chromeFill,
