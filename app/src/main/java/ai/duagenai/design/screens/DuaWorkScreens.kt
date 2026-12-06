@@ -52,7 +52,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -731,39 +734,49 @@ fun DuaAgentProfileScreen(
     if (initialScrollToEnd) LaunchedEffect(Unit) { scrollState.scrollTo(scrollState.maxValue) }
     val titleInk = if (sheet) c.dim else c.ink
 
-    Box(modifier.fillMaxSize().background(c.topbar)) {
+    Box(modifier.fillMaxSize().background(c.body)) {
         Column(Modifier.fillMaxSize()) {
             AgentTop(c) { AgentAppBar(agentName, c, onBack, titleColor = titleInk) }
             Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
-                // Hero — top-bar colour down to content.
-                Box(Modifier.fillMaxWidth().height(230.dp).background(c.topbar)) {
-                    Box(Modifier.align(Alignment.TopCenter).offset(y = 12.dp).size(96.dp)) {
-                        PandaMark(size = 92.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.align(Alignment.TopStart))
-                        // Edit pencil on the avatar (reference). Display only:
-                        // agent avatars have no editor yet.
-                        Box(
-                            Modifier.align(Alignment.BottomEnd).size(30.dp).clip(CircleShape).background(c.topbar),
-                            contentAlignment = Alignment.Center,
+                // Stitch "Agent Detail": a hero card (avatar, name, AI badge) and a
+                // row of round action buttons, on the plain page background.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(c.body)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    DuaCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(
-                                Modifier.size(26.dp).clip(CircleShape).background(c.aiFill),
-                                contentAlignment = Alignment.Center,
-                            ) { AgentIcon("pencil", 14.dp, c.aiInk) }
+                            PandaMark(size = 56.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    agentName,
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = titleInk,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    stringResource(R.string.agent_ai_badge),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
                         }
                     }
                     Row(
-                        Modifier.align(Alignment.TopCenter).offset(y = 116.dp).height(24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(agentName, style = t(17, 24, true), color = titleInk)
-                        Box(
-                            Modifier.size(30.dp, 16.dp).clip(RoundedCornerShape(8.dp)).background(c.aiFill),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(stringResource(R.string.agent_ai_badge), style = t(10, 12, true), color = c.aiInk) }
-                    }
-                    Row(
-                        Modifier.align(Alignment.TopCenter).offset(y = 152.dp).size(260.dp, 52.dp).clip(RoundedCornerShape(26.dp)).background(c.body),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         val actions = listOf<Triple<String, String, () -> Unit>>(
                             Triple("robot", stringResource(R.string.agent_action_workspace), onOpenWorkspace),
@@ -772,12 +785,9 @@ fun DuaAgentProfileScreen(
                             Triple("more", stringResource(R.string.agent_action_more), { sheet = true }),
                         )
                         for ((icon, label, action) in actions) {
-                            Box(
-                                Modifier.weight(1f).fillMaxSize()
-                                    .clickable(onClick = action)
-                                    .semantics { contentDescription = label; role = Role.Button },
-                                contentAlignment = Alignment.Center,
-                            ) { AgentIcon(icon, 20.dp, c.ink) }
+                            DuaIconButton(onClick = action, contentDescription = label) {
+                                AgentIcon(icon, 20.dp, LocalContentColor.current)
+                            }
                         }
                     }
                 }
