@@ -73,7 +73,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Cameraswitch
@@ -113,13 +112,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -174,6 +170,8 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIconButton
+import androidx.compose.ui.draw.scale
+import androidx.compose.material3.LocalContentColor
 
 /* ============================================================================
  *  Chat — M3 components used:
@@ -1735,7 +1733,6 @@ private fun AgentBubble(
     showHeader: Boolean = true,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
     val effectiveTitle = msg.agentName?.takeIf { it.isNotBlank() } ?: chatTitle
     Row(verticalAlignment = Alignment.Top) {
         if (showHeader) {
@@ -1796,7 +1793,6 @@ private fun AgentBubble(
 @Composable
 private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
@@ -1928,8 +1924,9 @@ private fun ChatStarterChips(
 // ---------------------------------------------------------------------------
 
 /**
- * Full-screen Voice Live Screen inspired by Gemini Live, styled in
- * Dua Gen AI's Material 3 1.5 green palette.
+ * Full-screen Voice Live, as the Stitch "Voice Live" screen: a back button and
+ * title over the plain background, the pulsing green orb, and the five
+ * controls in one outlined capsule at the bottom.
  *
  * Stateless about the call: [uiState] comes from `VoiceLiveViewModel`
  * (feature/voice) through `VoiceLiveRoute`, which also owns the mic and
@@ -1951,9 +1948,6 @@ fun VoiceLiveScreen(
     onReconnect: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
 ) {
-    val isDark = DuaGenAITheme.isDark
-    val palette = teamilyPalette()
-
     val micPermission = audioPermission ?: rememberAudioPermission().also {
         RequestAudioPermissionOnOpen(it)
     }
@@ -1964,14 +1958,6 @@ fun VoiceLiveScreen(
     var isCaptionsOn by remember { mutableStateOf(false) }
     val micActive = micPermission.granted && !isMicMuted
     val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
-
-    val glowAlpha = if (isDark) 0.28f else 0.52f
-    val backgroundBrush = Brush.verticalGradient(
-        0.0f to MaterialTheme.colorScheme.surface,
-        0.48f to MaterialTheme.colorScheme.surface,
-        0.76f to MaterialTheme.colorScheme.primaryContainer.copy(alpha = glowAlpha * 0.45f),
-        1.0f to MaterialTheme.colorScheme.primaryContainer.copy(alpha = glowAlpha),
-    )
 
     val reduceMotion = rememberReduceMotion()
     val pulseScale: Float
@@ -2004,7 +1990,7 @@ fun VoiceLiveScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(backgroundBrush),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         // Main vertical content
         Column(
@@ -2012,97 +1998,55 @@ fun VoiceLiveScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars),
         ) {
-            // Top Bar
+            // Top bar (Stitch): the round back button and the title on the
+            // left, the speaker and captions toggles on the right.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Minimize handle (=) matching Gemini Live layout
-                val backCd = stringResource(R.string.back)
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .semantics { contentDescription = backCd },
-                ) {
-                    Column(
-                        modifier = Modifier.size(24.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.Start,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(18.dp)
-                                .height(2.dp)
-                                .clip(RoundedCornerShape(1.dp))
-                                .background(MaterialTheme.colorScheme.onSurface),
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(18.dp)
-                                .height(2.dp)
-                                .clip(RoundedCornerShape(1.dp))
-                                .background(MaterialTheme.colorScheme.onSurface),
-                        )
-                    }
+                DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(20.dp))
                 }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Text(
+                    text = stringResource(R.string.voice_live_title),
+                    style = DuaGenAITextStyles.rowTitle.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                DuaIconButton(
+                    onClick = { onSpeakerMutedChange(!isSpeakerMuted) },
+                    contentDescription = stringResource(R.string.voice_live_speaker_cd),
+                    selected = !isSpeakerMuted,
                 ) {
-                    IconButton(
-                        onClick = { isCaptionsOn = !isCaptionsOn },
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (isCaptionsOn) {
-                                Icons.Outlined.ClosedCaption
-                            } else {
-                                Icons.Outlined.ClosedCaptionDisabled
-                            },
-                            contentDescription = stringResource(R.string.voice_live_captions_cd),
-                            tint = if (isCaptionsOn) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { onSpeakerMutedChange(!isSpeakerMuted) },
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (isSpeakerMuted) {
-                                Icons.AutoMirrored.Outlined.VolumeOff
-                            } else {
-                                Icons.AutoMirrored.Outlined.VolumeUp
-                            },
-                            contentDescription = stringResource(R.string.voice_live_speaker_cd),
-                            tint = if (isSpeakerMuted) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { /* More options */ },
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreHoriz,
-                            contentDescription = stringResource(R.string.voice_live_more_cd),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Icon(
+                        imageVector = if (isSpeakerMuted) {
+                            Icons.AutoMirrored.Outlined.VolumeOff
+                        } else {
+                            Icons.AutoMirrored.Outlined.VolumeUp
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DuaIconButton(
+                    onClick = { isCaptionsOn = !isCaptionsOn },
+                    contentDescription = stringResource(R.string.voice_live_captions_cd),
+                    selected = isCaptionsOn,
+                ) {
+                    Icon(
+                        imageVector = if (isCaptionsOn) {
+                            Icons.Outlined.ClosedCaption
+                        } else {
+                            Icons.Outlined.ClosedCaptionDisabled
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
 
@@ -2116,40 +2060,6 @@ fun VoiceLiveScreen(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
-
-            // Callout Speech Bubble: "Get Live Translations"
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = if (isDark) 2.dp else 6.dp,
-                border = if (isDark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.voice_live_callout_title),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = TeamilySansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.voice_live_callout_subtitle),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = TeamilySansFontFamily,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
             // Center Visualizer & Headline
             Column(
                 modifier = Modifier
@@ -2159,31 +2069,50 @@ fun VoiceLiveScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                // Pulsing Center Star / Mark
+                // The Stitch voice orb: a pulsing primaryContainer halo round a
+                // 112dp primary circle with five equaliser bars, calm when the
+                // mic is muted or not yet allowed.
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(96.dp),
+                    modifier = Modifier.size(160.dp),
                 ) {
-                    // Soft glowing aura behind the star
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
+                            .fillMaxSize()
+                            .scale(if (micActive) pulseScale else 1f)
                             .alpha(auraAlpha)
-                            .background(
-                                Brush.radialGradient(
-                                    colors = listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                                        Color.Transparent,
-                                    ),
-                                ),
-                            ),
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                     )
-
-                    PandaMark(
-                        size = 52.dp,
-                        contentDescription = null,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val barScale = if (micActive) pulseScale else 0.65f
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            listOf(16.dp, 28.dp, 32.dp, 24.dp, 16.dp).forEachIndexed { i, h ->
+                                Box(
+                                    modifier = Modifier
+                                        .width(4.dp)
+                                        .height(h * barScale)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (i % 2 == 0) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            },
+                                        ),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(24.dp))
@@ -2325,70 +2254,57 @@ fun VoiceLiveScreen(
                 }
             }
 
-            // Bottom Control Dock (5 floating pill controls)
-            Row(
+            // Bottom control dock (Stitch): one outlined surface capsule with
+            // add, camera, the captions wave, mic and the red end button.
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shadowElevation = 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
-                // 1. Add context button
-                VoiceLiveCircleButton(
-                    icon = Icons.Outlined.Add,
-                    contentDescription = stringResource(R.string.voice_live_add_cd),
-                    onClick = { /* Add context action */ },
-                    isDark = isDark,
-                )
-
-                // 2. Video camera toggle button
-                VoiceLiveCircleButton(
-                    icon = if (isCameraOn) Icons.Outlined.Videocam else Icons.Outlined.VideocamOff,
-                    contentDescription = stringResource(R.string.voice_live_camera_cd),
-                    onClick = onCameraToggle,
-                    isDark = isDark,
-                    tint = if (isCameraOn) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-
-                // 3. Center Speaking Visualizer capsule
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = if (isDark) 2.dp else 8.dp,
-                    border = if (isDark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-                    modifier = Modifier
-                        .width(116.dp)
-                        .height(54.dp)
-                        .shadow(
-                            elevation = if (isDark) 2.dp else 6.dp,
-                            shape = RoundedCornerShape(28.dp),
-                            ambientColor = palette.restingShadowAmbient,
-                            spotColor = palette.restingShadowSpot,
-                        ),
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // 1. Add context
+                    DuaIconButton(
+                        onClick = { /* Add context action */ },
+                        contentDescription = stringResource(R.string.voice_live_add_cd),
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
+
+                    // 2. Camera toggle
+                    DuaIconButton(
+                        onClick = onCameraToggle,
+                        contentDescription = stringResource(R.string.voice_live_camera_cd),
+                        selected = isCameraOn,
+                    ) {
+                        Icon(
+                            if (isCameraOn) Icons.Outlined.Videocam else Icons.Outlined.VideocamOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    // 3. The speaking wave: a primaryContainer capsule whose
+                    // bars breathe while the mic is live.
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        MaterialTheme.colorScheme.surface,
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f * pulseScale),
-                                    ),
-                                ),
-                            ),
+                            .height(44.dp)
+                            .width(88.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
-                        // Subtle wave bars with breathing motion (calm when muted or awaiting permission)
                         val waveScale = if (micActive) pulseScale else 0.65f
                         val waveColor = if (micActive) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                         }
@@ -2396,57 +2312,57 @@ fun VoiceLiveScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .height(12.dp * waveScale)
-                                    .clip(CircleShape)
-                                    .background(waveColor),
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .height(20.dp * waveScale)
-                                    .clip(CircleShape)
-                                    .background(waveColor),
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .height(15.dp * waveScale)
-                                    .clip(CircleShape)
-                                    .background(waveColor),
-                            )
+                            listOf(12.dp, 20.dp, 15.dp).forEach { h ->
+                                Box(
+                                    modifier = Modifier
+                                        .width(3.dp)
+                                        .height(h * waveScale)
+                                        .clip(CircleShape)
+                                        .background(waveColor),
+                                )
+                            }
                         }
                     }
+
+                    // 4. Mic mute / permission toggle
+                    DuaIconButton(
+                        onClick = {
+                            if (!micPermission.granted) {
+                                micPermission.request()
+                            } else {
+                                onMicMutedChange(!isMicMuted)
+                            }
+                        },
+                        contentDescription = stringResource(R.string.voice_live_mic_cd),
+                    ) {
+                        Icon(
+                            if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+                            contentDescription = null,
+                            tint = if (!micActive) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    // 5. End: the red circle
+                    val endCd = stringResource(R.string.voice_live_end_cd)
+                    Box(
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.error)
+                            .clickable(role = Role.Button, onClick = onBack)
+                            .semantics { contentDescription = endCd },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onError,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
-
-                // 4. Mic mute / permission toggle button
-                VoiceLiveCircleButton(
-                    icon = if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
-                    contentDescription = stringResource(R.string.voice_live_mic_cd),
-                    onClick = {
-                        if (!micPermission.granted) {
-                            micPermission.request()
-                        } else {
-                            onMicMutedChange(!isMicMuted)
-                        }
-                    },
-                    isDark = isDark,
-                    tint = if (!micActive) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-
-                // 5. Close / End button
-                VoiceLiveCircleButton(
-                    icon = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.voice_live_end_cd),
-                    onClick = onBack,
-                    isDark = isDark,
-                )
             }
         }
     }
@@ -2517,47 +2433,6 @@ private fun VoiceLiveCameraIndicator(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun VoiceLiveCircleButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    isDark: Boolean,
-    modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    val palette = teamilyPalette()
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (isDark) 2.dp else 6.dp,
-        border = if (isDark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-        modifier = modifier
-            .size(52.dp)
-            .shadow(
-                elevation = if (isDark) 2.dp else 4.dp,
-                shape = CircleShape,
-                ambientColor = palette.restingShadowAmbient,
-                spotColor = palette.restingShadowSpot,
-            )
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(24.dp),
-            )
         }
     }
 }
