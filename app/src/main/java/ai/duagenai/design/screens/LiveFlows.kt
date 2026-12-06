@@ -809,6 +809,18 @@ private fun PublicAgentRow(name: String) {
     }
 }
 
+/** One Settings directory row; top level because Compose cannot lower a local class used inside a composable lambda. */
+private class DirRow(
+    val group: String,
+    val title: String,
+    val subtitle: String = "",
+    val trailing: String = "",
+    val danger: Boolean = false,
+    val checked: Boolean? = null,
+    val icon: ImageVector? = null,
+    val onClick: () -> Unit = {},
+)
+
 @Composable
 internal fun SettingsDirectory(
     connectorSummary: String,
@@ -839,17 +851,6 @@ internal fun SettingsDirectory(
     var folding by rememberSaveable { mutableStateOf("Off") }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val needle = query.trim().lowercase()
-
-    class DirRow(
-        val group: String,
-        val title: String,
-        val subtitle: String = "",
-        val trailing: String = "",
-        val danger: Boolean = false,
-        val checked: Boolean? = null,
-        val icon: ImageVector? = null,
-        val onClick: () -> Unit = {},
-    )
 
     val rows = listOfNotNull(
         DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors),
@@ -910,16 +911,25 @@ internal fun SettingsDirectory(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
-        var lastGroup = ""
-        for (row in visible) {
-            if (row.group != lastGroup) {
-                lastGroup = row.group
-                Text(
-                    text = row.group.uppercase(),
-                    style = DuaGenAITextStyles.eyebrow,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = spacing.sm),
-                )
+        // Stitch "Settings": each group is a label over one outlined surface
+        // card, its rows split by hairline dividers.
+        for ((group, groupRows) in visible.groupBy { it.group }) {
+            Text(
+                text = group,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = spacing.sm, start = spacing.xs),
+            )
+            Surface(
+                shape = TeamilyShapes.sheet,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+            Column {
+            groupRows.forEachIndexed { index, row ->
+            if (index > 0) {
+                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
             }
             if (row.checked != null) {
                 DuaSwitchRow(
@@ -939,6 +949,9 @@ internal fun SettingsDirectory(
                     onClick = row.onClick,
                     titleColor = if (row.danger) MaterialTheme.colorScheme.error else Color.Unspecified,
                 )
+            }
+            }
+            }
             }
         }
     }
