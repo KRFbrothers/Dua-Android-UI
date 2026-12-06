@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
  *  Source of truth: the `--nv-*` tokens of teamily.zip (styles-T3LtfMsY.css,
  *  `:root[data-ui="2.0"]` and `.dark`). Where the earlier pasted 1:1 spec
  *  disagreed with the zip, the zip value is used.
- *    brand   logoMint #42D982 · signalGreen #00D95A · accent #087C45
+ *    brand   logoMint #42D982 · accent #087C45
  *            accentHover #118A51 · accentPressed #066A3B · accentSoft #EEF8F2
  *            brandGradient = DuagenAIPrimaryGradient (green #087C45 -> mint #42D982)
  *    light   atmosphere: #E8F3EC ellipse at 8% 92%, transparent at 52%, over #FAFBFA
@@ -106,13 +106,6 @@ data class TeamilyPalette(
     val stackMoreInk: Color,
     /** The soft circle behind an Automations starter template's glyph. */
     val templateIconFill: Color,
-    /** Discover feed card: the dark hero panel and its text (same in both themes). */
-    val feedHero: Color,
-    val feedHeroText: Color,
-    val feedHeroMuted: Color,
-    /** The amber eyebrow dot and label on a feed card, and the eyebrow pill's fill. */
-    val feedAccent: Color,
-    val feedAccentSoft: Color,
     /** Space header's Artifact | Memory segmented control: selected pill and its 1dp track edge (none in light). */
     val segmentOn: Color,
     val segmentEdge: Color,
@@ -161,7 +154,6 @@ data class TeamilyPalette(
     val accentSoft: Color,
     val accentContrast: Color,
     val logoMint: Color,
-    val signalGreen: Color,
     val gradientStart: Color,
     val gradientEnd: Color,
     val brandGradient: Brush,
@@ -282,11 +274,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     stackMore = Color(0xFF323B36),
     stackMoreInk = DuagenAIInkDark,
     templateIconFill = Color(0xFF3E4842),
-    feedHero = Color(0xFF070302),
-    feedHeroText = Color(0xFFFFFFFF),
-    feedHeroMuted = Color(0xFF9EA3AE),
-    feedAccent = Color(0xFFF4A723),
-    feedAccentSoft = Color(0xFF2A1C07),
     segmentOn = Color(0xFF424C44),
     segmentEdge = Color(0xFF424743),
     artifactTileWeb = Color(0xFF22273B),
@@ -336,7 +323,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     accentContrast = Color(0xFF17201B),
     // --nv-brand-product / --nv-signal
     logoMint = DuagenAIMint,
-    signalGreen = Color(0xFF00D95A),
     gradientStart = DuagenAIGreen,
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
@@ -439,11 +425,6 @@ val TeamilyLightPalette = TeamilyPalette(
     stackMore = DuagenAIInk2,
     stackMoreInk = Color(0xFFFFFFFF),
     templateIconFill = Color(0xFFEDF8F2),
-    feedHero = Color(0xFF070302),
-    feedHeroText = Color(0xFFFFFFFF),
-    feedHeroMuted = Color(0xFF9EA3AE),
-    feedAccent = Color(0xFFF4A723),
-    feedAccentSoft = Color(0xFF2A1C07),
     segmentOn = Color(0xFFFFFFFF),
     segmentEdge = Color.Transparent,
     artifactTileWeb = Color(0xFFEEF2FE),
@@ -484,7 +465,6 @@ val TeamilyLightPalette = TeamilyPalette(
     accentSoft = DuagenAIGreenSoft,
     accentContrast = DuagenAIGreenOn,
     logoMint = DuagenAIMint,
-    signalGreen = Color(0xFF00D95A),
     gradientStart = DuagenAIGreen,
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
@@ -619,7 +599,7 @@ object TeamilyMarks {
     /** Opaque white, used for logo paper and button ink. */
     val paper = Color(0xFFFFFFFF)
 
-    /** Opaque black. Vector masks and text on [TeamilyPalette.signalGreen]. */
+    /** Opaque black. Vector masks. */
     val ink = Color(0xFF000000)
 
     val dimDark = Color(0xFF8A958E)

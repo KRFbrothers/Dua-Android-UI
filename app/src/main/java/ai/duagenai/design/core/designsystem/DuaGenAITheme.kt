@@ -502,14 +502,6 @@ object DuaGenAITextStyles {
             fontSize = 13.5.sp,
         )
 
-    /** A Discover feed card's hero title: 30/36 bold. */
-    val feedTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 30.sp,
-            lineHeight = 36.sp,
-            fontWeight = FontWeight.Bold,
-        )
-
     /** A card's title line: 16/26 bold. */
     val cardTitle: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(

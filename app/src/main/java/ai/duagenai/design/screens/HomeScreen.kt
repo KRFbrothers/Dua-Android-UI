@@ -89,10 +89,7 @@ import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -2568,8 +2565,7 @@ internal fun UnderlineTabs(
 
 /**
  * The filled capsule search field (`searchFill`) used by the Agents and
- * Discover headers, plus an optional round sliders button ([showFilter]) and
- * an optional bare `+` ([onAdd]). The field is a real input: it live-filters
+ * Discover headers, plus an optional round sliders button ([showFilter]). The field is a real input: it live-filters
  * the list below.
  */
 @Composable
@@ -2581,8 +2577,6 @@ internal fun ListSearchRow(
     filterOpen: Boolean,
     onToggleFilter: () -> Unit,
     filterCd: String = stringResource(R.string.agents_filter_cd),
-    onAdd: (() -> Unit)? = null,
-    addCd: String = "",
     /** Drawn after the filter (the Space list / grid toggle). */
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -2594,7 +2588,7 @@ internal fun ListSearchRow(
             .fillMaxWidth()
             .padding(
                 start = spacing.lg,
-                end = if (trailing != null) spacing.lg else if (showFilter || onAdd != null) spacing.s12 else spacing.lg,
+                end = if (trailing != null) spacing.lg else if (showFilter) spacing.s12 else spacing.lg,
                 top = spacing.smd,
                 bottom = spacing.s12,
             ),
@@ -2612,23 +2606,6 @@ internal fun ListSearchRow(
             // while the sort row is open.
             DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
                 Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
-            }
-        }
-        if (onAdd != null) {
-            Box(
-                modifier = Modifier
-                    .size(sizes.touchTarget)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onAdd)
-                    .semantics { contentDescription = addCd },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Add,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(sizes.iconXl),
-                )
             }
         }
         if (trailing != null) {
@@ -2811,7 +2788,6 @@ fun DiscoverScreen(
     var tab by rememberSaveable { mutableStateOf(DiscoverTab.Feeds) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ArtifactFilter.All) }
-    var filterOpen by rememberSaveable { mutableStateOf(false) }
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
     val urlOpener = rememberUrlOpener()
     val catalog = catalogRepository?.let { rememberAgentCatalogState(it) }
@@ -2841,14 +2817,12 @@ fun DiscoverScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.discover_screen_title),
-                        style = DuaGenAITextStyles.screenTitle,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.s12)
-                            .heightIn(min = sizes.controlButton)
-                            .semantics { heading() },
+                    // Stitch "Discover": the title and the green "+" (a new
+                    // chat, where artifacts are made), as on Agents and Space.
+                    ListScreenHeader(
+                        title = stringResource(R.string.discover_screen_title),
+                        addCd = stringResource(R.string.discover_new_cd),
+                        onAdd = onNewChat,
                     )
                     UnderlineTabs(
                         labels = listOf(
@@ -2862,13 +2836,11 @@ fun DiscoverScreen(
                         query = query,
                         onQueryChange = { query = it },
                         placeholder = stringResource(R.string.discover_search_hint),
-                        showFilter = true,
-                        filterOpen = filter != ArtifactFilter.All,
-                        onToggleFilter = { filterOpen = true },
-                        filterCd = stringResource(R.string.discover_filter_cd),
-                        onAdd = onNewChat,
-                        addCd = stringResource(R.string.discover_new_cd),
+                        showFilter = false,
+                        filterOpen = false,
+                        onToggleFilter = {},
                     )
+                    DiscoverCategoryChips(selected = filter, onSelect = { filter = it })
                 }
             }
             HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
@@ -2933,17 +2905,6 @@ fun DiscoverScreen(
         }
     }
 
-    if (filterOpen) {
-        ModalBottomSheet(onDismissRequest = { filterOpen = false }) {
-            DiscoverFilterSheet(
-                selected = filter,
-                onSelect = {
-                    filter = it
-                    filterOpen = false
-                },
-            )
-        }
-    }
     artifacts?.firstOrNull { it.id == openedId }?.let { artifact ->
         ArtifactRevisionSheet(
             artifact = artifact,
@@ -3009,20 +2970,20 @@ private fun DiscoverAgentsRow(agents: List<AgentCatalogItem>, onOpen: (AgentCata
 }
 
 /**
- * One feed card: a three-colour stripe, the dark hero with the type eyebrow,
- * the title, the preview (or the image) and the date and type, then the title
- * again on the card's light footer. The whole card opens the artifact.
+ * One feed card, as the Stitch "Discover" community cards: a [DuaCard] with a
+ * 40dp avatar, the title and a "Kind · source" line, the image or the preview,
+ * then the type and date as small static chips. The whole card opens the
+ * artifact.
  */
 @Composable
 private fun DiscoverFeedCard(artifact: ArtifactItem, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
     val cd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
-    val eyebrow = listOf(
+    val meta = listOf(
         stringResource(discoverKindLabel(artifact)),
         stringResource(if (artifact.source == "chat") R.string.discover_source_chat else R.string.discover_source_saved),
-    ).joinToString(" · ").uppercase()
+    ).joinToString(" · ")
     DuaCard(
         onClick = onOpen,
         modifier = modifier
@@ -3030,97 +2991,56 @@ private fun DiscoverFeedCard(artifact: ArtifactItem, onOpen: () -> Unit, modifie
             .testTag("discover_card_${artifact.id}")
             .semantics { contentDescription = cd },
     ) {
-        Column {
-            Row(Modifier.fillMaxWidth().height(sizes.strokeBarThick + sizes.strokeBar)) {
-                Box(Modifier.weight(1f).fillMaxHeight().background(palette.signalGreen))
-                Box(Modifier.weight(1f).fillMaxHeight().background(palette.feedAccent))
-                Box(Modifier.weight(2f).fillMaxHeight().background(palette.tileRed))
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.feedHero)
-                    .padding(horizontal = spacing.s20, vertical = spacing.xxl),
-                verticalArrangement = Arrangement.spacedBy(spacing.lg),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(TeamilyShapes.capsule)
-                        .background(palette.feedAccentSoft)
-                        .border(sizes.strokeThin, palette.feedAccent.copy(alpha = 0.4f), TeamilyShapes.capsule)
-                        .padding(horizontal = spacing.s12, vertical = spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(spacing.smd).clip(CircleShape).background(palette.feedAccent))
-                    Spacer(Modifier.width(spacing.smd))
+        Column(
+            modifier = Modifier.padding(spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.s12),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DuaAvatar(seed = artifact.id, size = sizes.avatarList)
+                Spacer(Modifier.width(spacing.smd))
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = eyebrow,
-                        style = DuaGenAITextStyles.eyebrow,
-                        color = palette.feedAccent,
+                        text = artifact.title,
+                        style = DuaGenAITextStyles.cardTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            if (artifact.thumbnailUrl != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(TeamilyShapes.md)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    ArtifactThumbnail(artifact, Modifier.fillMaxSize())
+                }
+            } else if (artifact.preview.isNotBlank()) {
                 Text(
-                    text = artifact.title,
-                    style = DuaGenAITextStyles.feedTitle,
-                    color = palette.feedHeroText,
-                    maxLines = 2,
+                    text = artifact.preview,
+                    style = DuaGenAITextStyles.cardBody,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (artifact.thumbnailUrl != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                            .clip(TeamilyShapes.md)
-                            .background(palette.feedAccentSoft),
-                    ) {
-                        ArtifactThumbnail(artifact, Modifier.fillMaxSize())
-                    }
-                } else if (artifact.preview.isNotBlank()) {
-                    Text(
-                        text = artifact.preview,
-                        style = DuaGenAITextStyles.cardBody,
-                        color = palette.feedHeroMuted,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                    if (artifact.timestamp.isNotBlank()) {
-                        DiscoverMeta(stringResource(R.string.discover_meta_date), artifact.timestamp)
-                    }
-                    if (artifact.type.isNotBlank()) {
-                        DiscoverMeta(stringResource(R.string.discover_meta_type), artifact.type)
-                    }
+            }
+            val tags = listOf(artifact.type, artifact.timestamp).filter { it.isNotBlank() }
+            if (tags.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                    tags.forEach { DuaChip(label = it) }
                 }
             }
-            Text(
-                text = artifact.title,
-                style = DuaGenAITextStyles.cardTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12),
-            )
         }
-    }
-}
-
-/** A small label over a bold value, on the feed card's hero. */
-@Composable
-private fun DiscoverMeta(label: String, value: String) {
-    val palette = teamilyPalette()
-    Column {
-        Text(text = label.uppercase(), style = DuaGenAITextStyles.meta, color = palette.feedHeroMuted, maxLines = 1)
-        Text(
-            text = value,
-            style = DuaGenAITextStyles.actionLabel.copy(fontWeight = FontWeight.Bold),
-            color = palette.feedHeroText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -3160,61 +3080,26 @@ private fun DiscoverEmpty(title: String, body: String) {
     }
 }
 
-/** The Filters sheet: "Category" and one chip per artifact type; the active chip on `navSelected`. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The Stitch "Discover" category chips under the search field: one radio
+ * [DuaChip] per artifact type, in a row that scrolls sideways.
+ */
 @Composable
-private fun DiscoverFilterSheet(selected: ArtifactFilter, onSelect: (ArtifactFilter) -> Unit) {
+private fun DiscoverCategoryChips(selected: ArtifactFilter, onSelect: (ArtifactFilter) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = spacing.xxl, end = spacing.xxl, bottom = spacing.xxxl),
-        verticalArrangement = Arrangement.spacedBy(spacing.s12),
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().selectableGroup().testTag("discover_categories"),
+        contentPadding = PaddingValues(start = spacing.lg, end = spacing.lg, bottom = spacing.s12),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
     ) {
-        Text(
-            text = stringResource(R.string.discover_filters_title),
-            style = DuaGenAITextStyles.screenTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            text = stringResource(R.string.discover_filters_category),
-            style = DuaGenAITextStyles.chipLabel.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            ArtifactFilter.entries.forEach { option ->
-                val active = option == selected
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = sizes.touchTarget)
-                        .clip(TeamilyShapes.capsule)
-                        .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(option) })
-                        .testTag("discover_filter_${option.name}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .height(sizes.pillButton)
-                            .clip(TeamilyShapes.capsule)
-                            .background(if (active) palette.navSelected else Color.Transparent)
-                            .padding(horizontal = spacing.s14),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = option.label,
-                            style = DuaGenAITextStyles.tabLabel.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (active) palette.navSelectedContent else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+        items(ArtifactFilter.entries, key = { it.name }) { option ->
+            DuaChip(
+                label = option.label,
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                role = Role.RadioButton,
+                modifier = Modifier.testTag("discover_filter_${option.name}"),
+            )
         }
     }
 }
