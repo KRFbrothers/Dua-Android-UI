@@ -148,8 +148,7 @@
     <!-- Voice Live Screen -->
     <string name="voice_live_greeting">Hi, what\'s the plan?</string>
     <string name="voice_live_greeting_name">Hi %1$s, what\'s the plan?</string>
-    <string name="voice_live_callout_title">Get Live Translations</string>
-    <string name="voice_live_callout_subtitle">Follow along as someone speaks in another language</string>
+    <string name="voice_live_title">Voice Live</string>
     <string name="voice_live_listening">Listening…</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
@@ -158,7 +157,6 @@
     <string name="voice_live_end_cd">End voice session</string>
     <string name="voice_live_captions_cd">Captions toggle</string>
     <string name="voice_live_speaker_cd">Speaker toggle</string>
-    <string name="voice_live_more_cd">More options</string>
     <string name="voice_live_mic_permission_needed">Microphone access needed</string>
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
     <string name="voice_live_mic_permission_allow">Allow mic</string>
