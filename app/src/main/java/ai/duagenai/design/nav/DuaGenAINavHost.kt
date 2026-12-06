@@ -152,6 +152,10 @@ import ai.duagenai.design.screens.sampleMemories
 import ai.duagenai.design.screens.MeetingNotesScreen
 import ai.duagenai.design.screens.sampleMeetingNote
 import ai.duagenai.design.screens.NextActionsScreen
+import ai.duagenai.design.screens.SearchCommand
+import ai.duagenai.design.screens.SearchKind
+import ai.duagenai.design.screens.SearchResult
+import ai.duagenai.design.screens.SearchScreen
 import ai.duagenai.design.screens.sampleNextActions
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
@@ -243,6 +247,8 @@ object DuaGenAIRoutes {
 
     fun skillLibrary(readOnly: Boolean = false): String = "skills/library?readOnly=$readOnly"
     const val VOICE_LIVE = "voice/live"
+    /** Search over chats, agents and Space, opened from the drawer header. */
+    const val SEARCH = "search"
     const val CREATE = "create/{kind}"
 
     fun create(kind: String): String = "create/${Uri.encode(kind)}"
@@ -690,6 +696,10 @@ fun DuaGenAINavHost(
                     scope.launch { drawerState.close() }
                     navController.navigate(DuaGenAIRoutes.SETTINGS)
                 },
+                onOpenSearch = {
+                    scope.launch { drawerState.close() }
+                    navController.navigate(DuaGenAIRoutes.SEARCH) { launchSingleTop = true }
+                },
             )
         },
     ) {
@@ -1053,6 +1063,41 @@ fun DuaGenAINavHost(
                         navController.navigate(
                             DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE, askPrompt),
                         )
+                    },
+                )
+            }
+            composable(DuaGenAIRoutes.SEARCH) {
+                val chatMeta = stringResource(R.string.search_meta_chat)
+                val agentMeta = stringResource(R.string.search_meta_agent)
+                val spaceMeta = stringResource(R.string.search_meta_space)
+                val artifacts = (artifactsTabState.loadState as? ArtifactsUiState.Loaded)?.artifacts.orEmpty()
+                val results = remember(conversations, remoteAgents, artifacts, chatMeta, agentMeta, spaceMeta) {
+                    conversations.map { SearchResult(it.id, SearchKind.Chat, it.title, it.lastMessagePreview.ifBlank { chatMeta }) } +
+                        remoteAgents.map { SearchResult(it.id, SearchKind.Agent, it.name, it.description.ifBlank { agentMeta }) } +
+                        artifacts.map { SearchResult(it.id, SearchKind.Space, it.title, spaceMeta.format(it.kind.ifBlank { it.type })) }
+                }
+                val urlOpener = rememberUrlOpener()
+                SearchScreen(
+                    results = results,
+                    onBack = { navController.popBackStack() },
+                    onCommand = { command ->
+                        when (command) {
+                            SearchCommand.NewChat -> navController.navigate(
+                                DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE),
+                            )
+                            SearchCommand.VoiceLive -> navController.navigate(DuaGenAIRoutes.VOICE_LIVE)
+                            SearchCommand.CreateAgent -> navController.navigate(DuaGenAIRoutes.CREATE_AGENT)
+                        }
+                    },
+                    onOpen = { result ->
+                        when (result.kind) {
+                            SearchKind.Chat, SearchKind.Agent ->
+                                navController.navigate(DuaGenAIRoutes.chat(result.id, result.title))
+                            // A Space item opens its link; one without a link opens the Space tab.
+                            SearchKind.Space -> if (!urlOpener.open(artifacts.firstOrNull { it.id == result.id }?.url)) {
+                                navController.navigate(DuaGenAIRoutes.ARTIFACTS) { launchSingleTop = true }
+                            }
+                        }
                     },
                 )
             }

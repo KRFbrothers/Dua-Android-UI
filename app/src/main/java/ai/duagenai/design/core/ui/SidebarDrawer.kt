@@ -161,6 +161,8 @@ fun SidebarDrawer(
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
     photoPath: String? = null,
+    /** The header's search icon. Null keeps the coming-soon snackbar. */
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -214,9 +216,9 @@ fun SidebarDrawer(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    // Search has no screen yet, so it answers with the
-                    // coming-soon snackbar.
-                    IconButton(onClick = showComingSoon) {
+                    // Opens the Search screen; without a handler it answers
+                    // with the coming-soon snackbar.
+                    IconButton(onClick = onOpenSearch ?: showComingSoon) {
                         Icon(
                             Icons.Outlined.Search,
                             contentDescription = stringResource(R.string.drawer_search_cd),
