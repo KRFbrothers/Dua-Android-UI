@@ -82,7 +82,6 @@ import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.foundation.layout.PaddingValues
 
 /* ============================================================================
@@ -959,7 +958,6 @@ private fun SheetSectionLabel(text: String) {
 @Composable
 private fun ToolChips(ids: List<String>) {
     val spacing = LocalDuaGenAISpacing.current
-    val colors = DuaGenAITheme.colors
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
@@ -967,15 +965,6 @@ private fun ToolChips(ids: List<String>) {
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        ids.forEach { id ->
-            Surface(shape = TeamilyShapes.capsule, color = colors.brandSoft) {
-                Text(
-                    text = id,
-                    style = DuaGenAITextStyles.meta,
-                    color = colors.onBrandSoft,
-                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
-                )
-            }
-        }
+        ids.forEach { id -> DuaChip(label = id, selected = true) }
     }
 }

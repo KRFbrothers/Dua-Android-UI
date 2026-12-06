@@ -78,7 +78,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -148,6 +147,8 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaChip
+import androidx.compose.material.icons.outlined.SmartToy
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.
@@ -944,7 +945,7 @@ private fun FilterSheetContent(
             ) {
                 items(ArtifactFilter.entries.toList()) { entry ->
                     val chipCd = stringResource(R.string.artifacts_filter_chip_cd, entry.label)
-                    FilterChip(
+                    DuaChip(
                         selected = entry == filter,
                         onClick = { onFilterChange(entry) },
                         // A distinct description per chip: the rows also carry
@@ -956,13 +957,8 @@ private fun FilterSheetContent(
                             // box grows. Same rule the Memory and Cube picker
                             // chip rows follow, so all three filter surfaces
                             // agree.
-                            .minTouchTarget()
                             .semantics { contentDescription = chipCd },
-                        label = { Text(entry.label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = DuaGenAITheme.colors.brandSoft,
-                            selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
-                        ),
+                        label = entry.label,
                     )
                 }
             }
@@ -1079,9 +1075,9 @@ private fun ArtifactRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The source tag. Every artifact in this build was produced by
                 // an agent, so the tag says so.
-                ArtifactTagChip(text = stringResource(R.string.artifacts_tag_agent), agent = true)
+                DuaChip(label = stringResource(R.string.artifacts_tag_agent), icon = Icons.Outlined.SmartToy)
                 Spacer(Modifier.width(spacing.xs))
-                ArtifactTagChip(text = artifact.type)
+                DuaChip(label = artifact.type)
                 Spacer(Modifier.width(spacing.xs))
                 Text(
                     text = stringResource(R.string.artifacts_created, artifact.timestamp),
@@ -1120,26 +1116,6 @@ private fun ArtifactRow(
         color = palette.listDivider,
         modifier = Modifier.padding(start = sizes.spaceTile + spacing.s12),
     )
-    }
-}
-
-/** A small pill label used for the row's source and type. */
-@Composable
-private fun ArtifactTagChip(text: String, agent: Boolean = false) {
-    val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    Box(
-        modifier = Modifier
-            .clip(TeamilyShapes.tag)
-            .background(if (agent) palette.tagAgentFill else palette.tagFill)
-            .padding(horizontal = spacing.xs + spacing.xxs, vertical = spacing.xxs),
-    ) {
-        Text(
-            text = text,
-            style = DuaGenAITextStyles.meta,
-            color = if (agent) palette.tagAgentInk else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
     }
 }
 
@@ -1315,7 +1291,7 @@ private fun ArtifactCard(
             )
             Spacer(Modifier.height(spacing.xxs))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ArtifactTagChip(text = artifact.type)
+                DuaChip(label = artifact.type)
                 Spacer(Modifier.width(spacing.sm))
                 Text(
                     text = artifact.timestamp,

@@ -109,8 +109,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -194,6 +192,7 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaChip
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -1214,17 +1213,12 @@ private fun HomeFilterSheetContent(
                 items(HomeFilter.entries.toList()) { entry ->
                     val label = stringResource(entry.labelRes)
                     val chipCd = stringResource(R.string.home_filter_chip_cd, label)
-                    FilterChip(
+                    DuaChip(
                         selected = entry == filter,
                         onClick = { onFilterChange(entry) },
                         modifier = Modifier
-                            .minTouchTarget()
                             .semantics { contentDescription = chipCd },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = DuaGenAITheme.colors.brandSoft,
-                            selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
-                        ),
+                        label = label,
                     )
                 }
             }
@@ -2844,7 +2838,6 @@ private fun AgentsSortChips(
     selected: AgentsSort,
     onSelect: (AgentsSort) -> Unit,
 ) {
-    val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier
@@ -2853,41 +2846,15 @@ private fun AgentsSortChips(
         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
     ) {
         AgentsSort.entries.forEach { option ->
-            val active = option == selected
-            val label = when (option) {
-                AgentsSort.Newest -> stringResource(R.string.agents_sort_newest)
-                AgentsSort.Name -> stringResource(R.string.agents_sort_name)
-            }
-            Surface(
-                onClick = { onSelect(option) },
-                shape = CircleShape,
-                color = if (active) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
+            DuaChip(
+                label = when (option) {
+                    AgentsSort.Newest -> stringResource(R.string.agents_sort_newest)
+                    AgentsSort.Name -> stringResource(R.string.agents_sort_name)
                 },
-                border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.heightIn(min = sizes.touchTarget),
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = spacing.lg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = DuaGenAITextStyles.chipLabel.copy(
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        ),
-                        color = if (active) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                role = Role.RadioButton,
+            )
         }
     }
 }

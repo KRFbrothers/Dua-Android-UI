@@ -12,13 +12,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -35,10 +32,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.data.AgentItem
@@ -60,7 +55,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -86,6 +80,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaChip
 
 /** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
 data class AgentAutomationsUi(
@@ -210,10 +205,10 @@ fun AgentAutomationsScreen(
                         verticalArrangement = Arrangement.spacedBy(spacing.xs),
                     ) {
                         SCHEDULE_PRESETS.forEach { preset ->
-                            FilterChip(
+                            DuaChip(
                                 selected = cron.trim() == preset.cron,
                                 onClick = { cron = preset.cron },
-                                label = { Text(stringResource(preset.labelRes)) },
+                                label = stringResource(preset.labelRes),
                                 modifier = Modifier.testTag("automation_preset_${preset.cron.replace(' ', '_')}"),
                             )
                         }
@@ -464,46 +459,24 @@ internal fun AutomationsTabContent(
 @Composable
 private fun AutomationsSegments(selected: AutomationsSegment, onSelect: (AutomationsSegment) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
     Row(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         AutomationsSegment.entries.forEach { option ->
-            val active = option == selected
-            val label = stringResource(
-                when (option) {
-                    AutomationsSegment.Mine -> R.string.automations_seg_mine
-                    AutomationsSegment.Work -> R.string.automations_seg_work
-                    AutomationsSegment.Life -> R.string.automations_seg_life
-                },
+            DuaChip(
+                label = stringResource(
+                    when (option) {
+                        AutomationsSegment.Mine -> R.string.automations_seg_mine
+                        AutomationsSegment.Work -> R.string.automations_seg_work
+                        AutomationsSegment.Life -> R.string.automations_seg_life
+                    },
+                ),
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                role = Role.Tab,
             )
-            Box(
-                modifier = Modifier
-                    .heightIn(min = sizes.touchTarget)
-                    .clip(TeamilyShapes.capsule)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .height(sizes.pillButton)
-                        .clip(TeamilyShapes.capsule)
-                        .background(if (active) palette.navSelected else Color.Transparent)
-                        .padding(horizontal = spacing.s14),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = DuaGenAITextStyles.tabLabel.copy(
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        ),
-                        color = if (active) palette.navSelectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
         }
     }
 }

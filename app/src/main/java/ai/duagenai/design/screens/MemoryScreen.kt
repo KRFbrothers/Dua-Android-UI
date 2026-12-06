@@ -69,7 +69,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,6 +132,7 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaChip
 
 /* ============================================================================
  *  Memory — M3 components used:
@@ -1532,10 +1532,6 @@ private fun MemoryFilterSheet(
     onTopicChange: (String?) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = DuaGenAITheme.colors.brandSoft,
-        selectedLabelColor = DuaGenAITheme.colors.onBrandSoft,
-    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1553,16 +1549,14 @@ private fun MemoryFilterSheet(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
             MemoryCategory.entries.forEach { entry ->
                 val filterCd = stringResource(R.string.memory_filter_cd, entry.label)
-                FilterChip(
+                DuaChip(
                     selected = entry == uiState.category,
                     onClick = { onCategoryChange(entry) },
                     // A distinct description per chip: the rows also carry
                     // their category as text ("Project").
                     modifier = Modifier
-                        .minTouchTarget()
                         .semantics { contentDescription = filterCd },
-                    label = { Text(entry.label) },
-                    colors = chipColors,
+                    label = entry.label,
                 )
             }
         }
@@ -1574,25 +1568,21 @@ private fun MemoryFilterSheet(
             )
             val allTopicsCd = stringResource(R.string.memory_topics_all_cd)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                FilterChip(
+                DuaChip(
                     selected = uiState.topic == null,
                     onClick = { onTopicChange(null) },
                     modifier = Modifier
-                        .minTouchTarget()
                         .semantics { contentDescription = allTopicsCd },
-                    label = { Text(stringResource(R.string.memory_topics_all)) },
-                    colors = chipColors,
+                    label = stringResource(R.string.memory_topics_all),
                 )
                 uiState.topics.forEach { entry ->
                     val topicCd = stringResource(R.string.memory_topic_cd, entry.topic)
-                    FilterChip(
+                    DuaChip(
                         selected = uiState.topic == entry.topic,
                         onClick = { onTopicChange(if (uiState.topic == entry.topic) null else entry.topic) },
                         modifier = Modifier
-                            .minTouchTarget()
                             .semantics { contentDescription = topicCd },
-                        label = { Text(stringResource(R.string.memory_topic_chip, entry.topic, entry.count)) },
-                        colors = chipColors,
+                        label = stringResource(R.string.memory_topic_chip, entry.topic, entry.count),
                     )
                 }
             }
