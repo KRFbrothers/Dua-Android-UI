@@ -174,6 +174,7 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaIconButton
 
 /* ============================================================================
  *  Chat — M3 components used:
@@ -1851,31 +1852,12 @@ private val AGENT_AVATAR_SIZE = 32.dp
  */
 @Composable
 private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val palette = teamilyPalette()
-    val label = stringResource(R.string.chat_scroll_bottom_cd)
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    DuaIconButton(
+        onClick = onClick,
+        contentDescription = stringResource(R.string.chat_scroll_bottom_cd),
+        modifier = modifier,
     ) {
-        Surface(
-            shape = CircleShape,
-            color = palette.bubbleAgent,
-            border = BorderStroke(1.dp, palette.chromeEdge),
-            modifier = Modifier.size(44.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardDoubleArrowDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
+        Icon(Icons.Rounded.KeyboardDoubleArrowDown, contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }
 

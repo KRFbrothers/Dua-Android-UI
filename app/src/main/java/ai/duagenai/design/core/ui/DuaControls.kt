@@ -64,6 +64,9 @@ import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.semantics.selected
 
 // ===========================================================================
 //  Shared controls from the Stitch "Dua Gen AI — Component Library":
@@ -559,5 +562,48 @@ fun DuaCard(
             border = border,
             content = content,
         )
+    }
+}
+
+/**
+ * The one round icon button from the Stitch component library: a 44dp circle,
+ * green with a white glyph when [primary] ("Add"), otherwise the grey
+ * secondary-container circle with a 1dp outline ("Filter"). [selected] paints
+ * the pale green fill and publishes `selected` so the state is announced.
+ * [content] draws the glyph in [LocalContentColor]. The circle stays 44dp and
+ * the touch box is 48dp via [minTouchTarget].
+ */
+@Composable
+fun DuaIconButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    selected: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val sizes = LocalDuaGenAISizes.current
+    val (fill, ink) = when {
+        primary -> scheme.primary to scheme.onPrimary
+        selected -> scheme.primaryContainer to scheme.onPrimaryContainer
+        else -> scheme.secondaryContainer to scheme.onSecondaryContainer
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .minTouchTarget()
+            .size(sizes.controlButton)
+            .semantics {
+                this.contentDescription = contentDescription
+                if (selected) this.selected = true
+            },
+        shape = CircleShape,
+        color = fill,
+        border = if (primary || selected) null else BorderStroke(sizes.strokeThin, scheme.outline),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            CompositionLocalProvider(LocalContentColor provides ink) { content() }
+        }
     }
 }
