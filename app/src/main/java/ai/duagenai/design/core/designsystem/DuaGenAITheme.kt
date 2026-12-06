@@ -270,8 +270,6 @@ data class DuaGenAISizes(
     val radiusField: Dp = 28.dp,
 
     /* ---- Elevation ---- */
-    /** 3dp — the dock's light-theme shadow. */
-    val elevationDock: Dp = 3.dp,
     /** 4dp — the hero card's dark-theme shadow. */
     val elevationCard: Dp = 4.dp,
 
