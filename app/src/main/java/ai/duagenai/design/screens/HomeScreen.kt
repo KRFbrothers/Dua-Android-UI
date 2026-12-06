@@ -130,9 +130,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -889,12 +887,12 @@ internal const val DUA_WORK_PINNED_SUBTITLE = "I'm Dua Work \u2014 the official 
  */
 
 /**
- * Agent home's header, 1:1 with Teamily AI: 28dp rounded-square app badge +
- * "Dua Gen AI" centred · 44dp plus inside a 48dp target. There is no avatar
- * and no menu button: the drawer opens with a swipe from the left edge
- * (`gesturesEnabled` in `DuaGenAINavHost`), and TalkBack reaches it through
- * the bar's "Open menu" custom action. No Dua | Agent toggle here — the way
- * back to Dua is the drawer's "Dua" row.
+ * Agent home's header, as the Stitch "Chats" screen: a menu circle that opens
+ * the drawer, the panda badge + "Dua Gen AI" centred, and the green "+"
+ * circle that opens the Create agent / New group menu. No Dua | Agent toggle
+ * here; the way back to Dua is the drawer's "Dua" row. The drawer still also
+ * opens with a swipe from the left edge (`gesturesEnabled` in
+ * `DuaGenAINavHost`).
  */
 @Composable
 private fun AgentHomeTopBar(
@@ -904,26 +902,23 @@ private fun AgentHomeTopBar(
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    val openMenuCd = stringResource(R.string.home_open_menu_cd)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.smd, bottom = spacing.sm)
-            .semantics {
-                customActions = listOf(
-                    CustomAccessibilityAction(openMenuCd) {
-                        onOpenDrawer()
-                        true
-                    },
-                )
-            },
+            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.smd, bottom = spacing.sm),
     ) {
-        // CENTER — badge + app name. The row fills the bar and keeps 48dp clear
-        // on both sides, so the title stays centred and a large font stops
-        // before the avatar and the plus. 8dp between badge and name is the
-        // measured gap, now named `spacing.smd`.
+        DuaIconButton(
+            onClick = onOpenDrawer,
+            contentDescription = stringResource(R.string.home_open_menu_cd),
+            modifier = Modifier.align(Alignment.CenterStart),
+        ) {
+            Icon(Icons.Filled.Menu, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+        }
+
+        // CENTER — badge + app name. The row keeps 48dp clear on both sides,
+        // so the title stays centred and a large font stops before the two
+        // circles.
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -943,31 +938,15 @@ private fun AgentHomeTopBar(
             )
         }
 
-        // RIGHT — 44dp green circle inside a 48dp hit box. Opens the real-action menu.
+        // RIGHT — the green "+" circle. Opens the real-action menu.
         var menuOpen by remember { mutableStateOf(false) }
-        val newChatCd = stringResource(R.string.home_new_chat_cd)
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(sizes.touchTarget)
-                .clickable(role = Role.Button) { menuOpen = true }
-                .semantics { contentDescription = newChatCd },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(sizes.controlButton)
-                    .teamilyRestingShadow(palette, CircleShape)
-                    .clip(CircleShape)
-                    .background(palette.plusFill),
-                contentAlignment = Alignment.Center,
+        Box(Modifier.align(Alignment.CenterEnd)) {
+            DuaIconButton(
+                onClick = { menuOpen = true },
+                contentDescription = stringResource(R.string.home_new_chat_cd),
+                primary = true,
             ) {
-                Icon(
-                    Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = palette.plusIcon,
-                    modifier = Modifier.size(sizes.iconLg),
-                )
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
@@ -1303,9 +1282,10 @@ private fun HomeNoMatch(
 /**
  * The ONE filled card on Agent home: the official Dua Work agent.
  *
- * `cardHeroColor` fill, 8dp corners, a soft floating shadow and the 0.97 press
- * scale. A fixed 75dp tall, 8dp from each screen edge, as in Teamily AI and the
- * approved Penpot Chats board. The 40dp avatar is the panda mark.
+ * As the Stitch "Chats" screen: a flat `cardHeroColor` tint with the 20dp
+ * card corners, no shadow and no border, and the 0.97 press scale. A fixed
+ * 75dp tall, 8dp from each screen edge. The 40dp avatar is the panda mark
+ * with the verified badge.
  */
 @Composable
 internal fun DuaWorkHeroCard(
@@ -1317,38 +1297,17 @@ internal fun DuaWorkHeroCard(
     val palette = teamilyPalette()
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
-    val heroShape = TeamilyShapes.xs
-    val lightCard = palette.borderStrong != null
+    val heroShape = TeamilyShapes.card
     val heroTitle = stringResource(R.string.dua_work_title)
     val heroSubtitle = stringResource(R.string.dua_work_hero_subtitle)
     val heroCd = stringResource(R.string.home_hero_cd, heroTitle, heroSubtitle)
-    // Light: soft 4dp shadow. Colors stay the palette's low-alpha tokens.
-    // Dark keeps elevation 4dp and the reduced alphas already set below.
-    val heroElevation = if (lightCard) palette.restingShadowElevation else sizes.elevationCard
-    val heroAmbient = if (lightCard) {
-        palette.restingShadowAmbient
-    } else {
-        palette.restingShadowAmbient.copy(alpha = 0.14f)
-    }
-    val heroSpot = if (lightCard) {
-        palette.restingShadowSpot
-    } else {
-        palette.restingShadowSpot.copy(alpha = 0.20f)
-    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            // Teamily's card is a fixed 75dp; this stops the fill growing.
+            // A fixed 75dp; this stops the fill growing.
             .heightIn(min = sizes.heroMin, max = sizes.heroMax)
             .testTag("home_hero_card")
             .teamilyPressScale(interactionSource, targetScale = 0.97f)
-            .shadow(
-                elevation = heroElevation,
-                shape = heroShape,
-                clip = false,
-                ambientColor = heroAmbient,
-                spotColor = heroSpot,
-            )
             .clip(heroShape)
             .clickable(
                 interactionSource = interactionSource,
@@ -1364,14 +1323,13 @@ internal fun DuaWorkHeroCard(
             },
         shape = heroShape,
         color = palette.cardHeroColor,
-        border = BorderStroke(sizes.strokeHairline, palette.heroCardBorder),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
+            modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChatAvatar(
-                ring = if (palette.borderStrong == null) palette.cardHeroColor else TeamilyMarks.paper,
+                ring = palette.cardHeroColor,
                 // The reference puts a verified badge on the hero avatar's
                 // bottom-end rim, so the official agent reads as verified.
                 miniBadge = true,

@@ -1002,28 +1002,12 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Opens the sidebar drawer. Dua home has a hamburger labelled "Open menu".
-     * Agent home has no menu button (Teamily's header is logo · name · plus),
-     * so there the drawer opens by a left-edge swipe or, for TalkBack, the top
-     * bar's "Open menu" custom action, which this helper runs.
+     * Opens the sidebar drawer. Both Dua home and Agent home (Stitch "Chats")
+     * have a menu circle labelled "Open menu".
      */
     private fun openDrawer() {
-        if (visibleDescCount("Open menu") > 0) {
-            compose.onNodeWithContentDescription("Open menu").performClick()
-        } else {
-            val bar = compose.onAllNodes(hasOpenMenuAction()).onFirst().fetchSemanticsNode()
-            compose.runOnIdle {
-                bar.config[SemanticsActions.CustomActions]
-                    .first { it.label == "Open menu" }
-                    .action()
-            }
-        }
+        compose.onNodeWithContentDescription("Open menu").performClick()
         compose.waitForIdle()
-    }
-
-    private fun hasOpenMenuAction() = SemanticsMatcher("has an \"Open menu\" custom action") { node ->
-        node.config.getOrNull(SemanticsActions.CustomActions)
-            ?.any { it.label == "Open menu" } == true
     }
 
     /**
@@ -1369,9 +1353,9 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Agent home's header, 1:1 with Teamily AI: "Dua Gen AI" · plus. No avatar,
-     * no menu button and no toggle. The drawer still opens: by a swipe from
-     * the left edge, and for TalkBack by the bar's "Open menu" custom action.
+     * Agent home's header, as the Stitch "Chats" screen: menu circle ·
+     * "Dua Gen AI" · plus. No toggle. The drawer opens from the menu circle
+     * and, as before, by a swipe from the left edge.
      */
     @Test
     fun agentHomeHeaderIsBrandAndPlusAndTheDrawerOpensBySwipe() {
@@ -1380,11 +1364,10 @@ class DuaGenAINavHostTest {
 
         assertVisible(APP_NAME_TEXT)
         assertNotVisible("Teamily AI")
-        assertVisibleDescCount("Open menu", 0)
+        assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount("New chat", 1)
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Agent mode", 0)
-        compose.onAllNodes(hasOpenMenuAction()).assertCountEquals(1)
 
         // A swipe from the left edge opens the existing drawer.
         compose.onAllNodes(isRoot()).onFirst().performTouchInput {
@@ -1522,9 +1505,8 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Agent mode").performClick()
         compose.waitForIdle()
         assertEquals(DuaGenAIRoutes.HOME, currentRoute())
-        // Agent home: brand, +, search, Dua Work hero, Chats, dock. No menu
-        // button: the drawer opens by swipe there.
-        assertVisibleDescCount("Open menu", 0)
+        // Agent home: menu, brand, +, search, Dua Work hero, Chats, dock.
+        assertVisibleDescCount("Open menu", 1)
         assertVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisible("Search")
