@@ -224,8 +224,6 @@ data class DuaGenAISizes(
     val discoverAvatar: Dp = 60.dp,
     /** 76dp — one cell of the Discover agents row (avatar plus name). */
     val discoverAgent: Dp = 76.dp,
-    /** 56dp — Dua home's welcome bot badge. */
-    val avatarWelcome: Dp = 56.dp,
 
     /* ---- Controls ---- */
     /** 38dp — a mode-toggle cell and the Agents "Chat" capsule. */

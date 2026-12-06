@@ -315,11 +315,14 @@ private const val DICTATE_LABEL = "Dictate"
 
 /** Dua home's welcome: greeting and the four quick starters. */
 private const val DUA_GREETING = "How can I help you today?"
-private const val DUA_STARTER_EXPLAIN = "\uD83D\uDCA1 Explain a topic"
-private const val DUA_STARTER_EMAIL = "\u270D\uFE0F Write an email"
-private const val DUA_STARTER_IDEAS = "\uD83E\uDDE0 Brainstorm ideas"
-private const val DUA_STARTER = "\uD83D\uDDD3\uFE0F Plan my day"
-private val DUA_STARTERS = listOf(DUA_STARTER_EXPLAIN, DUA_STARTER_EMAIL, DUA_STARTER_IDEAS, DUA_STARTER)
+// Dua home starter cards (Stitch "Home (1st Tab)"): the card titles, and the
+// prompt a tap on "Daily Briefing" sends as the new chat's first message.
+private const val DUA_STARTER_DRAFT = "Draft & Polish"
+private const val DUA_STARTER_NOTES = "Summarize Notes"
+private const val DUA_STARTER_CODE = "Code & Review"
+private const val DUA_STARTER = "Daily Briefing"
+private const val DUA_STARTER_PROMPT = "Plan my day: my tasks and next actions."
+private val DUA_STARTERS = listOf(DUA_STARTER_DRAFT, DUA_STARTER_NOTES, DUA_STARTER_CODE, DUA_STARTER)
 
 /** The Skills sheet's rows — Dua-ai's `DuaAgentSkills` titles, in order. */
 private val DUA_AGENT_SKILL_TITLES = listOf(
@@ -1284,7 +1287,7 @@ class DuaGenAINavHostTest {
         assertEquals(DuaGenAIRoutes.VOICE_LIVE, currentRoute())
     }
 
-    /** Dua home's welcome: badge, greeting and starters; a starter opens a new Dua chat. */
+    /** Dua home's welcome: greeting and starter cards; a card opens a new Dua chat with its prompt. */
     @Test
     fun duaHomeStarterChipOpensANewDuaThreadWithThatText() {
         TokenStore.token = null
@@ -1296,7 +1299,7 @@ class DuaGenAINavHostTest {
         assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
         val id = navController.currentBackStackEntry?.arguments?.getString("chatId").orEmpty()
         assertTrue("a fresh Dua chat id", id.startsWith("dua-"))
-        assertEquals(DUA_STARTER, navController.currentBackStackEntry?.arguments?.getString("message"))
+        assertEquals(DUA_STARTER_PROMPT, navController.currentBackStackEntry?.arguments?.getString("message"))
     }
 
     /** The app launches straight into Dua home. */
