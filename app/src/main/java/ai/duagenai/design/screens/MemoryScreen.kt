@@ -121,7 +121,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.designsystem.teamilyRestingShadow
 import androidx.compose.foundation.layout.widthIn
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.UrlLauncher
@@ -133,6 +132,7 @@ import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaCard
 
 /* ============================================================================
  *  Memory — M3 components used:
@@ -1440,14 +1440,11 @@ private fun MemoryShortcutCard(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    Surface(
+    DuaCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .teamilyRestingShadow(palette, TeamilyShapes.lg)
             .semantics { contentDescription = title },
-        shape = TeamilyShapes.lg,
-        color = palette.listCard,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = spacing.s12, vertical = spacing.lg),

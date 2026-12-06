@@ -527,3 +527,37 @@ fun DuaAvatar(
         }
     }
 }
+
+/**
+ * The one list card container from the Stitch component library: a
+ * 20dp-rounded surface with a 1dp outline ("My Profile"). It draws only the
+ * container; the row or column inside is the caller's. With [onClick] the
+ * whole card is one button.
+ */
+@Composable
+fun DuaCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, scheme.outline)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = TeamilyShapes.card,
+            color = scheme.surface,
+            border = border,
+            content = content,
+        )
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = TeamilyShapes.card,
+            color = scheme.surface,
+            border = border,
+            content = content,
+        )
+    }
+}

@@ -19,7 +19,6 @@ import ai.duagenai.design.data.TeamCreateRequest
 import ai.duagenai.design.data.TeamTemplate
 import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.nextCatalogOffset
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,7 +62,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -101,6 +99,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaCard
 
 /* ============================================================================
  *  Agent catalog — ready-made agents over the backend's agent catalog
@@ -590,13 +589,10 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val createCd = stringResource(R.string.team_create_cd, template.name)
-    Surface(
+    DuaCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("team_template_card_${template.slug}"),
-        shape = TeamilyShapes.lg,
-        color = palette.listCard,
-        border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
         Column(
             modifier = Modifier.padding(start = spacing.s12, end = spacing.smd, top = spacing.smd, bottom = spacing.s12),
