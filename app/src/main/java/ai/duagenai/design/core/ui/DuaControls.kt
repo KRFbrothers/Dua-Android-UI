@@ -42,6 +42,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -564,6 +566,19 @@ fun DuaCard(
         )
     }
 }
+
+/**
+ * Stitch form field colours for an [androidx.compose.material3.OutlinedTextField]:
+ * filled with surfaceContainerHigh, a 1dp outline border, primary when focused.
+ * Pair it with `shape = TeamilyShapes.card`.
+ */
+@Composable
+fun duaFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+)
 
 /**
  * The one round icon button from the Stitch component library: a 44dp circle,

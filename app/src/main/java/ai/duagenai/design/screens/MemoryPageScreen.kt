@@ -2,7 +2,6 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -26,11 +25,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -55,6 +53,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.duaFieldColors
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 
 /** What Save on the memory page sends: the whole body, the parsed tags and the cleaned topic. */
 data class MemoryPageEdit(val body: String, val tags: List<String>, val topic: String)
@@ -125,19 +131,19 @@ fun MemoryPageScreen(
                 title = {
                     Text(
                         text = memory.title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = if (history.open) onCloseHistory else onBack, modifier = Modifier.minTouchTarget()) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(if (history.open) R.string.memory_history_back_cd else R.string.memory_page_back_cd),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
+                    DuaIconButton(
+                        onClick = if (history.open) onCloseHistory else onBack,
+                        contentDescription = stringResource(if (history.open) R.string.memory_history_back_cd else R.string.memory_page_back_cd),
+                        modifier = Modifier.padding(start = spacing.xs),
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
                 actions = {
@@ -186,65 +192,101 @@ fun MemoryPageScreen(
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
+                // Stitch "Space Memory Detail": a summary card with the memory tile.
                 if (memory.summary.isNotBlank()) {
-                    Text(
-                        text = memory.summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                OutlinedTextField(
-                    value = topic,
-                    onValueChange = { topic = it.take(MemoryPageRules.TOPIC_MAX) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.memory_page_topic_label)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("memory_page_topic"),
-                )
-                OutlinedTextField(
-                    value = tagsText,
-                    onValueChange = { tagsText = it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2)) },
-                    singleLine = true,
-                    isError = parsedTags == null,
-                    label = { Text(stringResource(R.string.memory_page_tags_label)) },
-                    supportingText = {
-                        if (parsedTags == null) Text(stringResource(R.string.memory_page_tags_error))
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("memory_page_tags"),
-                )
-                if (!parsedTags.isNullOrEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        parsedTags.forEach { tag ->
-                            Text(
-                                text = tag,
-                                style = DuaGenAITextStyles.eyebrow,
-                                color = DuaGenAITheme.colors.onBrandSoft,
+                    DuaCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(spacing.lg),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
                                 modifier = Modifier
-                                    .clip(DuaGenAITheme.shapes.pill)
-                                    .background(DuaGenAITheme.colors.brandSoft)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    .size(48.dp)
+                                    .clip(TeamilyShapes.md)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Psychology,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                            Text(
+                                text = memory.summary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = body,
-                    onValueChange = { body = it.take(MemoryPageRules.BODY_MAX) },
-                    minLines = 10,
-                    label = { Text(stringResource(R.string.memory_page_body_label)) },
-                    supportingText = {
-                        Text(stringResource(R.string.memory_page_body_count, body.length, MemoryPageRules.BODY_MAX))
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("memory_page_body"),
-                )
+                DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    ) {
+                    OutlinedTextField(
+                        value = topic,
+                        onValueChange = { topic = it.take(MemoryPageRules.TOPIC_MAX) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.memory_page_topic_label)) },
+                        shape = TeamilyShapes.card,
+                        colors = duaFieldColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("memory_page_topic"),
+                    )
+                    OutlinedTextField(
+                        value = tagsText,
+                        onValueChange = { tagsText = it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2)) },
+                        singleLine = true,
+                        isError = parsedTags == null,
+                        label = { Text(stringResource(R.string.memory_page_tags_label)) },
+                        shape = TeamilyShapes.card,
+                        colors = duaFieldColors(),
+                        supportingText = {
+                            if (parsedTags == null) Text(stringResource(R.string.memory_page_tags_error))
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("memory_page_tags"),
+                    )
+                    if (!parsedTags.isNullOrEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                        ) {
+                            parsedTags.forEach { tag ->
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = body,
+                        onValueChange = { body = it.take(MemoryPageRules.BODY_MAX) },
+                        minLines = 10,
+                        label = { Text(stringResource(R.string.memory_page_body_label)) },
+                        shape = TeamilyShapes.card,
+                        colors = duaFieldColors(),
+                        supportingText = {
+                            Text(stringResource(R.string.memory_page_body_count, body.length, MemoryPageRules.BODY_MAX))
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("memory_page_body"),
+                    )
+                    }
+                }
             }
         }
     }
@@ -281,9 +323,9 @@ private fun MemoryHistoryPane(history: MemoryPageHistory, onRestore: (MemoryVers
             )
             else -> history.versions.forEach { version ->
                 val time = memoryVersionTime(version.editedAtMs)
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                DuaCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
-                        modifier = Modifier.padding(spacing.md),
+                        modifier = Modifier.padding(spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(spacing.xs),
                     ) {
                         if (time.isNotEmpty()) {
