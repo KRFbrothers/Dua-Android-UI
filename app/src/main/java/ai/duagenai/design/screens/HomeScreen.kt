@@ -169,7 +169,6 @@ import ai.duagenai.design.core.designsystem.teamilyCanvas
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPressScale
-import ai.duagenai.design.core.designsystem.teamilyRestingShadow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -1253,28 +1252,17 @@ private fun HomeNoMatch(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(spacing.lg))
-        Surface(
+        DuaButton(
             onClick = onClear,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier
-                .heightIn(min = sizes.touchTarget)
                 .testTag("home_clear_filter_button"),
+            variant = DuaButtonVariant.Tonal,
         ) {
-            Box(
-                modifier = Modifier.padding(horizontal = spacing.s20),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.artifacts_clear_filter_action),
-                    style = DuaGenAITextStyles.actionLabel.copy(
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = stringResource(R.string.artifacts_clear_filter_action),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1506,26 +1494,15 @@ private fun EmptyChatsMessage(
         // the header's "+" already runs (`onNewChat`), so there is one new-chat
         // path in the app, not two.
         Spacer(Modifier.height(spacing.lg))
-        Surface(
+        DuaButton(
             onClick = onStartChat,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.heightIn(min = sizes.touchTarget),
+            variant = DuaButtonVariant.Tonal,
         ) {
-            Box(
-                modifier = Modifier.padding(horizontal = spacing.s20),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.home_empty_chats_action),
-                    style = DuaGenAITextStyles.actionLabel.copy(
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = stringResource(R.string.home_empty_chats_action),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -2491,9 +2468,8 @@ internal fun agentsContentBottomPx(
 
 /**
  * A list screen's header row: the [title] on the left, optional [actions]
- * (the Space bell), and the filled green `+` (`plusFill` / `plusIcon`, the same
- * button as the Chats header). The circle is 44dp inside a 48dp touch target.
- * Used by Agents and Space.
+ * (the Space bell), and the green `+` [DuaIconButton], the same button as the
+ * Chats header (Stitch "Agents" / "Space"). Used by Agents and Space.
  */
 @Composable
 internal fun ListScreenHeader(
@@ -2520,29 +2496,8 @@ internal fun ListScreenHeader(
                 .semantics { heading() },
         )
         actions()
-        Box(
-            modifier = Modifier
-                .size(sizes.touchTarget)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onAdd)
-                .semantics { contentDescription = addCd },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(sizes.controlButton)
-                    .teamilyRestingShadow(palette, CircleShape)
-                    .clip(CircleShape)
-                    .background(palette.plusFill),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Add,
-                    contentDescription = null,
-                    tint = palette.plusIcon,
-                    modifier = Modifier.size(sizes.iconLg),
-                )
-            }
+        DuaIconButton(onClick = onAdd, contentDescription = addCd, primary = true) {
+            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
         }
     }
 }
@@ -2613,7 +2568,7 @@ internal fun UnderlineTabs(
 
 /**
  * The filled capsule search field (`searchFill`) used by the Agents and
- * Discover headers, plus an optional bare sliders button ([showFilter]) and
+ * Discover headers, plus an optional round sliders button ([showFilter]) and
  * an optional bare `+` ([onAdd]). The field is a real input: it live-filters
  * the list below.
  */
@@ -2653,27 +2608,10 @@ internal fun ListSearchRow(
         )
         if (showFilter) {
             Spacer(Modifier.width(spacing.smd))
-            Box(
-                modifier = Modifier
-                    .size(sizes.touchTarget)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onToggleFilter)
-                    .semantics {
-                        contentDescription = filterCd
-                        if (filterOpen) selected = true
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Tune,
-                    contentDescription = null,
-                    tint = if (filterOpen) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.size(sizes.iconXl),
-                )
+            // The Stitch filter circle: the shared round icon button, tinted
+            // while the sort row is open.
+            DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
+                Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
         }
         if (onAdd != null) {
@@ -2820,26 +2758,15 @@ private fun AgentsEmptyState(
         )
         if (actionLabel != null) {
             Spacer(Modifier.height(spacing.lg))
-            Surface(
+            DuaButton(
                 onClick = onAction,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.heightIn(min = sizes.touchTarget),
+                variant = DuaButtonVariant.Tonal,
             ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = spacing.s20),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = actionLabel,
-                        style = DuaGenAITextStyles.actionLabel.copy(
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    text = actionLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

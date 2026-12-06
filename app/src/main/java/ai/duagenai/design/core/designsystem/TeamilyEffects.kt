@@ -13,7 +13,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,16 +61,6 @@ fun Modifier.teamilyCanvas(palette: TeamilyPalette): Modifier = this.drawBehind 
 }
 
 private const val SQRT_2 = 1.4142135f
-
-/** `--nv-shadow-resting` under a glass card. Light 4dp, dark 6dp. */
-fun Modifier.teamilyRestingShadow(palette: TeamilyPalette, shape: Shape): Modifier =
-    this.shadow(
-        elevation = palette.restingShadowElevation,
-        shape = shape,
-        clip = false,
-        ambientColor = palette.restingShadowAmbient,
-        spotColor = palette.restingShadowSpot,
-    )
 
 /**
  * Press/tap lift: scale 1f -> 0.98f (zip `active:scale-[0.98]`) while [interactionSource] is pressed,
