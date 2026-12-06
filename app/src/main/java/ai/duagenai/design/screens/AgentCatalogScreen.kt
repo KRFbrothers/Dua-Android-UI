@@ -52,7 +52,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -100,6 +99,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIconButton
 
 /* ============================================================================
  *  Agent catalog — ready-made agents over the backend's agent catalog
@@ -1110,70 +1110,88 @@ fun AgentCatalogDetailsSheet(
                 .navigationBarsPadding()
                 .padding(bottom = spacing.lg),
         ) {
-            Row(
+            // Stitch "Discover Detail": a round close button, then a hero card
+            // (avatar, name, version, description) and a prompt card.
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = spacing.gutter, end = spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = spacing.gutter),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                DuaAvatar(seed = agent.name, size = 40.dp, initials = agentInitials(agent.name))
-                Spacer(Modifier.width(spacing.md))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = agent.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (agent.version.isNotBlank()) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    DuaIconButton(
+                        onClick = onDismiss,
+                        contentDescription = stringResource(R.string.agent_catalog_close_cd),
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = null)
+                    }
+                }
+                DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DuaAvatar(seed = agent.name, size = 48.dp, initials = agentInitials(agent.name))
+                            Spacer(Modifier.width(spacing.md))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                                Text(
+                                    text = agent.name,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (agent.version.isNotBlank()) {
+                                    Text(
+                                        text = stringResource(R.string.agent_catalog_version, agent.version),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
                         Text(
-                            text = stringResource(R.string.agent_catalog_version, agent.version),
-                            style = MaterialTheme.typography.labelSmall,
+                            text = agent.description,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.agent_catalog_close_cd))
-                }
-            }
-            Text(
-                text = agent.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.sm),
-            )
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(vertical = spacing.sm),
-            )
-            Text(
-                text = stringResource(R.string.agent_catalog_prompt_heading),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = spacing.gutter),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 96.dp, max = 360.dp),
-            ) {
-                val text = prompt
-                when {
-                    error != null -> AgentCatalogErrorRow(error.orEmpty(), onRetry = { attempt++ })
-                    text == null -> AgentCatalogLoadingRow()
-                    else -> Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = spacing.gutter, vertical = spacing.sm)
-                            .testTag("agent_catalog_details_prompt"),
-                    )
+                DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(vertical = spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.agent_catalog_prompt_heading),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = spacing.lg),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 96.dp, max = 320.dp),
+                        ) {
+                            val text = prompt
+                            when {
+                                error != null -> AgentCatalogErrorRow(error.orEmpty(), onRetry = { attempt++ })
+                                text == null -> AgentCatalogLoadingRow()
+                                else -> Text(
+                                    text = text,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = spacing.lg)
+                                        .testTag("agent_catalog_details_prompt"),
+                                )
+                            }
+                        }
+                    }
                 }
             }
             Spacer(Modifier.size(spacing.md))
