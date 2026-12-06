@@ -15,6 +15,8 @@
     <string name="create_agent_title">Create Agent</string>
     <string name="create_agent_name_hint">Name your Agent</string>
     <string name="create_agent_action">Create</string>
+    <string name="create_agent_name_label">Name</string>
+    <string name="create_agent_shape_label">Shape</string>
     <!-- Dua home composer: Attach / Voice are not wired yet. Also used for
          Profile picture sources that are not built yet. -->
     <string name="composer_coming_soon">Jaldi aa raha hai</string>

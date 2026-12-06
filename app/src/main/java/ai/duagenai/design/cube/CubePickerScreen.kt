@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,14 +47,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -105,6 +104,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontWeight
 
 /* ============================================================================
  *  Create Agent — opened ONLY from Agent home's plus menu ("Create Agent").
@@ -150,18 +154,18 @@ fun CreateAgentScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onCancel) {
-                        Icon(
-                            Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.close),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
+                    DuaIconButton(
+                        onClick = onCancel,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.padding(start = spacing.xs),
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = null)
                     }
                 },
                 title = {
                     Text(
                         text = stringResource(R.string.create_agent_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                 },
@@ -182,6 +186,8 @@ fun CreateAgentScreen(
                     .padding(horizontal = spacing.gutter, vertical = spacing.md)
                     .sizeIn(minHeight = MinTouchTarget),
             ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(spacing.xs))
                 Text(stringResource(R.string.create_agent_action), style = DuaGenAITextStyles.button)
             }
         },
@@ -281,99 +287,9 @@ fun CreateAgentScreen(
                 }
             }
 
-            Spacer(Modifier.height(spacing.lg))
+            Spacer(Modifier.height(spacing.md))
 
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.replace('\n', ' ') },
-                modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
-                singleLine = true,
-                shape = DuaGenAITheme.shapes.pill,
-                placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Words,
-                    imeAction = ImeAction.Done,
-                ),
-            )
-
-            if (onGeneratePrompt != null) {
-                Spacer(Modifier.height(spacing.md))
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it.take(500) },
-                    modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
-                    minLines = 2,
-                    placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
-                )
-                Spacer(Modifier.height(spacing.xs))
-                DuaButton(
-                    variant = DuaButtonVariant.Outline,
-                    onClick = {
-                        generating = true
-                        generateFailed = false
-                        generateScope.launch {
-                            try {
-                                prompt = onGeneratePrompt(description.trim(), name.trim())
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                generateFailed = true
-                            } finally {
-                                generating = false
-                            }
-                        }
-                    },
-                    enabled = description.isNotBlank() && !generating,
-                    modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
-                ) {
-                    Text(
-                        stringResource(if (generating) R.string.create_agent_generating else R.string.create_agent_generate),
-                        style = DuaGenAITextStyles.button,
-                    )
-                }
-                if (generateFailed) {
-                    Text(
-                        text = stringResource(R.string.create_agent_generate_failed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("create_agent_generate_failed"),
-                    )
-                }
-                if (prompt.isNotEmpty()) {
-                    Spacer(Modifier.height(spacing.xs))
-                    OutlinedTextField(
-                        value = prompt,
-                        onValueChange = { prompt = it.take(8000) },
-                        modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
-                        minLines = 4,
-                        label = { Text(stringResource(R.string.create_agent_prompt_label)) },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(spacing.lg))
-
-            // The 15 shapes, 5 per row. Thumbnails have no eyes.
-            Column(
-                modifier = Modifier.selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                AgentSilhouette.entries.chunked(CreateAgentShapeColumns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        row.forEach { s ->
-                            AgentShapeCell(
-                                silhouette = s,
-                                selected = s == silhouette,
-                                onClick = { silhouette = s },
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(spacing.lg))
-
-            // The colour swatches, centred and wrapping on a narrow phone.
+            // Stitch "Create Agent": the colour swatches sit right under the avatar.
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -390,9 +306,144 @@ fun CreateAgentScreen(
                     )
                 }
             }
+
+            Spacer(Modifier.height(spacing.lg))
+
+            // The details card: name, then the one-line description and prompt.
+            CreateAgentCard {
+                Text(
+                    text = stringResource(R.string.create_agent_name_label),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.replace('\n', ' ') },
+                    modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
+                    singleLine = true,
+                    shape = TeamilyShapes.card,
+                    colors = createAgentFieldColors(),
+                    placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Done,
+                    ),
+                )
+
+                if (onGeneratePrompt != null) {
+                    Spacer(Modifier.height(spacing.md))
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it.take(500) },
+                        modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
+                        minLines = 2,
+                        shape = TeamilyShapes.card,
+                        colors = createAgentFieldColors(),
+                        placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
+                    )
+                    Spacer(Modifier.height(spacing.xs))
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = {
+                            generating = true
+                            generateFailed = false
+                            generateScope.launch {
+                                try {
+                                    prompt = onGeneratePrompt(description.trim(), name.trim())
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    generateFailed = true
+                                } finally {
+                                    generating = false
+                                }
+                            }
+                        },
+                        enabled = description.isNotBlank() && !generating,
+                        modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
+                    ) {
+                        Text(
+                            stringResource(if (generating) R.string.create_agent_generating else R.string.create_agent_generate),
+                            style = DuaGenAITextStyles.button,
+                        )
+                    }
+                    if (generateFailed) {
+                        Text(
+                            text = stringResource(R.string.create_agent_generate_failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("create_agent_generate_failed"),
+                        )
+                    }
+                    if (prompt.isNotEmpty()) {
+                        Spacer(Modifier.height(spacing.xs))
+                        OutlinedTextField(
+                            value = prompt,
+                            onValueChange = { prompt = it.take(8000) },
+                            modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
+                            minLines = 4,
+                            shape = TeamilyShapes.card,
+                            colors = createAgentFieldColors(),
+                            label = { Text(stringResource(R.string.create_agent_prompt_label)) },
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(spacing.lg))
+
+            // The 15 shapes, 5 per row, wrapping on a narrow phone. Thumbnails have no eyes.
+            CreateAgentCard {
+                Text(
+                    text = stringResource(R.string.create_agent_shape_label),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                    maxItemsInEachRow = CreateAgentShapeColumns,
+                ) {
+                    AgentSilhouette.entries.forEach { s ->
+                        AgentShapeCell(
+                            silhouette = s,
+                            selected = s == silhouette,
+                            onClick = { silhouette = s },
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+/** A Stitch form card: surface, 1dp outline, 24dp corners, 16dp padding. */
+@Composable
+private fun CreateAgentCard(content: @Composable ColumnScope.() -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(TeamilyShapes.sheet)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.sheet)
+            .padding(spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        content = content,
+    )
+}
+
+/** Stitch form fields: filled with surfaceContainerHigh, outline border, primary when focused. */
+@Composable
+private fun createAgentFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+)
 
 /** One shape in the Create Agent grid: a 56dp cell, ringed in primary when selected. */
 @Composable
@@ -407,8 +458,8 @@ private fun AgentShapeCell(
             .size(56.dp)
             .clip(DuaGenAITheme.shapes.avatarList)
             .background(
-                if (selected) DuaGenAITheme.colors.brandSoft
-                else MaterialTheme.colorScheme.surface,
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .then(
                 if (selected) Modifier.border(
