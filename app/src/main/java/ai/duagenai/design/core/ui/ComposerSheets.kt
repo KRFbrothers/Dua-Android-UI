@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -84,6 +83,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import androidx.compose.foundation.layout.PaddingValues
 
 /* ============================================================================
  *  Composer sheets — Attach (+), Skills and MCP Tools
@@ -807,6 +807,7 @@ fun ComposerSkillsSheet(
     onDismiss: () -> Unit,
     skills: List<SkillItem>? = null,
 ) {
+    val spacing = LocalDuaGenAISpacing.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
@@ -818,20 +819,22 @@ fun ComposerSkillsSheet(
         SheetColumn(title = "Skills") {
             if (!skills.isNullOrEmpty()) {
                 skills.forEach { skill ->
-                    SwitchRow(
+                    DuaSwitchRow(
                         title = skill.title,
-                        summary = skill.summary.ifBlank { null },
                         checked = skill.id in enabledSkillIds,
                         onCheckedChange = { onToggleSkill(skill.id) },
+                        summary = skill.summary.ifBlank { null },
+                        contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
                     )
                 }
             } else {
                 DuaAgentSkills.all.forEach { skill ->
-                    SwitchRow(
+                    DuaSwitchRow(
                         title = skill.title,
-                        summary = skill.summary,
                         checked = skill.id in enabledSkillIds,
                         onCheckedChange = { onToggleSkill(skill.id) },
+                        summary = skill.summary,
+                        contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
                     )
                 }
             }
@@ -861,11 +864,11 @@ fun ComposerMcpSheet(
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         SheetColumn(title = "MCP Tools") {
-            SwitchRow(
+            DuaSwitchRow(
                 title = "MCP Tools",
-                summary = null,
                 checked = mcpEnabled,
                 onCheckedChange = onToggleMcp,
+                contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
             )
             SheetSectionLabel("Server & MCP Capabilities")
             Column(Modifier.alpha(if (mcpEnabled) 1f else 0.45f)) {
@@ -946,43 +949,6 @@ private fun SheetSectionLabel(text: String) {
             bottom = spacing.xs,
         ),
     )
-}
-
-/**
- * The Notifications switch row, made fully toggleable: the whole 48dp+ row is
- * the touch target and carries the Switch role, so the Switch itself takes no
- * click of its own (no double announcement).
- */
-@Composable
-private fun SwitchRow(
-    title: String,
-    summary: String?,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .sizeIn(minHeight = MinTouchTarget)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .semantics { contentDescription = title }
-            .padding(horizontal = spacing.gutter, vertical = spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(text = title, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface)
-            if (summary != null) {
-                Text(
-                    text = summary,
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.width(spacing.sm))
-        Switch(checked = checked, onCheckedChange = null)
-    }
 }
 
 /**

@@ -1,0 +1,375 @@
+package ai.duagenai.design.core.ui
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyMotion
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+// ===========================================================================
+//  Shared controls from the Stitch "Dua Gen AI — Component Library":
+//  search pill (`input-field-icon`), switch and switch row (`toggle-*`), and
+//  the segmented control (`tabs-segmented`). Screens use these instead of
+//  drawing their own copy. Colours come from MaterialTheme roles only, which
+//  carry the Stitch DESIGN.md values in both themes.
+// ===========================================================================
+
+/**
+ * The Stitch search pill: `secondaryContainer` fill, 1dp `outline` hairline,
+ * 20dp search glyph, body-md text, and a clear button once there is a query.
+ * At least 48dp tall.
+ */
+@Composable
+fun DuaSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    inputTestTag: String? = null,
+    clearTestTag: String? = null,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val clearCd = stringResource(R.string.home_search_clear_cd)
+    val textStyle = MaterialTheme.typography.bodyMedium
+    Surface(
+        modifier = modifier.heightIn(min = sizes.touchTarget),
+        shape = TeamilyShapes.capsule,
+        color = scheme.secondaryContainer,
+        border = BorderStroke(sizes.strokeThin, scheme.outline),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = sizes.touchTarget)
+                .padding(start = spacing.lg, end = if (query.isNotEmpty()) spacing.xs else spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Rounded.Search,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(sizes.iconBase),
+            )
+            Spacer(Modifier.width(spacing.smd))
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                textStyle = textStyle.copy(color = scheme.onSurface),
+                cursorBrush = SolidColor(scheme.primary),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
+                    .semantics { contentDescription = placeholder },
+                decorationBox = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = textStyle,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
+                    }
+                },
+            )
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .then(if (clearTestTag != null) Modifier.testTag(clearTestTag) else Modifier),
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = clearCd,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The Stitch switch: a 48 x 28dp pill track, 24dp thumb. On is `primary`
+ * with a `surface` thumb; off is `outlineVariant` with a `surface` thumb.
+ *
+ * With [onCheckedChange] it is its own toggle (role Switch, [contentDescription]
+ * as its label, 48dp target). With null it only draws, for a row that owns the
+ * toggle, like [DuaSwitchRow].
+ */
+@Composable
+fun DuaSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val reduceMotion = rememberReduceMotion()
+    val duration = if (reduceMotion) 0 else TeamilyMotion.durationStateChange
+    val track by animateColorAsState(
+        if (checked) scheme.primary else scheme.outlineVariant,
+        animationSpec = tween(duration),
+        label = "duaSwitchTrack",
+    )
+    val thumbX by animateDpAsState(
+        if (checked) SwitchThumbTravel else 0.dp,
+        animationSpec = tween(duration),
+        label = "duaSwitchThumb",
+    )
+    // touchTarget48 keeps the drawn 48 x 28 footprint for the layout while the
+    // toggle and its semantics sit on a 48 x 48 box, so a switch pinned by
+    // padding or offsets does not move its neighbours.
+    val toggle = if (onCheckedChange != null) {
+        Modifier.touchTarget48(
+            Modifier
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .then(
+                    if (contentDescription != null) {
+                        Modifier.semantics { this.contentDescription = contentDescription }
+                    } else {
+                        Modifier
+                    },
+                ),
+        )
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = modifier
+            .then(toggle)
+            .size(SwitchTrackWidth, SwitchTrackHeight)
+            .clip(CircleShape)
+            .background(track)
+            .padding(SwitchTrackInset),
+    ) {
+        Box(
+            Modifier
+                .offset { IntOffset(thumbX.roundToPx(), 0) }
+                .size(SwitchThumbSize)
+                .shadow(1.dp, CircleShape)
+                .clip(CircleShape)
+                .background(scheme.surface),
+        )
+    }
+}
+
+private val SwitchTrackWidth = 48.dp
+private val SwitchTrackHeight = 28.dp
+private val SwitchTrackInset = 2.dp
+private val SwitchThumbSize = 24.dp
+private val SwitchThumbTravel = SwitchTrackWidth - SwitchThumbSize - SwitchTrackInset * 2
+
+/**
+ * A settings row with a switch (Stitch `toggle-label` / `toggle-description`):
+ * title, optional summary under it, [DuaSwitch] at the end. The whole row is
+ * the toggle (role Switch, [title] as its label), at least 48dp tall.
+ */
+@Composable
+fun DuaSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    contentPadding: PaddingValues = PaddingValues(
+        horizontal = LocalDuaGenAISpacing.current.lg,
+        vertical = LocalDuaGenAISpacing.current.smd,
+    ),
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = sizes.touchTarget)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .semantics { contentDescription = title }
+            .padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (summary != null) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(spacing.s12))
+        DuaSwitch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** One cell of a [DuaSegmentedControl]: a text label, or an icon with [label] as its description. */
+data class DuaSegment(
+    val label: String,
+    val icon: ImageVector? = null,
+    /** What TalkBack reads, and what a test finds. Defaults to [label]. */
+    val contentDescription: String = label,
+)
+
+/**
+ * The Stitch segmented control (`tabs-segmented`): a 40dp pill track on
+ * `secondaryContainer` with a 1dp `outline`, and the selected cell a raised
+ * `surface` pill. Text segments share the width; icon segments are 32dp
+ * circles. The control is 48dp tall so every cell keeps a 48dp target.
+ *
+ * Each cell is selectable with [role] and its segment's description, so a
+ * screen reader hears "<description>, <role>, selected".
+ */
+@Composable
+fun DuaSegmentedControl(
+    segments: List<DuaSegment>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    role: Role = Role.Tab,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val iconOnly = segments.all { it.icon != null }
+    Box(
+        modifier = modifier.height(sizes.touchTarget),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
+                .height(sizes.pillButton)
+                .clip(TeamilyShapes.capsule)
+                .background(scheme.secondaryContainer)
+                .border(sizes.strokeThin, scheme.outline, TeamilyShapes.capsule)
+                .padding(horizontal = spacing.xs)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            segments.forEachIndexed { index, segment ->
+                val active = index == selectedIndex
+                val cell = Modifier
+                    .selectable(selected = active, role = role, onClick = { onSelect(index) })
+                    .semantics { contentDescription = segment.contentDescription }
+                if (segment.icon != null) {
+                    Box(
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .then(cell)
+                            .size(sizes.segmentPill)
+                            .activePill(active)
+                            .clip(CircleShape)
+                            .background(if (active) scheme.surface else scheme.secondaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            segment.icon,
+                            contentDescription = null,
+                            tint = if (active) scheme.onSurface else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(cell),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(sizes.segmentPill)
+                                .activePill(active)
+                                .clip(TeamilyShapes.capsule)
+                                .background(if (active) scheme.surface else scheme.secondaryContainer)
+                                .padding(horizontal = spacing.smd),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = segment.label,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Stitch `shadow-sm` under the selected cell only. */
+private fun Modifier.activePill(active: Boolean): Modifier =
+    if (active) shadow(1.dp, TeamilyShapes.capsule) else this

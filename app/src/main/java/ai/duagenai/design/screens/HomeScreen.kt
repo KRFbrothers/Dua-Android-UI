@@ -53,8 +53,6 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -99,7 +97,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.SmartToy
@@ -116,7 +113,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -186,8 +182,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.fillMaxHeight
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.MinTouchTarget
@@ -196,6 +190,9 @@ import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.QuickActionChips
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaSegment
+import ai.duagenai.design.core.ui.DuaSegmentedControl
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -899,57 +896,17 @@ private fun ModeToggle(
     onModeChange: (HomeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-    val colors = DuaGenAITheme.colors
-    val isDark = DuaGenAITheme.isDark
-    val trackColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceVariant
-    val activePillColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surface
-
-    Row(
-        modifier = modifier
-            .clip(DuaGenAITheme.shapes.pill)
-            .background(trackColor)
-            .padding(spacing.s3)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
-    ) {
-        HomeMode.entries.forEach { entry ->
-            val active = entry == mode
-            val modeCd = stringResource(R.string.home_mode_cd, entry.label)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(DuaGenAITheme.shapes.pill)
-                    .background(if (active) activePillColor else Color.Transparent)
-                    .clickable { onModeChange(entry) }
-                    // A stable, unique label per cell. The visible text is just
-                    // "Dua" / "Agent", which also appears in the drawer's nav
-                    // list; this makes the control unambiguous to a screen
-                    // reader ("Agent mode, selected") and to a test.
-                    .semantics {
-                        contentDescription = modeCd
-                        role = Role.Tab
-                        selected = active
-                    }
-                    .sizeIn(minHeight = sizes.controlChip)
-                    // Audit fix #10: the cell is drawn 38dp tall inside the
-                    // pill's 3dp padding, which is 44dp — under the M3 minimum.
-                    // `minTouchTarget()` raises the tappable box to 48dp; the
-                    // pill's own fill and radius are untouched.
-                    .minTouchTarget()
-                    .padding(horizontal = spacing.md),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = entry.label,
-                    style = DuaGenAITextStyles.meta,
-                    color = if (active) colors.onBrandSoft
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+    // Each cell keeps its own "<mode> mode" description: the visible "Dua" /
+    // "Agent" text also appears in the drawer, so this is what tells them apart.
+    val segments = HomeMode.entries.map { entry ->
+        DuaSegment(label = entry.label, contentDescription = stringResource(R.string.home_mode_cd, entry.label))
     }
+    DuaSegmentedControl(
+        segments = segments,
+        selectedIndex = HomeMode.entries.indexOf(mode),
+        onSelect = { onModeChange(HomeMode.entries[it]) },
+        modifier = modifier,
+    )
 }
 
 
@@ -1159,7 +1116,6 @@ private fun SearchRow(
     val palette = teamilyPalette()
     val filterCd = stringResource(R.string.filter)
     val searchCd = stringResource(R.string.home_search_placeholder)
-    val clearCd = stringResource(R.string.home_search_clear_cd)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -1207,74 +1163,14 @@ private fun SearchRow(
             }
         }
 
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = sizes.touchTarget),
-            shape = TeamilyShapes.capsule,
-            color = palette.surfaceRecessed,
-            border = if (palette.borderStrong == null) BorderStroke(sizes.strokeThin, palette.border) else null,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = sizes.touchTarget)
-                    .padding(
-                        start = spacing.md,
-                        end = if (query.isNotEmpty()) spacing.xs else spacing.md,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(sizes.iconBase),
-                )
-                Spacer(Modifier.width(spacing.sm))
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    textStyle = DuaGenAITextStyles.searchPlaceholder.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_search_input")
-                        .semantics { contentDescription = searchCd },
-                    decorationBox = { innerTextField ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.home_search_placeholder),
-                                    style = DuaGenAITextStyles.searchPlaceholder,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            innerTextField()
-                        }
-                    },
-                )
-                if (query.isNotEmpty()) {
-                    IconButton(
-                        onClick = { onQueryChange("") },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .testTag("home_search_clear"),
-                    ) {
-                        Icon(
-                            Icons.Filled.Close,
-                            contentDescription = clearCd,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
-            }
-        }
+        DuaSearchField(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = searchCd,
+            modifier = Modifier.weight(1f),
+            inputTestTag = "home_search_input",
+            clearTestTag = "home_search_clear",
+        )
     }
 }
 
@@ -2886,55 +2782,12 @@ internal fun ListSearchRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .height(sizes.touchTarget),
-            shape = TeamilyShapes.capsule,
-            color = palette.searchFill,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = spacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(sizes.iconXl),
-                )
-                Spacer(Modifier.width(spacing.smd))
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = DuaGenAITextStyles.fieldText.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { contentDescription = placeholder },
-                    decorationBox = { innerTextField ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) {
-                                Text(
-                                    text = placeholder,
-                                    style = DuaGenAITextStyles.fieldText,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            innerTextField()
-                        }
-                    },
-                )
-            }
-        }
+        DuaSearchField(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = placeholder,
+            modifier = Modifier.weight(1f),
+        )
         if (showFilter) {
             Spacer(Modifier.width(spacing.smd))
             Box(

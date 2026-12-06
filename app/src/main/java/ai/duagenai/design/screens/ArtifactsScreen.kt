@@ -32,12 +32,8 @@ import ai.duagenai.design.R
 import androidx.compose.runtime.mutableIntStateOf
 import ai.duagenai.design.data.NotificationItem
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.border
 
@@ -64,7 +60,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -151,6 +146,8 @@ import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.core.ui.DuaSegment
+import ai.duagenai.design.core.ui.DuaSegmentedControl
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.
@@ -407,13 +404,14 @@ fun ArtifactsScreen(
                 onOpenFilter = { sheetOpen = true },
                 filterCd = stringResource(R.string.filter),
                 viewToggle = {
-                    SpaceViewToggle(
-                        options = listOf(
-                            Icons.AutoMirrored.Filled.ViewList to stringResource(R.string.artifacts_view_list),
-                            Icons.Filled.GridView to stringResource(R.string.artifacts_view_grid),
+                    DuaSegmentedControl(
+                        segments = listOf(
+                            DuaSegment(label = stringResource(R.string.artifacts_view_list), icon = Icons.AutoMirrored.Filled.ViewList),
+                            DuaSegment(label = stringResource(R.string.artifacts_view_grid), icon = Icons.Filled.GridView),
                         ),
                         selectedIndex = viewMode.ordinal,
                         onSelect = { onViewModeChange(ArtifactViewMode.entries[it]) },
+                        role = Role.RadioButton,
                     )
                 },
             )
@@ -784,128 +782,20 @@ private fun ArtifactPaneToggle(
     onSelect: (ArtifactPane) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(sizes.touchTarget),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(sizes.pillButton)
-                .clip(TeamilyShapes.capsule)
-                .background(palette.searchFill)
-                .border(sizes.strokeThin, palette.segmentEdge, TeamilyShapes.capsule),
+    val segments = ArtifactPane.entries.map { pane ->
+        DuaSegment(
+            label = stringResource(
+                if (pane == ArtifactPane.Artifact) R.string.artifacts_pane_artifact else R.string.artifacts_pane_memory,
+            ),
         )
-        Row(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(horizontal = spacing.xs)
-                .selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ArtifactPane.entries.forEach { pane ->
-                val active = pane == selected
-                val label = stringResource(
-                    if (pane == ArtifactPane.Artifact) {
-                        R.string.artifacts_pane_artifact
-                    } else {
-                        R.string.artifacts_pane_memory
-                    },
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelect(pane) }
-                        .semantics {
-                            role = Role.RadioButton
-                            this.selected = active
-                            contentDescription = label
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(sizes.segmentPill)
-                            .clip(TeamilyShapes.capsule)
-                            .background(if (active) palette.segmentOn else Color.Transparent),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = label,
-                            style = if (active) {
-                                DuaGenAITextStyles.fieldText.copy(fontWeight = FontWeight.Bold)
-                            } else {
-                                DuaGenAITextStyles.fieldText
-                            },
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
-            }
-        }
     }
-}
-
-/**
- * A Space pane's view toggle: icon cells in a pill track (list / grid on
- * Artifact, list / overview on Memory). The active cell is a filled
- * `segmentOn` circle, and each cell carries its own description plus
- * `selected`, which is what makes the mode checkable from a test.
- */
-@Composable
-internal fun SpaceViewToggle(
-    options: List<Pair<ImageVector, String>>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-
-    Row(
-        modifier = modifier
-            .height(sizes.pillButton)
-            .clip(TeamilyShapes.capsule)
-            .background(palette.searchFill)
-            .border(sizes.strokeThin, palette.segmentEdge, TeamilyShapes.capsule)
-            .padding(horizontal = spacing.xxs)
-            .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        options.forEachIndexed { index, (icon, label) ->
-            val active = index == selectedIndex
-            Box(
-                modifier = Modifier
-                    .minTouchTarget()
-                    .size(sizes.segmentPill)
-                    .clip(CircleShape)
-                    .background(if (active) palette.segmentOn else Color.Transparent)
-                    .clickable { onSelect(index) }
-                    .semantics {
-                        role = Role.RadioButton
-                        this.selected = active
-                        contentDescription = label
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(sizes.iconLg),
-                )
-            }
-        }
-    }
+    DuaSegmentedControl(
+        segments = segments,
+        selectedIndex = ArtifactPane.entries.indexOf(selected),
+        onSelect = { onSelect(ArtifactPane.entries[it]) },
+        modifier = modifier.fillMaxWidth(),
+        role = Role.RadioButton,
+    )
 }
 
 /**

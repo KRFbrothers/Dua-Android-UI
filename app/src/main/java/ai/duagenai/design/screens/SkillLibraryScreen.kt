@@ -56,7 +56,6 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -112,6 +111,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ai.duagenai.design.core.ui.DuaSearchField
 
 /* ============================================================================
  *  Skill Library — three parts over the backend's skill endpoints.
@@ -397,9 +397,11 @@ fun QuickSkillsSheet(
                 }
             }
             Spacer(Modifier.size(spacing.sm))
-            SkillSearchField(
-                value = state.query,
-                onValueChange = state::onQueryChange,
+            DuaSearchField(
+                query = state.query,
+                onQueryChange = state::onQueryChange,
+                placeholder = stringResource(R.string.skill_library_search_hint),
+                inputTestTag = "skill_search_field",
                 modifier = Modifier.padding(horizontal = spacing.gutter),
             )
             Spacer(Modifier.size(spacing.sm))
@@ -716,25 +718,6 @@ private fun SkillTabPill(
 }
 
 @Composable
-private fun SkillSearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("skill_search_field"),
-        singleLine = true,
-        shape = TeamilyShapes.capsule,
-        placeholder = { Text(stringResource(R.string.skill_library_search_hint)) },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-    )
-}
-
-@Composable
 private fun BrowseTab(
     state: SkillCatalogState,
     readOnly: Boolean,
@@ -742,9 +725,11 @@ private fun BrowseTab(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Column(Modifier.fillMaxSize()) {
-        SkillSearchField(
-            value = state.query,
-            onValueChange = state::onQueryChange,
+        DuaSearchField(
+            query = state.query,
+            onQueryChange = state::onQueryChange,
+            placeholder = stringResource(R.string.skill_library_search_hint),
+            inputTestTag = "skill_search_field",
             modifier = Modifier.padding(horizontal = spacing.gutter),
         )
         LazyRow(

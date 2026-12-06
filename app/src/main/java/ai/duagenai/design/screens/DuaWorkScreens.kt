@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -112,6 +111,8 @@ import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.touchTarget48
+import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaSwitch
 
 /* ============================================================================
  *  Dua Agent — profile & workspace (approved SVG set dua-agent-01 … 13)
@@ -148,7 +149,6 @@ data class AgentColors(
     val aiFill: Color, val aiInk: Color,
     val well: Color, val wellInk: Color, val wellConnectors: Color, val wellConnectorsInk: Color,
     val wellMute: Color, val wellMuteInk: Color, val wellPin: Color, val wellPinInk: Color,
-    val track: Color, val thumb: Color, val trackOn: Color, val thumbOn: Color,
     val scrim: Color, val sheet: Color,
     val button: Color, val buttonInk: Color, val tabIdle: Color, val tabActive: Color,
     val tabUnderline: Color, val focusRing: Color, val dashed: Color, val emptyIconBg: Color,
@@ -175,10 +175,6 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     wellMuteInk = if (dark) TeamilyMarks.wellMuteInkDark else TeamilyMarks.wellMuteInkLight,
     wellPin = if (dark) TeamilyMarks.wellPinDark else TeamilyMarks.wellPinLight,
     wellPinInk = if (dark) TeamilyMarks.wellPinInkDark else TeamilyMarks.wellPinInkLight,
-    track = if (dark) TeamilyMarks.trackDark else p.border,
-    thumb = if (dark) TeamilyMarks.thumbDark else p.accentContrast,
-    trackOn = if (dark) p.primaryInk else p.accent,
-    thumbOn = if (dark) p.tileInk else p.accentContrast,
     scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
     tabIdle = p.textSecondary, tabActive = p.textPrimary, tabUnderline = if (dark) p.logoMint else p.accent,
@@ -521,32 +517,6 @@ private fun Modifier.tap48(
     ).then(visual).indication(src, LocalIndication.current)
 }
 
-/**
- * The SVG switch: 40 × 24 track, 18dp thumb — drawn at that size, tappable on a
- * 48dp box, and announced by [label] (the row's title).
- */
-@Composable
-private fun AgentToggle(checked: Boolean, onChange: (Boolean) -> Unit, c: AgentColors, label: String, modifier: Modifier = Modifier) {
-    val src = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .touchTarget48(
-                Modifier
-                    .toggleable(value = checked, interactionSource = src, indication = null, role = Role.Switch, onValueChange = onChange)
-                    .semantics { contentDescription = label },
-            )
-            .size(40.dp, 24.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (checked) c.trackOn else c.track)
-            .indication(src, LocalIndication.current),
-    ) {
-        Box(
-            Modifier.offset(x = if (checked) 18.dp else 4.dp, y = 3.dp).size(18.dp).clip(CircleShape)
-                .background(if (checked) c.thumbOn else c.thumb),
-        )
-    }
-}
-
 @Composable
 private fun Hairline(c: AgentColors) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
@@ -699,7 +669,7 @@ private fun ProfileRow(
                 },
                 20.dp, c.ink2, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 6.dp),
             )
-            Trail.Toggle -> AgentToggle(checked, onToggle, c, title, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 4.dp))
+            Trail.Toggle -> DuaSwitch(checked, onToggle, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 4.dp), contentDescription = title)
             Trail.None -> Unit
         }
         if (hairlineAt != null) {
@@ -888,7 +858,7 @@ fun DuaAgentProfileScreen(
                         for (name in listOf("GitHub", "Agent")) {
                             Box(Modifier.fillMaxWidth().height(48.dp)) {
                                 Text(name, style = t(16, 24), color = c.ink, modifier = Modifier.offset(36.dp, 12.dp))
-                                AgentToggle(on(name), { toggles[name] = it }, c, name, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 12.dp))
+                                DuaSwitch(on(name), { toggles[name] = it }, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 10.dp), contentDescription = name)
                             }
                         }
                         Spacer(Modifier.height(8.dp))
@@ -1177,17 +1147,6 @@ private fun ConversationRow(
     }
 }
 
-@Composable
-private fun SearchField(c: AgentColors, label: String) {
-    Box(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(18.dp))
-            .background(c.recessed).border(1.dp, c.border, RoundedCornerShape(18.dp)),
-    ) {
-        AgentIcon("search", 18.dp, c.ink2, Modifier.offset(12.dp, 9.dp))
-        Text(label, style = t(13, 18), color = c.ink2, modifier = Modifier.offset(36.dp, 8.dp))
-    }
-}
-
 // ---------------------------------------------------------------------------
 // 07  Agent workspace
 // ---------------------------------------------------------------------------
@@ -1211,6 +1170,8 @@ fun DuaAgentWorkspaceScreen(
 ) {
     val c = rememberAgentColors()
     val tapToOpen = stringResource(R.string.home_tap_to_open)
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = conversations.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
     Column(modifier.fillMaxSize().background(c.body)) {
         AgentTop(c) { AgentAppBar(stringResource(R.string.agent_workspace_title), c, onBack, center = true) }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -1272,16 +1233,21 @@ fun DuaAgentWorkspaceScreen(
                 )
             }
             Spacer(Modifier.height(5.dp))
-            SearchField(c, stringResource(R.string.home_search_placeholder))
+            DuaSearchField(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(R.string.home_search_placeholder),
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            )
             Spacer(Modifier.height(6.dp))
-            if (conversations.isEmpty()) {
+            if (shown.isEmpty()) {
                 Text(
                     stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                 )
             } else {
-                conversations.forEach { item ->
+                shown.forEach { item ->
                     ConversationRow(
                         c = c,
                         title = item.title,
@@ -1508,7 +1474,7 @@ private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, c
             }
             Text(body, style = t(13, 18), color = c.ink2)
         }
-        AgentToggle(checked, onToggle, c, title)
+        DuaSwitch(checked, onToggle, contentDescription = title)
     }
 }
 
@@ -1740,6 +1706,7 @@ fun DuaAgentNewGroupScreen(
     agentName: String = DUA_WORK_TITLE,
 ) {
     val c = rememberAgentColors()
+    var query by rememberSaveable { mutableStateOf("") }
     val selectedInk = if (c.isDark) c.ink else c.navSelectedInk
     // Survives rotation and process death, like every other field on this screen.
     var groupName by rememberSaveable { mutableStateOf("") }
@@ -1845,7 +1812,12 @@ fun DuaAgentNewGroupScreen(
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                SearchField(c, stringResource(R.string.home_search_placeholder))
+                DuaSearchField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(R.string.home_search_placeholder),
+                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                )
                 Spacer(Modifier.height(12.dp))
                 Row(
                     Modifier
@@ -1866,7 +1838,7 @@ fun DuaAgentNewGroupScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                for ((fill, name) in GROUP_AGENTS.filter { it.second != agentName }) {
+                for ((fill, name) in GROUP_AGENTS.filter { it.second != agentName && (query.isBlank() || it.second.contains(query.trim(), ignoreCase = true)) }) {
                     Box(Modifier.fillMaxWidth().height(52.dp)) {
                         Box(Modifier.offset(23.dp, 10.dp).size(20.dp).border(1.5.dp, c.ink2, CircleShape))
                         Box(Modifier.offset(48.dp, 4.dp)) { ColoredAgentAvatar(fill, c.body) }
