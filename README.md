@@ -1,6 +1,6 @@
 # Dua-Android-UI
 
-The Android UI client for Teamily / DuaGenAI: Kotlin plus Jetpack Compose, one Gradle module `:app`, `applicationId` and `namespace` `ai.duagenai.design`.
+The Android UI client for Dua Gen AI: Kotlin plus Jetpack Compose, one Gradle module `:app`, `applicationId` and `namespace` `ai.duagenai.design`.
 
 This repository is the **client only**. There is no backend, no database, no Room and no migrations here. The app talks to two services that live in `KRFbrothers/dua-backend`: the Node API for personal chat and the Python engine for agent chat. Both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as a literal in a screen.
 
@@ -87,10 +87,10 @@ Short version: branch off `main`, never commit to `main`, one branch one job, an
 | `app/src/main/java/ai/duagenai/design/core/di/` | `AppContainer`, the manual DI container owned by `DuaGenAIApplication` |
 | `app/src/main/java/ai/duagenai/design/core/ui/` | Shared UI used across features: `ChatBar`, composer sheets, drawer, chips, touch targets, URL opener |
 | `app/src/main/java/ai/duagenai/design/feature/chat/` | Chat thread MVVM: `ChatViewModel`, `ChatUiState`, `ChatRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/home/` | Home tab MVVM: `HomeViewModel`, `HomeUiState`, `HomeRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/home/` | Chats tab (home) MVVM: `HomeViewModel`, `HomeUiState`, `HomeRoute` |
 | `app/src/main/java/ai/duagenai/design/feature/agents/` | Agents tab MVVM: `AgentsViewModel`, `AgentsUiState`, `AgentsRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/memory/` | Memory tab MVVM: `MemoryViewModel`, `MemoryUiState`, `MemoryRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/artifacts/` | Artifacts tab MVVM: `ArtifactsViewModel`, `ArtifactsUiState`, `ArtifactsRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/memory/` | Memory view inside the Space tab, MVVM: `MemoryViewModel`, `MemoryUiState`, `MemoryRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/artifacts/` | Space tab (artifacts) MVVM: `ArtifactsViewModel`, `ArtifactsUiState`, `ArtifactsRoute` |
 | `app/src/main/java/ai/duagenai/design/feature/settings/` | Settings/Profile/Appearance/Notifications/Storage MVVM: `SettingsViewModel`, `SettingsUiState`, `SettingsRoute` |
 | `app/src/main/res/values/strings.xml` | The one copy source |
 
