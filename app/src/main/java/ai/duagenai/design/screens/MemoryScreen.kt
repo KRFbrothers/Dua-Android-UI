@@ -1303,15 +1303,15 @@ private fun MemoryCard(
     ) {
         Box(
             modifier = Modifier
-                .size(sizes.controlChip)
+                .size(sizes.avatarList)
                 .clip(CircleShape)
-                .background(palette.memoryDocCircle),
+                .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.Description,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(sizes.iconLg),
             )
         }
@@ -1452,7 +1452,7 @@ private fun MemoryShortcutCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(sizes.memoryTile)
+                    .size(sizes.spaceTile)
                     .clip(TeamilyShapes.md)
                     .background(tile),
                 contentAlignment = Alignment.Center,
@@ -1474,6 +1474,13 @@ private fun MemoryShortcutCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            // The Stitch chevron: the card opens a page.
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(sizes.iconLg),
+            )
         }
     }
 }

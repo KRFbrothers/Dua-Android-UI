@@ -148,7 +148,8 @@ import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
-import androidx.compose.material.icons.outlined.SmartToy
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIconButton
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.
@@ -539,6 +540,7 @@ fun ArtifactsScreen(
                                         top = spacing.smd,
                                         bottom = spacing.lg,
                                     ),
+                                    verticalArrangement = Arrangement.spacedBy(spacing.smd),
                                 ) {
                                     items(visible, key = { it.id }) { artifact ->
                                         SwipeToDeleteArtifactRow(
@@ -728,19 +730,14 @@ internal fun SpaceHeader(
                 ) {
                     if (onOpenNotifications != null) {
                         val bellCd = stringResource(R.string.space_notifications_cd)
-                        IconButton(
-                            onClick = onOpenNotifications,
-                            modifier = Modifier
-                                .minTouchTarget()
-                                .semantics { contentDescription = bellCd },
-                        ) {
+                        DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
                             Icon(
                                 imageVector = Icons.Outlined.Notifications,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.size(sizes.iconXl),
+                                modifier = Modifier.size(sizes.iconBase),
                             )
                         }
+                        Spacer(Modifier.width(spacing.smd))
                     }
                 }
                 ArtifactPaneToggle(
@@ -1012,8 +1009,8 @@ private fun ScrollableCentered(content: @Composable () -> Unit) {
 /**
  * One artifact as a ROW — the reference's list anatomy.
  *
- * A 46dp rounded type tile, then the title, then the source and type as small
- * tag chips, then the "Created …" line, then the bookmark button. The whole row
+ * A [DuaCard] (Stitch "Space"): the 44dp type tile, the title, the
+ * "Agent · type · Created …" meta line, then the bookmark button. The whole row
  * is the tap target (well above 48dp) and a long-press opens the context menu,
  * so the row is not an inert surface that swallows taps.
  */
@@ -1033,8 +1030,7 @@ private fun ArtifactRow(
     val rowCd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
     val web = artifact.type == ArtifactFilter.Webpage.label
 
-    // Opaque canvas so the swipe's delete panel only shows where the row moved away.
-    Column(modifier = modifier.fillMaxWidth().background(palette.listCanvas)) {
+    DuaCard(modifier = modifier.fillMaxWidth()) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1042,21 +1038,23 @@ private fun ArtifactRow(
             .semantics {
                 contentDescription = rowCd
             }
-            .padding(vertical = spacing.smd),
+            .padding(start = spacing.s12, top = spacing.s12, bottom = spacing.s12, end = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The type tile: a soft square with the type's glyph (web pages violet,
-        // everything else blue), as in the approved Space board.
+        // The type tile (Stitch "Space"): web pages on primaryContainer,
+        // everything else on secondaryContainer.
         Box(
             modifier = Modifier
                 .size(sizes.spaceTile)
                 .clip(TeamilyShapes.md)
-                .background(if (web) palette.artifactTileWeb else palette.artifactTileDoc),
+                .background(
+                    if (web) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             ArtifactTypeGlyph(
                 type = artifact.type,
-                tint = if (web) palette.artifactIconWeb else palette.artifactIconDoc,
+                tint = if (web) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(sizes.iconXl),
             )
             // A stored or linked image covers the glyph once it has loaded.
@@ -1072,21 +1070,30 @@ private fun ArtifactRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(spacing.xs))
+            // The Stitch meta line: "Agent · type · Created when". Every
+            // artifact in this build was produced by an agent.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The source tag. Every artifact in this build was produced by
-                // an agent, so the tag says so.
-                DuaChip(label = stringResource(R.string.artifacts_tag_agent), icon = Icons.Outlined.SmartToy)
-                Spacer(Modifier.width(spacing.xs))
-                DuaChip(label = artifact.type)
-                Spacer(Modifier.width(spacing.xs))
-                Text(
-                    text = stringResource(R.string.artifacts_created, artifact.timestamp),
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+                listOf(
+                    stringResource(R.string.artifacts_tag_agent),
+                    artifact.type,
+                    stringResource(R.string.artifacts_created, artifact.timestamp),
+                ).filter { it.isNotBlank() }.forEachIndexed { index, label ->
+                    if (index > 0) {
+                        Text(
+                            text = stringResource(R.string.meta_separator),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = label,
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
             }
         }
         Spacer(Modifier.width(spacing.xs))
@@ -1105,17 +1112,11 @@ private fun ArtifactRow(
             Icon(
                 imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                 contentDescription = null,
-                tint = if (bookmarked) palette.bookmarkOn else MaterialTheme.colorScheme.onSurface,
+                tint = if (bookmarked) palette.bookmarkOn else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(sizes.iconLg),
             )
         }
     }
-    // The row divider starts under the title, past the tile.
-    HorizontalDivider(
-        thickness = sizes.strokeThin,
-        color = palette.listDivider,
-        modifier = Modifier.padding(start = sizes.spaceTile + spacing.s12),
-    )
     }
 }
 
@@ -1179,19 +1180,22 @@ private fun SwipeToDeleteArtifactRow(
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
         backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(TeamilyShapes.lg)
-                    .background(MaterialTheme.colorScheme.errorContainer),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                DeleteGlyph(
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
+            // Only while the card moves, so no red edge shows round its corners at rest.
+            if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                Box(
                     modifier = Modifier
-                        .padding(end = spacing.md)
-                        .size(24.dp),
-                )
+                        .fillMaxSize()
+                        .clip(TeamilyShapes.card)
+                        .background(MaterialTheme.colorScheme.errorContainer),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    DeleteGlyph(
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier
+                            .padding(end = spacing.md)
+                            .size(24.dp),
+                    )
+                }
             }
         },
     ) {

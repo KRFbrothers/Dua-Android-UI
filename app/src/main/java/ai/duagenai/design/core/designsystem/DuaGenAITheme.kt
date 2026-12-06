@@ -232,10 +232,8 @@ data class DuaGenAISizes(
     val pillButton: Dp = 40.dp,
     /** 32dp — the selected pill of the Space segmented control and view toggle. */
     val segmentPill: Dp = 32.dp,
-    /** 44dp — a Space artifact row's type tile. */
+    /** 44dp — the type tile of a Space artifact card and a Memory shortcut card. */
     val spaceTile: Dp = 44.dp,
-    /** 40dp — a Memory shortcut card's coloured tile. */
-    val memoryTile: Dp = 40.dp,
     /** 44dp — a circular header button's visual circle. */
     val controlButton: Dp = 44.dp,
     /** 48dp — the M3 minimum touch target, and a search field's height. */
