@@ -3541,16 +3541,16 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** The round search button replaces the field; search is not built yet. */
+    /** The round search button replaces the field and opens the Search screen. */
     @Test
-    fun theDrawerSearchButtonShowsComingSoon() {
+    fun theDrawerSearchButtonOpensSearch() {
         launch()
         openDrawer()
         // Home's own Search pill is disabled; the drawer's round button is the
         // one enabled, tappable "Search".
         compose.onNode(hasContentDescription("Search") and hasClickAction() and isEnabled()).performClick()
         compose.waitForIdle()
-        assertVisible("Jaldi aa raha hai")
+        assertVisible("Quick Commands")
     }
 
     /** The green "Chat" pill is the old New chat: back to the home list. */
