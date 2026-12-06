@@ -82,7 +82,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -145,6 +144,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaSwitchRow
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.
@@ -683,21 +684,21 @@ fun LoginScreen(
                         )
                     }
 
-                    Button(
+                    DuaButton(
                         onClick = {
                             val trimmed = tokenInput.trim()
                             if (trimmed.isEmpty()) {
                                 validationError = emptyErrorText
-                                return@Button
+                                return@DuaButton
                             }
                             if (trimmed.any { it == '\r' || it == '\n' }) {
                                 validationError = invalidErrorText
-                                return@Button
+                                return@DuaButton
                             }
                             val saved = TokenStore.saveEncryptedToken(context, trimmed)
                             if (saved == null) {
                                 validationError = emptyErrorText
-                                return@Button
+                                return@DuaButton
                             }
                             tokenInput = ""
                             validationError = null
@@ -707,7 +708,6 @@ fun LoginScreen(
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp)
                             .testTag("login_submit_button"),
-                        shape = DuaGenAITheme.shapes.pill,
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Lock,
@@ -726,7 +726,8 @@ fun LoginScreen(
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OutlinedButton(
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
                             onClick = {
                                 val clipText = clipboard.getText()?.text.orEmpty()
                                 if (clipText.isNotEmpty()) {
@@ -737,7 +738,6 @@ fun LoginScreen(
                             modifier = Modifier
                                 .sizeIn(minHeight = 48.dp)
                                 .testTag("login_paste_token_button"),
-                            shape = DuaGenAITheme.shapes.pill,
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ContentPaste,
@@ -835,7 +835,8 @@ fun LoginScreen(
                                 modifier = Modifier.testTag("login_masked_header_preview"),
                             )
 
-                            OutlinedButton(
+                            DuaButton(
+                                variant = DuaButtonVariant.Outline,
                                 onClick = {
                                     TokenStore.clearEncryptedToken(context)
                                     scope.launch {
@@ -847,7 +848,6 @@ fun LoginScreen(
                                     .fillMaxWidth()
                                     .sizeIn(minHeight = 48.dp)
                                     .testTag("login_clear_token_button"),
-                                shape = DuaGenAITheme.shapes.pill,
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Delete,
@@ -1214,12 +1214,12 @@ internal fun FriendCircleDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        OutlinedButton(onClick = {
+                        DuaButton(variant = DuaButtonVariant.Outline, onClick = {
                             val clipboard = context.getSystemService(ClipboardManager::class.java)
                             clipboard?.setPrimaryClip(ClipData.newPlainText(shareTitle, code))
                             android.widget.Toast.makeText(context, copiedText, android.widget.Toast.LENGTH_SHORT).show()
                         }) { Text(stringResource(R.string.friend_circle_copy)) }
-                        Button(onClick = {
+                        DuaButton(onClick = {
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareText)
@@ -1232,7 +1232,7 @@ internal fun FriendCircleDialog(
                 val loaded = circle
                 if (loaded != null) {
                     val active = loaded.invites.filter { it.status == "active" }
-                    Button(
+                    DuaButton(
                         onClick = {
                             launchCall {
                                 newCode = invitesDataSource.create().code
@@ -1709,10 +1709,10 @@ fun StorageScreen(
                 }
             }
             item {
-                OutlinedButton(
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
                     onClick = { confirming = true },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = DuaGenAITheme.shapes.pill,
                 ) {
                     Text(stringResource(R.string.settings_clear_cache), style = DuaGenAITextStyles.button)
                 }

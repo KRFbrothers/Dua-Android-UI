@@ -30,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -54,6 +53,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /** What Save on the memory page sends: the whole body, the parsed tags and the cleaned topic. */
 data class MemoryPageEdit(val body: String, val tags: List<String>, val topic: String)
@@ -317,7 +318,8 @@ private fun MemoryHistoryPane(history: MemoryPageHistory, onRestore: (MemoryVers
                             overflow = TextOverflow.Ellipsis,
                         )
                         val restoreCd = stringResource(R.string.memory_history_restore_cd, time.ifEmpty { version.id.toString() })
-                        OutlinedButton(
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
                             onClick = { onRestore(version) },
                             enabled = !history.restoring,
                             modifier = Modifier

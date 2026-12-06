@@ -64,7 +64,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -74,7 +73,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -133,6 +131,8 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Memory — M3 components used:
@@ -722,14 +722,13 @@ fun MemoryScreen(
                 // context menu's "Open" uses, so there is no second opening path.
                 if (!memory.url.isNullOrBlank()) {
                     val openSourceCd = stringResource(R.string.memory_open_source_cd)
-                    Button(
+                    DuaButton(
                         onClick = {
                             // The helper guards null/blank itself; the check above
                             // is only about whether to DRAW the button.
                             urlOpener.open(memory.url)
                             detailFor = null
                         },
-                        shape = DuaGenAITheme.shapes.pill,
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
@@ -753,13 +752,13 @@ fun MemoryScreen(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
                 ) {
-                    OutlinedButton(
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
                         onClick = {
                             clipboard.setText(AnnotatedString(memory.title + "\n\n" + memory.summary))
                             detailFor = null
                             onShowSnackbar(copiedText)
                         },
-                        shape = DuaGenAITheme.shapes.pill,
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
@@ -773,7 +772,8 @@ fun MemoryScreen(
                     // secondary weight as Copy text. It hands the memory's text
                     // (plus its URL when it has one) to the chooser; no custom
                     // share dialog and no new library.
-                    OutlinedButton(
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
                         onClick = {
                             memorySharer.share(
                                 text = memory.title + "\n\n" + memory.summary,
@@ -781,7 +781,6 @@ fun MemoryScreen(
                             )
                             detailFor = null
                         },
-                        shape = DuaGenAITheme.shapes.pill,
                         modifier = Modifier
                             .minTouchTarget()
                             .semantics {
@@ -881,13 +880,8 @@ private fun MemoryError(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.lg))
-            Button(
+            DuaButton(
                 onClick = if (retryable) onRetry else onSignIn,
-                shape = DuaGenAITheme.shapes.pill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
             ) {
                 Text(
                     text = if (retryable) "Retry" else "Sign in",
@@ -1147,7 +1141,8 @@ private fun MemoryOverview(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
                     onClick = {
                         onReorganize { result ->
                             val fixed = result.topicsRenamed + result.topicsAssigned
@@ -1639,9 +1634,9 @@ private fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.lg))
-            OutlinedButton(
+            DuaButton(
+                variant = DuaButtonVariant.Outline,
                 onClick = onClear,
-                shape = DuaGenAITheme.shapes.pill,
                 modifier = Modifier.minTouchTarget(),
             ) {
                 Text(stringResource(R.string.memory_clear_filters), style = DuaGenAITextStyles.button)

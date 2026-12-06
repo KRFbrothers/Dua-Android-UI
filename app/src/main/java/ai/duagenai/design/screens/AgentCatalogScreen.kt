@@ -53,7 +53,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -99,6 +98,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Agent catalog — ready-made agents over the backend's agent catalog
@@ -622,12 +623,13 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.width(spacing.smd))
-                ListPillButton(
-                    label = stringResource(R.string.team_create),
+                DuaButton(
                     onClick = onCreate,
-                    contentDescription = createCd,
+                    modifier = Modifier.semantics { contentDescription = createCd },
                     enabled = template.creatable,
-                )
+                ) {
+                    Text(stringResource(R.string.team_create), maxLines = 1)
+                }
             }
             if (template.description.isNotBlank()) {
                 Text(
@@ -863,9 +865,9 @@ internal fun TeamCreatePane(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
-                Button(
+                DuaButton(
                     onClick = {
-                        val send = request ?: return@Button
+                        val send = request ?: return@DuaButton
                         creating = true
                         scope.launch {
                             val (team, result) = repository.createTeam(send)
@@ -878,7 +880,6 @@ internal fun TeamCreatePane(
                         }
                     },
                     enabled = request != null && !creating,
-                    shape = TeamilyShapes.capsule,
                     modifier = Modifier
                         .heightIn(min = MinTouchTarget)
                         .testTag("team_create_submit"),
@@ -1037,14 +1038,13 @@ private fun AgentChatButton(
             Text(stringResource(R.string.agent_catalog_chat), maxLines = 1)
         }
     }
-    if (installed) {
-        FilledTonalButton(onClick = onClick, enabled = !busy, modifier = buttonModifier, shape = TeamilyShapes.capsule) {
-            content()
-        }
-    } else {
-        Button(onClick = onClick, enabled = !busy, modifier = buttonModifier, shape = TeamilyShapes.capsule) {
-            content()
-        }
+    DuaButton(
+        onClick = onClick,
+        modifier = buttonModifier,
+        variant = if (installed) DuaButtonVariant.Tonal else DuaButtonVariant.Primary,
+        enabled = !busy,
+    ) {
+        content()
     }
 }
 

@@ -113,6 +113,8 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.touchTarget48
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSwitch
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Dua Agent — profile & workspace (approved SVG set dua-agent-01 … 13)
@@ -605,15 +607,6 @@ private fun Well(icon: String, fill: Color, ink: Color, modifier: Modifier = Mod
     }
 }
 
-@Composable
-private fun PillButton(label: String, c: AgentColors, onClick: () -> Unit = {}) {
-    Box(
-        Modifier.padding(horizontal = 20.dp)
-            .tap48(onClick, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(c.chrome)),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, style = t(15, 22, true), color = c.ink) }
-}
-
 /** Tab label with the mint underline 22dp below its top (SVG 10, 13). */
 @Composable
 private fun UnderlinedTab(content: @Composable () -> Unit, c: AgentColors, on: Boolean) {
@@ -846,7 +839,7 @@ fun DuaAgentProfileScreen(
                                 )
                             }
                         }
-                        Box(Modifier.padding(top = 8.dp, bottom = 12.dp)) { PillButton(stringResource(R.string.agent_add_skill), c, onAddSkill) }
+                        Box(Modifier.padding(top = 8.dp, bottom = 12.dp)) { DuaButton(onClick = onAddSkill, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_skill), maxLines = 1) } }
                         Spacer(Modifier.height(16.dp))
                     }
                     ProfileRow(
@@ -862,9 +855,9 @@ fun DuaAgentProfileScreen(
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        PillButton(stringResource(R.string.agent_connect_app_button), c, onOpenConnectApp)
+                        DuaButton(onClick = onOpenConnectApp, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_connect_app_button), maxLines = 1) }
                         Spacer(Modifier.height(10.dp))
-                        PillButton(stringResource(R.string.agent_add_mcp_server_button), c, onAddSkill)
+                        DuaButton(onClick = onAddSkill, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_mcp_server_button), maxLines = 1) }
                         Spacer(Modifier.height(40.dp))
                     }
                     ProfileRow(

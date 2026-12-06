@@ -88,13 +88,11 @@ import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -174,6 +172,8 @@ import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /* ============================================================================
  *  Chat — M3 components used:
@@ -1632,7 +1632,8 @@ private fun AgentApprovalCard(
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OutlinedButton(
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
                             onClick = onReject,
                             enabled = !approval.submitting,
                             modifier = Modifier
@@ -1645,7 +1646,7 @@ private fun AgentApprovalCard(
                                 style = DuaGenAITextStyles.button,
                             )
                         }
-                        Button(
+                        DuaButton(
                             onClick = onApprove,
                             enabled = !approval.submitting,
                             modifier = Modifier
@@ -2263,7 +2264,8 @@ fun VoiceLiveScreen(
                     )
                 if (canReconnect) {
                     Spacer(Modifier.height(16.dp))
-                    FilledTonalButton(
+                    DuaButton(
+                        variant = DuaButtonVariant.Tonal,
                         onClick = onReconnect,
                         modifier = Modifier
                             .minTouchTarget()
@@ -2317,7 +2319,8 @@ fun VoiceLiveScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                FilledTonalButton(
+                                DuaButton(
+                                    variant = DuaButtonVariant.Tonal,
                                     onClick = micPermission.request,
                                     modifier = Modifier
                                         .minTouchTarget()

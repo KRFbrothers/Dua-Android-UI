@@ -59,13 +59,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -86,6 +84,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 
 /** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
 data class AgentAutomationsUi(
@@ -228,7 +228,7 @@ fun AgentAutomationsScreen(
                         modifier = Modifier.fillMaxWidth().testTag("automation_cron"),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                        Button(
+                        DuaButton(
                             onClick = {
                                 onSave(existing, cron.trim(), prompt.trim(), existing?.enabled ?: true)
                                 editing = ""
@@ -241,7 +241,7 @@ fun AgentAutomationsScreen(
                         }
                     }
                 } else {
-                    Button(
+                    DuaButton(
                         onClick = {
                             prompt = ""
                             cron = ""
@@ -335,7 +335,7 @@ private fun TriggerCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                OutlinedButton(onClick = onRun, enabled = !busy, modifier = Modifier.minTouchTarget().testTag("automation_run_${trigger.id}")) {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = onRun, enabled = !busy, modifier = Modifier.minTouchTarget().testTag("automation_run_${trigger.id}")) {
                     Text(stringResource(R.string.automation_run), style = DuaGenAITextStyles.button)
                 }
                 TextButton(onClick = onEdit, modifier = Modifier.minTouchTarget().testTag("automation_edit_${trigger.id}")) {
