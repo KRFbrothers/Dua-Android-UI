@@ -677,6 +677,7 @@ class ChatViewModel(
         // Offline until there is a session or an injected source.
         val source = chatDataSource
         val useLive = source != null || sessionToken() != null
+        replyJob?.cancel()
         replyJob = viewModelScope.launch {
             // A thread the app made (`dua-<uuid>`, `group_<uuid>`) is created on
             // the server before its first send, so the backend saves every
@@ -735,7 +736,6 @@ class ChatViewModel(
                             streamedAny = true
                             // The live thoughts move onto the reply bubble that starts here.
                             val thoughts = if (agentId == null) _uiState.value.liveCardText else ""
-                            setStreaming(false)
                             transcriptStore.appendOrUpdateStreaming(
                                 chatId = chatId,
                                 agentId = agentId,
