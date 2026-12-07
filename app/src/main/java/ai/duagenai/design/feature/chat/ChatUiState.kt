@@ -82,11 +82,34 @@ data class ChatUiState(
  * name without spaces, which Dua-Backend `parseMentions` matches) followed by
  * [question], the user's last message, so one Send asks that agent the same thing.
  */
-fun agentMentionDraft(suggestion: AgentSuggestion, question: String): String {
-    val tag = suggestion.agentName.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
-        .ifEmpty { suggestion.agentId }
-    return listOf("@$tag", question.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+fun agentMentionDraft(suggestion: AgentSuggestion, question: String): String =
+    listOf("@${agentMentionTag(suggestion.agentName, suggestion.agentId)}", question.trim())
+        .filter { it.isNotEmpty() }.joinToString(" ")
+
+/** The text after `@` that Dua-Backend `parseMentions` matches for an agent: its name without spaces, else its id. */
+fun agentMentionTag(name: String, id: String): String =
+    name.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { id }
+
+/**
+ * The `@` token the cursor sits right after, as (index of the `@`, text typed after it), or null.
+ * Same start rule as [mentionsOtherAgent]: the `@` starts the text or follows a space or punctuation.
+ */
+fun mentionQueryAt(text: String, cursor: Int): Pair<Int, String>? {
+    val end = cursor.coerceIn(0, text.length)
+    val match = MENTION_TAIL.find(text.substring(0, end)) ?: return null
+    val query = match.groupValues[1]
+    return (end - query.length - 1) to query
 }
+
+/** [text] with the `@` token ending at [cursor] replaced by `@tag ` and the new cursor position. */
+fun applyAgentMention(text: String, cursor: Int, tag: String): Pair<String, Int>? {
+    val (start, _) = mentionQueryAt(text, cursor) ?: return null
+    val end = cursor.coerceIn(0, text.length)
+    val inserted = "@$tag "
+    return (text.substring(0, start) + inserted + text.substring(end)) to (start + inserted.length)
+}
+
+private val MENTION_TAIL = Regex("""(?:^|[\s,.;:!?()\[\]{}'"`])@([a-zA-Z0-9_-]*)$""")
 
 /**
  * True when [text] @mentions an agent other than Dua AI, the same way
