@@ -195,6 +195,17 @@ data class ChatProgressEvent(
 )
 
 /**
+ * One of the user's own agents that Dua AI suggests for this request
+ * (engine `type: "agent_suggestion"`, Dua-Backend `agent_suggest.py`). Nothing
+ * is called until the user taps it; the tap fills an @mention into the composer.
+ */
+data class AgentSuggestion(
+    val agentId: String,
+    val agentName: String,
+    val reason: String = "",
+)
+
+/**
  * Pending owner confirmation emitted by the agent engine (`type: "approval"`).
  * Kept immutable so Compose renders each card cleanly and transitions it in-place
  * once `POST /api/agent/action` returns.
@@ -330,6 +341,10 @@ interface ChatDataSource {
      *   thread sends it; the default drops it.
      * @param files photos, PDFs and videos for this turn; [sendableFiles]
      *   picks what the target accepts. The default drops them.
+     * @param onSuggestion Dua AI's suggested agent (`agent_suggestion`), if any.
+     * @param viaApi true sends a Dua AI thread's turn to the Node `/api/chat`
+     *   instead of the agent gateway: a turn that @mentions one of the user's
+     *   own agents, which only the Node conversation chat resolves.
      */
     suspend fun streamMessage(
         chatId: String,
@@ -343,6 +358,8 @@ interface ChatDataSource {
         onApproval: (PendingAgentApproval) -> Unit = {},
         agentMode: String? = null,
         files: List<ChatFilePayload> = emptyList(),
+        onSuggestion: (AgentSuggestion) -> Unit = {},
+        viaApi: Boolean = false,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -450,6 +467,8 @@ class RemoteChatDataSource(
         onApproval = {},
         agentMode = null,
         files = emptyList(),
+        onSuggestion = {},
+        viaApi = false,
     )
 
     override suspend fun streamMessage(
@@ -464,11 +483,13 @@ class RemoteChatDataSource(
         onApproval: (PendingAgentApproval) -> Unit,
         agentMode: String?,
         files: List<ChatFilePayload>,
+        onSuggestion: (AgentSuggestion) -> Unit,
+        viaApi: Boolean,
     ): String = withContext(Dispatchers.IO) {
-        val isEngine = isOfficialAgentThread(chatId)
+        val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
-            files = files,
+            files = files, viaApi = viaApi,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
@@ -480,6 +501,7 @@ class RemoteChatDataSource(
             onAgentDone = onAgentDone,
             onProgress = onProgress,
             onApproval = onApproval,
+            onSuggestion = onSuggestion,
         )
 
         try {
@@ -549,8 +571,9 @@ class RemoteChatDataSource(
         conversationId: String?,
         agentMode: String? = null,
         files: List<ChatFilePayload> = emptyList(),
+        viaApi: Boolean = false,
     ): JSONObject {
-        val isEngine = isOfficialAgentThread(chatId)
+        val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
         // earlier turns from storage, so a request without them has no memory of
         // the thread.
@@ -776,6 +799,7 @@ internal class ChatStreamParser(
     private val onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
     private val onProgress: (ChatProgressEvent) -> Unit = {},
     private val onApproval: (PendingAgentApproval) -> Unit = {},
+    private val onSuggestion: (AgentSuggestion) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -847,6 +871,11 @@ internal class ChatStreamParser(
             "approval" -> parseApprovalEvent(obj)?.let { approval ->
                 sawApproval = true
                 onApproval(approval)
+            }
+            "agent_suggestion" -> {
+                if (agentId != null && agentName != null) {
+                    onSuggestion(AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX)))
+                }
             }
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
@@ -926,6 +955,8 @@ internal class ChatStreamParser(
     private companion object {
         /** A plain JSON reply larger than this is not a chat reply. */
         const val PLAIN_BODY_MAX_CHARS = 1_000_000
+        /** Longest suggestion reason kept; the engine caps it at 160 too. */
+        const val SUGGESTION_REASON_MAX = 160
     }
 }
 

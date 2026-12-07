@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat
 
+import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.AgentActionResult
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ChatDataSource
@@ -253,9 +254,13 @@ class ChatViewModelTest {
     }
 
     /** Records the `agentMode` each send passes to the full streaming overload. */
-    private class ModeRecordingSource(private val fail: Boolean = false) : ChatDataSource {
+    private class ModeRecordingSource(
+        private val fail: Boolean = false,
+        private val suggestion: AgentSuggestion? = null,
+    ) : ChatDataSource {
         val modes = mutableListOf<String?>()
         val sentFiles = mutableListOf<List<ChatFilePayload>>()
+        val viaApiSends = mutableListOf<Boolean>()
         override suspend fun sendMessage(
             chatId: String,
             text: String,
@@ -275,11 +280,15 @@ class ChatViewModelTest {
             onApproval: (PendingAgentApproval) -> Unit,
             agentMode: String?,
             files: List<ChatFilePayload>,
+            onSuggestion: (AgentSuggestion) -> Unit,
+            viaApi: Boolean,
         ): String {
             modes += agentMode
             sentFiles += listOf(files)
+            viaApiSends += viaApi
             if (fail) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
             onChunk(null, null, "ok")
+            suggestion?.let(onSuggestion)
             onAgentDone(null, null)
             return "ok"
         }
@@ -300,6 +309,59 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("auto", "instant", "agentic"), source.modes)
+    }
+
+    @Test
+    fun `a Dua AI turn that mentions another agent goes via the API without agentMode`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("@Writer ek blog likho", emptySet())
+        advanceUntilIdle()
+        vm.send("@DuaAI tum hi batao", emptySet())
+        advanceUntilIdle()
+        vm.send("mail me at a@b.com", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(true, false, false), source.viaApiSends)
+        assertEquals(listOf(null, "auto", "auto"), source.modes)
+    }
+
+    @Test
+    fun `a normal thread never routes a mention via the Dua AI switch`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = "chat_1")
+        vm.send("@Writer hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf(false), source.viaApiSends)
+    }
+
+    @Test
+    fun `Dua AI's agent suggestion shows after the reply and clears on the next send`() = runTest(dispatcher) {
+        val writer = AgentSuggestion("writer", "Writer", "Blog fits")
+        val source = ModeRecordingSource(suggestion = writer)
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("ek blog likho", emptySet())
+        advanceUntilIdle()
+        assertEquals(writer, vm.uiState.value.agentSuggestion)
+
+        val plain = ModeRecordingSource(suggestion = writer)
+        val other = viewModel(source = plain, chatId = "chat_1")
+        other.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull("only a Dua AI thread shows a suggestion", other.uiState.value.agentSuggestion)
+    }
+
+    @Test
+    fun `a suggestion fills an at mention plus the question`() {
+        val writer = AgentSuggestion("code-helper", "Code Helper")
+        assertEquals("@CodeHelper review this", agentMentionDraft(writer, "  review this "))
+        assertEquals("@CodeHelper", agentMentionDraft(writer, ""))
+        assertEquals("@x-1", agentMentionDraft(AgentSuggestion("x-1", "✨"), "q").substringBefore(" "))
+        assertTrue(mentionsOtherAgent("(@Writer) please"))
+        assertFalse(mentionsOtherAgent("@dua-ai hi"))
+        assertFalse(mentionsOtherAgent("no mention here"))
     }
 
     @Test
@@ -410,6 +472,8 @@ class ChatViewModelTest {
                 onApproval: (PendingAgentApproval) -> Unit,
                 agentMode: String?,
                 files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -457,6 +521,8 @@ class ChatViewModelTest {
                 onApproval: (PendingAgentApproval) -> Unit,
                 agentMode: String?,
                 files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
             ): String {
                 onApproval(
                     PendingAgentApproval(

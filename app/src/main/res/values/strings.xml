@@ -131,6 +131,8 @@
     <string name="chat_starter_plan_day">Plan my day</string>
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
+    <!-- Dua AI suggests one of your agents under its reply; %1$s = the agent name. -->
+    <string name="chat_agent_suggestion_ask">Ask @%1$s</string>
     <string name="chat_thinking">Thinking...</string>
     <string name="chat_progress_cd">Agent status: %1$s</string>
     <string name="chat_request_timeout">The reply took too long. Tap Retry.</string>
