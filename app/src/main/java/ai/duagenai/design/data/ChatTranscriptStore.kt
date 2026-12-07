@@ -682,6 +682,23 @@ class RemoteChatDataSource(
  */
 internal const val AGENT_GATEWAY_PATH: String = "/api/agent/chat"
 
+/** Names of the MCP servers the engine operator configured (Dua-Backend `GET /api/agent/connectors`). */
+internal const val AGENT_CONNECTORS_PATH: String = "/api/agent/connectors"
+
+/** Fetches the configured MCP server names for the composer's MCP sheet. Names only, no URLs. */
+suspend fun fetchAgentConnectors(client: JsonHttpClient = HttpClientProvider.client): List<String> =
+    withContext(Dispatchers.IO) {
+        parseConnectorNames(client.requestOrThrow("GET", ApiConfig.url(AGENT_CONNECTORS_PATH), label = "Connectors request"))
+    }
+
+/** `{ "connectors": [{ "name": … }] }` to the names, skipping blanks; bad JSON is an empty list. */
+internal fun parseConnectorNames(raw: String): List<String> = try {
+    val rows = JSONObject(raw).optJSONArray("connectors") ?: JSONArray()
+    (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.optString("name")?.trim()?.takeIf(String::isNotEmpty) }
+} catch (_: org.json.JSONException) {
+    emptyList()
+}
+
 /** The engine's `contextActions` values (Dua-Backend `CONTEXT_ACTIONS`): the Memory and Recall chips. */
 const val CONTEXT_ACTION_REMEMBER: String = "remember"
 const val CONTEXT_ACTION_RECALL: String = "recall"

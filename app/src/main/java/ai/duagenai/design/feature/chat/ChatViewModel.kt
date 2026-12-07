@@ -125,6 +125,8 @@ class ChatViewModel(
     private val fetchRemoteSkills: suspend (agentId: String?) -> List<SkillItem> = { RemoteSkillsDataSource().fetch(it) },
     /** Saves one confirmed memory fact (`POST /api/memories`); tests inject a fake. */
     private val saveMemory: suspend (fact: String) -> Unit = { RemoteMemoryDataSource().add(memoryItemFromFact(it)) },
+    /** Reads the configured MCP server names (`GET /api/agent/connectors`); tests inject a fake. */
+    private val fetchConnectors: suspend () -> List<String> = { fetchAgentConnectors() },
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -343,6 +345,21 @@ class ChatViewModel(
                     )
                 }
             }
+        }
+    }
+
+    /** The MCP sheet opened: reads the configured server names once. A failure leaves the "none configured" text. */
+    fun loadConnectors() {
+        if (_uiState.value.connectors != null) return
+        viewModelScope.launch {
+            val names = try {
+                withContext(ioDispatcher) { fetchConnectors() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch
+            }
+            _uiState.update { it.copy(connectors = names) }
         }
     }
 

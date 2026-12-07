@@ -67,6 +67,8 @@ data class ChatUiState(
     val pendingMemoryFacts: List<String> = emptyList(),
     /** Facts whose Save is in flight (the card's button is disabled). */
     val savingMemoryFacts: Set<String> = emptySet(),
+    /** MCP server names the engine has configured; null until the MCP sheet first asks. */
+    val connectors: List<String>? = null,
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming

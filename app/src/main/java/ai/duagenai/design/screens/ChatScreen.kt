@@ -812,6 +812,8 @@ fun ChatScreen(
     onOpenVoiceLive: () -> Unit = {},
     onOpenAutomations: () -> Unit = {},
     onOpenDiscover: () -> Unit = {},
+    /** The MCP sheet opened: load the configured server names. */
+    onLoadConnectors: () -> Unit = {},
     onInvite: () -> Unit = {},
     dynamicSkills: List<SkillItem>? = null,
     skillsRepository: SkillsRepository? = null,
@@ -1349,6 +1351,7 @@ fun ChatScreen(
         "memory" to stringResource(R.string.quick_actions_memory),
         "recall" to stringResource(R.string.quick_actions_recall),
     )
+    LaunchedEffect(sheet) { if (sheet == ComposerSheet.Mcp) onLoadConnectors() }
     when (sheet) {
         ComposerSheet.Plus -> ComposerPlusSheet(
             onOpenSkills = { sheet = ComposerSheet.Skills },
@@ -1417,6 +1420,7 @@ fun ChatScreen(
             )
         }
         ComposerSheet.Mcp -> ComposerMcpSheet(
+            connectors = uiState.connectors.orEmpty(),
             mcpEnabled = mcp,
             onToggleMcp = toggleMcp,
             onDismiss = { sheet = ComposerSheet.None },

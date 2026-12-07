@@ -127,7 +127,7 @@ object DuaAgentSkills {
 /** Default: every skill enabled. */
 val DEFAULT_DUA_SKILLS: Set<String> = DuaAgentSkills.ids.toSet()
 
-/** Configured external MCP servers. Empty: see the file header. */
+/** Fallback list of configured external MCP servers; the live names come from `GET /api/agent/connectors`. */
 val ADK_MCP_SERVERS: List<String> = emptyList()
 
 /** The agent's built-in tools, by id. */
@@ -852,6 +852,7 @@ fun ComposerSkillsSheet(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ComposerMcpSheet(
+    connectors: List<String> = ADK_MCP_SERVERS,
     mcpEnabled: Boolean,
     onToggleMcp: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -880,7 +881,7 @@ fun ComposerMcpSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
                 )
-                if (ADK_MCP_SERVERS.isEmpty()) {
+                if (connectors.isEmpty()) {
                     Text(
                         text = stringResource(R.string.mcp_none_configured),
                         style = DuaGenAITextStyles.snippet,
@@ -888,7 +889,7 @@ fun ComposerMcpSheet(
                         modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
                     )
                 } else {
-                    ToolChips(ADK_MCP_SERVERS)
+                    ToolChips(connectors)
                 }
                 Text(
                     text = stringResource(R.string.mcp_builtin_tools),

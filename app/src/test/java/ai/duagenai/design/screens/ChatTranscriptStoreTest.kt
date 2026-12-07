@@ -4,6 +4,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import ai.duagenai.design.data.AGENT_GATEWAY_PATH
 import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.parseConnectorNames
 import ai.duagenai.design.data.ChatStreamParser
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CHAT_ERROR_MESSAGE_MAX_CHARS
@@ -1617,6 +1618,14 @@ class ChatTranscriptStoreTest {
         } finally {
             compose.mainClock.autoAdvance = true
         }
+    }
+
+    @Test
+    fun `connector names are read from the list and blanks are skipped`() {
+        val raw = """{"connectors":[{"name":"docs","kind":"research"},{"name":"  "},{"kind":"x"},{"name":" crm ","write":true}]}"""
+        assertEquals(listOf("docs", "crm"), parseConnectorNames(raw))
+        assertEquals(emptyList<String>(), parseConnectorNames("not json"))
+        assertEquals(emptyList<String>(), parseConnectorNames("{}"))
     }
 }
 
