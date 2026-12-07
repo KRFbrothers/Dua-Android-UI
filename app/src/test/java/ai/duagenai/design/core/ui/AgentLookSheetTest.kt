@@ -6,7 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,6 +41,12 @@ class AgentLookSheetTest {
         compose.waitForIdle()
     }
 
+    /** Fires the node's click action directly: the sheet slides in, so a touch at its centre can miss mid-animation. */
+    private fun tap(text: String) {
+        compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
     @Test
     fun `the sheet names the agent and starts on the presets`() {
         open()
@@ -50,33 +57,33 @@ class AgentLookSheetTest {
     @Test
     fun `picking a preset then Save look hands back that look`() {
         open()
-        compose.onNodeWithText("Developer").performClick()
-        compose.onNodeWithText("Save look").performClick()
+        tap("Developer")
+        tap("Save look")
         assertEquals(AgentLook.PRESETS.first { it.first == "developer" }.second, saved)
     }
 
     @Test
     fun `a piece from another tab changes only that piece`() {
         open(AgentLook("calm", "pink", "none", "none", "none"))
-        compose.onNodeWithText("Headwear").performClick()
-        compose.onNodeWithText("Crown").performClick()
-        compose.onNodeWithText("Save look").performClick()
+        tap("Headwear")
+        tap("Crown")
+        tap("Save look")
         assertEquals(AgentLook("calm", "pink", "crown", "none", "none"), saved)
     }
 
     @Test
     fun `Clear takes every piece off but keeps the background`() {
         open(AgentLook("wow", "lilac", "crown", "shades", "chart"))
-        compose.onNodeWithText("Clear").performClick()
-        compose.onNodeWithText("Save look").performClick()
+        tap("Clear")
+        tap("Save look")
         assertEquals(AgentLook(background = "lilac"), saved)
     }
 
     @Test
     fun `Cancel saves nothing`() {
         open()
-        compose.onNodeWithText("Developer").performClick()
-        compose.onNodeWithText("Cancel").performClick()
+        tap("Developer")
+        tap("Cancel")
         assertNull(saved)
         assertEquals(1, dismissed)
     }
