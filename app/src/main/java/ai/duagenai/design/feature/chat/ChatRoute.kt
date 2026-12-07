@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
+import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
@@ -63,6 +64,7 @@ fun ChatRoute(
     onOpenCreate: ((String) -> Unit)? = null,
     onOpenVoiceLive: () -> Unit = {},
     onOpenAutomations: () -> Unit = {},
+    mentionAgents: List<AgentItem> = emptyList(),
     onOpenDiscover: () -> Unit = {},
     onInvite: () -> Unit = {},
     transcriptStore: ChatTranscriptStore = viewModel(),
@@ -201,6 +203,7 @@ fun ChatRoute(
         onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,
         onOpenAutomations = onOpenAutomations,
+        mentionAgents = mentionAgents,
         onLoadConnectors = viewModel::loadConnectors,
         onOpenDiscover = onOpenDiscover,
         onInvite = onInvite,

@@ -417,6 +417,21 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `the at picker finds the token at the cursor and swaps it for the agent tag`() {
+        assertEquals(6 to "", mentionQueryAt("hello @", 7))
+        assertEquals(0 to "Co", mentionQueryAt("@Co", 3))
+        assertEquals(4 to "wr", mentionQueryAt("hi, @wr rest", 7))
+        assertNull(mentionQueryAt("mail me at a@b", 14))
+        assertNull(mentionQueryAt("no token here", 13))
+        assertNull(mentionQueryAt("@Writer done", 12))
+        assertEquals("CodeHelper", agentMentionTag("Code Helper", "id1"))
+        assertEquals("id1", agentMentionTag("✨", "id1"))
+        assertEquals("hello @CodeHelper " to 18, applyAgentMention("hello @Co", 9, "CodeHelper"))
+        assertEquals("@CodeHelper  tail" to 12, applyAgentMention("@Co tail", 3, "CodeHelper"))
+        assertNull(applyAgentMention("plain", 5, "CodeHelper"))
+    }
+
+    @Test
     fun `a Dua AI send carries replyLanguage only after the user picks a listed one`() = runTest(dispatcher) {
         val source = ModeRecordingSource()
         val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)

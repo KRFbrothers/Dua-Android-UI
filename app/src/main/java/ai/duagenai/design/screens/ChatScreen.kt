@@ -168,6 +168,11 @@ import ai.duagenai.design.feature.chat.ChatThinkingLevels
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
 import ai.duagenai.design.feature.chat.agentMentionDraft
+import ai.duagenai.design.feature.chat.agentMentionTag
+import ai.duagenai.design.feature.chat.applyAgentMention
+import ai.duagenai.design.feature.chat.mentionQueryAt
+import ai.duagenai.design.data.AgentItem
+import androidx.compose.ui.text.TextRange
 import ai.duagenai.design.feature.chat.liveCardText
 import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
 import ai.duagenai.design.feature.voice.VoiceLivePhase
@@ -694,6 +699,8 @@ fun ChatScreen(
     /** Opens full-screen Gemini Live voice session. */
     onOpenVoiceLive: () -> Unit = {},
     onOpenAutomations: () -> Unit = {},
+    /** Agents the "@" picker offers in the Dua AI thread (Dua AI itself excluded). */
+    mentionAgents: List<AgentItem> = emptyList(),
     onOpenDiscover: () -> Unit = {},
     /** The agent header pill's "Invite": this agent's New Group. */
     onInvite: () -> Unit = {},
@@ -759,6 +766,7 @@ fun ChatScreen(
         onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,
         onOpenAutomations = onOpenAutomations,
+        mentionAgents = mentionAgents,
         onOpenDiscover = onOpenDiscover,
         onInvite = onInvite,
         transcriptStore = transcriptStore,
@@ -815,6 +823,8 @@ fun ChatScreen(
     onOpenCreate: ((String) -> Unit)? = null,
     onOpenVoiceLive: () -> Unit = {},
     onOpenAutomations: () -> Unit = {},
+    /** Agents the "@" picker offers in the Dua AI thread (Dua AI itself excluded). */
+    mentionAgents: List<AgentItem> = emptyList(),
     onOpenDiscover: () -> Unit = {},
     /** The MCP sheet opened: load the configured server names. */
     onLoadConnectors: () -> Unit = {},
@@ -1159,14 +1169,20 @@ fun ChatScreen(
         // The composer card. The page's own glow sits behind it, so the bar
         // draws no gradient of its own.
         bottomBar = {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.union(WindowInsets.ime),
                     ),
-                contentAlignment = Alignment.BottomCenter,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (isOfficialAgent) {
+                    MentionSuggestions(
+                        agents = mentionAgents,
+                        draftState = draftState,
+                    )
+                }
                 ChatBar(
                     state = draftState,
                     hasMessages = messages.isNotEmpty(),
@@ -3002,4 +3018,49 @@ private fun VoiceLiveLightPreview() = DuaGenAITheme(darkTheme = false) {
 @Composable
 private fun VoiceLiveDarkPreview() = DuaGenAITheme(darkTheme = true) {
     VoiceLiveScreen(onBack = {}, userName = "Fareed")
+}
+
+/**
+ * The "@" picker (Dua AI thread): while the cursor sits right after an `@` token, a row of the user's agents whose
+ * mention tag starts with what was typed. A tap swaps the token for `@Tag ` so one Send asks that agent.
+ */
+@Composable
+private fun MentionSuggestions(agents: List<AgentItem>, draftState: TextFieldState) {
+    val spacing = LocalDuaGenAISpacing.current
+    val query = mentionQueryAt(draftState.text.toString(), draftState.selection.start)?.second ?: return
+    val tags = agents.map { agentMentionTag(it.name, it.id) }
+        .distinct()
+        .filter { it.startsWith(query, ignoreCase = true) }
+        .take(8)
+    if (tags.isEmpty()) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = spacing.gutter),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        tags.forEach { tag ->
+            Surface(
+                onClick = {
+                    applyAgentMention(draftState.text.toString(), draftState.selection.start, tag)?.let { (next, cursor) ->
+                        draftState.edit {
+                            replace(0, length, next)
+                            selection = TextRange(cursor)
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.minTouchTarget(),
+            ) {
+                Text(
+                    text = "@$tag",
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                )
+            }
+        }
+    }
 }

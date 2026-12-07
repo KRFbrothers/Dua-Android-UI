@@ -993,6 +993,7 @@ fun DuaGenAINavHost(
                         navController.navigateToTab(HomeTab.Managed)
                     },
                     onOpenDiscover = { navController.navigateToTab(HomeTab.Discover) },
+                    mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
                     skillsRepository = skillsRepository,
                     onOpenSkillLibrary = { navController.navigate(DuaGenAIRoutes.skillLibrary()) },
                 )
