@@ -188,6 +188,7 @@ fun ChatRoute(
         onRemoveContextChip = viewModel::removeContextChip,
         onShowSnackbar = viewModel::showSnackbar,
         onSelectMode = viewModel::selectMode,
+        onSelectThinkingLevel = viewModel::selectThinkingLevel,
         onBack = onBack,
         enabledSkillIds = skills,
         onToggleSkill = toggleSkill,

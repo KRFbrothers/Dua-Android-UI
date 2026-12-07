@@ -270,6 +270,7 @@ class ChatViewModelTest {
     ) : ChatDataSource {
         val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
+        val thinkingLevels = mutableListOf<String?>()
         val sentFiles = mutableListOf<List<ChatFilePayload>>()
         val viaApiSends = mutableListOf<Boolean>()
         override suspend fun sendMessage(
@@ -295,8 +296,11 @@ class ChatViewModelTest {
             viaApi: Boolean,
             contextActions: List<String>,
             onMemoryFact: (String) -> Unit,
+            onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            thinkingLevel: String?,
         ): String {
             modes += agentMode
+            thinkingLevels += thinkingLevel
             sentFiles += listOf(files)
             viaApiSends += viaApi
             actions += contextActions
@@ -307,6 +311,85 @@ class ChatViewModelTest {
             onAgentDone(null, null)
             return "ok"
         }
+    }
+
+    /** Streams thought summaries around one answer chunk, held at [gate] before the answer. */
+    private class ThinkingSource(
+        private val gate: kotlinx.coroutines.CompletableDeferred<Unit>,
+        private val thoughtAgentId: String? = null,
+    ) : ChatDataSource {
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+        ): String = "ok"
+
+        override suspend fun streamMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+            conversationId: String?,
+            onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+            onProgress: (ChatProgressEvent) -> Unit,
+            onApproval: (PendingAgentApproval) -> Unit,
+            agentMode: String?,
+            files: List<ChatFilePayload>,
+            onSuggestion: (AgentSuggestion) -> Unit,
+            viaApi: Boolean,
+            contextActions: List<String>,
+            onMemoryFact: (String) -> Unit,
+            onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            thinkingLevel: String?,
+        ): String {
+            onThinking(thoughtAgentId, null, "Pehle plan.")
+            gate.await()
+            onChunk(null, null, "Jawab")
+            onThinking(thoughtAgentId, null, " Phir check.")
+            onAgentDone(null, null)
+            return "Jawab"
+        }
+    }
+
+    @Test
+    fun `Dua AI thoughts show live, then move onto the reply bubble`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val vm = viewModel(source = ThinkingSource(gate), chatId = AGENT_CHAT_ID)
+
+        vm.send("plan my trip", emptySet())
+        runCurrent()
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals("Pehle plan.", vm.uiState.value.liveThinking)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals("", state.liveThinking)
+        assertEquals("Jawab", state.messages.last().text)
+        assertEquals("Pehle plan. Phir check.", state.messages.last().thinking)
+    }
+
+    @Test
+    fun `thoughts are dropped outside Dua AI's own reply and cleared by Stop`() = runTest(dispatcher) {
+        val otherAgent = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit), "a1"), chatId = AGENT_CHAT_ID)
+        otherAgent.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("", otherAgent.uiState.value.messages.last().thinking)
+
+        val normalThread = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit)))
+        normalThread.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("", normalThread.uiState.value.messages.last().thinking)
+
+        val stopped = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred()), chatId = AGENT_CHAT_ID)
+        stopped.send("hi", emptySet())
+        runCurrent()
+        assertEquals("Pehle plan.", stopped.uiState.value.liveThinking)
+        stopped.onStop()
+        advanceUntilIdle()
+        assertEquals("", stopped.uiState.value.liveThinking)
     }
 
     @Test
@@ -324,6 +407,39 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("auto", "instant", "agentic"), source.modes)
+        assertEquals(listOf(null, null, null), source.thinkingLevels)
+    }
+
+    @Test
+    fun `a Dua AI send carries thinkingLevel only after the user picks one`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.selectedThinkingLevel)
+
+        vm.selectThinkingLevel("high")
+        vm.send("deep one", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("medium")
+        vm.send("balanced", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("low")
+        vm.send("quick", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel(null)
+        vm.send("server decides", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("nope")
+        assertNull(vm.uiState.value.selectedThinkingLevel)
+        vm.send("still default", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, "high", "medium", "low", null, null), source.thinkingLevels)
+        assertEquals("high", ChatThinkingLevels.HIGH)
+        assertEquals("medium", ChatThinkingLevels.MEDIUM)
+        assertEquals("low", ChatThinkingLevels.LOW)
     }
 
     @Test
@@ -331,6 +447,7 @@ class ChatViewModelTest {
         val source = ModeRecordingSource()
         val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
 
+        vm.selectThinkingLevel("high")
         vm.send("@Writer ek blog likho", emptySet())
         advanceUntilIdle()
         vm.send("@DuaAI tum hi batao", emptySet())
@@ -340,6 +457,7 @@ class ChatViewModelTest {
 
         assertEquals(listOf(true, false, false), source.viaApiSends)
         assertEquals(listOf(null, "auto", "auto"), source.modes)
+        assertEquals(listOf(null, "high", "high"), source.thinkingLevels)
     }
 
     @Test
@@ -486,10 +604,12 @@ class ChatViewModelTest {
         val source = ModeRecordingSource()
         val vm = viewModel(source = source, chatId = "chat_1")
         vm.selectMode(ChatModes.AGENTIC)
+        vm.selectThinkingLevel("high")
         vm.send("hello", emptySet())
         advanceUntilIdle()
 
         assertEquals(listOf<String?>(null), source.modes)
+        assertEquals(listOf<String?>(null), source.thinkingLevels)
     }
 
     @Test
@@ -576,6 +696,8 @@ class ChatViewModelTest {
                 viaApi: Boolean,
                 contextActions: List<String>,
                 onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -627,6 +749,8 @@ class ChatViewModelTest {
                 viaApi: Boolean,
                 contextActions: List<String>,
                 onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
             ): String {
                 onApproval(
                     PendingAgentApproval(

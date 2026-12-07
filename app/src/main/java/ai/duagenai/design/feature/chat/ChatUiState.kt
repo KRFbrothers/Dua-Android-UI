@@ -18,9 +18,15 @@ import androidx.compose.runtime.Immutable
  *   yet: the typing bubble shows and the composer's trailing control is Stop.
  *   It drops to false on the first streamed chunk, exactly as the old
  *   `agentTyping` flag in `ChatScreen` did.
+ * @property liveThinking Dua AI's thought summary streamed so far for the
+ *   pending reply (`thinking` events), shown open above the typing bubble.
+ *   It moves onto the reply bubble with the first text chunk.
  * @property selectedMode one of [ChatModes]. The Dua AI composer's mode chip
  *   shows and picks it, and a Dua AI send carries it as `agentMode`
  *   ([ChatModes.wireValue]); other threads do not send it.
+ * @property selectedThinkingLevel one of [ChatThinkingLevels], or null when
+ *   the user has not picked a level (the default). A chosen value goes out as
+ *   `thinkingLevel` on a Dua AI engine send; otherwise the server decides.
  * @property failedPrompt the user prompt the error bubble's Retry resends, or
  *   null when the failure is not retryable (or there is no failure).
  * @property errorMessage the error bubble's sentence (from `strings.xml` or a
@@ -38,9 +44,11 @@ data class ChatUiState(
     val messages: List<SavedMessage> = emptyList(),
     val isStreaming: Boolean = false,
     val progressStatus: String? = null,
+    val liveThinking: String = "",
     val pendingApprovals: List<PendingAgentApproval> = emptyList(),
     val isLoadingHistory: Boolean = false,
     val selectedMode: String = ChatModes.AUTO,
+    val selectedThinkingLevel: String? = null,
     val contextChips: List<String> = emptyList(),
     val failedPrompt: String? = null,
     val errorMessage: String? = null,
@@ -94,6 +102,22 @@ object ChatModes {
         AGENTIC -> "agentic"
         else -> "auto"
     }
+}
+
+/**
+ * The thinking levels [ChatUiState.selectedThinkingLevel] can hold, matching
+ * the engine's `thinkingLevel` (`low`, `medium`, `high`; Dua-Backend PR #128).
+ * Null (the default) means the user has not picked one, so the key is omitted
+ * and the server decides.
+ */
+object ChatThinkingLevels {
+    const val LOW = "low"
+    const val MEDIUM = "medium"
+    const val HIGH = "high"
+    val all: List<String> = listOf(LOW, MEDIUM, HIGH)
+
+    /** The engine's `thinkingLevel` for [level], or null when none is chosen. */
+    fun wireValue(level: String?): String? = level.takeIf { it in all }
 }
 
 /**

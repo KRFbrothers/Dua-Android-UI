@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import ai.duagenai.design.data.AGENT_GATEWAY_PATH
 import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ApiConfig
@@ -375,6 +376,85 @@ class ChatTranscriptStoreTest {
         assertEquals("agentic", JSONObject(bodies[0]!!).getString("agentMode"))
         assertFalse(JSONObject(bodies[1]!!).has("agentMode"))
         assertFalse(JSONObject(bodies[2]!!).has("agentMode"))
+    }
+
+    /** thinkingLevel goes on the Dua AI engine body only, and only when the user picked one. */
+    @Test
+    fun `thinkingLevel is sent only for a Dua AI engine turn when chosen`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        runBlocking {
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "high",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "medium",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "low",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "nope",
+            )
+            source.streamMessage(
+                chatId = "chat_1",
+                text = "Hi",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "high",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "@Writer blog likho",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "high",
+                viaApi = true,
+            )
+        }
+
+        assertEquals("high", JSONObject(bodies[0]!!).getString("thinkingLevel"))
+        assertEquals("medium", JSONObject(bodies[1]!!).getString("thinkingLevel"))
+        assertEquals("low", JSONObject(bodies[2]!!).getString("thinkingLevel"))
+        assertFalse(JSONObject(bodies[3]!!).has("thinkingLevel"))
+        assertFalse(JSONObject(bodies[4]!!).has("thinkingLevel"))
+        assertFalse(JSONObject(bodies[5]!!).has("thinkingLevel"))
+        assertFalse(JSONObject(bodies[6]!!).has("thinkingLevel"))
     }
 
     /** #3: a Dua AI turn that @mentions an agent goes to the Node chat with the same conversation. */
@@ -1422,6 +1502,118 @@ class ChatTranscriptStoreTest {
             compose.mainClock.advanceTimeByFrame()
             assertEquals(listOf("act_ui_1234567890"), approved)
             assertEquals(listOf("act_ui_1234567890"), rejected)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun `the stream parser hands thinking events to onThinking and keeps them out of the answer`() {
+        val thoughts = mutableListOf<Triple<String?, String?, String>>()
+        val answer = StringBuilder()
+        val parser = ChatStreamParser(
+            onText = { _, _, delta -> answer.append(delta) },
+            onThinking = { agentId, agentName, delta -> thoughts += Triple(agentId, agentName, delta) },
+        )
+        listOf(
+            "event: thinking",
+            """data: {"type":"thinking","delta":"Pehle plan banata hoon."}""",
+            "",
+            "event: thinking",
+            """data: {"type":"thinking","delta":""}""",
+            "",
+            "event: text",
+            """data: {"type":"text","delta":"Jawab"}""",
+            "",
+            "event: thinking",
+            """data: {"type":"thinking","delta":"step","agentId":"a1","agentName":"Helper"}""",
+            "",
+        ).forEach(parser::accept)
+        assertEquals("Jawab", answer.toString())
+        assertEquals(
+            listOf(Triple(null, null, "Pehle plan banata hoon."), Triple("a1", "Helper", "step")),
+            thoughts,
+        )
+    }
+
+    @Test
+    fun `the store keeps thoughts on Dua AI's own reply only`() {
+        val store = ChatTranscriptStore()
+        store.appendOrUpdateStreaming("t1", null, null, "Hi", "10:00", thinking = "plan")
+        store.appendOrUpdateStreaming("t1", null, null, " there", "10:00", thinking = "ignored")
+        store.appendThinking("t1", " more")
+        assertEquals("Hi there", store.threads.value["t1"]!!.last().text)
+        assertEquals("plan more", store.threads.value["t1"]!!.last().thinking)
+
+        store.appendOrUpdateStreaming("t1", "a1", "Helper", "Yo", "10:01")
+        store.appendThinking("t1", "not mine")
+        assertEquals("", store.threads.value["t1"]!!.last().thinking)
+
+        // Thoughts live only in memory: the Parcel round trip drops them.
+        val parcel = android.os.Parcel.obtain()
+        try {
+            val withThoughts = SavedMessage(SavedMessage.AGENT, "A", "10:00", thinking = "plan")
+            withThoughts.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+            assertEquals(withThoughts.copy(thinking = ""), SavedMessage.CREATOR.createFromParcel(parcel))
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    @Test
+    fun `a Dua AI reply shows its thought card closed and a tap opens it`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                            SavedMessage(SavedMessage.AGENT, "Here is the plan.", "10:00", thinking = "Checking the dates first."),
+                        ),
+                        isOfficialAgent = true,
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
+            }
+        }
+        compose.onNodeWithText("Thought process").assertIsDisplayed()
+        compose.onNodeWithText("Checking the dates first.").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Expand thoughts").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Checking the dates first.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Collapse thoughts").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Checking the dates first.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `live thoughts show open above the typing bubble`() {
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = true) {
+                    ChatScreen(
+                        uiState = ChatUiState(
+                            chatId = AGENT_CHAT_ID,
+                            chatTitle = "Dua AI",
+                            messages = listOf(SavedMessage(SavedMessage.USER, "Plan my trip", "10:00")),
+                            isStreaming = true,
+                            liveThinking = "Comparing two routes.",
+                            isOfficialAgent = true,
+                        ),
+                        draftState = TextFieldState(),
+                        snackbarHostState = SnackbarHostState(),
+                    )
+                }
+            }
+            compose.mainClock.advanceTimeBy(SCROLL_SETTLE_MS)
+            compose.onNodeWithTag("chat_thought_card").assertIsDisplayed()
+            compose.onNodeWithText("Comparing two routes.").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Collapse thoughts").assertIsDisplayed()
         } finally {
             compose.mainClock.autoAdvance = true
         }

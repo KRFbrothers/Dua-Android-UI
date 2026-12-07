@@ -913,6 +913,11 @@ data class AgentModeOption(val id: String, val label: String, val summary: Strin
 /**
  * The agent-mode sheet (Teamily's Auto / Instant / Agentic picker): one 48dp+
  * radio row per [options] entry, [selected] checked. A tap selects and closes.
+ *
+ * When [thinkingOptions] is not empty, a second "Thinking level" radio group
+ * sits under the mode list (zip Low / Medium / High, plus Automatic). A tap
+ * on a level keeps the sheet open so the mode can still be changed in the
+ * same open.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -921,6 +926,9 @@ fun ComposerAgentModeSheet(
     selected: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    thinkingOptions: List<AgentModeOption> = emptyList(),
+    selectedThinkingLevel: String? = null,
+    onSelectThinkingLevel: (String?) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     ModalBottomSheet(
@@ -932,36 +940,76 @@ fun ComposerAgentModeSheet(
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         SheetColumn(title = stringResource(R.string.chat_agent_mode_cd)) {
-            Column(Modifier.selectableGroup()) {
-                options.forEach { option ->
-                    val isSelected = option.id == selected
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp)
-                            .selectable(
-                                selected = isSelected,
-                                role = Role.RadioButton,
-                                onClick = { onSelect(option.id) },
-                            )
-                            .padding(horizontal = spacing.gutter, vertical = spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = isSelected, onClick = null)
-                        Spacer(Modifier.width(spacing.md))
-                        Column {
-                            Text(
-                                text = option.label,
-                                style = DuaGenAITextStyles.rowTitle,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = option.summary,
-                                style = DuaGenAITextStyles.snippet,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+            AgentModeOptionRows(options = options, selected = selected, onSelect = onSelect)
+            if (thinkingOptions.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.padding(
+                        start = spacing.gutter,
+                        end = spacing.gutter,
+                        top = spacing.md,
+                        bottom = spacing.xs,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Psychology,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(spacing.sm))
+                    Text(
+                        text = stringResource(R.string.chat_thinking_level_cd),
+                        style = DuaGenAITextStyles.eyebrow,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AgentModeOptionRows(
+                    options = thinkingOptions,
+                    selected = selectedThinkingLevel.orEmpty(),
+                    onSelect = { id -> onSelectThinkingLevel(id.takeIf { it.isNotEmpty() }) },
+                )
+            }
+        }
+    }
+}
+
+/** One selectable radio group of [AgentModeOption] rows (48dp+ touch target). */
+@Composable
+private fun AgentModeOptionRows(
+    options: List<AgentModeOption>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            val isSelected = option.id == selected
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 48.dp)
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(option.id) },
+                    )
+                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = isSelected, onClick = null)
+                Spacer(Modifier.width(spacing.md))
+                Column {
+                    Text(
+                        text = option.label,
+                        style = DuaGenAITextStyles.rowTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = option.summary,
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

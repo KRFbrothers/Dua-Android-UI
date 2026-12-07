@@ -124,6 +124,7 @@ class ChatTranscriptStore : ViewModel() {
         agentName: String?,
         delta: String,
         time: String,
+        thinking: String = "",
     ) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
@@ -138,8 +139,27 @@ class ChatTranscriptStore : ViewModel() {
                     time = time,
                     agentId = agentId,
                     agentName = agentName,
+                    thinking = thinking,
                 )
                 current + (chatId to (existing + newMsg))
+            }
+        }
+    }
+
+    /**
+     * Adds a Dua AI thought-summary chunk that arrived after the answer began
+     * to the thread's last message, when that is Dua AI's own reply
+     * (agentId null).
+     */
+    fun appendThinking(chatId: String, delta: String) {
+        _threads.update { current ->
+            val existing = current[chatId].orEmpty()
+            val last = existing.lastOrNull()
+            if (last == null || last.who != SavedMessage.AGENT || last.agentId != null) {
+                current
+            } else {
+                val updatedLast = last.copy(thinking = last.thinking + delta)
+                current + (chatId to (existing.dropLast(1) + updatedLast))
             }
         }
     }
@@ -349,6 +369,11 @@ interface ChatDataSource {
      *   as the engine's `contextActions` (`remember`, `recall`); engine body only.
      * @param onMemoryFact a fact Dua AI's `remember` tool proposes (`memory`
      *   event). Nothing is saved until the user confirms it.
+     * @param onThinking a Dua AI thought-summary chunk (`thinking` event),
+     *   shown in the chat's Thought card; never part of the answer text.
+     * @param thinkingLevel Dua AI's composer thinking level as the engine's
+     *   `thinkingLevel` (`low`, `medium`, `high`), or null to leave it out
+     *   so the server decides. Only a Dua AI engine turn sends it.
      */
     suspend fun streamMessage(
         chatId: String,
@@ -366,6 +391,8 @@ interface ChatDataSource {
         viaApi: Boolean = false,
         contextActions: List<String> = emptyList(),
         onMemoryFact: (String) -> Unit = {},
+        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
+        thinkingLevel: String? = null,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -477,6 +504,8 @@ class RemoteChatDataSource(
         viaApi = false,
         contextActions = emptyList(),
         onMemoryFact = {},
+        onThinking = { _, _, _ -> },
+        thinkingLevel = null,
     )
 
     override suspend fun streamMessage(
@@ -495,11 +524,13 @@ class RemoteChatDataSource(
         viaApi: Boolean,
         contextActions: List<String>,
         onMemoryFact: (String) -> Unit,
+        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        thinkingLevel: String?,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
-            files = files, viaApi = viaApi, contextActions = contextActions,
+            files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
@@ -513,6 +544,7 @@ class RemoteChatDataSource(
             onApproval = onApproval,
             onSuggestion = onSuggestion,
             onMemoryFact = onMemoryFact,
+            onThinking = onThinking,
         )
 
         try {
@@ -584,6 +616,7 @@ class RemoteChatDataSource(
         files: List<ChatFilePayload> = emptyList(),
         viaApi: Boolean = false,
         contextActions: List<String> = emptyList(),
+        thinkingLevel: String? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -629,6 +662,8 @@ class RemoteChatDataSource(
             payload.put("skills", skillIds(skills))
             // Dua-Backend engine `agentMode` (Agent mode only); an older engine ignores it.
             agentMode?.let { payload.put("agentMode", it) }
+            // Dua-Backend engine `thinkingLevel` (`low`/`medium`/`high`); omitted so the server decides.
+            if (thinkingLevel in THINKING_LEVELS) payload.put("thinkingLevel", thinkingLevel)
             // Dua-Backend engine `contextActions` (Memory / Recall chips); an older engine ignores it.
             val actions = contextActions.filter { it in CONTEXT_ACTIONS }.distinct()
             if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
@@ -651,6 +686,9 @@ internal const val AGENT_GATEWAY_PATH: String = "/api/agent/chat"
 const val CONTEXT_ACTION_REMEMBER: String = "remember"
 const val CONTEXT_ACTION_RECALL: String = "recall"
 internal val CONTEXT_ACTIONS: Set<String> = setOf(CONTEXT_ACTION_REMEMBER, CONTEXT_ACTION_RECALL)
+
+/** Engine `thinkingLevel` values (Dua-Backend `THINKING_LEVELS`). */
+internal val THINKING_LEVELS: Set<String> = setOf("low", "medium", "high")
 
 /** Engine route for approving or rejecting one pending Agent write action (`POST /api/agent/action`). */
 internal const val AGENT_ACTION_PATH: String = "/api/agent/action"
@@ -821,6 +859,7 @@ internal class ChatStreamParser(
     private val onApproval: (PendingAgentApproval) -> Unit = {},
     private val onSuggestion: (AgentSuggestion) -> Unit = {},
     private val onMemoryFact: (String) -> Unit = {},
+    private val onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -880,6 +919,11 @@ internal class ChatStreamParser(
                     text.append(delta)
                     onText(agentId, agentName, delta)
                 }
+            }
+            // A thought summary: shown in the Thought card, never added to the answer.
+            "thinking" -> {
+                val delta = obj.optString("delta").ifEmpty { obj.optString("text") }
+                if (delta.isNotEmpty()) onThinking(agentId, agentName, delta)
             }
             "progress" -> {
                 val label = obj.optString("label").trim()

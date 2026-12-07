@@ -156,6 +156,7 @@ class ChatViewModel(
             isGroup = args.isGroup,
             messages = transcriptStore.threads.value[chatId] ?: initialSeed,
             selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
+            selectedThinkingLevel = saved.get<String>(KEY_THINKING_LEVEL)?.takeIf { it in ChatThinkingLevels.all },
             contextChips = saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty(),
             failedPrompt = saved[KEY_RETRY],
             errorMessage = saved[KEY_ERROR],
@@ -379,6 +380,16 @@ class ChatViewModel(
         _uiState.update { it.copy(selectedMode = mode) }
     }
 
+    /**
+     * Picks a [ChatThinkingLevels] value, or null to go back to Automatic
+     * (the server decides). Persisted on [SavedStateHandle] like [selectMode].
+     */
+    fun selectThinkingLevel(level: String?) {
+        if (level != null && level !in ChatThinkingLevels.all) return
+        saved[KEY_THINKING_LEVEL] = level
+        _uiState.update { it.copy(selectedThinkingLevel = level) }
+    }
+
     /** Adds a Quick Actions context chip (Memory, Recall) once. */
     fun addContextChip(chip: String) {
         if (chip in _uiState.value.contextChips) return
@@ -443,8 +454,25 @@ class ChatViewModel(
     private fun setStreaming(value: Boolean) {
         _uiState.update {
             val nextProgress = if (value) it.progressStatus else null
-            if (it.isStreaming == value && it.progressStatus == nextProgress) it
-            else it.copy(isStreaming = value, progressStatus = nextProgress)
+            val nextThinking = if (value) it.liveThinking else ""
+            if (it.isStreaming == value && it.progressStatus == nextProgress && it.liveThinking == nextThinking) it
+            else it.copy(isStreaming = value, progressStatus = nextProgress, liveThinking = nextThinking)
+        }
+    }
+
+    /**
+     * A Dua AI thought-summary chunk: the live Thought card while no answer
+     * text has arrived, then the reply bubble's own card.
+     */
+    private fun appendThinking(delta: String) {
+        var live = false
+        _uiState.update { state ->
+            live = state.isStreaming
+            if (live) state.copy(liveThinking = state.liveThinking + delta) else state
+        }
+        if (!live) {
+            transcriptStore.appendThinking(chatId, delta)
+            syncMessages()
         }
     }
 
@@ -585,7 +613,7 @@ class ChatViewModel(
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
         val viaApi = official && mentionsOtherAgent(text)
-        _uiState.update { it.copy(agentSuggestion = null) }
+        _uiState.update { it.copy(agentSuggestion = null, liveThinking = "") }
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
         val history = chatHistoryBefore(
@@ -637,6 +665,7 @@ class ChatViewModel(
                         history = history,
                         conversationId = serverId,
                         agentMode = if (official && !viaApi) ChatModes.wireValue(_uiState.value.selectedMode) else null,
+                        thinkingLevel = if (official && !viaApi) ChatThinkingLevels.wireValue(_uiState.value.selectedThinkingLevel) else null,
                         files = files,
                         onSuggestion = { suggestion ->
                             if (official) _uiState.update { it.copy(agentSuggestion = suggestion) }
@@ -652,8 +681,14 @@ class ChatViewModel(
                                 }
                             }
                         },
+                        // Thought summaries: Dua AI's own reply only (agentId null).
+                        onThinking = { agentId, _, delta ->
+                            if (official && agentId == null) appendThinking(delta)
+                        },
                         onChunk = { agentId, agentName, delta ->
                             streamedAny = true
+                            // The live thoughts move onto the reply bubble that starts here.
+                            val thoughts = if (agentId == null) _uiState.value.liveThinking else ""
                             setStreaming(false)
                             transcriptStore.appendOrUpdateStreaming(
                                 chatId = chatId,
@@ -661,6 +696,7 @@ class ChatViewModel(
                                 agentName = agentName,
                                 delta = delta,
                                 time = nowLabel(),
+                                thinking = thoughts,
                             )
                             syncMessages()
                         },
@@ -719,6 +755,7 @@ class ChatViewModel(
     companion object {
         private const val KEY_SAVED_CONVERSATION_ID = "chat_saved_conversation_id"
         private const val KEY_MODE = "chat_selected_mode"
+        private const val KEY_THINKING_LEVEL = "chat_thinking_level"
         private const val KEY_CHIPS = "chat_context_chips"
         private const val KEY_ERROR = "chat_error_text"
         private const val KEY_RETRY = "chat_retry_text"
