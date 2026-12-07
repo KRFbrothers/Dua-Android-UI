@@ -3860,6 +3860,36 @@ class DuaGenAINavHostTest {
     }
 
     /**
+     * Owner's choice (7 Dec 2026): Agent home shows the Ask Dua pill, the
+     * other dock tabs show the plain Dua orb above the dock. Tap opens the
+     * Dua AI thread, hold opens Voice Live.
+     */
+    @Test
+    fun homeShowsTheAskDuaPillAndTabsShowThePlainOrb() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithTag("home_orb_fab").assertExists()
+        assertVisible("Ask Dua")
+        assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
+
+        compose.onNodeWithText(HomeTab.Discover.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab_orb_fab").assertExists()
+        assertNotVisible("Ask Dua")
+        compose.onNodeWithTag("tab_orb_fab").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
+        val args = navController.currentBackStackEntry?.arguments
+        assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
+
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab_orb_fab").performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(DuaGenAIRoutes.VOICE_LIVE, currentRoute())
+    }
+
+    /**
      * The hero card opens Dua AI's thread.
      *
      * The id is [AGENT_CHAT_ID], which is what sends `mode: "agent"` and the
