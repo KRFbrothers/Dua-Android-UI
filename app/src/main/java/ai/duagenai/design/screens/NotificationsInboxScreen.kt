@@ -1,0 +1,314 @@
+package ai.duagenai.design.screens
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.data.NotificationItem
+import ai.duagenai.design.data.formatIsoTime
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/** True when the backend still marks [this] as unread. */
+internal val NotificationItem.isUnread: Boolean get() = status.equals("unread", ignoreCase = true)
+
+/** True when [this] was created on [today] (`yyyy-MM-dd`, UTC like the backend's ISO times). */
+internal fun NotificationItem.isFrom(today: String): Boolean = createdAt.take(10) == today
+
+/** Today's date as `yyyy-MM-dd` in UTC. */
+internal fun utcToday(): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date())
+
+/** The inbox chips. The backend gives no run/chat type, so only these two. */
+enum class NotificationFilter { All, Unread }
+
+/**
+ * Notifications inbox (Stitch "Notifications"): back, title and mark-all-read,
+ * All / Unread chips with the unread count, then Today and Earlier cards.
+ * [load] is `GET /api/notifications`; [markRead] is
+ * `PUT /api/notifications/{id}/read`, called for a tapped row and for each
+ * unread row on mark-all-read. The rows turn read at once.
+ */
+@Composable
+fun NotificationsInboxScreen(
+    load: suspend () -> List<NotificationItem>,
+    modifier: Modifier = Modifier,
+    markRead: suspend (String) -> Boolean = { true },
+    onBack: () -> Unit = {},
+    today: String = utcToday(),
+) {
+    val scheme = MaterialTheme.colorScheme
+    val space = LocalDuaGenAISpacing.current
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<NotificationItem>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reloads by remember { mutableIntStateOf(0) }
+    var filter by rememberSaveable { mutableStateOf(NotificationFilter.All) }
+    val fallbackError = stringResource(R.string.space_notifications_error)
+    LaunchedEffect(reloads) {
+        items = null
+        error = null
+        try {
+            items = load()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.message?.takeIf { it.isNotBlank() } ?: fallbackError
+        }
+    }
+
+    fun markReadLocally(ids: Set<String>) {
+        items = items?.map { if (it.id in ids) it.copy(status = "read") else it }
+        ids.forEach { id -> scope.launch { runCatching { markRead(id) } } }
+    }
+
+    val list = items
+    val unreadCount = list?.count { it.isUnread } ?: 0
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(scheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("notifications_inbox"),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+            }
+            Text(
+                stringResource(R.string.space_notifications_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = space.md),
+            )
+            DuaIconButton(
+                onClick = { list?.filter { it.isUnread }?.map { it.id }?.toSet()?.let(::markReadLocally) },
+                contentDescription = stringResource(R.string.notifications_mark_all_read_cd),
+                modifier = Modifier.testTag("notifications_mark_all"),
+            ) {
+                Icon(Icons.Filled.DoneAll, contentDescription = null)
+            }
+        }
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = space.lg, vertical = space.xs),
+            verticalArrangement = Arrangement.spacedBy(space.lg),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(space.smd),
+            ) {
+                DuaChip(
+                    label = stringResource(R.string.notifications_filter_all),
+                    selected = filter == NotificationFilter.All,
+                    onClick = { filter = NotificationFilter.All },
+                    role = Role.RadioButton,
+                )
+                DuaChip(
+                    label = if (unreadCount > 0) {
+                        stringResource(R.string.notifications_filter_unread_count, unreadCount)
+                    } else {
+                        stringResource(R.string.notifications_filter_unread)
+                    },
+                    selected = filter == NotificationFilter.Unread,
+                    onClick = { filter = NotificationFilter.Unread },
+                    role = Role.RadioButton,
+                    modifier = Modifier.testTag("notifications_filter_unread"),
+                )
+            }
+
+            when {
+                error != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                    Text(error.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                    TextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.notifications_retry))
+                    }
+                }
+                list == null -> Box(Modifier.fillMaxWidth().padding(space.lg), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                else -> {
+                    val shown = if (filter == NotificationFilter.Unread) list.filter { it.isUnread } else list
+                    val (todayRows, earlierRows) = shown.partition { it.isFrom(today) }
+                    if (shown.isEmpty()) {
+                        Text(
+                            stringResource(R.string.space_notifications_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = space.xs).testTag("notifications_empty"),
+                        )
+                    }
+                    listOf(R.string.notifications_today to todayRows, R.string.notifications_earlier to earlierRows)
+                        .filter { it.second.isNotEmpty() }
+                        .forEach { (label, rows) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                                Text(
+                                    stringResource(label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = space.xs),
+                                )
+                                DuaCard(Modifier.fillMaxWidth()) {
+                                    Column {
+                                        rows.forEachIndexed { index, item ->
+                                            if (index > 0) HorizontalDivider(color = scheme.outline)
+                                            NotificationRow(
+                                                item = item,
+                                                time = if (item.isFrom(today)) formatIsoTime(item.createdAt) else item.createdAt.take(10),
+                                                onClick = { if (item.isUnread) markReadLocally(setOf(item.id)) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationRow(item: NotificationItem, time: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val space = LocalDuaGenAISpacing.current
+    val unread = item.isUnread
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = space.md, vertical = space.md)
+            .testTag("notification_${item.id}"),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .background(if (unread) scheme.primaryContainer else scheme.surfaceVariant, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.Notifications,
+                contentDescription = null,
+                tint = if (unread) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(Modifier.weight(1f).padding(start = space.md), verticalArrangement = Arrangement.spacedBy(space.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (time.isNotBlank()) {
+                    Text(
+                        time,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = space.smd),
+                    )
+                }
+                if (unread) {
+                    val unreadCd = stringResource(R.string.notifications_unread_cd)
+                    Box(
+                        Modifier
+                            .padding(start = space.xs)
+                            .size(8.dp)
+                            .background(scheme.primary, CircleShape)
+                            .semantics { contentDescription = unreadCd }
+                            .testTag("notification_unread_${item.id}"),
+                    )
+                }
+            }
+            if (item.body.isNotBlank()) {
+                Text(item.body, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun NotificationsInboxScreenPreview() {
+    DuaGenAITheme(darkTheme = false) {
+        NotificationsInboxScreen(
+            load = {
+                listOf(
+                    NotificationItem("1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:00:00Z"),
+                    NotificationItem("2", "Repo sync complete", "Indexed 42 files.", "read", "2026-12-05T09:00:00Z"),
+                )
+            },
+            today = "2026-12-07",
+        )
+    }
+}

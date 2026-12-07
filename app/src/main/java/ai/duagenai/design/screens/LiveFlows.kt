@@ -148,7 +148,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathEffect
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.data.NotificationItem
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
@@ -549,7 +548,8 @@ internal fun PublicProfileScreen(
     photoPath: String? = null,
     onEditProfile: () -> Unit = {},
     onOpenContacts: () -> Unit = {},
-    onLoadNotifications: (suspend () -> List<NotificationItem>)? = null,
+    /** Opens the notifications inbox from the bell; null hides the bell. */
+    onOpenNotifications: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -561,7 +561,6 @@ internal fun PublicProfileScreen(
         stringResource(R.string.public_profile_tab_likes),
     )
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var notificationsOpen by rememberSaveable { mutableStateOf(false) }
     val empty = when (tab) {
         1 -> stringResource(R.string.public_profile_empty_favorites)
         2 -> stringResource(R.string.public_profile_empty_likes)
@@ -657,8 +656,8 @@ internal fun PublicProfileScreen(
                         modifier = Modifier.size(sizes.iconBase),
                     )
                 }
-                if (onLoadNotifications != null) {
-                    IconButton(onClick = { notificationsOpen = true }) {
+                if (onOpenNotifications != null) {
+                    IconButton(onClick = onOpenNotifications) {
                         Icon(
                             Icons.Outlined.Notifications,
                             contentDescription = stringResource(R.string.space_notifications_cd),
@@ -725,10 +724,6 @@ internal fun PublicProfileScreen(
             }
             Spacer(Modifier.height(spacing.lg))
         }
-    }
-    val loadNotifications = onLoadNotifications
-    if (notificationsOpen && loadNotifications != null) {
-        SpaceNotificationsSheet(load = loadNotifications, onDismiss = { notificationsOpen = false })
     }
 }
 
