@@ -71,6 +71,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 /* ============================================================================
  *  Dua AI orb FAB
@@ -90,9 +91,11 @@ enum class DuaOrbState { Idle, Thinking, Approval, Voice }
 /** The orb's resolved colours. Build one with [DuaOrbDefaults.colors]. */
 @Immutable
 data class DuaOrbColors(
-    /** Glass core body. */
+    /** Outer glass shell (DuagenAIGreen into DuagenAIMint). */
+    val shell: Color,
+    /** Dark inner core the particle cloud floats in. */
     val core: Color,
-    /** Top-start highlight inside the glass core. */
+    /** Lit side of the glass shell. */
     val coreHighlight: Color,
     /** Particles on the near side of the sphere. */
     val particle: Color,
@@ -147,11 +150,12 @@ object DuaOrbDefaults {
         val mint = palette.logoMint
         val light = scheme.onPrimary
         return DuaOrbColors(
-            core = lerp(green, DuagenAIInk, if (dark) 0.55f else 0.45f),
-            coreHighlight = lerp(green, mint, 0.35f),
-            particle = lerp(mint, light, 0.75f),
-            particleDim = mint.copy(alpha = 0.55f),
-            rim = mint,
+            shell = lerp(green, mint, 0.45f),
+            core = lerp(green, DuagenAIInk, if (dark) 0.8f else 0.75f),
+            coreHighlight = mint,
+            particle = lerp(mint, light, 0.85f),
+            particleDim = mint,
+            rim = lerp(mint, light, 0.45f),
             glow = mint.copy(alpha = if (dark) 0.50f else 0.40f),
             accent = scheme.tertiary,
             badge = scheme.tertiary,
@@ -162,17 +166,39 @@ object DuaOrbDefaults {
     }
 }
 
-/** One point on the unit sphere. */
-private data class OrbPoint(val x: Float, val y: Float, val z: Float)
+/**
+ * One particle inside the unit sphere. [scale] is its dot-size factor and
+ * [bright] picks the light particle colour over the mint one.
+ */
+private data class OrbPoint(
+    val x: Float,
+    val y: Float,
+    val z: Float,
+    val scale: Float,
+    val bright: Boolean,
+)
 
-/** Evenly spread points on a unit sphere (golden-angle spiral). */
+/**
+ * A golden-angle spiral, jittered with a fixed seed so the cloud looks
+ * scattered (not a grid) yet is the same on every frame and every device.
+ * Most points sit near the shell, some deeper inside, so it reads as a 3D
+ * cloud; about one in eight is drawn larger.
+ */
 private fun fibonacciSphere(count: Int): List<OrbPoint> {
     val golden = (PI * (3.0 - sqrt(5.0))).toFloat()
+    val random = Random(7)
     return List(count) { i ->
         val y = 1f - (i + 0.5f) / count * 2f
         val ring = sqrt(1f - y * y)
-        val theta = golden * i
-        OrbPoint(cos(theta) * ring, y, sin(theta) * ring)
+        val theta = golden * i + (random.nextFloat() - 0.5f) * 0.7f
+        val depth = 0.55f + 0.45f * sqrt(random.nextFloat())
+        OrbPoint(
+            x = cos(theta) * ring * depth,
+            y = y * depth,
+            z = sin(theta) * ring * depth,
+            scale = if (random.nextFloat() < 0.12f) 1.7f else 1f,
+            bright = random.nextFloat() < 0.7f,
+        )
     }
 }
 
@@ -280,17 +306,29 @@ private fun DrawScope.drawOrb(
         }
     }
 
-    // Glass core: lit from the top-start.
-    val light = Offset(c.x - r * 0.35f, c.y - r * 0.4f)
+    // Glass shell: bright green, lit from the top-start.
+    val light = Offset(c.x - r * 0.1f, c.y - r * 0.2f)
     drawCircle(
         brush = Brush.radialGradient(
             0f to colors.coreHighlight,
-            0.55f to colors.core,
-            1f to lerp(colors.core, colors.glow.copy(alpha = 1f), 0.35f),
+            0.7f to colors.shell,
+            1f to lerp(colors.shell, colors.core, 0.3f),
             center = light,
-            radius = r * 1.45f,
+            radius = r * 1.3f,
         ),
         radius = r,
+        center = c,
+    )
+    // Dark inner core the particles float in, fading into the shell.
+    drawCircle(
+        brush = Brush.radialGradient(
+            0f to colors.core,
+            0.62f to colors.core.copy(alpha = 0.95f),
+            1f to colors.core.copy(alpha = 0f),
+            center = c,
+            radius = r * 0.8f,
+        ),
+        radius = r * 0.8f,
         center = c,
     )
     if (approval) {
@@ -303,24 +341,25 @@ private fun DrawScope.drawOrb(
     // Particles: rotate round Y, tilt round X, project, size and fade by depth.
     val tilt = 0.4f + sin(time * 0.35f) * 0.08f
     val orbit = when (state) {
-        DuaOrbState.Voice -> 0.9f + pulse * 0.08f
-        DuaOrbState.Thinking -> 0.84f + pulse * 0.04f
-        else -> 0.82f
+        DuaOrbState.Voice -> 0.56f + pulse * 0.05f
+        DuaOrbState.Thinking -> 0.55f + pulse * 0.03f
+        else -> 0.54f
     }
     val ca = cos(angle)
     val sa = sin(angle)
     val ct = cos(tilt)
     val st = sin(tilt)
-    val dot = r * 0.055f
+    val dot = r / 30f
     for (p in points) {
         val x1 = p.x * ca + p.z * sa
         val z1 = -p.x * sa + p.z * ca
         val y2 = p.y * ct - z1 * st
         val z2 = p.y * st + z1 * ct
         val depth = (z2 + 1f) / 2f // 0 far, 1 near
+        val tone = if (p.bright && depth > 0.45f) colors.particle else colors.particleDim
         drawCircle(
-            color = lerp(colors.particleDim, colors.particle, depth).copy(alpha = 0.3f + depth * 0.7f),
-            radius = dot * (0.55f + depth * 0.6f),
+            color = tone.copy(alpha = 0.25f + depth * 0.75f),
+            radius = dot * (0.45f + depth * 0.9f) * p.scale,
             center = Offset(c.x + x1 * r * orbit, c.y + y2 * r * orbit),
         )
     }
