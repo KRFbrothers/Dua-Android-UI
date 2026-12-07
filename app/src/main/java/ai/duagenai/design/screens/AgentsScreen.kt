@@ -480,6 +480,7 @@ private fun AgentCard(
         ) {
             DuaAvatar(
                 seed = agent.id,
+                avatar = agent.avatarOrDefault,
                 size = sizes.avatarCard,
                 modifier = Modifier.semantics { contentDescription = agent.name },
             )
