@@ -2,14 +2,19 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuagenAIGreen
+import ai.duagenai.design.core.designsystem.DuagenAIGreenInk
 import ai.duagenai.design.core.designsystem.DuagenAIInk
+import ai.duagenai.design.core.designsystem.DuagenAIMint
+import ai.duagenai.design.core.designsystem.DuagenAITeal
+import ai.duagenai.design.core.designsystem.DuagenAIWarning
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -47,12 +52,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -69,9 +75,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.random.Random
 
 /* ============================================================================
  *  Dua AI orb FAB
@@ -80,8 +88,9 @@ import kotlin.random.Random
  *  Canvas only (no image, no shader, no library). Tap opens Dua AI, a long
  *  press opens Voice Live.
  *
- *  Every colour comes from MaterialTheme.colorScheme (AGENTS.md 6.12): no hex
- *  literal and no fixed white or black in this file. Every string comes
+ *  Every colour comes from the design tokens in core/designsystem or from
+ *  MaterialTheme.colorScheme (AGENTS.md 6.12): no hex literal and no fixed
+ *  white or black in this file. Every string comes
  *  from strings.xml (6.14). Every clickable keeps a 48dp target (6.13).
  * ==========================================================================*/
 
@@ -91,28 +100,28 @@ enum class DuaOrbState { Idle, Thinking, Approval, Voice }
 /** The orb's resolved colours. Build one with [DuaOrbDefaults.colors]. */
 @Immutable
 data class DuaOrbColors(
-    /** Outer glass shell (DuagenAIGreen into DuagenAIMint). */
-    val shell: Color,
-    /** Dark inner core the particle cloud floats in. */
-    val core: Color,
-    /** Lit side of the glass shell. */
-    val coreHighlight: Color,
-    /** Particles on the near side of the sphere. */
-    val particle: Color,
-    /** Particles on the far side of the sphere. */
-    val particleDim: Color,
-    /** Fresnel rim and the Voice rings. */
-    val rim: Color,
-    /** Ambient halo behind the orb. */
-    val glow: Color,
-    /** Approval accent: tints the core and the rim. */
-    val accent: Color,
+    /** Lit side of the glass body (DuagenAIGreen into DuagenAIMint). */
+    val emerald: Color,
+    /** Shaded side of the glass body, the contact shadow and the ambient occlusion. */
+    val deep: Color,
+    /** Particles, rim, halo and Voice rings. */
+    val mint: Color,
+    /** Slow nebula drifting behind the particles. */
+    val teal: Color,
+    /** Approval tint: halo, big particles and nebula lean towards it. */
+    val amber: Color,
+    /** Near particles and the glossy highlight. */
+    val light: Color,
     /** Approval badge dot and its border. */
     val badge: Color,
     val badgeBorder: Color,
-    /** Expanded pill behind the mini orb, and its label. */
-    val pillContainer: Color,
+    /** Expanded pill: gradient start / end, the Approval pair, and the label. */
+    val pillStart: Color,
+    val pillEnd: Color,
+    val pillApprovalStart: Color,
+    val pillApprovalEnd: Color,
     val pillContent: Color,
+    val pillApprovalContent: Color,
 )
 
 object DuaOrbDefaults {
@@ -132,82 +141,85 @@ object DuaOrbDefaults {
     const val ParticleCount: Int = 140
 
     /**
-     * Colours from the design tokens: a DuagenAIGreen glass sphere with
-     * DuagenAIMint particles, rim and glow, as approved in the design canvas
-     * (7 Dec 2026). Both come from [teamilyPalette] (`gradientStart` is
-     * DuagenAIGreen, `logoMint` is DuagenAIMint in light and dark).
-     *
-     * Dark is detected from the surface, not from `primary`: this app's
-     * primary green (#087C45) is the same in light and dark (AGENTS.md 6.19),
-     * so `primary.luminance()` would call both themes light.
+     * Colours from the design tokens, as approved in the design canvas
+     * (7 Dec 2026): a DuagenAIGreen glass sphere, DuagenAIMint particles and
+     * rim, a DuagenAITeal nebula and the DuagenAIWarning approval tint. The
+     * orb looks the same in light and dark, so nothing here depends on the
+     * theme except the badge border, which follows the surface.
      */
     @Composable
     fun colors(): DuaOrbColors {
         val scheme = MaterialTheme.colorScheme
-        val palette = teamilyPalette()
-        val dark = scheme.surface.luminance() < 0.5f
-        val green = palette.gradientStart
-        val mint = palette.logoMint
-        val light = scheme.onPrimary
+        val white = scheme.onPrimary
         return DuaOrbColors(
-            shell = lerp(green, mint, 0.45f),
-            core = lerp(green, DuagenAIInk, if (dark) 0.8f else 0.75f),
-            coreHighlight = mint,
-            particle = lerp(mint, light, 0.85f),
-            particleDim = mint,
-            rim = lerp(mint, light, 0.45f),
-            glow = mint.copy(alpha = if (dark) 0.50f else 0.40f),
-            accent = scheme.tertiary,
-            badge = scheme.tertiary,
+            emerald = DuagenAIGreen,
+            deep = lerp(DuagenAIGreenInk, DuagenAIInk, 0.75f),
+            mint = DuagenAIMint,
+            teal = DuagenAITeal,
+            amber = DuagenAIWarning,
+            light = white,
+            badge = DuagenAIWarning,
             badgeBorder = scheme.surface,
-            pillContainer = mint,
-            pillContent = DuagenAIInk,
+            pillStart = lerp(DuagenAIGreen, DuagenAIMint, 0.15f),
+            pillEnd = DuagenAIGreenInk,
+            pillApprovalStart = lerp(DuagenAIWarning, white, 0.55f),
+            pillApprovalEnd = lerp(DuagenAIWarning, white, 0.2f),
+            pillContent = white,
+            pillApprovalContent = DuagenAIInk,
         )
     }
 }
 
 /**
- * One particle inside the unit sphere. [scale] is its dot-size factor and
- * [bright] picks the light particle colour over the mint one.
+ * The 3D particle cloud: [ParticleCount][DuaOrbDefaults.ParticleCount] points
+ * on a Fibonacci sphere (golden-angle spiral, even spacing), plus the scratch
+ * arrays the draw pass projects into, so a frame allocates nothing. Every
+ * ninth point is drawn larger.
  */
-private data class OrbPoint(
-    val x: Float,
-    val y: Float,
-    val z: Float,
-    val scale: Float,
-    val bright: Boolean,
-)
+private class OrbCloud(count: Int) {
+    val x = FloatArray(count)
+    val y = FloatArray(count)
+    val z = FloatArray(count)
+    val big = BooleanArray(count)
+    val sx = FloatArray(count)
+    val sy = FloatArray(count)
+    val sz = FloatArray(count)
+    val order = IntArray(count) { it }
 
-/**
- * A golden-angle spiral, jittered with a fixed seed so the cloud looks
- * scattered (not a grid) yet is the same on every frame and every device.
- * Most points sit near the shell, some deeper inside, so it reads as a 3D
- * cloud; about one in eight is drawn larger.
- */
-private fun fibonacciSphere(count: Int): List<OrbPoint> {
-    val golden = (PI * (3.0 - sqrt(5.0))).toFloat()
-    val random = Random(7)
-    return List(count) { i ->
-        val y = 1f - (i + 0.5f) / count * 2f
-        val ring = sqrt(1f - y * y)
-        val theta = golden * i + (random.nextFloat() - 0.5f) * 0.7f
-        val depth = 0.55f + 0.45f * sqrt(random.nextFloat())
-        OrbPoint(
-            x = cos(theta) * ring * depth,
-            y = y * depth,
-            z = sin(theta) * ring * depth,
-            scale = if (random.nextFloat() < 0.12f) 1.7f else 1f,
-            bright = random.nextFloat() < 0.7f,
-        )
+    init {
+        val golden = (PI * (3.0 - sqrt(5.0))).toFloat()
+        for (i in 0 until count) {
+            val yy = 1f - i / (count - 1f).coerceAtLeast(1f) * 2f
+            val ring = sqrt((1f - yy * yy).coerceAtLeast(0f))
+            val theta = golden * i
+            x[i] = cos(theta) * ring
+            y[i] = yy
+            z[i] = sin(theta) * ring
+            big[i] = i % 9 == 0
+        }
+    }
+
+    /** Back to front. The order from the last frame is nearly sorted, so this is cheap. */
+    fun sortByDepth() {
+        for (i in 1 until order.size) {
+            val key = order[i]
+            val depth = sz[key]
+            var j = i - 1
+            while (j >= 0 && sz[order[j]] > depth) {
+                order[j + 1] = order[j]
+                j--
+            }
+            order[j + 1] = key
+        }
     }
 }
 
-/** Rotation speed in radians per second for each state. */
+/** Phase speed (radians per second) for each state. */
 private fun DuaOrbState.spin(): Float = when (this) {
-    DuaOrbState.Idle -> 0.45f
-    DuaOrbState.Thinking -> 2.2f
-    DuaOrbState.Approval -> 0.3f
-    DuaOrbState.Voice -> 0.9f
+    DuaOrbState.Idle -> 0.75f
+    DuaOrbState.Thinking -> 1.85f
+    DuaOrbState.Approval -> 0.95f
+    DuaOrbState.Voice -> 1.35f
 }
 
 /** The pill label, also used as the orb's accessibility state. */
@@ -223,6 +235,9 @@ private fun DuaOrbState.label(): String = when (this) {
  * The drawing alone: no click, no semantics. [DuaSmartPillFab] keeps this in
  * one composition slot, so its clock (and the sphere's angle) survives an
  * expand / collapse without a phase jump.
+ *
+ * [halo] is 1 for the standalone orb (halo, contact shadow, Voice rings) and
+ * 0 inside the expanded pill, where the sphere fills more of its box.
  */
 @Composable
 fun EmeraldParticleOrbGraphic(
@@ -230,16 +245,27 @@ fun EmeraldParticleOrbGraphic(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
     colors: DuaOrbColors = DuaOrbDefaults.colors(),
+    halo: Float = 1f,
 ) {
-    val points = remember { fibonacciSphere(DuaOrbDefaults.ParticleCount) }
+    val cloud = remember { OrbCloud(DuaOrbDefaults.ParticleCount) }
     val reduce = reducedMotion || rememberReduceMotion()
     val currentState by rememberUpdatedState(state)
-    // Seconds of animation time and the sphere's angle. Angle is integrated
-    // frame by frame so a state change alters the speed, never the position.
-    var time by remember { mutableFloatStateOf(0f) }
-    var angle by remember { mutableFloatStateOf(0f) }
+    // The orb's clock and the three eased state mixes (Approval, Voice,
+    // Thinking), integrated frame by frame so a state change alters the speed
+    // and the look smoothly, never the position.
+    var phase by remember { mutableFloatStateOf(0.6f) }
+    var speed by remember { mutableFloatStateOf(state.spin()) }
+    var mixA by remember { mutableFloatStateOf(if (state == DuaOrbState.Approval) 1f else 0f) }
+    var mixV by remember { mutableFloatStateOf(if (state == DuaOrbState.Voice) 1f else 0f) }
+    var mixT by remember { mutableFloatStateOf(if (state == DuaOrbState.Thinking) 1f else 0f) }
 
-    if (!reduce) {
+    if (reduce) {
+        LaunchedEffect(state) {
+            mixA = if (state == DuaOrbState.Approval) 1f else 0f
+            mixV = if (state == DuaOrbState.Voice) 1f else 0f
+            mixT = if (state == DuaOrbState.Thinking) 1f else 0f
+        }
+    } else {
         LaunchedEffect(Unit) {
             var last = -1L
             while (true) {
@@ -248,8 +274,13 @@ fun EmeraldParticleOrbGraphic(
                 withInfiniteAnimationFrameNanos { now ->
                     if (last >= 0) {
                         val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
-                        time += dt
-                        angle += dt * currentState.spin()
+                        val s = currentState
+                        speed += (s.spin() - speed) * (1f - exp(-dt * 3.5f))
+                        phase += dt * speed
+                        val k = 1f - 0.002f.pow(dt)
+                        mixA += ((if (s == DuaOrbState.Approval) 1f else 0f) - mixA) * k
+                        mixV += ((if (s == DuaOrbState.Voice) 1f else 0f) - mixV) * k
+                        mixT += ((if (s == DuaOrbState.Thinking) 1f else 0f) - mixT) * k
                     }
                     last = now
                 }
@@ -258,136 +289,191 @@ fun EmeraldParticleOrbGraphic(
     }
 
     Canvas(modifier.testTag("dua_orb_graphic")) {
-        drawOrb(points, state, colors, time, angle)
+        drawOrb(cloud, colors, phase, mixA, mixV, mixT, halo)
     }
 }
 
 private fun DrawScope.drawOrb(
-    points: List<OrbPoint>,
-    state: DuaOrbState,
+    cloud: OrbCloud,
     colors: DuaOrbColors,
-    time: Float,
-    angle: Float,
+    t: Float,
+    mixA: Float,
+    mixV: Float,
+    mixT: Float,
+    halo: Float,
 ) {
     val c = center
-    // The sphere leaves room around it for the halo and the Voice rings.
-    val r = size.minDimension / 2f * 0.74f
-    val pulse = when (state) {
-        DuaOrbState.Thinking -> (sin(time * 5f) + 1f) / 2f
-        DuaOrbState.Voice -> (sin(time * 3.2f) + 1f) / 2f
-        else -> (sin(time * 1.2f) + 1f) / 2f * 0.4f
-    }
-    val approval = state == DuaOrbState.Approval
-    val rimColor = if (approval) lerp(colors.rim, colors.accent, 0.6f) else colors.rim
+    val r = size.minDimension * (0.47f - 0.13f * halo)
+    val accent = lerp(colors.mint, colors.amber, mixA * 0.85f)
+    val inner = lerp(colors.teal, colors.amber, mixA * 0.35f)
 
-    // Ambient halo.
-    val haloR = r * (1.32f + pulse * 0.08f)
-    drawCircle(
-        brush = Brush.radialGradient(
-            0.55f to colors.glow,
-            1f to colors.glow.copy(alpha = 0f),
-            center = c,
-            radius = haloR,
-        ),
-        radius = haloR,
-        center = c,
-    )
-
-    // Voice: two rings breathing out of the sphere, half a cycle apart.
-    if (state == DuaOrbState.Voice) {
-        for (k in 0..1) {
-            val phase = ((time * 0.8f) + k * 0.5f) % 1f
+    // 1. Contact shadow, ambient halo and Voice ripples (orb only).
+    if (halo > 0.01f) {
+        val shadowCenter = Offset(c.x, c.y + r * 1.02f)
+        withTransform({ scale(1f, 0.28f, pivot = shadowCenter) }) {
             drawCircle(
-                color = rimColor.copy(alpha = (1f - phase) * 0.55f),
-                radius = r * (1.02f + phase * 0.3f),
-                center = c,
-                style = Stroke(width = r * 0.05f),
+                brush = Brush.radialGradient(
+                    0f to colors.deep.copy(alpha = 0.22f * halo),
+                    1f to colors.deep.copy(alpha = 0f),
+                    center = shadowCenter,
+                    radius = r * 0.9f,
+                ),
+                radius = r * 0.9f,
+                center = shadowCenter,
             )
+        }
+        val breathe = 1f + (0.035f + 0.05f * mixV + 0.03f * mixT) * sin(t * (2f + 2f * mixV))
+        val haloR = r * 1.45f * breathe
+        val haloA = (0.30f + 0.15f * mixV) * halo
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to accent.copy(alpha = haloA),
+                (r * 0.85f / haloR).coerceIn(0.01f, 0.99f) to accent.copy(alpha = haloA),
+                1f to accent.copy(alpha = 0f),
+                center = c,
+                radius = haloR,
+            ),
+            radius = haloR,
+            center = c,
+        )
+        if (mixV > 0.01f) {
+            for (k in 0..1) {
+                val ph = (t * 0.55f + k * 0.5f) % 1f
+                drawCircle(
+                    color = colors.mint.copy(alpha = (1f - ph) * 0.45f * mixV * halo),
+                    radius = r * (1.04f + ph * 0.38f),
+                    center = c,
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
         }
     }
 
-    // Glass shell: bright green, lit from the top-start.
-    val light = Offset(c.x - r * 0.1f, c.y - r * 0.2f)
+    // 2. Glass body: lit from the top-start, deep at the bottom-end.
     drawCircle(
         brush = Brush.radialGradient(
-            0f to colors.coreHighlight,
-            0.7f to colors.shell,
-            1f to lerp(colors.shell, colors.core, 0.3f),
-            center = light,
-            radius = r * 1.3f,
+            0f to lerp(colors.emerald, colors.mint, 0.55f),
+            0.45f to colors.emerald,
+            1f to colors.deep,
+            center = Offset(c.x - r * 0.38f, c.y - r * 0.45f),
+            radius = r * 1.55f,
         ),
         radius = r,
         center = c,
     )
-    // Dark inner core the particles float in, fading into the shell.
+
+    // 3. Inner nebula drifting slowly behind the particles.
+    val nebula = Offset(c.x + cos(t * 0.7f) * r * 0.18f, c.y + sin(t * 0.9f) * r * 0.14f)
     drawCircle(
         brush = Brush.radialGradient(
-            0f to colors.core,
-            0.62f to colors.core.copy(alpha = 0.95f),
-            1f to colors.core.copy(alpha = 0f),
-            center = c,
-            radius = r * 0.8f,
+            0f to inner.copy(alpha = 0.55f),
+            1f to inner.copy(alpha = 0f),
+            center = nebula,
+            radius = r * 0.75f,
         ),
-        radius = r * 0.8f,
-        center = c,
+        radius = r * 0.75f,
+        center = nebula,
     )
-    if (approval) {
-        drawCircle(color = colors.accent.copy(alpha = 0.28f), radius = r, center = c)
-    }
-    if (state == DuaOrbState.Thinking) {
-        drawCircle(color = colors.coreHighlight.copy(alpha = 0.22f * pulse), radius = r, center = c)
-    }
 
-    // Particles: rotate round Y, tilt round X, project, size and fade by depth.
-    val tilt = 0.4f + sin(time * 0.35f) * 0.08f
-    val orbit = when (state) {
-        DuaOrbState.Voice -> 0.56f + pulse * 0.05f
-        DuaOrbState.Thinking -> 0.55f + pulse * 0.03f
-        else -> 0.54f
+    // 4. Particles: spin round Y, tumble round X, wave, project, sort back to
+    //    front, then size and fade by depth.
+    val reach = r * 0.5f
+    val cy = cos(t)
+    val sy = sin(t)
+    val tilt = 0.28f + sin(t) * 0.20f
+    val cx = cos(tilt)
+    val sx = sin(tilt)
+    val amp = (0.35f + 0.65f * sin(t)) * (0.115f + 0.075f * mixV)
+    for (i in cloud.x.indices) {
+        val wave = 1f +
+            amp * sin(cloud.y[i] * 2.9f + t * 2f) * cos(cloud.x[i] * 2.6f - t * 2f) +
+            amp * 0.45f * sin(cloud.z[i] * 3.1f + t * 3f)
+        val px = cloud.x[i] * wave
+        val py = cloud.y[i] * wave
+        val pz = cloud.z[i] * wave
+        val x1 = px * cy - pz * sy
+        val z1 = px * sy + pz * cy
+        val y2 = py * cx - z1 * sx
+        val z2 = py * sx + z1 * cx
+        val persp = 2.85f / (2.85f - z2)
+        cloud.sx[i] = c.x + x1 * reach * persp
+        cloud.sy[i] = c.y + y2 * reach * persp
+        cloud.sz[i] = z2
     }
-    val ca = cos(angle)
-    val sa = sin(angle)
-    val ct = cos(tilt)
-    val st = sin(tilt)
-    val dot = r / 30f
-    for (p in points) {
-        val x1 = p.x * ca + p.z * sa
-        val z1 = -p.x * sa + p.z * ca
-        val y2 = p.y * ct - z1 * st
-        val z2 = p.y * st + z1 * ct
-        val depth = (z2 + 1f) / 2f // 0 far, 1 near
-        val tone = if (p.bright && depth > 0.45f) colors.particle else colors.particleDim
+    cloud.sortByDepth()
+    val base = max(0.9.dp.toPx(), r * 0.028f)
+    for (n in cloud.order.indices) {
+        val i = cloud.order[n]
+        val dep = ((cloud.sz[i] + 1.1f) / 2.2f).coerceIn(0f, 1f) // 0 back .. 1 front
+        var tone = lerp(colors.mint, colors.light, 0.55f + 0.45f * dep)
+        if (mixA > 0.01f && cloud.big[i]) tone = lerp(tone, colors.amber, mixA * 0.8f)
         drawCircle(
-            color = tone.copy(alpha = 0.25f + depth * 0.75f),
-            radius = dot * (0.45f + depth * 0.9f) * p.scale,
-            center = Offset(c.x + x1 * r * orbit, c.y + y2 * r * orbit),
+            color = tone.copy(alpha = 0.28f + 0.72f * dep),
+            radius = base * (0.45f + 0.85f * dep) * (if (cloud.big[i]) 1.35f else 1f),
+            center = Offset(cloud.sx[i], cloud.sy[i]),
         )
     }
 
-    // Fresnel: the edge of a glass sphere catches more light than its face.
+    // 5. Ambient occlusion at the edge, and the Fresnel edge glow.
     drawCircle(
         brush = Brush.radialGradient(
-            0.78f to rimColor.copy(alpha = 0f),
-            1f to rimColor.copy(alpha = 0.5f),
+            0f to colors.deep.copy(alpha = 0f),
+            0.57f to colors.deep.copy(alpha = 0f),
+            1f to colors.deep.copy(alpha = 0.45f),
+            center = c,
+            radius = r * 1.05f,
+        ),
+        radius = r,
+        center = c,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            0.78f to accent.copy(alpha = 0f),
+            1f to accent.copy(alpha = 0.3f),
             center = c,
             radius = r,
         ),
         radius = r,
         center = c,
     )
-    // Specular rim: a bright stroke that fades round the edge.
+
+    // 6. Glossy highlight: a tilted, flattened white sheen near the top-start.
+    withTransform({
+        translate(c.x - r * 0.28f, c.y - r * 0.55f)
+        rotate(degrees = -28.65f, pivot = Offset.Zero)
+        scale(1.7f, 0.6f, pivot = Offset.Zero)
+    }) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to colors.light.copy(alpha = 0.85f),
+                0.35f to colors.light.copy(alpha = 0.55f),
+                0.7f to colors.light.copy(alpha = 0.12f),
+                1f to colors.light.copy(alpha = 0f),
+                center = Offset.Zero,
+                radius = r * 0.38f,
+            ),
+            radius = r * 0.38f,
+            center = Offset.Zero,
+        )
+    }
+
+    // 7. Rim: a crisp mint ring with a brighter lit arc on the top-start.
+    val lw = max(1.2.dp.toPx(), r * 0.045f)
+    val ringR = r - lw / 2f
     drawCircle(
-        brush = Brush.sweepGradient(
-            0f to rimColor.copy(alpha = 0.15f),
-            0.55f to rimColor.copy(alpha = 0.15f),
-            0.65f to rimColor.copy(alpha = 0.95f),
-            0.8f to rimColor.copy(alpha = 0.15f),
-            1f to rimColor.copy(alpha = 0.15f),
-            center = c,
-        ),
-        radius = r - r * 0.03f,
+        color = accent.copy(alpha = 0.95f),
+        radius = ringR,
         center = c,
-        style = Stroke(width = r * 0.06f),
+        style = Stroke(width = lw),
+    )
+    drawArc(
+        color = colors.light.copy(alpha = 0.55f),
+        startAngle = 189f,
+        sweepAngle = 72f,
+        useCenter = false,
+        topLeft = Offset(c.x - ringR, c.y - ringR),
+        size = Size(ringR * 2f, ringR * 2f),
+        style = Stroke(width = lw * 0.6f),
     )
 }
 
@@ -398,12 +484,14 @@ private fun OrbBody(
     orbSize: Dp,
     reducedMotion: Boolean,
     colors: DuaOrbColors,
+    halo: Float = 1f,
 ) {
     Box(Modifier.size(orbSize)) {
         EmeraldParticleOrbGraphic(
             state = state,
             reducedMotion = reducedMotion,
             colors = colors,
+            halo = halo,
             modifier = Modifier.fillMaxSize(),
         )
         if (state == DuaOrbState.Approval) {
@@ -523,12 +611,20 @@ fun DuaSmartPillFab(
         targetValue = if (expanded) DuaOrbDefaults.MiniSize else DuaOrbDefaults.FabSize,
         label = "duaOrbSize",
     )
+    // The halo and shadow fade out inside the pill and back in when it collapses.
+    val halo by animateFloatAsState(targetValue = if (expanded) 0f else 1f, label = "duaOrbHalo")
+    val pillAlpha by animateFloatAsState(targetValue = if (expanded) 1f else 0f, label = "duaOrbPill")
+    val approval = state == DuaOrbState.Approval
+    val pillBrush = Brush.horizontalGradient(
+        if (approval) listOf(colors.pillApprovalStart, colors.pillApprovalEnd)
+        else listOf(colors.pillStart, colors.pillEnd),
+    )
     Row(
         modifier = modifier
             .animateContentSize()
             .heightIn(min = MinTouchTarget)
             .clip(CircleShape)
-            .background(if (expanded) colors.pillContainer else colors.pillContainer.copy(alpha = 0f))
+            .background(brush = pillBrush, shape = CircleShape, alpha = pillAlpha)
             .orbClickable(
                 a11y,
                 haptic,
@@ -547,7 +643,7 @@ fun DuaSmartPillFab(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
     ) {
-        OrbBody(state = state, orbSize = orbSize, reducedMotion = reducedMotion, colors = colors)
+        OrbBody(state = state, orbSize = orbSize, reducedMotion = reducedMotion, colors = colors, halo = halo)
         AnimatedVisibility(
             visible = expanded,
             enter = fadeIn() + expandHorizontally(),
@@ -559,7 +655,7 @@ fun DuaSmartPillFab(
                     text = state.label(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = colors.pillContent,
+                    color = if (approval) colors.pillApprovalContent else colors.pillContent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("dua_orb_pill_label"),
