@@ -345,6 +345,10 @@ interface ChatDataSource {
      * @param viaApi true sends a Dua AI thread's turn to the Node `/api/chat`
      *   instead of the agent gateway: a turn that @mentions one of the user's
      *   own agents, which only the Node conversation chat resolves.
+     * @param contextActions the composer's Memory / Recall taps for this turn,
+     *   as the engine's `contextActions` (`remember`, `recall`); engine body only.
+     * @param onMemoryFact a fact Dua AI's `remember` tool proposes (`memory`
+     *   event). Nothing is saved until the user confirms it.
      */
     suspend fun streamMessage(
         chatId: String,
@@ -360,6 +364,8 @@ interface ChatDataSource {
         files: List<ChatFilePayload> = emptyList(),
         onSuggestion: (AgentSuggestion) -> Unit = {},
         viaApi: Boolean = false,
+        contextActions: List<String> = emptyList(),
+        onMemoryFact: (String) -> Unit = {},
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -469,6 +475,8 @@ class RemoteChatDataSource(
         files = emptyList(),
         onSuggestion = {},
         viaApi = false,
+        contextActions = emptyList(),
+        onMemoryFact = {},
     )
 
     override suspend fun streamMessage(
@@ -485,11 +493,13 @@ class RemoteChatDataSource(
         files: List<ChatFilePayload>,
         onSuggestion: (AgentSuggestion) -> Unit,
         viaApi: Boolean,
+        contextActions: List<String>,
+        onMemoryFact: (String) -> Unit,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
-            files = files, viaApi = viaApi,
+            files = files, viaApi = viaApi, contextActions = contextActions,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
@@ -502,6 +512,7 @@ class RemoteChatDataSource(
             onProgress = onProgress,
             onApproval = onApproval,
             onSuggestion = onSuggestion,
+            onMemoryFact = onMemoryFact,
         )
 
         try {
@@ -572,6 +583,7 @@ class RemoteChatDataSource(
         agentMode: String? = null,
         files: List<ChatFilePayload> = emptyList(),
         viaApi: Boolean = false,
+        contextActions: List<String> = emptyList(),
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -617,6 +629,9 @@ class RemoteChatDataSource(
             payload.put("skills", skillIds(skills))
             // Dua-Backend engine `agentMode` (Agent mode only); an older engine ignores it.
             agentMode?.let { payload.put("agentMode", it) }
+            // Dua-Backend engine `contextActions` (Memory / Recall chips); an older engine ignores it.
+            val actions = contextActions.filter { it in CONTEXT_ACTIONS }.distinct()
+            if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
         }
         return payload
     }
@@ -631,6 +646,11 @@ class RemoteChatDataSource(
  * engine directly works only for the owner, so friends need this route.
  */
 internal const val AGENT_GATEWAY_PATH: String = "/api/agent/chat"
+
+/** The engine's `contextActions` values (Dua-Backend `CONTEXT_ACTIONS`): the Memory and Recall chips. */
+const val CONTEXT_ACTION_REMEMBER: String = "remember"
+const val CONTEXT_ACTION_RECALL: String = "recall"
+internal val CONTEXT_ACTIONS: Set<String> = setOf(CONTEXT_ACTION_REMEMBER, CONTEXT_ACTION_RECALL)
 
 /** Engine route for approving or rejecting one pending Agent write action (`POST /api/agent/action`). */
 internal const val AGENT_ACTION_PATH: String = "/api/agent/action"
@@ -800,6 +820,7 @@ internal class ChatStreamParser(
     private val onProgress: (ChatProgressEvent) -> Unit = {},
     private val onApproval: (PendingAgentApproval) -> Unit = {},
     private val onSuggestion: (AgentSuggestion) -> Unit = {},
+    private val onMemoryFact: (String) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -877,6 +898,7 @@ internal class ChatStreamParser(
                     onSuggestion(AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX)))
                 }
             }
+            "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
                 sawDone = true
@@ -957,6 +979,8 @@ internal class ChatStreamParser(
         const val PLAIN_BODY_MAX_CHARS = 1_000_000
         /** Longest suggestion reason kept; the engine caps it at 160 too. */
         const val SUGGESTION_REASON_MAX = 160
+        /** Longest proposed memory fact kept; the engine's `remember` caps it at 200 too. */
+        const val MEMORY_FACT_MAX = 200
     }
 }
 
