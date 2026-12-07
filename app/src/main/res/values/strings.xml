@@ -160,6 +160,10 @@
     <string name="voice_live_greeting">Hi, what\'s the plan?</string>
     <string name="voice_live_greeting_name">Hi %1$s, what\'s the plan?</string>
     <string name="voice_live_title">Voice Live</string>
+    <!-- Dua AI orb FAB (core/ui/DuaOrbFab.kt) -->
+    <string name="orb_open_dua_ai_cd">Open Dua AI</string>
+    <string name="orb_long_press_voice_cd">Open Dua AI; hold for Voice Live</string>
+    <string name="orb_approval_pending_cd">Dua AI needs approval</string>
     <string name="voice_live_listening">Listening…</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_camera_cd">Camera toggle</string>

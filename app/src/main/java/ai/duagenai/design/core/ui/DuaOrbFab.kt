@@ -1,0 +1,554 @@
+package ai.duagenai.design.core.ui
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/* ============================================================================
+ *  Dua AI orb FAB
+ *
+ *  A small "living" entry point to Dua AI: a 3D particle sphere drawn with
+ *  Canvas only (no image, no shader, no library). Tap opens Dua AI, a long
+ *  press opens Voice Live.
+ *
+ *  Every colour comes from MaterialTheme.colorScheme (AGENTS.md 6.12): no hex
+ *  literal and no fixed white or black in this file. Every string comes
+ *  from strings.xml (6.14). Every clickable keeps a 48dp target (6.13).
+ * ==========================================================================*/
+
+/** What the orb is telling the user right now. */
+enum class DuaOrbState { Idle, Thinking, Approval, Voice }
+
+/** The orb's resolved colours. Build one with [DuaOrbDefaults.colors]. */
+@Immutable
+data class DuaOrbColors(
+    /** Glass core body. */
+    val core: Color,
+    /** Top-start highlight inside the glass core. */
+    val coreHighlight: Color,
+    /** Particles on the near side of the sphere. */
+    val particle: Color,
+    /** Particles on the far side of the sphere. */
+    val particleDim: Color,
+    /** Fresnel rim and the Voice rings. */
+    val rim: Color,
+    /** Ambient halo behind the orb. */
+    val glow: Color,
+    /** Approval accent: tints the core and the rim. */
+    val accent: Color,
+    /** Approval badge dot and its border. */
+    val badge: Color,
+    val badgeBorder: Color,
+    /** Expanded pill behind the mini orb, and its label. */
+    val pillContainer: Color,
+    val pillContent: Color,
+)
+
+object DuaOrbDefaults {
+    /** Standalone orb. */
+    val Size: Dp = 64.dp
+
+    /** [DuaSmartPillFab] when collapsed. */
+    val FabSize: Dp = 60.dp
+
+    /** The orb inside the expanded pill. The pill row itself keeps 48dp. */
+    val MiniSize: Dp = 40.dp
+
+    /** Approval badge dot. */
+    val BadgeSize: Dp = 14.dp
+
+    /** Dots on the Fibonacci sphere. */
+    const val ParticleCount: Int = 64
+
+    /**
+     * Colours from the current [MaterialTheme.colorScheme].
+     *
+     * Dark is detected from the surface, not from `primary`: this app's
+     * primary green (#087C45) is the same in light and dark (AGENTS.md 6.19),
+     * so `primary.luminance()` would call both themes light.
+     */
+    @Composable
+    fun colors(): DuaOrbColors {
+        val scheme = MaterialTheme.colorScheme
+        val dark = scheme.surface.luminance() < 0.5f
+        val primary = scheme.primary
+        val onPrimary = scheme.onPrimary
+        return DuaOrbColors(
+            core = if (dark) lerp(primary, scheme.surface, 0.12f) else primary,
+            coreHighlight = lerp(primary, onPrimary, if (dark) 0.45f else 0.55f),
+            particle = lerp(scheme.primaryContainer, onPrimary, if (dark) 0.35f else 0.7f),
+            particleDim = lerp(primary, scheme.primaryContainer, 0.5f).copy(alpha = 0.55f),
+            rim = lerp(onPrimary, scheme.primaryContainer, 0.3f),
+            glow = primary.copy(alpha = if (dark) 0.45f else 0.30f),
+            accent = scheme.tertiary,
+            badge = scheme.tertiary,
+            badgeBorder = scheme.surface,
+            pillContainer = scheme.primaryContainer,
+            pillContent = scheme.onSurface,
+        )
+    }
+}
+
+/** One point on the unit sphere. */
+private data class OrbPoint(val x: Float, val y: Float, val z: Float)
+
+/** Evenly spread points on a unit sphere (golden-angle spiral). */
+private fun fibonacciSphere(count: Int): List<OrbPoint> {
+    val golden = (PI * (3.0 - sqrt(5.0))).toFloat()
+    return List(count) { i ->
+        val y = 1f - (i + 0.5f) / count * 2f
+        val ring = sqrt(1f - y * y)
+        val theta = golden * i
+        OrbPoint(cos(theta) * ring, y, sin(theta) * ring)
+    }
+}
+
+/** Rotation speed in radians per second for each state. */
+private fun DuaOrbState.spin(): Float = when (this) {
+    DuaOrbState.Idle -> 0.45f
+    DuaOrbState.Thinking -> 2.2f
+    DuaOrbState.Approval -> 0.3f
+    DuaOrbState.Voice -> 0.9f
+}
+
+/** The pill label, also used as the orb's accessibility state. */
+@Composable
+private fun DuaOrbState.label(): String = when (this) {
+    DuaOrbState.Idle -> stringResource(R.string.dua_ai_title)
+    DuaOrbState.Thinking -> stringResource(R.string.chat_thinking)
+    DuaOrbState.Approval -> stringResource(R.string.chat_approval_badge)
+    DuaOrbState.Voice -> stringResource(R.string.voice_live_title)
+}
+
+/**
+ * The drawing alone: no click, no semantics. [DuaSmartPillFab] keeps this in
+ * one composition slot, so its clock (and the sphere's angle) survives an
+ * expand / collapse without a phase jump.
+ */
+@Composable
+fun EmeraldParticleOrbGraphic(
+    state: DuaOrbState,
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
+    colors: DuaOrbColors = DuaOrbDefaults.colors(),
+) {
+    val points = remember { fibonacciSphere(DuaOrbDefaults.ParticleCount) }
+    val reduce = reducedMotion || rememberReduceMotion()
+    val currentState by rememberUpdatedState(state)
+    // Seconds of animation time and the sphere's angle. Angle is integrated
+    // frame by frame so a state change alters the speed, never the position.
+    var time by remember { mutableFloatStateOf(0f) }
+    var angle by remember { mutableFloatStateOf(0f) }
+
+    if (!reduce) {
+        LaunchedEffect(Unit) {
+            var last = -1L
+            while (true) {
+                // The infinite-animation variant: Compose tests install a
+                // policy that stops it, so UI tests stay idle.
+                withInfiniteAnimationFrameNanos { now ->
+                    if (last >= 0) {
+                        val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                        time += dt
+                        angle += dt * currentState.spin()
+                    }
+                    last = now
+                }
+            }
+        }
+    }
+
+    Canvas(modifier.testTag("dua_orb_graphic")) {
+        drawOrb(points, state, colors, time, angle)
+    }
+}
+
+private fun DrawScope.drawOrb(
+    points: List<OrbPoint>,
+    state: DuaOrbState,
+    colors: DuaOrbColors,
+    time: Float,
+    angle: Float,
+) {
+    val c = center
+    // The sphere leaves room around it for the halo and the Voice rings.
+    val r = size.minDimension / 2f * 0.74f
+    val pulse = when (state) {
+        DuaOrbState.Thinking -> (sin(time * 5f) + 1f) / 2f
+        DuaOrbState.Voice -> (sin(time * 3.2f) + 1f) / 2f
+        else -> (sin(time * 1.2f) + 1f) / 2f * 0.4f
+    }
+    val approval = state == DuaOrbState.Approval
+    val rimColor = if (approval) lerp(colors.rim, colors.accent, 0.6f) else colors.rim
+
+    // Ambient halo.
+    val haloR = r * (1.32f + pulse * 0.08f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            0.55f to colors.glow,
+            1f to colors.glow.copy(alpha = 0f),
+            center = c,
+            radius = haloR,
+        ),
+        radius = haloR,
+        center = c,
+    )
+
+    // Voice: two rings breathing out of the sphere, half a cycle apart.
+    if (state == DuaOrbState.Voice) {
+        for (k in 0..1) {
+            val phase = ((time * 0.8f) + k * 0.5f) % 1f
+            drawCircle(
+                color = rimColor.copy(alpha = (1f - phase) * 0.55f),
+                radius = r * (1.02f + phase * 0.3f),
+                center = c,
+                style = Stroke(width = r * 0.05f),
+            )
+        }
+    }
+
+    // Glass core: lit from the top-start.
+    val light = Offset(c.x - r * 0.35f, c.y - r * 0.4f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            0f to colors.coreHighlight,
+            0.55f to colors.core,
+            1f to lerp(colors.core, colors.glow.copy(alpha = 1f), 0.35f),
+            center = light,
+            radius = r * 1.45f,
+        ),
+        radius = r,
+        center = c,
+    )
+    if (approval) {
+        drawCircle(color = colors.accent.copy(alpha = 0.28f), radius = r, center = c)
+    }
+    if (state == DuaOrbState.Thinking) {
+        drawCircle(color = colors.coreHighlight.copy(alpha = 0.22f * pulse), radius = r, center = c)
+    }
+
+    // Particles: rotate round Y, tilt round X, project, size and fade by depth.
+    val tilt = 0.4f + sin(time * 0.35f) * 0.08f
+    val orbit = when (state) {
+        DuaOrbState.Voice -> 0.9f + pulse * 0.08f
+        DuaOrbState.Thinking -> 0.84f + pulse * 0.04f
+        else -> 0.82f
+    }
+    val ca = cos(angle)
+    val sa = sin(angle)
+    val ct = cos(tilt)
+    val st = sin(tilt)
+    val dot = r * 0.055f
+    for (p in points) {
+        val x1 = p.x * ca + p.z * sa
+        val z1 = -p.x * sa + p.z * ca
+        val y2 = p.y * ct - z1 * st
+        val z2 = p.y * st + z1 * ct
+        val depth = (z2 + 1f) / 2f // 0 far, 1 near
+        drawCircle(
+            color = lerp(colors.particleDim, colors.particle, depth).copy(alpha = 0.3f + depth * 0.7f),
+            radius = dot * (0.55f + depth * 0.6f),
+            center = Offset(c.x + x1 * r * orbit, c.y + y2 * r * orbit),
+        )
+    }
+
+    // Fresnel: the edge of a glass sphere catches more light than its face.
+    drawCircle(
+        brush = Brush.radialGradient(
+            0.78f to rimColor.copy(alpha = 0f),
+            1f to rimColor.copy(alpha = 0.5f),
+            center = c,
+            radius = r,
+        ),
+        radius = r,
+        center = c,
+    )
+    // Specular rim: a bright stroke that fades round the edge.
+    drawCircle(
+        brush = Brush.sweepGradient(
+            0f to rimColor.copy(alpha = 0.15f),
+            0.55f to rimColor.copy(alpha = 0.15f),
+            0.65f to rimColor.copy(alpha = 0.95f),
+            0.8f to rimColor.copy(alpha = 0.15f),
+            1f to rimColor.copy(alpha = 0.15f),
+            center = c,
+        ),
+        radius = r - r * 0.03f,
+        center = c,
+        style = Stroke(width = r * 0.06f),
+    )
+}
+
+/** The orb drawing plus the Approval badge, sized by [orbSize]. */
+@Composable
+private fun OrbBody(
+    state: DuaOrbState,
+    orbSize: Dp,
+    reducedMotion: Boolean,
+    colors: DuaOrbColors,
+) {
+    Box(Modifier.size(orbSize)) {
+        EmeraldParticleOrbGraphic(
+            state = state,
+            reducedMotion = reducedMotion,
+            colors = colors,
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (state == DuaOrbState.Approval) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .size(DuaOrbDefaults.BadgeSize)
+                    .clip(CircleShape)
+                    .background(colors.badge)
+                    .border(LocalDuaGenAISizes.current.strokeBar, colors.badgeBorder, CircleShape)
+                    .testTag("dua_orb_approval_badge"),
+            )
+        }
+    }
+}
+
+/** The words TalkBack reads for the orb, resolved once per composition. */
+@Immutable
+private class OrbA11y(val description: String, val state: String, val longClickLabel: String?)
+
+@Composable
+private fun rememberOrbA11y(state: DuaOrbState, hasLongClick: Boolean): OrbA11y {
+    val description = when {
+        state == DuaOrbState.Approval -> stringResource(R.string.orb_approval_pending_cd)
+        hasLongClick -> stringResource(R.string.orb_long_press_voice_cd)
+        else -> stringResource(R.string.orb_open_dua_ai_cd)
+    }
+    val stateText = state.label()
+    val longClickLabel = if (hasLongClick) stringResource(R.string.voice_live_title) else null
+    return remember(description, stateText, longClickLabel) { OrbA11y(description, stateText, longClickLabel) }
+}
+
+/** Tap, long press, haptics and one description for the whole control. */
+private fun Modifier.orbClickable(
+    a11y: OrbA11y,
+    haptic: HapticFeedback,
+    interaction: MutableInteractionSource,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    rippleRadius: Dp,
+    bounded: Boolean,
+): Modifier = this
+    .semantics(mergeDescendants = true) {
+        contentDescription = a11y.description
+        stateDescription = a11y.state
+    }
+    .combinedClickable(
+        interactionSource = interaction,
+        indication = ripple(bounded = bounded, radius = rippleRadius),
+        role = Role.Button,
+        onLongClickLabel = a11y.longClickLabel,
+        onLongClick = onLongClick?.let { longClick ->
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                longClick()
+            }
+        },
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+    )
+
+/**
+ * The standalone orb button: [size] (64dp by default, never under 48dp).
+ * Tap runs [onClick]; a long press runs [onLongClick] when it is given.
+ */
+@Composable
+fun EmeraldParticleOrb(
+    state: DuaOrbState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    size: Dp = DuaOrbDefaults.Size,
+    reducedMotion: Boolean = false,
+    colors: DuaOrbColors = DuaOrbDefaults.colors(),
+) {
+    val target = if (size < MinTouchTarget) MinTouchTarget else size
+    val a11y = rememberOrbA11y(state, hasLongClick = onLongClick != null)
+    val haptic = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
+            .size(target)
+            .orbClickable(a11y, haptic, interaction, onClick, onLongClick, rippleRadius = target / 2, bounded = false)
+            .testTag("dua_orb"),
+        contentAlignment = Alignment.Center,
+    ) {
+        OrbBody(state = state, orbSize = size, reducedMotion = reducedMotion, colors = colors)
+    }
+}
+
+/**
+ * The FAB. Collapsed: a 60dp orb. Expanded: a mini orb plus a live status
+ * pill ("Dua AI", "Thinking...", "Approval needed", "Voice Live").
+ *
+ * The orb drawing stays in ONE composition slot in both shapes; only its
+ * size animates and the label slides in beside it, so the particles never
+ * restart when [expanded] flips.
+ */
+@Composable
+fun DuaSmartPillFab(
+    state: DuaOrbState,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    reducedMotion: Boolean = false,
+    colors: DuaOrbColors = DuaOrbDefaults.colors(),
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val a11y = rememberOrbA11y(state, hasLongClick = onLongClick != null)
+    val haptic = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val orbSize by animateDpAsState(
+        targetValue = if (expanded) DuaOrbDefaults.MiniSize else DuaOrbDefaults.FabSize,
+        label = "duaOrbSize",
+    )
+    Row(
+        modifier = modifier
+            .animateContentSize()
+            .heightIn(min = MinTouchTarget)
+            .clip(CircleShape)
+            .background(if (expanded) colors.pillContainer else colors.pillContainer.copy(alpha = 0f))
+            .orbClickable(
+                a11y,
+                haptic,
+                interaction,
+                onClick,
+                onLongClick,
+                rippleRadius = DuaOrbDefaults.FabSize / 2,
+                bounded = true,
+            )
+            .sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
+            .padding(
+                start = if (expanded) spacing.xs else 0.dp,
+                end = if (expanded) spacing.lg else 0.dp,
+            )
+            .testTag("dua_orb_fab"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start,
+    ) {
+        OrbBody(state = state, orbSize = orbSize, reducedMotion = reducedMotion, colors = colors)
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally(),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(spacing.smd))
+                Text(
+                    text = state.label(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.pillContent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("dua_orb_pill_label"),
+                )
+            }
+        }
+    }
+}
+
+/* ------------------------------ Previews ------------------------------ */
+
+@Composable
+private fun OrbPreviewSheet() {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.background)
+            .padding(spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
+            DuaOrbState.entries.forEach { state ->
+                EmeraldParticleOrb(state = state, onClick = {}, onLongClick = {})
+            }
+        }
+        DuaSmartPillFab(state = DuaOrbState.Thinking, expanded = true, onClick = {})
+        DuaSmartPillFab(state = DuaOrbState.Approval, expanded = true, onClick = {})
+        DuaSmartPillFab(state = DuaOrbState.Idle, expanded = false, onClick = {})
+    }
+}
+
+@Preview(name = "Dua orb · Light", showBackground = true)
+@Composable
+private fun DuaOrbLightPreview() = DuaGenAITheme(darkTheme = false) { OrbPreviewSheet() }
+
+@Preview(name = "Dua orb · Dark", showBackground = true)
+@Composable
+private fun DuaOrbDarkPreview() = DuaGenAITheme(darkTheme = true) { OrbPreviewSheet() }
