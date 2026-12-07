@@ -21,6 +21,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.ui.DuaOrbDefaults
+import ai.duagenai.design.core.ui.DuaOrbState
+import ai.duagenai.design.core.ui.EmeraldParticleOrb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
@@ -596,16 +605,38 @@ fun DuaGenAINavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val selectedTab = homeTabFor(backStackEntry?.destination?.route) ?: HomeTab.Chats
     // The one dock, shared by Home (Agent mode) and the four tab screens.
+    // On these tabs the Dua orb sits above the dock as a plain orb (no pill,
+    // so it covers no content); Home shows the Ask Dua pill instead (owner's
+    // choice, 7 Dec 2026). Tap opens Dua AI, hold opens Voice Live.
     val tabDock: @Composable () -> Unit = {
-        HomeBottomNav(
-            selected = selectedTab,
-            onSelect = { tab -> navController.navigateToTab(tab) },
-            // The Me tab shows the user's own photo, the same one the Profile
-            // screen shows. Null draws the panda mark.
-            userPhotoPath = profilePhotoPath,
-            // The Space dot. It was drawn but never fed, so it could not appear.
-            hasUnreadSpace = hasUnreadSpace,
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.End,
+        ) {
+            EmeraldParticleOrb(
+                state = DuaOrbState.Idle,
+                onClick = {
+                    navController.navigate(DuaGenAIRoutes.chat(AGENT_CHAT_ID, DUA_AI_TITLE))
+                },
+                onLongClick = { navController.navigate(DuaGenAIRoutes.VOICE_LIVE) },
+                size = DuaOrbDefaults.FabSize,
+                modifier = Modifier
+                    .padding(
+                        end = LocalDuaGenAISpacing.current.homeGutter,
+                        bottom = LocalDuaGenAISpacing.current.smd,
+                    )
+                    .testTag("tab_orb_fab"),
+            )
+            HomeBottomNav(
+                selected = selectedTab,
+                onSelect = { tab -> navController.navigateToTab(tab) },
+                // The Me tab shows the user's own photo, the same one the Profile
+                // screen shows. Null draws the panda mark.
+                userPhotoPath = profilePhotoPath,
+                // The Space dot. It was drawn but never fed, so it could not appear.
+                hasUnreadSpace = hasUnreadSpace,
+            )
+        }
     }
 
     // Agents the user made in Create Agent. Newline-separated so

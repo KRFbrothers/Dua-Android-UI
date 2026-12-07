@@ -366,7 +366,7 @@ fun HomeScreen(
      */
     orbState: DuaOrbState = DuaOrbState.Idle,
     /** True draws the orb FAB as mini orb + status pill; false as a plain orb. */
-    orbExpanded: Boolean = false,
+    orbExpanded: Boolean = true,
 ) {
     var localSearchQuery by rememberSaveable { mutableStateOf("") }
     var localFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }

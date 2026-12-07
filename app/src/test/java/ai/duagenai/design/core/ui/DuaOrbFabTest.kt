@@ -55,7 +55,7 @@ class DuaOrbFabTest {
         orb(DuaOrbState.Idle)
         compose.onNodeWithTag("dua_orb").assertIsDisplayed()
             .assertContentDescriptionEquals("Open Dua AI; hold for Voice Live")
-            .assert(stateIs("Dua AI"))
+            .assert(stateIs("Ask Dua"))
         compose.onNodeWithTag("dua_orb_approval_badge", useUnmergedTree = true).assertDoesNotExist()
     }
 
@@ -160,7 +160,7 @@ class DuaOrbFabTest {
             }
         }
         listOf(
-            DuaOrbState.Idle to "Dua AI",
+            DuaOrbState.Idle to "Ask Dua",
             DuaOrbState.Thinking to "Thinking...",
             DuaOrbState.Approval to "Approval needed",
             DuaOrbState.Voice to "Voice Live",
