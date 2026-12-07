@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat
 
 import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ChatFilePayload
+import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.screens.SavedMessage
@@ -21,6 +22,11 @@ import androidx.compose.runtime.Immutable
  * @property liveThinking Dua AI's thought summary streamed so far for the
  *   pending reply (`thinking` events), shown open above the typing bubble.
  *   It moves onto the reply bubble with the first text chunk.
+ * @property liveSteps the engine's tool-loop `progress` steps for the pending
+ *   reply, one entry per step id (a later event for the same id replaces it;
+ *   the `wait` keepalive is never kept). They sit above the thoughts in the
+ *   Thought card ([liveCardText]) and move onto the reply bubble with the
+ *   first text chunk.
  * @property selectedMode one of [ChatModes]. The Dua AI composer's mode chip
  *   shows and picks it, and a Dua AI send carries it as `agentMode`
  *   ([ChatModes.wireValue]); other threads do not send it.
@@ -45,6 +51,7 @@ data class ChatUiState(
     val isStreaming: Boolean = false,
     val progressStatus: String? = null,
     val liveThinking: String = "",
+    val liveSteps: List<ChatProgressEvent> = emptyList(),
     val pendingApprovals: List<PendingAgentApproval> = emptyList(),
     val isLoadingHistory: Boolean = false,
     val selectedMode: String = ChatModes.AUTO,
@@ -103,6 +110,20 @@ object ChatModes {
         else -> "auto"
     }
 }
+
+/** The Thought card's text: the engine's progress steps as a list, then the thought summary. */
+fun thoughtCardText(steps: List<ChatProgressEvent>, thoughts: String): String {
+    val list = steps.joinToString("\n") { "- ${it.label}" }
+    val thought = thoughts.trim()
+    return when {
+        list.isEmpty() -> thoughts
+        thought.isEmpty() -> list
+        else -> "$list\n\n$thought"
+    }
+}
+
+/** What the live Thought card shows right now. */
+val ChatUiState.liveCardText: String get() = thoughtCardText(liveSteps, liveThinking)
 
 /**
  * The thinking levels [ChatUiState.selectedThinkingLevel] can hold, matching

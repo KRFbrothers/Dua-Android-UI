@@ -167,6 +167,7 @@ import ai.duagenai.design.feature.chat.ChatThinkingLevels
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
 import ai.duagenai.design.feature.chat.agentMentionDraft
+import ai.duagenai.design.feature.chat.liveCardText
 import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
 import ai.duagenai.design.feature.voice.VoiceLivePhase
 import ai.duagenai.design.feature.voice.VoiceLiveUiState
@@ -817,7 +818,7 @@ fun ChatScreen(
     val messages = uiState.messages
     val agentTyping = uiState.isStreaming
     val progressStatus = uiState.progressStatus
-    val liveThinking = uiState.liveThinking
+    val liveThinking = uiState.liveCardText
     val pendingApprovals = uiState.pendingApprovals
     val contextChips = uiState.contextChips
     val errorText = uiState.errorMessage.orEmpty()
