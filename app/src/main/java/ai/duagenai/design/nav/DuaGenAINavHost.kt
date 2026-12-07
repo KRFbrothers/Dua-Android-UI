@@ -60,12 +60,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import ai.duagenai.design.cube.AgentSilhouette
+import ai.duagenai.design.cube.AgentSwatch
 import ai.duagenai.design.cube.CreateAgentScreen
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.canCreateTeamAgents
+import ai.duagenai.design.data.AGENT_KIND_PERSONAL
+import ai.duagenai.design.data.AGENT_KIND_TEAM
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.core.ui.rememberUrlOpener
@@ -841,9 +846,10 @@ fun DuaGenAINavHost(
             }
 
             composable(DuaGenAIRoutes.CREATE_AGENT) {
-                CreateAgentScreen(
-                    onGeneratePrompt = { description, name -> agentsRepository.generatePrompt(description, name) },
-                    onCreate = { name, silhouette, swatch, description, prompt ->
+                // Team agents: only the Dua AI owner (the account that may edit
+                // the official agent) sees the switch; the backend checks it too.
+                val createAgent = { team: Boolean ->
+                    { name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String ->
                         scope.launch {
                             agentsRepository.add(
                                 AgentItem(
@@ -854,6 +860,7 @@ fun DuaGenAINavHost(
                                     mode = "agent",
                                     icon = silhouette.name,
                                     color = swatch.name,
+                                    kind = if (team) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL,
                                 )
                             )
                         }
@@ -866,7 +873,13 @@ fun DuaGenAINavHost(
                         navController.navigate(DuaGenAIRoutes.PROFILE_AGENTS) {
                             popUpTo(DuaGenAIRoutes.CREATE_AGENT) { inclusive = true }
                         }
-                    },
+                        Unit
+                    }
+                }
+                CreateAgentScreen(
+                    onGeneratePrompt = { description, name -> agentsRepository.generatePrompt(description, name) },
+                    onCreate = createAgent(false),
+                    onCreateTeam = if (canCreateTeamAgents(remoteAgents)) createAgent(true) else null,
                     onCancel = { navController.popBackStack() },
                 )
             }
@@ -1005,7 +1018,8 @@ fun DuaGenAINavHost(
                     skillsList = remoteSkills.orEmpty(),
                     onAddSkill = { navController.navigate(DuaGenAIRoutes.SETTINGS_SKILLS) },
                     onClearHistory = { transcriptStore.clear(id) },
-                    canDelete = isUserMadeAgent(id),
+                    // A team agent a friend sees is read only (`editable: false`): no delete.
+                    canDelete = isUserMadeAgent(id) && remoteAgents.firstOrNull { it.id == id }?.editable != false,
                     onDelete = {
                         // Only made agents reach here: drop ITS line (by stable
                         // id, so no other agent shifts), its transcript and its

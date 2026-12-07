@@ -799,7 +799,33 @@ data class AgentItem(
     val color: String? = null,
     val createdAt: String = "",
     val updatedAt: String = "",
-) : Identifiable
+    /** `"personal"` (private to its owner, the default) or `"team"` (the Dua AI owner's, shared read only). */
+    val kind: String = AGENT_KIND_PERSONAL,
+    /** False for a team agent seen by a friend: no edit, no delete. */
+    val editable: Boolean = true,
+) : Identifiable {
+    val isTeam: Boolean get() = kind == AGENT_KIND_TEAM
+}
+
+const val AGENT_KIND_PERSONAL = "personal"
+const val AGENT_KIND_TEAM = "team"
+
+/** The agent's `kind` from the backend; anything but `"team"` is personal. */
+internal fun agentKindOf(obj: JSONObject): String =
+    if (obj.optString("kind").trim().equals(AGENT_KIND_TEAM, ignoreCase = true)) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL
+
+/**
+ * The agent's `editable` flag. A missing flag means editable, except on the
+ * official agent: only the Dua AI owner may edit it, so it must say so.
+ */
+internal fun agentEditableOf(obj: JSONObject): Boolean =
+    obj.optBoolean("editable", !obj.optBoolean("isOfficial", false))
+
+/**
+ * True when this account may create team agents: the official agent is
+ * editable only for the Dua AI owner, the one account that creates them.
+ */
+fun canCreateTeamAgents(agents: List<AgentItem>): Boolean = agents.any { it.isOfficial && it.editable }
 
 data class AgentInstructionItem(
     override val id: String,
@@ -1166,6 +1192,8 @@ class RemoteAgentsDataSource(
             put("mode", item.mode)
             put("systemPrompt", item.systemPrompt)
             put("pinned", item.pinned)
+            // Sent only for a team agent; personal is the backend default.
+            if (item.isTeam) put("kind", AGENT_KIND_TEAM)
         }.toString()
         val body = client.requestOrThrow("POST", ApiConfig.url("/api/agents"), payload, label = "Create agent")
         parseSingleAgent(body) ?: item
@@ -1272,6 +1300,8 @@ fun parseAgents(body: String): List<AgentItem> {
             isOfficial = obj.optBoolean("isOfficial", false),
             createdAt = obj.optString("createdAt", ""),
             updatedAt = obj.optString("updatedAt", ""),
+            kind = agentKindOf(obj),
+            editable = agentEditableOf(obj),
         )
     }
     return list
@@ -1291,6 +1321,8 @@ fun parseSingleAgent(body: String): AgentItem? = runCatching {
         isOfficial = obj.optBoolean("isOfficial", false),
         createdAt = obj.optString("createdAt", ""),
         updatedAt = obj.optString("updatedAt", ""),
+        kind = agentKindOf(obj),
+        editable = agentEditableOf(obj),
     )
 }.getOrNull()
 
