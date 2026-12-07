@@ -1,6 +1,9 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.AGENT_GATEWAY_PATH
+import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ChatStreamParser
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CHAT_ERROR_MESSAGE_MAX_CHARS
 import ai.duagenai.design.data.CHAT_HISTORY_MAX_CHARS
@@ -10,10 +13,12 @@ import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.HttpStatusException
+import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.data.sendableFiles
 import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.parseAgentReply
 import ai.duagenai.design.data.safeChatErrorMessage
@@ -275,6 +280,67 @@ class ChatTranscriptStoreTest {
         assertEquals("Chat request: the server is unavailable.", bare.userMessage)
     }
 
+    /** Photos, PDFs and videos go as top-level `attachments`, filtered to what each process accepts. */
+    @Test
+    fun `files are sent as attachments within each target's limits`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        val photo = ChatFilePayload("cat.jpg", "image/jpeg", "AAAA", 3)
+        val video = ChatFilePayload("clip.mp4", "video/mp4", "BBBB", 3)
+        runBlocking {
+            source.streamMessage(AGENT_CHAT_ID, "look", emptySet(), emptyList(), conversationId = null,
+                files = listOf(photo, video))
+            source.streamMessage("chat_1", "look", emptySet(), emptyList(), conversationId = null,
+                files = listOf(photo, video))
+            source.streamMessage("chat_1", "no files", emptySet(), emptyList(), conversationId = null)
+        }
+
+        val engine = JSONObject(bodies[0]!!).getJSONArray("attachments")
+        assertEquals(2, engine.length())
+        assertEquals("cat.jpg", engine.getJSONObject(0).getString("name"))
+        assertEquals("image/jpeg", engine.getJSONObject(0).getString("mimeType"))
+        assertEquals("AAAA", engine.getJSONObject(0).getString("data"))
+        assertEquals("video/mp4", engine.getJSONObject(1).getString("mimeType"))
+        // The Node API takes JPEG/PNG/WebP/PDF only, so the video stays out there.
+        val api = JSONObject(bodies[1]!!).getJSONArray("attachments")
+        assertEquals(1, api.length())
+        assertEquals("cat.jpg", api.getJSONObject(0).getString("name"))
+        assertFalse(JSONObject(bodies[2]!!).has("attachments"))
+    }
+
+    @Test
+    fun `sendableFiles keeps the count and byte budgets`() {
+        val mb = 1024 * 1024
+        fun pdf(name: String, bytes: Int) = ChatFilePayload(name, "application/pdf", "AAAA", bytes)
+        // API: 3 files, 2 MB total; a file that does not fit is skipped, a later small one still goes.
+        val api = sendableFiles(listOf(pdf("a", mb), pdf("big", 2 * mb), pdf("b", mb / 2), pdf("c", 1), pdf("d", 1)), engine = false)
+        assertEquals(listOf("a", "b", "c"), api.map { it.name })
+        // Engine: 3 MB total, audio/video allowed, unknown types never.
+        val engine = sendableFiles(
+            listOf(
+                pdf("a", 2 * mb),
+                ChatFilePayload("v", "video/mp4", "AAAA", 2 * mb),
+                ChatFilePayload("z", "application/zip", "AAAA", 1),
+                pdf("b", mb),
+            ),
+            engine = true,
+        )
+        assertEquals(listOf("a", "b"), engine.map { it.name })
+        // An empty payload never goes out.
+        assertTrue(sendableFiles(listOf(ChatFilePayload("e", "image/png", "", 0)), engine = true).isEmpty())
+    }
+
+    @Test
+    fun `a file payload never prints its bytes`() {
+        assertFalse(ChatFilePayload("cat.jpg", "image/jpeg", "SECRETBYTES", 8).toString().contains("SECRETBYTES"))
+    }
+
     /** Dua AI's composer mode goes out as `agentMode` on the engine body only; a normal thread never sends it. */
     @Test
     fun `agentMode is sent only for a Dua AI thread`() {
@@ -309,6 +375,62 @@ class ChatTranscriptStoreTest {
         assertEquals("agentic", JSONObject(bodies[0]!!).getString("agentMode"))
         assertFalse(JSONObject(bodies[1]!!).has("agentMode"))
         assertFalse(JSONObject(bodies[2]!!).has("agentMode"))
+    }
+
+    /** #3: a Dua AI turn that @mentions an agent goes to the Node chat with the same conversation. */
+    @Test
+    fun `a viaApi Dua AI turn goes to the node chat without engine fields`() {
+        val calls = mutableListOf<Pair<String, String?>>()
+        val transport = HttpTransport { _, url, body, _ ->
+            calls += url to body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        val uuid = "11111111-2222-4333-8444-555555555555"
+        runBlocking {
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "@Writer blog likho",
+                skills = setOf("web"),
+                history = emptyList(),
+                conversationId = uuid,
+                agentMode = null,
+                viaApi = true,
+            )
+        }
+        val (url, body) = calls.single()
+        assertTrue(url.endsWith("/api/chat"))
+        assertFalse(url.endsWith(AGENT_GATEWAY_PATH))
+        val json = JSONObject(body!!)
+        assertEquals("auto", json.getString("mode"))
+        assertEquals(uuid, json.getString("conversation_id"))
+        assertFalse(json.has("skills"))
+        assertFalse(json.has("agentMode"))
+    }
+
+    @Test
+    fun `an agent_suggestion event reaches onSuggestion and adds no text`() {
+        val suggestions = mutableListOf<AgentSuggestion>()
+        val texts = StringBuilder()
+        val parser = ChatStreamParser(
+            onText = { _, _, delta -> texts.append(delta) },
+            onSuggestion = { suggestions += it },
+        )
+        listOf(
+            """data: {"type":"text","delta":"Here you go"}""",
+            "",
+            """data: {"type":"agent_suggestion","agentId":"writer","agentName":"Writer","reason":"Blog fits"}""",
+            "",
+            """data: {"type":"agent_suggestion","agentName":"No id"}""",
+            "",
+            """data: {"type":"done"}""",
+            "",
+        ).forEach(parser::accept)
+        assertEquals("Here you go", parser.finish())
+        assertEquals("Here you go", texts.toString())
+        assertEquals(listOf(AgentSuggestion("writer", "Writer", "Blog fits")), suggestions)
     }
 
     @Test

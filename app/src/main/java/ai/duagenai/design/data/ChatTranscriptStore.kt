@@ -195,6 +195,17 @@ data class ChatProgressEvent(
 )
 
 /**
+ * One of the user's own agents that Dua AI suggests for this request
+ * (engine `type: "agent_suggestion"`, Dua-Backend `agent_suggest.py`). Nothing
+ * is called until the user taps it; the tap fills an @mention into the composer.
+ */
+data class AgentSuggestion(
+    val agentId: String,
+    val agentName: String,
+    val reason: String = "",
+)
+
+/**
  * Pending owner confirmation emitted by the agent engine (`type: "approval"`).
  * Kept immutable so Compose renders each card cleanly and transitions it in-place
  * once `POST /api/agent/action` returns.
@@ -219,6 +230,60 @@ data class AgentActionResult(
     val text: String,
     val tool: String = "",
 )
+
+/**
+ * One file's bytes for the AI, already base64 (no line breaks).
+ *
+ * Sent as a top-level `attachments` entry `{ name, mimeType, data }`: the
+ * Node API (`attachmentParts` in Dua-Backend `attachments.mjs`) and the
+ * engine (`decode_attachments` in `app.py`) both read that shape.
+ * [toString] never prints [base64].
+ */
+data class ChatFilePayload(
+    val name: String,
+    val mimeType: String,
+    val base64: String,
+    val byteCount: Int,
+) {
+    override fun toString(): String = "ChatFilePayload(name=$name, mimeType=$mimeType, bytes=$byteCount)"
+}
+
+/** Node `/api/chat` limits (Dua-Backend `attachmentParts`): 3 files, 2 MB total, JPEG/PNG/WebP/PDF. */
+internal const val API_MAX_FILES = 3
+internal const val API_MAX_FILE_BYTES = 2 * 1024 * 1024
+private val API_FILE_TYPES = setOf("image/jpeg", "image/png", "image/webp", "application/pdf")
+
+/**
+ * Engine limits for Dua AI: the gateway body is 5 MiB and base64 adds a
+ * third, so 3 MB of raw bytes in total; images, PDF, audio and video.
+ */
+internal const val ENGINE_MAX_FILES = 5
+internal const val ENGINE_MAX_FILE_BYTES = 3 * 1024 * 1024
+private val ENGINE_FILE_PREFIXES = listOf("image/", "application/pdf", "audio/", "video/")
+
+/**
+ * The [files] one request may carry, in order, inside the target's count,
+ * byte and type limits. A file that does not fit is left out (its text line
+ * is still in the turn), so one big file never fails the whole message.
+ */
+internal fun sendableFiles(files: List<ChatFilePayload>, engine: Boolean): List<ChatFilePayload> {
+    val maxFiles = if (engine) ENGINE_MAX_FILES else API_MAX_FILES
+    val maxBytes = if (engine) ENGINE_MAX_FILE_BYTES else API_MAX_FILE_BYTES
+    var total = 0
+    val result = mutableListOf<ChatFilePayload>()
+    for (file in files) {
+        val typeOk = if (engine) {
+            ENGINE_FILE_PREFIXES.any { file.mimeType.startsWith(it) }
+        } else {
+            file.mimeType in API_FILE_TYPES
+        }
+        if (!typeOk || file.base64.isEmpty() || file.byteCount <= 0) continue
+        if (result.size >= maxFiles || total + file.byteCount > maxBytes) continue
+        total += file.byteCount
+        result += file
+    }
+    return result
+}
 
 interface ChatDataSource {
     suspend fun sendMessage(
@@ -274,6 +339,12 @@ interface ChatDataSource {
      * @param agentMode Dua AI's composer mode as the engine's `agentMode`
      *   (`auto`, `instant`, `agentic`), or null to leave it out. Only a Dua AI
      *   thread sends it; the default drops it.
+     * @param files photos, PDFs and videos for this turn; [sendableFiles]
+     *   picks what the target accepts. The default drops them.
+     * @param onSuggestion Dua AI's suggested agent (`agent_suggestion`), if any.
+     * @param viaApi true sends a Dua AI thread's turn to the Node `/api/chat`
+     *   instead of the agent gateway: a turn that @mentions one of the user's
+     *   own agents, which only the Node conversation chat resolves.
      */
     suspend fun streamMessage(
         chatId: String,
@@ -286,6 +357,9 @@ interface ChatDataSource {
         onProgress: (ChatProgressEvent) -> Unit = {},
         onApproval: (PendingAgentApproval) -> Unit = {},
         agentMode: String? = null,
+        files: List<ChatFilePayload> = emptyList(),
+        onSuggestion: (AgentSuggestion) -> Unit = {},
+        viaApi: Boolean = false,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -392,6 +466,9 @@ class RemoteChatDataSource(
         onProgress = {},
         onApproval = {},
         agentMode = null,
+        files = emptyList(),
+        onSuggestion = {},
+        viaApi = false,
     )
 
     override suspend fun streamMessage(
@@ -405,10 +482,14 @@ class RemoteChatDataSource(
         onProgress: (ChatProgressEvent) -> Unit,
         onApproval: (PendingAgentApproval) -> Unit,
         agentMode: String?,
+        files: List<ChatFilePayload>,
+        onSuggestion: (AgentSuggestion) -> Unit,
+        viaApi: Boolean,
     ): String = withContext(Dispatchers.IO) {
-        val isEngine = isOfficialAgentThread(chatId)
+        val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
+            files = files, viaApi = viaApi,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
@@ -420,6 +501,7 @@ class RemoteChatDataSource(
             onAgentDone = onAgentDone,
             onProgress = onProgress,
             onApproval = onApproval,
+            onSuggestion = onSuggestion,
         )
 
         try {
@@ -488,8 +570,10 @@ class RemoteChatDataSource(
         stream: Boolean,
         conversationId: String?,
         agentMode: String? = null,
+        files: List<ChatFilePayload> = emptyList(),
+        viaApi: Boolean = false,
     ): JSONObject {
-        val isEngine = isOfficialAgentThread(chatId)
+        val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
         // earlier turns from storage, so a request without them has no memory of
         // the thread.
@@ -512,6 +596,22 @@ class RemoteChatDataSource(
         // [conversationId] first. A new or local thread (`chat_…`, `dua-<uuid>`,
         // `group_<uuid>`, `made_agent_…`) omits the key instead of failing.
         chatConversationId(conversationId, chatId)?.let { payload.put("conversation_id", it) }
+
+        // The newest turn's photos/PDFs/videos: the same `{ name, mimeType, data }`
+        // shape on both processes, filtered to what that process accepts.
+        val sendable = sendableFiles(files, engine = isEngine)
+        if (sendable.isNotEmpty()) {
+            val list = JSONArray()
+            sendable.forEach { file ->
+                list.put(
+                    JSONObject()
+                        .put("name", file.name)
+                        .put("mimeType", file.mimeType)
+                        .put("data", file.base64),
+                )
+            }
+            payload.put("attachments", list)
+        }
 
         if (isEngine) {
             payload.put("skills", skillIds(skills))
@@ -699,6 +799,7 @@ internal class ChatStreamParser(
     private val onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
     private val onProgress: (ChatProgressEvent) -> Unit = {},
     private val onApproval: (PendingAgentApproval) -> Unit = {},
+    private val onSuggestion: (AgentSuggestion) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -770,6 +871,11 @@ internal class ChatStreamParser(
             "approval" -> parseApprovalEvent(obj)?.let { approval ->
                 sawApproval = true
                 onApproval(approval)
+            }
+            "agent_suggestion" -> {
+                if (agentId != null && agentName != null) {
+                    onSuggestion(AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX)))
+                }
             }
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
@@ -849,6 +955,8 @@ internal class ChatStreamParser(
     private companion object {
         /** A plain JSON reply larger than this is not a chat reply. */
         const val PLAIN_BODY_MAX_CHARS = 1_000_000
+        /** Longest suggestion reason kept; the engine caps it at 160 too. */
+        const val SUGGESTION_REASON_MAX = 160
     }
 }
 

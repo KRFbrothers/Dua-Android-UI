@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.chat
 
+import ai.duagenai.design.data.AgentSuggestion
+import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.screens.SavedMessage
@@ -44,10 +46,36 @@ data class ChatUiState(
     val errorMessage: String? = null,
     val isOfficialAgent: Boolean = false,
     val remoteSkills: List<SkillItem>? = null,
+    /** Dua AI's suggested agent after its last reply (Dua AI threads only), until the next send. */
+    val agentSuggestion: AgentSuggestion? = null,
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming
 }
+
+/**
+ * The composer text that brings [suggestion]'s agent in: its @mention (the
+ * name without spaces, which Dua-Backend `parseMentions` matches) followed by
+ * [question], the user's last message, so one Send asks that agent the same thing.
+ */
+fun agentMentionDraft(suggestion: AgentSuggestion, question: String): String {
+    val tag = suggestion.agentName.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+        .ifEmpty { suggestion.agentId }
+    return listOf("@$tag", question.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+}
+
+/**
+ * True when [text] @mentions an agent other than Dua AI, the same way
+ * Dua-Backend `parseMentions` reads a tag (start or after a space or
+ * punctuation, then a letter or digit). Such a turn in a Dua AI thread goes to
+ * the Node `/api/chat`, where the mentioned agent answers in this chat.
+ */
+fun mentionsOtherAgent(text: String): Boolean =
+    MENTION.findAll(text).any { match ->
+        match.groupValues[1].lowercase().filter { it.isLetterOrDigit() } != "duaai"
+    }
+
+private val MENTION = Regex("""(?:^|[\s,.;:!?()\[\]{}'"`])@([a-zA-Z0-9][a-zA-Z0-9_-]*)""")
 
 /** The chat modes [ChatUiState.selectedMode] can hold. */
 object ChatModes {
@@ -78,10 +106,15 @@ sealed interface ChatUiEvent {
  *
  * @property chipLabel the unique chip text shown in `ChatBar.contextChips`.
  * @property promptBlock the text/metadata block merged into the outgoing user turn.
+ * @property file the photo, PDF or video bytes the AI reads, or null for a
+ *   text file (already inside [promptBlock]) or a file too big to send.
+ * @property tooLarge true when the file was too big to send; only its name goes.
  */
 @Immutable
 data class ChatAttachment(
     val chipLabel: String,
     val promptBlock: String,
+    val file: ChatFilePayload? = null,
+    val tooLarge: Boolean = false,
 )
 

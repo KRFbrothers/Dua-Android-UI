@@ -62,4 +62,15 @@
             column="43"/>
     </issue>
 
+    <issue
+        id="TypographyEllipsis"
+        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
+        errorLine1="    &lt;string name=&quot;chat_thinking&quot;>Thinking...&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="139"
+            column="34"/>
+    </issue>
+
 </issues>

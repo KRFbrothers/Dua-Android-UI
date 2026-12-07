@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
@@ -16,13 +17,20 @@ import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.os.Parcel
 import android.os.Parcelable
 import android.provider.OpenableColumns
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -82,6 +90,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.Button
@@ -141,10 +150,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
+import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.feature.chat.ChatAttachment
 import ai.duagenai.design.feature.chat.ChatModes
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
+import ai.duagenai.design.feature.chat.agentMentionDraft
 import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
 import ai.duagenai.design.feature.voice.VoiceLivePhase
 import ai.duagenai.design.feature.voice.VoiceLiveUiState
@@ -833,6 +844,7 @@ fun ChatScreen(
     val cameraDeniedMsg = stringResource(R.string.profile_camera_denied)
     val cameraUnavailableMsg = stringResource(R.string.profile_camera_unavailable)
     val attachmentReadFailedMsg = stringResource(R.string.chat_attachment_read_failed)
+    val attachmentTooLargeMsg = stringResource(R.string.chat_attachment_too_large)
 
     fun handlePickedUri(uri: Uri?, fallbackName: String, forcedMimePrefix: String? = null) {
         if (uri == null) return
@@ -847,6 +859,7 @@ fun ChatScreen(
             }
             if (attachment != null) {
                 onAddAttachment(attachment)
+                if (attachment.tooLarge) onShowSnackbar(attachmentTooLargeMsg)
             } else {
                 onShowSnackbar(attachmentReadFailedMsg)
             }
@@ -877,6 +890,7 @@ fun ChatScreen(
                 ChatAttachment(
                     chipLabel = chipLabel,
                     promptBlock = "[Attached camera photo: $chipLabel (${bitmap.width}x${bitmap.height} px)]",
+                    file = jpegPayload(bitmap, chipLabel),
                 ),
             )
         }
@@ -970,6 +984,7 @@ fun ChatScreen(
     // The list is the conversation plus pending approvals, error, and active typing/progress row.
     val rows = messages.size +
         pendingApprovals.size +
+        (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
         (if (showError) 1 else 0) +
         (if (agentTyping) 1 else 0)
 
@@ -1212,6 +1227,18 @@ fun ChatScreen(
                         onReject = { onRejectAction(approval.id) },
                     )
                 }
+                val suggestion = uiState.agentSuggestion
+                if (suggestion != null && !agentTyping) {
+                    item(key = "agent_suggestion") {
+                        AgentSuggestionCard(
+                            suggestion = suggestion,
+                            onClick = {
+                                val question = messages.lastOrNull { it.who == SavedMessage.USER }?.text.orEmpty()
+                                draftState.edit { replace(0, length, agentMentionDraft(suggestion, question)) }
+                            },
+                        )
+                    }
+                }
                 if (showError) {
                     item {
                         ChatErrorBubble(
@@ -1447,10 +1474,127 @@ internal fun readChatAttachmentFromUri(
         }
         "[Attached $kind: $safeName$metaSuffix]"
     }
+    // Photos, PDFs and videos also carry their bytes so the AI can see them.
+    // Photos are re-encoded as a downscaled JPEG (HEIC and huge camera files
+    // would not pass the server's type and size checks); PDFs and videos go
+    // as they are when they fit [MAX_ATTACHMENT_SEND_BYTES].
+    val isImage = forcedMimePrefix == "image/" || resolvedMime?.startsWith("image/") == true
+    val isVideo = forcedMimePrefix == "video/" || resolvedMime?.startsWith("video/") == true
+    val isPdf = resolvedMime == "application/pdf" || (resolvedMime == null && ext == "pdf")
+    val file: ChatFilePayload? = when {
+        textSnippet != null -> null
+        isImage -> readScaledJpeg(resolver, uri)?.let { bytes ->
+            ChatFilePayload(
+                name = safeName.substringBeforeLast('.', safeName) + ".jpg",
+                mimeType = "image/jpeg",
+                base64 = Base64.encodeToString(bytes, Base64.NO_WRAP),
+                byteCount = bytes.size,
+            )
+        }
+        isPdf || isVideo -> readBytesUpTo(resolver, uri, MAX_ATTACHMENT_SEND_BYTES)?.let { bytes ->
+            ChatFilePayload(
+                name = safeName,
+                mimeType = if (isPdf) "application/pdf" else resolvedMime ?: "video/mp4",
+                base64 = Base64.encodeToString(bytes, Base64.NO_WRAP),
+                byteCount = bytes.size,
+            )
+        }
+        else -> null
+    }
     return ChatAttachment(
         chipLabel = safeName,
         promptBlock = promptBlock,
+        file = file,
+        tooLarge = file == null && (isPdf || isVideo) && (sizeBytes ?: 0L) > MAX_ATTACHMENT_SEND_BYTES,
     )
+}
+
+/** Largest photo edge sent to the AI, in pixels. */
+private const val MAX_IMAGE_EDGE_PX = 1600
+
+/** JPEG quality for photos sent to the AI. */
+private const val SENT_JPEG_QUALITY = 85
+
+/** Largest PDF or video sent as bytes (the engine's 3 MB budget, `ENGINE_MAX_FILE_BYTES`). */
+internal const val MAX_ATTACHMENT_SEND_BYTES = 3 * 1024 * 1024
+
+/** [bitmap] as a base64 JPEG payload named [name], or null when encoding fails. */
+internal fun jpegPayload(bitmap: Bitmap, name: String): ChatFilePayload? {
+    return runCatching {
+        val out = ByteArrayOutputStream()
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, SENT_JPEG_QUALITY, out)) return null
+        val bytes = out.toByteArray()
+        if (bytes.isEmpty()) return null
+        ChatFilePayload(name, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP), bytes.size)
+    }.getOrNull()
+}
+
+/**
+ * The photo at [uri] decoded at most [MAX_IMAGE_EDGE_PX] on its long edge and
+ * encoded as JPEG; null when it cannot be decoded. On API 28+ `ImageDecoder`
+ * also turns it upright from its EXIF orientation; older phones keep the
+ * stored orientation.
+ */
+private fun readScaledJpeg(resolver: ContentResolver, uri: Uri): ByteArray? {
+    return runCatching {
+        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                val longEdge = maxOf(info.size.width, info.size.height)
+                if (longEdge > MAX_IMAGE_EDGE_PX) {
+                    val scale = MAX_IMAGE_EDGE_PX.toFloat() / longEdge
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1),
+                    )
+                }
+            }
+        } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            val longEdge = maxOf(bounds.outWidth, bounds.outHeight)
+            if (longEdge <= 0) return null
+            var sample = 1
+            while (longEdge / (sample * 2) >= MAX_IMAGE_EDGE_PX) sample *= 2
+            val decoded = resolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return null
+            val edge = maxOf(decoded.width, decoded.height)
+            if (edge > MAX_IMAGE_EDGE_PX) {
+                val scale = MAX_IMAGE_EDGE_PX.toFloat() / edge
+                Bitmap.createScaledBitmap(
+                    decoded,
+                    (decoded.width * scale).toInt().coerceAtLeast(1),
+                    (decoded.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
+            } else {
+                decoded
+            }
+        }
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, SENT_JPEG_QUALITY, out)
+        out.toByteArray().takeIf { it.isNotEmpty() }
+    }.getOrNull()
+}
+
+/** Every byte at [uri] when there are at most [limit], otherwise null. */
+private fun readBytesUpTo(resolver: ContentResolver, uri: Uri, limit: Int): ByteArray? {
+    return runCatching {
+        resolver.openInputStream(uri)?.use { stream ->
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0
+            while (true) {
+                val read = stream.read(buffer)
+                if (read <= 0) break
+                total += read
+                if (total > limit) return null
+                out.write(buffer, 0, read)
+            }
+            out.toByteArray().takeIf { it.isNotEmpty() }
+        }
+    }.getOrNull()
 }
 
 internal fun formatAttachmentSize(bytes: Long): String = when {
@@ -1948,6 +2092,61 @@ private fun ChatStarterChips(
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dua AI's suggested agent under its reply (#3, Teamily-style "bring an agent
+ * in"). A tap only fills the composer with that agent's @mention and the last
+ * question; the user still presses Send, so nothing runs without them.
+ */
+@Composable
+private fun AgentSuggestionCard(
+    suggestion: AgentSuggestion,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.chat_agent_suggestion_ask, suggestion.agentName)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier
+            .widthIn(max = 320.dp)
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PersonAdd,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (suggestion.reason.isNotBlank()) {
+                    Text(
+                        text = suggestion.reason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

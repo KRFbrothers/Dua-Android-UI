@@ -131,7 +131,9 @@
     <string name="chat_starter_plan_day">Plan my day</string>
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
-    <string name="chat_thinking">Thinking…</string>
+    <!-- Dua AI suggests one of your agents under its reply; %1$s = the agent name. -->
+    <string name="chat_agent_suggestion_ask">Ask @%1$s</string>
+    <string name="chat_thinking">Thinking...</string>
     <string name="chat_progress_cd">Agent status: %1$s</string>
     <string name="chat_request_timeout">The reply took too long. Tap Retry.</string>
     <string name="chat_retry">Retry</string>
@@ -158,6 +160,10 @@
     <string name="voice_live_greeting">Hi, what\'s the plan?</string>
     <string name="voice_live_greeting_name">Hi %1$s, what\'s the plan?</string>
     <string name="voice_live_title">Voice Live</string>
+    <!-- Dua AI orb FAB (core/ui/DuaOrbFab.kt) -->
+    <string name="orb_open_dua_ai_cd">Open Dua AI</string>
+    <string name="orb_long_press_voice_cd">Open Dua AI; hold for Voice Live</string>
+    <string name="orb_approval_pending_cd">Dua AI needs approval</string>
     <string name="voice_live_listening">Listening…</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
@@ -225,6 +231,7 @@
     <string name="chat_attachment_file_default">attachment</string>
     <string name="chat_attachment_camera_chip">camera_photo</string>
     <string name="chat_attachment_read_failed">Couldn\'t attach that file</string>
+    <string name="chat_attachment_too_large">This file is over 3 MB, so Dua only gets its name</string>
     <!-- Screen copy that used to be text = "..." in screens/ -->
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_friend_groups">Friend groups</string>

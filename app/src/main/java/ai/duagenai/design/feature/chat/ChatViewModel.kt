@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat
 
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
@@ -229,6 +230,13 @@ class ChatViewModel(
     private val pendingAttachments = LinkedHashMap<String, ChatAttachment>()
 
     /**
+     * The file bytes of the last sent turn, kept in memory only (too big for the
+     * saved-state Bundle) so Retry resends the photo too. Lost on process death:
+     * a Retry then sends the text lines only.
+     */
+    private var lastTurnFiles: List<ChatFilePayload> = emptyList()
+
+    /**
      * Sends [text] (already the composer's draft) as a new user turn, merging any
      * attached file/media blocks into the prompt. Allows sending when [text] is
      * blank if at least one [ChatAttachment] is attached.
@@ -247,7 +255,7 @@ class ChatViewModel(
             else -> "$attachmentBlocks\n\n$trimmed"
         }
         pendingAttachments.clear()
-        launchReply(combined, recordUser = true, skills = skills)
+        launchReply(combined, recordUser = true, skills = skills, files = activeAttachments.mapNotNull { it.file })
         return true
     }
 
@@ -258,7 +266,7 @@ class ChatViewModel(
     fun retryLastFailed(skills: Set<String>) {
         val text = _uiState.value.failedPrompt.orEmpty()
         if (text.isEmpty() || _uiState.value.isStreaming) return
-        launchReply(text, recordUser = false, skills = skills)
+        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles)
     }
 
     /**
@@ -509,10 +517,20 @@ class ChatViewModel(
         }
     }
 
-    private fun launchReply(text: String, recordUser: Boolean, skills: Set<String>) {
+    private fun launchReply(
+        text: String,
+        recordUser: Boolean,
+        skills: Set<String>,
+        files: List<ChatFilePayload> = emptyList(),
+    ) {
         // Guarded twice over: blank text, or a reply still in flight.
         if (text.isEmpty() || _uiState.value.isStreaming) return
+        lastTurnFiles = files
         val official = isOfficialAgent
+        // A Dua AI turn that @mentions one of the user's own agents goes to the
+        // Node chat, where that agent answers in this same conversation.
+        val viaApi = official && mentionsOtherAgent(text)
+        _uiState.update { it.copy(agentSuggestion = null) }
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
         val history = chatHistoryBefore(
@@ -563,7 +581,12 @@ class ChatViewModel(
                         skills = skills,
                         history = history,
                         conversationId = serverId,
-                        agentMode = if (official) ChatModes.wireValue(_uiState.value.selectedMode) else null,
+                        agentMode = if (official && !viaApi) ChatModes.wireValue(_uiState.value.selectedMode) else null,
+                        files = files,
+                        onSuggestion = { suggestion ->
+                            if (official) _uiState.update { it.copy(agentSuggestion = suggestion) }
+                        },
+                        viaApi = viaApi,
                         onChunk = { agentId, agentName, delta ->
                             streamedAny = true
                             setStreaming(false)
