@@ -521,6 +521,7 @@ private fun AgentCard(
     }
 }
 
+/**
  * A centred empty state: a title, one supporting line and an optional quick
  * action. Used by the empty agent list and by the Teams / Automations tabs.
  */

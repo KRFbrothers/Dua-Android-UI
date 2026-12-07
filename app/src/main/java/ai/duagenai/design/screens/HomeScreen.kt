@@ -19,12 +19,15 @@ import ai.duagenai.design.feature.home.HomeFilter
 import ai.duagenai.design.feature.home.visibleHomeConversations
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
@@ -118,6 +121,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.border
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -158,6 +162,7 @@ import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.material3.LocalContentColor
@@ -2247,8 +2252,6 @@ internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
             .testTag(if (team) "agent_kind_team" else "agent_kind_personal"),
     )
 }
-
-/**
 
 /** The first-load state: a centred spinner, announced to TalkBack. */
 @Composable
