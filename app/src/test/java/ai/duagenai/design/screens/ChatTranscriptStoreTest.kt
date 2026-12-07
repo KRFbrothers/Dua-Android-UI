@@ -928,7 +928,7 @@ class ChatTranscriptStoreTest {
         var posts = 0
         val transport = object : HttpTransport {
             override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
-            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit) {
+            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit, onDisconnectReady: ((() -> Unit) -> Unit)?) {
                 posts++
                 onLine("event: text")
                 onLine("data: {\"type\":\"text\",\"delta\":\"Half \"}")
@@ -1051,7 +1051,7 @@ class ChatTranscriptStoreTest {
         val cancelled = java.util.concurrent.CountDownLatch(1)
         val transport = object : HttpTransport {
             override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
-            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit) {
+            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit, onDisconnectReady: ((() -> Unit) -> Unit)?) {
                 onLine("data: {\"type\":\"text\",\"delta\":\"Pehle \"}")
                 // The user taps Stop while the server is still sending.
                 job?.cancel()
@@ -1403,6 +1403,7 @@ class ChatTranscriptStoreTest {
                 body: String?,
                 token: String?,
                 onLine: (String) -> Unit,
+                onDisconnectReady: ((() -> Unit) -> Unit)?,
             ) {
                 onLine("""data: {"type":"progress","step":"plan","label":"Planning…","state":"active"}""")
                 onLine("")
