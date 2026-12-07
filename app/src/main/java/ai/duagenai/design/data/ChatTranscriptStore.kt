@@ -374,6 +374,9 @@ interface ChatDataSource {
      * @param thinkingLevel Dua AI's composer thinking level as the engine's
      *   `thinkingLevel` (`low`, `medium`, `high`), or null to leave it out
      *   so the server decides. Only a Dua AI engine turn sends it.
+     * @param replyLanguage the chat info drawer's "Reply language" as the
+     *   engine's `replyLanguage` (one of [REPLY_LANGUAGES]), or null
+     *   to leave it out. Only a Dua AI engine turn sends it.
      */
     suspend fun streamMessage(
         chatId: String,
@@ -393,6 +396,7 @@ interface ChatDataSource {
         onMemoryFact: (String) -> Unit = {},
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
         thinkingLevel: String? = null,
+        replyLanguage: String? = null,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -506,6 +510,7 @@ class RemoteChatDataSource(
         onMemoryFact = {},
         onThinking = { _, _, _ -> },
         thinkingLevel = null,
+        replyLanguage = null,
     )
 
     override suspend fun streamMessage(
@@ -526,11 +531,13 @@ class RemoteChatDataSource(
         onMemoryFact: (String) -> Unit,
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
+        replyLanguage: String?,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
             files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
+            replyLanguage = replyLanguage,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
@@ -617,6 +624,7 @@ class RemoteChatDataSource(
         viaApi: Boolean = false,
         contextActions: List<String> = emptyList(),
         thinkingLevel: String? = null,
+        replyLanguage: String? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -664,6 +672,8 @@ class RemoteChatDataSource(
             agentMode?.let { payload.put("agentMode", it) }
             // Dua-Backend engine `thinkingLevel` (`low`/`medium`/`high`); omitted so the server decides.
             if (thinkingLevel in THINKING_LEVELS) payload.put("thinkingLevel", thinkingLevel)
+            // Dua-Backend engine `replyLanguage` (a fixed list); omitted so the reply follows the user's language.
+            if (replyLanguage in REPLY_LANGUAGES) payload.put("replyLanguage", replyLanguage)
             // Dua-Backend engine `contextActions` (Memory / Recall chips); an older engine ignores it.
             val actions = contextActions.filter { it in CONTEXT_ACTIONS }.distinct()
             if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
@@ -703,6 +713,12 @@ internal fun parseConnectorNames(raw: String): List<String> = try {
 const val CONTEXT_ACTION_REMEMBER: String = "remember"
 const val CONTEXT_ACTION_RECALL: String = "recall"
 internal val CONTEXT_ACTIONS: Set<String> = setOf(CONTEXT_ACTION_REMEMBER, CONTEXT_ACTION_RECALL)
+
+/** Engine `replyLanguage` values (Dua-Backend `REPLY_LANGUAGES` in `app.py`): a fixed list, never free text. */
+internal val REPLY_LANGUAGES: List<String> = listOf(
+    "English", "Hindi", "Hinglish", "Urdu", "Bengali", "Arabic", "Spanish", "French",
+    "German", "Portuguese", "Russian", "Turkish", "Indonesian", "Chinese", "Japanese", "Korean",
+)
 
 /** Engine `thinkingLevel` values (Dua-Backend `THINKING_LEVELS`). */
 internal val THINKING_LEVELS: Set<String> = setOf("low", "medium", "high")

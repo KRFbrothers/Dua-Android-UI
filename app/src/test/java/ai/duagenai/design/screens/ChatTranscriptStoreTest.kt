@@ -1621,6 +1621,32 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
+    fun `replyLanguage goes only on a Dua AI engine body and only when listed`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        runBlocking {
+            for ((chatId, language, viaApi) in listOf(
+                Triple(AGENT_CHAT_ID, "Hindi", false),
+                Triple(AGENT_CHAT_ID, "Klingon", false),
+                Triple(AGENT_CHAT_ID, null, false),
+                Triple(AGENT_CHAT_ID, "Hindi", true),
+                Triple("chat_1", "Hindi", false),
+            )) {
+                source.streamMessage(
+                    chatId = chatId, text = "hi", skills = emptySet(), history = emptyList(),
+                    conversationId = null, viaApi = viaApi, replyLanguage = language,
+                )
+            }
+        }
+        assertEquals("Hindi", JSONObject(bodies[0]!!).getString("replyLanguage"))
+        for (i in 1..4) assertFalse(JSONObject(bodies[i]!!).has("replyLanguage"))
+    }
+
+    @Test
     fun `connector names are read from the list and blanks are skipped`() {
         val raw = """{"connectors":[{"name":"docs","kind":"research"},{"name":"  "},{"kind":"x"},{"name":" crm ","write":true}]}"""
         assertEquals(listOf("docs", "crm"), parseConnectorNames(raw))

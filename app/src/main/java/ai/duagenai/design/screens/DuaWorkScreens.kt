@@ -408,11 +408,14 @@ fun AgentChatHeaderPill(
     onInvite: () -> Unit,
     modifier: Modifier = Modifier,
     verified: Boolean = isOfficialAgentThread(agentId),
+    /** Opens the chat info drawer; null (every thread but Dua AI) shows no info button. */
+    onOpenInfo: (() -> Unit)? = null,
 ) {
     val palette = teamilyPalette()
     val backLabel = stringResource(R.string.back)
     val inviteLabel = stringResource(R.string.agent_invite)
     val profileLabel = stringResource(R.string.agent_open_profile, name)
+    val infoLabel = stringResource(R.string.chat_info_cd)
     val pillShape = RoundedCornerShape(28.dp)
     val ink = MaterialTheme.colorScheme.onSurface
 
@@ -474,6 +477,20 @@ fun AgentChatHeaderPill(
                 if (verified) {
                     Spacer(Modifier.width(4.dp))
                     VerifiedCheck()
+                }
+            }
+
+            // Chat info (Dua AI thread only): the drawer with the reply language.
+            if (onOpenInfo != null) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenInfo)
+                        .semantics { contentDescription = infoLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AgentIcon("more", 24.dp, ink)
                 }
             }
 

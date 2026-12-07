@@ -191,6 +191,7 @@ fun ChatRoute(
         onShowSnackbar = viewModel::showSnackbar,
         onSelectMode = viewModel::selectMode,
         onSelectThinkingLevel = viewModel::selectThinkingLevel,
+        onSelectReplyLanguage = viewModel::selectReplyLanguage,
         onBack = onBack,
         enabledSkillIds = skills,
         onToggleSkill = toggleSkill,

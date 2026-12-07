@@ -273,6 +273,7 @@ class ChatViewModelTest {
         val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
         val thinkingLevels = mutableListOf<String?>()
+        val replyLanguages = mutableListOf<String?>()
         val sentFiles = mutableListOf<List<ChatFilePayload>>()
         val viaApiSends = mutableListOf<Boolean>()
         override suspend fun sendMessage(
@@ -300,9 +301,11 @@ class ChatViewModelTest {
             onMemoryFact: (String) -> Unit,
             onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
             thinkingLevel: String?,
+            replyLanguage: String?,
         ): String {
             modes += agentMode
             thinkingLevels += thinkingLevel
+            replyLanguages += replyLanguage
             sentFiles += listOf(files)
             viaApiSends += viaApi
             actions += contextActions
@@ -345,6 +348,7 @@ class ChatViewModelTest {
             onMemoryFact: (String) -> Unit,
             onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
             thinkingLevel: String?,
+            replyLanguage: String?,
         ): String {
             onThinking(thoughtAgentId, null, "Pehle plan.")
             gate.await()
@@ -410,6 +414,27 @@ class ChatViewModelTest {
 
         assertEquals(listOf("auto", "instant", "agentic"), source.modes)
         assertEquals(listOf(null, null, null), source.thinkingLevels)
+    }
+
+    @Test
+    fun `a Dua AI send carries replyLanguage only after the user picks a listed one`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.replyLanguage)
+
+        vm.selectReplyLanguage("Hindi")
+        vm.send("batao", emptySet())
+        advanceUntilIdle()
+        vm.selectReplyLanguage("Klingon")
+        assertEquals("Hindi", vm.uiState.value.replyLanguage)
+        vm.selectReplyLanguage(null)
+        vm.send("auto again", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, "Hindi", null), source.replyLanguages)
     }
 
     @Test
@@ -721,6 +746,7 @@ class ChatViewModelTest {
                 onMemoryFact: (String) -> Unit,
                 onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
                 thinkingLevel: String?,
+                replyLanguage: String?,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -774,6 +800,7 @@ class ChatViewModelTest {
                 onMemoryFact: (String) -> Unit,
                 onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
                 thinkingLevel: String?,
+                replyLanguage: String?,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -838,6 +865,7 @@ class ChatViewModelTest {
                 onMemoryFact: (String) -> Unit,
                 onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
                 thinkingLevel: String?,
+                replyLanguage: String?,
             ): String {
                 onApproval(
                     PendingAgentApproval(

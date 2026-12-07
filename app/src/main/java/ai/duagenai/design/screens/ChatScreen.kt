@@ -163,6 +163,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.feature.chat.ChatAttachment
 import ai.duagenai.design.feature.chat.ChatModes
+import ai.duagenai.design.feature.chat.ChatReplyLanguages
 import ai.duagenai.design.feature.chat.ChatThinkingLevels
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
@@ -185,6 +186,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.AgentModeOption
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.ComposerAgentModeSheet
+import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
@@ -802,6 +804,8 @@ fun ChatScreen(
     onSelectMode: (String) -> Unit = {},
     /** Picks a [ChatThinkingLevels] value, or null for Automatic. */
     onSelectThinkingLevel: (String?) -> Unit = {},
+    /** The chat info drawer's reply language (null = follow the user's language). */
+    onSelectReplyLanguage: (String?) -> Unit = {},
     onBack: () -> Unit = {},
     enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
     onToggleSkill: (String) -> Unit = {},
@@ -868,6 +872,9 @@ fun ChatScreen(
             stringResource(R.string.chat_agent_mode_agentic_summary),
         ),
     )
+    val replyLanguageOptions = listOf(
+        AgentModeOption("", stringResource(R.string.chat_reply_language_auto), stringResource(R.string.chat_reply_language_auto_summary)),
+    ) + ChatReplyLanguages.all.map { AgentModeOption(it, it, "") }
     val thinkingLevelOptions = listOf(
         AgentModeOption(
             "",
@@ -1075,6 +1082,7 @@ fun ChatScreen(
                         onBack = onBack,
                         onOpenProfile = onOpenAgentProfile,
                         onInvite = onInvite,
+                        onOpenInfo = if (isOfficialAgent) ({ sheet = ComposerSheet.ChatInfo }) else null,
                     )
                 }
             } else TopAppBar(
@@ -1436,6 +1444,15 @@ fun ChatScreen(
             thinkingOptions = thinkingLevelOptions,
             selectedThinkingLevel = uiState.selectedThinkingLevel,
             onSelectThinkingLevel = onSelectThinkingLevel,
+        )
+        ComposerSheet.ChatInfo -> ComposerChatInfoSheet(
+            options = replyLanguageOptions,
+            selectedLanguage = uiState.replyLanguage,
+            onSelectLanguage = { language ->
+                sheet = ComposerSheet.None
+                onSelectReplyLanguage(language)
+            },
+            onDismiss = { sheet = ComposerSheet.None },
         )
         ComposerSheet.None -> Unit
     }
