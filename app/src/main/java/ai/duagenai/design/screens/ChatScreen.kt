@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
@@ -89,6 +90,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.Button
@@ -153,6 +155,7 @@ import ai.duagenai.design.feature.chat.ChatAttachment
 import ai.duagenai.design.feature.chat.ChatModes
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
+import ai.duagenai.design.feature.chat.agentMentionDraft
 import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
 import ai.duagenai.design.feature.voice.VoiceLivePhase
 import ai.duagenai.design.feature.voice.VoiceLiveUiState
@@ -981,6 +984,7 @@ fun ChatScreen(
     // The list is the conversation plus pending approvals, error, and active typing/progress row.
     val rows = messages.size +
         pendingApprovals.size +
+        (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
         (if (showError) 1 else 0) +
         (if (agentTyping) 1 else 0)
 
@@ -1222,6 +1226,18 @@ fun ChatScreen(
                         onApprove = { onApproveAction(approval.id) },
                         onReject = { onRejectAction(approval.id) },
                     )
+                }
+                val suggestion = uiState.agentSuggestion
+                if (suggestion != null && !agentTyping) {
+                    item(key = "agent_suggestion") {
+                        AgentSuggestionCard(
+                            suggestion = suggestion,
+                            onClick = {
+                                val question = messages.lastOrNull { it.who == SavedMessage.USER }?.text.orEmpty()
+                                draftState.edit { replace(0, length, agentMentionDraft(suggestion, question)) }
+                            },
+                        )
+                    }
                 }
                 if (showError) {
                     item {
@@ -2076,6 +2092,61 @@ private fun ChatStarterChips(
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dua AI's suggested agent under its reply (#3, Teamily-style "bring an agent
+ * in"). A tap only fills the composer with that agent's @mention and the last
+ * question; the user still presses Send, so nothing runs without them.
+ */
+@Composable
+private fun AgentSuggestionCard(
+    suggestion: AgentSuggestion,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.chat_agent_suggestion_ask, suggestion.agentName)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier
+            .widthIn(max = 320.dp)
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PersonAdd,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (suggestion.reason.isNotBlank()) {
+                    Text(
+                        text = suggestion.reason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

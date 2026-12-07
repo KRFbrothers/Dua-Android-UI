@@ -1,6 +1,9 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.data.AGENT_GATEWAY_PATH
+import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ChatStreamParser
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CHAT_ERROR_MESSAGE_MAX_CHARS
 import ai.duagenai.design.data.CHAT_HISTORY_MAX_CHARS
@@ -372,6 +375,62 @@ class ChatTranscriptStoreTest {
         assertEquals("agentic", JSONObject(bodies[0]!!).getString("agentMode"))
         assertFalse(JSONObject(bodies[1]!!).has("agentMode"))
         assertFalse(JSONObject(bodies[2]!!).has("agentMode"))
+    }
+
+    /** #3: a Dua AI turn that @mentions an agent goes to the Node chat with the same conversation. */
+    @Test
+    fun `a viaApi Dua AI turn goes to the node chat without engine fields`() {
+        val calls = mutableListOf<Pair<String, String?>>()
+        val transport = HttpTransport { _, url, body, _ ->
+            calls += url to body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        val uuid = "11111111-2222-4333-8444-555555555555"
+        runBlocking {
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "@Writer blog likho",
+                skills = setOf("web"),
+                history = emptyList(),
+                conversationId = uuid,
+                agentMode = null,
+                viaApi = true,
+            )
+        }
+        val (url, body) = calls.single()
+        assertTrue(url.endsWith("/api/chat"))
+        assertFalse(url.endsWith(AGENT_GATEWAY_PATH))
+        val json = JSONObject(body!!)
+        assertEquals("auto", json.getString("mode"))
+        assertEquals(uuid, json.getString("conversation_id"))
+        assertFalse(json.has("skills"))
+        assertFalse(json.has("agentMode"))
+    }
+
+    @Test
+    fun `an agent_suggestion event reaches onSuggestion and adds no text`() {
+        val suggestions = mutableListOf<AgentSuggestion>()
+        val texts = StringBuilder()
+        val parser = ChatStreamParser(
+            onText = { _, _, delta -> texts.append(delta) },
+            onSuggestion = { suggestions += it },
+        )
+        listOf(
+            """data: {"type":"text","delta":"Here you go"}""",
+            "",
+            """data: {"type":"agent_suggestion","agentId":"writer","agentName":"Writer","reason":"Blog fits"}""",
+            "",
+            """data: {"type":"agent_suggestion","agentName":"No id"}""",
+            "",
+            """data: {"type":"done"}""",
+            "",
+        ).forEach(parser::accept)
+        assertEquals("Here you go", parser.finish())
+        assertEquals("Here you go", texts.toString())
+        assertEquals(listOf(AgentSuggestion("writer", "Writer", "Blog fits")), suggestions)
     }
 
     @Test
