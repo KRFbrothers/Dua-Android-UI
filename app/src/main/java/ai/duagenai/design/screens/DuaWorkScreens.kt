@@ -53,7 +53,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import ai.duagenai.design.core.ui.AgentLookSheet
+import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.data.AgentLook
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -735,8 +738,15 @@ fun DuaAgentProfileScreen(
     initialSheetOpen: Boolean = false,
     initialScrollToEnd: Boolean = false,
     scrollState: ScrollState = rememberScrollState(),
+    /** The agent's own avatar (`look:` value or small picture). Null on Dua AI keeps its panda mark. */
+    avatar: String? = null,
+    /** True when this account may change the agent's look (an agent it owns, or Dua AI for its owner). */
+    canEditLook: Boolean = false,
+    /** Called with the finished `look:` value when "Save look" is tapped; true when it was stored. */
+    onSaveLook: suspend (String) -> Boolean = { true },
 ) {
     val c = rememberAgentColors()
+    var lookSheet by rememberSaveable { mutableStateOf(false) }
     var skills by rememberSaveable { mutableStateOf(initialSkillsExpanded) }
     var connectors by rememberSaveable { mutableStateOf(initialConnectorsExpanded) }
     var sheet by rememberSaveable { mutableStateOf(initialSheetOpen) }
@@ -783,7 +793,19 @@ fun DuaAgentProfileScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            PandaMark(size = 56.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
+                            if (avatar == null && agentId == AGENT_CHAT_ID) {
+                                PandaMark(size = 56.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
+                            } else {
+                                val avatarCd = stringResource(R.string.cd_avatar, agentName)
+                                DuaAvatar(
+                                    seed = agentId,
+                                    avatar = avatar ?: AgentLook.fromSeed(agentId).encode(),
+                                    size = 64.dp,
+                                    modifier = Modifier
+                                        .semantics { contentDescription = avatarCd }
+                                        .then(if (canEditLook) Modifier.clickable { lookSheet = true } else Modifier),
+                                )
+                            }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     agentName,
@@ -801,6 +823,9 @@ fun DuaAgentProfileScreen(
                                         .background(MaterialTheme.colorScheme.primaryContainer)
                                         .padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
+                                if (canEditLook) {
+                                    TextButton(onClick = { lookSheet = true }) { Text(stringResource(R.string.look_customize)) }
+                                }
                             }
                         }
                     }
@@ -948,6 +973,19 @@ fun DuaAgentProfileScreen(
                     }
                 }
             }
+        }
+        if (lookSheet && canEditLook) {
+            val savedMsg = stringResource(R.string.look_saved)
+            val saveFailedMsg = stringResource(R.string.look_save_failed)
+            AgentLookSheet(
+                agentName = agentName,
+                initial = AgentLook.parse(avatar) ?: AgentLook.fromSeed(agentId),
+                onSave = { look ->
+                    lookSheet = false
+                    scope.launch { toast(if (onSaveLook(look.encode())) savedMsg else saveFailedMsg) }
+                },
+                onDismiss = { lookSheet = false },
+            )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
     }
