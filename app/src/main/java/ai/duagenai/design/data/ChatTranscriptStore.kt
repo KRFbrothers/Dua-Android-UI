@@ -268,7 +268,13 @@ interface ChatDataSource {
         onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
     ): String = streamMessage(chatId, text, skills, history, onChunk, onAgentDone)
 
-    /** [streamMessage] also surfacing structured `progress` and `approval` SSE events. */
+    /**
+     * [streamMessage] also surfacing structured `progress` and `approval` SSE events.
+     *
+     * @param agentMode Dua AI's composer mode as the engine's `agentMode`
+     *   (`auto`, `instant`, `agentic`), or null to leave it out. Only a Dua AI
+     *   thread sends it; the default drops it.
+     */
     suspend fun streamMessage(
         chatId: String,
         text: String,
@@ -279,6 +285,7 @@ interface ChatDataSource {
         onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
         onProgress: (ChatProgressEvent) -> Unit = {},
         onApproval: (PendingAgentApproval) -> Unit = {},
+        agentMode: String? = null,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -384,6 +391,7 @@ class RemoteChatDataSource(
         onAgentDone = onAgentDone,
         onProgress = {},
         onApproval = {},
+        agentMode = null,
     )
 
     override suspend fun streamMessage(
@@ -396,9 +404,12 @@ class RemoteChatDataSource(
         onAgentDone: (agentId: String?, agentName: String?) -> Unit,
         onProgress: (ChatProgressEvent) -> Unit,
         onApproval: (PendingAgentApproval) -> Unit,
+        agentMode: String?,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
-        val payload = buildChatPayload(chatId, text, skills, history, stream = true, conversationId = conversationId)
+        val payload = buildChatPayload(
+            chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
+        )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
         // The server's own `event: error` (always the LAST event of a failed
@@ -476,6 +487,7 @@ class RemoteChatDataSource(
         history: List<SavedMessage>,
         stream: Boolean,
         conversationId: String?,
+        agentMode: String? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId)
         // The prior turns go first on both processes: neither backend loads the
@@ -503,6 +515,8 @@ class RemoteChatDataSource(
 
         if (isEngine) {
             payload.put("skills", skillIds(skills))
+            // Dua-Backend engine `agentMode` (Agent mode only); an older engine ignores it.
+            agentMode?.let { payload.put("agentMode", it) }
         }
         return payload
     }

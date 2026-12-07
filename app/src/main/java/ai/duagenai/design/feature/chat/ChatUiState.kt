@@ -16,9 +16,9 @@ import androidx.compose.runtime.Immutable
  *   yet: the typing bubble shows and the composer's trailing control is Stop.
  *   It drops to false on the first streamed chunk, exactly as the old
  *   `agentTyping` flag in `ChatScreen` did.
- * @property selectedMode one of [ChatModes]. State only for now: no control
- *   draws it and the request payload does not read it (Phase 2 keeps the wire
- *   format and the UI unchanged).
+ * @property selectedMode one of [ChatModes]. The Dua AI composer's mode chip
+ *   shows and picks it, and a Dua AI send carries it as `agentMode`
+ *   ([ChatModes.wireValue]); other threads do not send it.
  * @property failedPrompt the user prompt the error bubble's Retry resends, or
  *   null when the failure is not retryable (or there is no failure).
  * @property errorMessage the error bubble's sentence (from `strings.xml` or a
@@ -55,6 +55,13 @@ object ChatModes {
     const val INSTANT = "Instant"
     const val AGENTIC = "Agentic"
     val all: List<String> = listOf(AUTO, INSTANT, AGENTIC)
+
+    /** The engine's `agentMode` value for [mode] (Dua-Backend `AGENT_MODES`); unknown falls back to `auto`. */
+    fun wireValue(mode: String): String = when (mode) {
+        INSTANT -> "instant"
+        AGENTIC -> "agentic"
+        else -> "auto"
+    }
 }
 
 /**

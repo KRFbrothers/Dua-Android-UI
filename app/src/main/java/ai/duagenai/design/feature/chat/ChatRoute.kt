@@ -181,6 +181,7 @@ fun ChatRoute(
         onAddAttachment = viewModel::addAttachment,
         onRemoveContextChip = viewModel::removeContextChip,
         onShowSnackbar = viewModel::showSnackbar,
+        onSelectMode = viewModel::selectMode,
         onBack = onBack,
         enabledSkillIds = skills,
         onToggleSkill = toggleSkill,

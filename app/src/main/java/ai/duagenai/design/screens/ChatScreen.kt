@@ -142,6 +142,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import ai.duagenai.design.feature.chat.ChatAttachment
+import ai.duagenai.design.feature.chat.ChatModes
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
 import ai.duagenai.design.feature.voice.VoiceLiveCameraFacing
@@ -158,7 +159,9 @@ import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.AgentModeOption
 import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.ComposerAgentModeSheet
 import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
@@ -760,6 +763,8 @@ fun ChatScreen(
     onAddAttachment: (ChatAttachment) -> Unit = {},
     onRemoveContextChip: (String) -> Unit = {},
     onShowSnackbar: (String) -> Unit = {},
+    /** Picks a [ChatModes] value from the Dua AI agent-mode sheet. */
+    onSelectMode: (String) -> Unit = {},
     onBack: () -> Unit = {},
     enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
     onToggleSkill: (String) -> Unit = {},
@@ -804,6 +809,23 @@ fun ChatScreen(
     var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
     val comingSoon = stringResource(R.string.composer_coming_soon)
     val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
+    val agentModeOptions = listOf(
+        AgentModeOption(
+            ChatModes.AUTO,
+            stringResource(R.string.chat_agent_mode_auto),
+            stringResource(R.string.chat_agent_mode_auto_summary),
+        ),
+        AgentModeOption(
+            ChatModes.INSTANT,
+            stringResource(R.string.chat_agent_mode_instant),
+            stringResource(R.string.chat_agent_mode_instant_summary),
+        ),
+        AgentModeOption(
+            ChatModes.AGENTIC,
+            stringResource(R.string.chat_agent_mode_agentic),
+            stringResource(R.string.chat_agent_mode_agentic_summary),
+        ),
+    )
     val defaultPhotoName = stringResource(R.string.chat_attachment_photo_default)
     val defaultVideoName = stringResource(R.string.chat_attachment_video_default)
     val defaultFileName = stringResource(R.string.chat_attachment_file_default)
@@ -1088,9 +1110,16 @@ fun ChatScreen(
                     } else {
                         null
                     },
-                    // Teamily's "Auto" agent mode and Emoji have no feature
-                    // behind them yet: they say so on tap (owner's choice).
-                    onAgentModeClick = showComingSoon,
+                    // Dua AI picks Auto / Instant / Agentic (sent as
+                    // `agentMode`); other threads and Emoji have no feature
+                    // behind them yet and say so on tap (owner's choice).
+                    onAgentModeClick = if (isOfficialAgent) {
+                        { sheet = ComposerSheet.AgentMode }
+                    } else {
+                        showComingSoon
+                    },
+                    agentModeLabel = agentModeOptions
+                        .firstOrNull { it.id == uiState.selectedMode }?.label,
                     onEmojiClick = showComingSoon,
                     modifier = Modifier.padding(
                         top = spacing.xs,
@@ -1302,6 +1331,15 @@ fun ChatScreen(
         ComposerSheet.Mcp -> ComposerMcpSheet(
             mcpEnabled = mcp,
             onToggleMcp = toggleMcp,
+            onDismiss = { sheet = ComposerSheet.None },
+        )
+        ComposerSheet.AgentMode -> ComposerAgentModeSheet(
+            options = agentModeOptions,
+            selected = uiState.selectedMode,
+            onSelect = { mode ->
+                sheet = ComposerSheet.None
+                onSelectMode(mode)
+            },
             onDismiss = { sheet = ComposerSheet.None },
         )
         ComposerSheet.None -> Unit

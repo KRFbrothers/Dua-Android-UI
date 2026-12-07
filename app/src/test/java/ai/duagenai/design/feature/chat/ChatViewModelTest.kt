@@ -6,6 +6,7 @@ import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.PendingAgentApproval
+import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AGENT_REPLY
 import ai.duagenai.design.screens.SavedMessage
 import androidx.lifecycle.ViewModelProvider
@@ -249,6 +250,63 @@ class ChatViewModelTest {
         assertEquals("a raw exception is never shown", strings.replyFailed, broken.uiState.value.errorMessage)
     }
 
+    /** Records the `agentMode` each send passes to the full streaming overload. */
+    private class ModeRecordingSource : ChatDataSource {
+        val modes = mutableListOf<String?>()
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+        ): String = "ok"
+
+        override suspend fun streamMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+            conversationId: String?,
+            onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+            onProgress: (ChatProgressEvent) -> Unit,
+            onApproval: (PendingAgentApproval) -> Unit,
+            agentMode: String?,
+        ): String {
+            modes += agentMode
+            onChunk(null, null, "ok")
+            onAgentDone(null, null)
+            return "ok"
+        }
+    }
+
+    @Test
+    fun `a Dua AI send carries the selected mode as agentMode`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        vm.selectMode(ChatModes.INSTANT)
+        vm.send("quick one", emptySet())
+        advanceUntilIdle()
+        vm.selectMode(ChatModes.AGENTIC)
+        vm.send("plan my trip", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf("auto", "instant", "agentic"), source.modes)
+    }
+
+    @Test
+    fun `a normal thread never sends agentMode`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = "chat_1")
+        vm.selectMode(ChatModes.AGENTIC)
+        vm.send("hello", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf<String?>(null), source.modes)
+    }
+
     @Test
     fun `mode and context chip updates change the ui state`() = runTest(dispatcher) {
         val vm = viewModel(source = FakeSource { "ok" })
@@ -327,6 +385,7 @@ class ChatViewModelTest {
                 onAgentDone: (agentId: String?, agentName: String?) -> Unit,
                 onProgress: (ChatProgressEvent) -> Unit,
                 onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -372,6 +431,7 @@ class ChatViewModelTest {
                 onAgentDone: (agentId: String?, agentName: String?) -> Unit,
                 onProgress: (ChatProgressEvent) -> Unit,
                 onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
             ): String {
                 onApproval(
                     PendingAgentApproval(
