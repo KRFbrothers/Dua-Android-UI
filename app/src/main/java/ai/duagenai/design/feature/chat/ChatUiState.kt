@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat
 
+import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.screens.SavedMessage
@@ -78,10 +79,15 @@ sealed interface ChatUiEvent {
  *
  * @property chipLabel the unique chip text shown in `ChatBar.contextChips`.
  * @property promptBlock the text/metadata block merged into the outgoing user turn.
+ * @property file the photo, PDF or video bytes the AI reads, or null for a
+ *   text file (already inside [promptBlock]) or a file too big to send.
+ * @property tooLarge true when the file was too big to send; only its name goes.
  */
 @Immutable
 data class ChatAttachment(
     val chipLabel: String,
     val promptBlock: String,
+    val file: ChatFilePayload? = null,
+    val tooLarge: Boolean = false,
 )
 
