@@ -140,6 +140,9 @@
     <string name="chat_memory_saved">Saved to Memory</string>
     <string name="chat_memory_save_failed">Could not save to Memory. Try again.</string>
     <string name="chat_thinking">Thinking...</string>
+    <string name="chat_thought_process">Thought process</string>
+    <string name="chat_thoughts_expand_cd">Expand thoughts</string>
+    <string name="chat_thoughts_collapse_cd">Collapse thoughts</string>
     <string name="chat_progress_cd">Agent status: %1$s</string>
     <string name="chat_request_timeout">The reply took too long. Tap Retry.</string>
     <string name="chat_retry">Retry</string>

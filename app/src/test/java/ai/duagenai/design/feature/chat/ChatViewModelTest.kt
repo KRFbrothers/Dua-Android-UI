@@ -295,6 +295,7 @@ class ChatViewModelTest {
             viaApi: Boolean,
             contextActions: List<String>,
             onMemoryFact: (String) -> Unit,
+            onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         ): String {
             modes += agentMode
             sentFiles += listOf(files)
@@ -307,6 +308,84 @@ class ChatViewModelTest {
             onAgentDone(null, null)
             return "ok"
         }
+    }
+
+    /** Streams thought summaries around one answer chunk, held at [gate] before the answer. */
+    private class ThinkingSource(
+        private val gate: kotlinx.coroutines.CompletableDeferred<Unit>,
+        private val thoughtAgentId: String? = null,
+    ) : ChatDataSource {
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+        ): String = "ok"
+
+        override suspend fun streamMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+            conversationId: String?,
+            onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+            onProgress: (ChatProgressEvent) -> Unit,
+            onApproval: (PendingAgentApproval) -> Unit,
+            agentMode: String?,
+            files: List<ChatFilePayload>,
+            onSuggestion: (AgentSuggestion) -> Unit,
+            viaApi: Boolean,
+            contextActions: List<String>,
+            onMemoryFact: (String) -> Unit,
+            onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        ): String {
+            onThinking(thoughtAgentId, null, "Pehle plan.")
+            gate.await()
+            onChunk(null, null, "Jawab")
+            onThinking(thoughtAgentId, null, " Phir check.")
+            onAgentDone(null, null)
+            return "Jawab"
+        }
+    }
+
+    @Test
+    fun `Dua AI thoughts show live, then move onto the reply bubble`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val vm = viewModel(source = ThinkingSource(gate), chatId = AGENT_CHAT_ID)
+
+        vm.send("plan my trip", emptySet())
+        runCurrent()
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals("Pehle plan.", vm.uiState.value.liveThinking)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals("", state.liveThinking)
+        assertEquals("Jawab", state.messages.last().text)
+        assertEquals("Pehle plan. Phir check.", state.messages.last().thinking)
+    }
+
+    @Test
+    fun `thoughts are dropped outside Dua AI's own reply and cleared by Stop`() = runTest(dispatcher) {
+        val otherAgent = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit), "a1"), chatId = AGENT_CHAT_ID)
+        otherAgent.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("", otherAgent.uiState.value.messages.last().thinking)
+
+        val normalThread = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit)))
+        normalThread.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("", normalThread.uiState.value.messages.last().thinking)
+
+        val stopped = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred()), chatId = AGENT_CHAT_ID)
+        stopped.send("hi", emptySet())
+        runCurrent()
+        assertEquals("Pehle plan.", stopped.uiState.value.liveThinking)
+        stopped.onStop()
+        advanceUntilIdle()
+        assertEquals("", stopped.uiState.value.liveThinking)
     }
 
     @Test
@@ -576,6 +655,7 @@ class ChatViewModelTest {
                 viaApi: Boolean,
                 contextActions: List<String>,
                 onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -627,6 +707,7 @@ class ChatViewModelTest {
                 viaApi: Boolean,
                 contextActions: List<String>,
                 onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
             ): String {
                 onApproval(
                     PendingAgentApproval(

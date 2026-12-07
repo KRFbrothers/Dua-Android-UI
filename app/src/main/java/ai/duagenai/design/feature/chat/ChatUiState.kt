@@ -18,6 +18,9 @@ import androidx.compose.runtime.Immutable
  *   yet: the typing bubble shows and the composer's trailing control is Stop.
  *   It drops to false on the first streamed chunk, exactly as the old
  *   `agentTyping` flag in `ChatScreen` did.
+ * @property liveThinking Dua AI's thought summary streamed so far for the
+ *   pending reply (`thinking` events), shown open above the typing bubble.
+ *   It moves onto the reply bubble with the first text chunk.
  * @property selectedMode one of [ChatModes]. The Dua AI composer's mode chip
  *   shows and picks it, and a Dua AI send carries it as `agentMode`
  *   ([ChatModes.wireValue]); other threads do not send it.
@@ -38,6 +41,7 @@ data class ChatUiState(
     val messages: List<SavedMessage> = emptyList(),
     val isStreaming: Boolean = false,
     val progressStatus: String? = null,
+    val liveThinking: String = "",
     val pendingApprovals: List<PendingAgentApproval> = emptyList(),
     val isLoadingHistory: Boolean = false,
     val selectedMode: String = ChatModes.AUTO,

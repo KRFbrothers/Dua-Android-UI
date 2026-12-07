@@ -110,6 +110,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.ExpandMore
+import ai.duagenai.design.core.designsystem.TeamilyMotion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -284,6 +294,10 @@ sealed interface Message {
  *
  * It is `Parcelable` by hand rather than with `@Parcelize` so the file does not
  * depend on the kotlin-parcelize plugin being applied in the consuming module.
+ *
+ * [thinking] is Dua AI's streamed thought summary for this reply, shown in the
+ * collapsed Thought card. It lives only while the app runs: it is not written
+ * to the Parcel and the server does not store it.
  */
 data class SavedMessage(
     val who: String,
@@ -291,6 +305,7 @@ data class SavedMessage(
     val time: String,
     val agentId: String? = null,
     val agentName: String? = null,
+    val thinking: String = "",
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -799,6 +814,7 @@ fun ChatScreen(
     val messages = uiState.messages
     val agentTyping = uiState.isStreaming
     val progressStatus = uiState.progressStatus
+    val liveThinking = uiState.liveThinking
     val pendingApprovals = uiState.pendingApprovals
     val contextChips = uiState.contextChips
     val errorText = uiState.errorMessage.orEmpty()
@@ -1265,7 +1281,7 @@ fun ChatScreen(
                     }
                 }
                 if (agentTyping) {
-                    item { TypingBubble(chatTitle, statusLabel = progressStatus) }
+                    item { TypingBubble(chatTitle, statusLabel = progressStatus, thinking = liveThinking) }
                 }
             }
             // Teamily's round "scroll to bottom" button. It shows once at least
@@ -1625,6 +1641,7 @@ internal fun formatAttachmentSize(bytes: Long): String = when {
 private fun TypingBubble(
     chatTitle: String,
     statusLabel: String? = null,
+    thinking: String = "",
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val activeStatus = statusLabel?.takeIf { it.isNotBlank() }
@@ -1640,6 +1657,12 @@ private fun TypingBubble(
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
         Spacer(Modifier.width(spacing.smd))
+        Column {
+        // Dua AI's live thought summary sits above the typing pill, open.
+        if (thinking.isNotBlank()) {
+            ThoughtCard(thought = thinking, isThinkingActive = true)
+            Spacer(Modifier.height(spacing.sm))
+        }
         Surface(
             shape = DuaGenAITheme.shapes.agentBubble,
             color = MaterialTheme.colorScheme.surface,
@@ -1672,6 +1695,125 @@ private fun TypingBubble(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+        }
+    }
+}
+
+/**
+ * Dua AI's thought summary (the `thinking` stream events), ported from the
+ * zip's `ThoughtAccordionCard`: open while Dua AI is thinking, closed once the
+ * answer starts, and a tap opens or closes it. The body renders through
+ * [ChatMarkdown], like the answer.
+ */
+@Composable
+private fun ThoughtCard(
+    thought: String,
+    isThinkingActive: Boolean,
+) {
+    if (thought.isBlank()) return
+    val reduceMotion = rememberReduceMotion()
+    var expanded by rememberSaveable { mutableStateOf(isThinkingActive) }
+    var userToggled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isThinkingActive) {
+        if (!userToggled) expanded = isThinkingActive
+    }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, 220),
+        label = "thoughtChevron",
+    )
+    val pulseAlpha = if (isThinkingActive && !reduceMotion) {
+        val pulse = rememberInfiniteTransition(label = "thoughtPulse")
+        val alpha by pulse.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(750), RepeatMode.Reverse),
+            label = "thoughtPulseAlpha",
+        )
+        alpha
+    } else {
+        1f
+    }
+    Surface(
+        modifier = Modifier
+            .widthIn(max = 296.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button) {
+                userToggled = true
+                expanded = !expanded
+            }
+            .testTag("chat_thought_card"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            1.dp,
+            if (isThinkingActive) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.alpha(pulseAlpha),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Psychology,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(
+                            if (isThinkingActive) R.string.chat_thinking else R.string.chat_thought_process,
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Outlined.ExpandMore,
+                    contentDescription = stringResource(
+                        if (expanded) R.string.chat_thoughts_collapse_cd else R.string.chat_thoughts_expand_cd,
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .rotate(chevronRotation),
+                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(TeamilyMotion.tweenOrSnap(reduceMotion, 220)) +
+                    fadeIn(TeamilyMotion.tweenOrSnap(reduceMotion, 180)),
+                exit = shrinkVertically(TeamilyMotion.tweenOrSnap(reduceMotion, 200)) +
+                    fadeOut(TeamilyMotion.tweenOrSnap(reduceMotion, 150)),
+            ) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    SelectionContainer {
+                        ChatMarkdown(
+                            raw = thought.trim(),
+                            modifier = Modifier
+                                .padding(14.dp)
+                                .testTag("chat_thought_body"),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1948,6 +2090,11 @@ private fun AgentBubble(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = spacing.xxs),
                 )
+                Spacer(Modifier.height(spacing.sm))
+            }
+            // Dua AI's own reply keeps its thought summary, closed.
+            if (msg.agentId == null && msg.thinking.isNotBlank()) {
+                ThoughtCard(thought = msg.thinking, isThinkingActive = false)
                 Spacer(Modifier.height(spacing.sm))
             }
             Surface(
