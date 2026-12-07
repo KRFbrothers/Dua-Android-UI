@@ -17,6 +17,8 @@
     <string name="create_agent_action">Create</string>
     <string name="create_agent_name_label">Name</string>
     <string name="create_agent_shape_label">Shape</string>
+    <string name="create_agent_team_title">Team agent</string>
+    <string name="create_agent_team_summary">Share it with your friends. They can chat with it but never see its prompt or model.</string>
     <!-- Dua home composer: Attach / Voice are not wired yet. Also used for
          Profile picture sources that are not built yet. -->
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
@@ -1057,5 +1059,8 @@
     <string name="search_meta_chat">Chat</string>
     <string name="search_meta_agent">Agent</string>
     <string name="search_meta_space">Space · %1$s</string>
+    <!-- Agent kind badge (backend `kind`) -->
+    <string name="agent_kind_personal">Personal</string>
+    <string name="agent_kind_team">Team</string>
     <string name="next_actions_add_prompt">Help me add a new task to my next actions.</string>
 </resources>

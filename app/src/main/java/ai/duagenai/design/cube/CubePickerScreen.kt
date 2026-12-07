@@ -29,6 +29,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -104,6 +105,7 @@ import kotlin.math.sin
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.duaFieldColors
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.foundation.layout.ColumnScope
@@ -134,6 +136,11 @@ fun CreateAgentScreen(
     onCancel: () -> Unit = {},
     /** Non-null shows "describe it in one line" and writes the agent's prompt with [name] and the description. */
     onGeneratePrompt: (suspend (description: String, name: String) -> String)? = null,
+    /**
+     * Non-null shows the "Team agent" switch (only the Dua AI owner may make
+     * one). With the switch on, Create calls this instead of [onCreate].
+     */
+    onCreateTeam: ((name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -143,6 +150,7 @@ fun CreateAgentScreen(
     var swatch by rememberSaveable { mutableStateOf(AgentSwatch.DEFAULT) }
     var description by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
+    var team by rememberSaveable { mutableStateOf(false) }
     var generating by remember { mutableStateOf(false) }
     var generateFailed by remember { mutableStateOf(false) }
     val generateScope = rememberCoroutineScope()
@@ -176,7 +184,10 @@ fun CreateAgentScreen(
         },
         bottomBar = {
             DuaButton(
-                onClick = { onCreate(name.trim(), silhouette, swatch, description.trim(), prompt.trim()) },
+                onClick = {
+                    val create = onCreateTeam?.takeIf { team } ?: onCreate
+                    create(name.trim(), silhouette, swatch, description.trim(), prompt.trim())
+                },
                 enabled = canCreate,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -391,6 +402,20 @@ fun CreateAgentScreen(
             }
 
             Spacer(Modifier.height(spacing.lg))
+
+            if (onCreateTeam != null) {
+                CreateAgentCard {
+                    DuaSwitchRow(
+                        title = stringResource(R.string.create_agent_team_title),
+                        summary = stringResource(R.string.create_agent_team_summary),
+                        checked = team,
+                        onCheckedChange = { team = it },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.testTag("create_agent_team"),
+                    )
+                }
+                Spacer(Modifier.height(spacing.lg))
+            }
 
             // The 15 shapes, 5 per row, wrapping on a narrow phone. Thumbnails have no eyes.
             CreateAgentCard {

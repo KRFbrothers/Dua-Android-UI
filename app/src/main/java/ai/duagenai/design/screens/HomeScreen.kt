@@ -2673,13 +2673,20 @@ private fun AgentCard(
                     .weight(1f)
                     .padding(horizontal = spacing.s12),
             ) {
-                Text(
-                    text = agent.name,
-                    style = DuaGenAITextStyles.cardTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = agent.name,
+                        style = DuaGenAITextStyles.cardTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    // Personal or Team, from the backend's `kind`; the official agent has neither.
+                    if (!agent.isOfficial) {
+                        AgentKindBadge(team = agent.isTeam, modifier = Modifier.padding(start = spacing.smd))
+                    }
+                }
                 Text(
                     text = agent.description.ifBlank { stringResource(R.string.agents_mode_label, agent.mode) },
                     style = DuaGenAITextStyles.cardBody,
@@ -2697,6 +2704,23 @@ private fun AgentCard(
             }
         }
     }
+}
+
+/** A small pill: "Team" in primaryContainer for a shared team agent, "Personal" in surfaceVariant. */
+@Composable
+internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val spacing = LocalDuaGenAISpacing.current
+    Text(
+        text = stringResource(if (team) R.string.agent_kind_team else R.string.agent_kind_personal),
+        style = MaterialTheme.typography.labelSmall,
+        color = if (team) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = modifier
+            .background(if (team) scheme.primaryContainer else scheme.surfaceVariant, CircleShape)
+            .padding(horizontal = spacing.smd, vertical = spacing.xxs)
+            .testTag(if (team) "agent_kind_team" else "agent_kind_personal"),
+    )
 }
 
 /**
