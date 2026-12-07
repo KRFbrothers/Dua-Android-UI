@@ -1,5 +1,9 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.gestures.scrollBy
 import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatTranscriptStore
@@ -367,6 +371,9 @@ internal const val AGENT_REPLY =
 /** The clock label a freshly sent message carries, e.g. "9:41 AM". */
 internal fun nowLabel(): String =
     java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date())
+
+/** Larger than any thread, so a scroll by it always lands on the end. */
+private const val SCROLL_TO_END_PX = 1_000_000f
 
 /**
  * Lightweight chat markdown so an agent reply does not show raw `* **Heading:**`.
@@ -1061,8 +1068,29 @@ fun ChatScreen(
 
     // Keep the newest message in view. Keyed on the row count so it fires when a
     // message is added (and when the typing row or the error bubble appears).
+    var followBottom by remember(chatId) { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect {
+            if (it is DragInteraction.Start) followBottom = false
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { !listState.isScrollInProgress && !listState.canScrollForward }
+            .collect { atBottom -> if (atBottom) followBottom = true }
+    }
     LaunchedEffect(rows, errorText) {
-        if (rows > 0) listState.animateScrollToItem(rows - 1)
+        if (rows > 0) {
+            followBottom = true
+            listState.animateScrollToItem(rows - 1)
+            listState.scrollBy(SCROLL_TO_END_PX)
+        }
+    }
+    // A streaming reply grows without adding a row.
+    LaunchedEffect(messages.lastOrNull()?.text, liveThinking, progressStatus) {
+        if (followBottom && rows > 0) {
+            withFrameNanos { }
+            listState.scrollBy(SCROLL_TO_END_PX)
+        }
     }
 
     // The chat page (Stitch "Dua AI Chat"): the plain M3 background. The
@@ -1118,7 +1146,7 @@ fun ChatScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 // The green dot means "this agent is always on".
                                 // A group has no agent, so it draws no dot.
-                                if (!isGroup) {
+                                if (!isGroup && isOfficialAgent) {
                                     Box(
                                         modifier = Modifier
                                             .size(6.dp)
@@ -1128,11 +1156,13 @@ fun ChatScreen(
                                     Spacer(Modifier.width(spacing.xs))
                                 }
                                 Text(
-                                    text = if (isGroup) {
-                                        stringResource(R.string.chat_group_members)
-                                    } else {
-                                        stringResource(R.string.chat_agent_always_on)
-                                    },
+                                    text = stringResource(
+                                        when {
+                                            isGroup -> R.string.chat_group_members
+                                            isOfficialAgent -> R.string.chat_agent_always_on
+                                            else -> R.string.chat_personal_subtitle
+                                        },
+                                    ),
                                     style = DuaGenAITextStyles.meta,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

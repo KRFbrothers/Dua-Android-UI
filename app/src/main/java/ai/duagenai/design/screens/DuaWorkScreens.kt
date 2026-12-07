@@ -1311,8 +1311,8 @@ fun DuaAgentWorkspaceScreen(
                     ConversationRow(
                         c = c,
                         title = item.title,
-                        subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
-                        time = item.lastMessageAt,
+                        subtitle = chatRowSubtitle(item, tapToOpen),
+                        time = formatChatTime(item.lastMessageAt),
                         onClick = { onOpenConversation(item.id, item.title) },
                         avatar = { PandaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
                     )
@@ -1450,8 +1450,8 @@ fun DuaAgentOverviewScreen(
                     ConversationRow(
                         c = c,
                         title = item.title,
-                        subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
-                        time = item.lastMessageAt,
+                        subtitle = chatRowSubtitle(item, tapToOpen),
+                        time = formatChatTime(item.lastMessageAt),
                         onClick = { onOpenConversation(item.id, item.title) },
                         avatar = { PandaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
                     )

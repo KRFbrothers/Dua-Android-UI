@@ -429,7 +429,8 @@ fun ChatBar(
                     }
                     Spacer(Modifier.weight(1f))
                     if (showEmoji && onEmojiClick != null) {
-                        ComposerDivider()
+                        // Without Skills this would box in an empty slot.
+                        if (onSkillsClick != null) ComposerDivider()
                         ComposerIconButton(
                             icon = Icons.Outlined.EmojiEmotions,
                             contentDescription = emojiCd,

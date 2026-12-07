@@ -477,6 +477,7 @@ class ChatViewModel(
 
     private fun setFailure(errorMessage: String?, failedPrompt: String?) {
         saved[KEY_ERROR] = errorMessage
+        transcriptStore.setFailed(chatId, errorMessage != null)
         saved[KEY_RETRY] = failedPrompt
         _uiState.update { it.copy(errorMessage = errorMessage, failedPrompt = failedPrompt) }
     }

@@ -1,5 +1,7 @@
 package ai.duagenai.design.nav
 
+import ai.duagenai.design.screens.LocalFailedChatIds
+import androidx.compose.runtime.collectAsState
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -744,6 +746,7 @@ fun DuaGenAINavHost(
             )
         },
     ) {
+        val failedChatIds by transcriptStore.failedChats.collectAsState()
         val navGraph: NavGraphBuilder.() -> Unit = {
             composable(DuaGenAIRoutes.HOME) {
                 HomeRoute(
@@ -1485,60 +1488,62 @@ fun DuaGenAINavHost(
         }.isSuccess
         val reduceMotion = rememberReduceMotion()
 
-        if (isRobolectric) {
-            NavHost(
-                navController = navController,
-                startDestination = DuaGenAIRoutes.HOME,
-                modifier = Modifier.fillMaxSize(),
-                builder = navGraph,
-            )
-        } else {
-            NavHost(
-                navController = navController,
-                startDestination = DuaGenAIRoutes.HOME,
-                modifier = Modifier.fillMaxSize(),
-                enterTransition = {
-                    if (reduceMotion) {
-                        EnterTransition.None
-                    } else {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(250),
-                        ) + fadeIn(animationSpec = tween(250))
-                    }
-                },
-                exitTransition = {
-                    if (reduceMotion) {
-                        ExitTransition.None
-                    } else {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(250),
-                        ) + fadeOut(animationSpec = tween(250))
-                    }
-                },
-                popEnterTransition = {
-                    if (reduceMotion) {
-                        EnterTransition.None
-                    } else {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = tween(250),
-                        ) + fadeIn(animationSpec = tween(250))
-                    }
-                },
-                popExitTransition = {
-                    if (reduceMotion) {
-                        ExitTransition.None
-                    } else {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = tween(250),
-                        ) + fadeOut(animationSpec = tween(250))
-                    }
-                },
-                builder = navGraph,
-            )
+        CompositionLocalProvider(LocalFailedChatIds provides failedChatIds) {
+            if (isRobolectric) {
+                NavHost(
+                    navController = navController,
+                    startDestination = DuaGenAIRoutes.HOME,
+                    modifier = Modifier.fillMaxSize(),
+                    builder = navGraph,
+                )
+            } else {
+                NavHost(
+                    navController = navController,
+                    startDestination = DuaGenAIRoutes.HOME,
+                    modifier = Modifier.fillMaxSize(),
+                    enterTransition = {
+                        if (reduceMotion) {
+                            EnterTransition.None
+                        } else {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = tween(250),
+                            ) + fadeIn(animationSpec = tween(250))
+                        }
+                    },
+                    exitTransition = {
+                        if (reduceMotion) {
+                            ExitTransition.None
+                        } else {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = tween(250),
+                            ) + fadeOut(animationSpec = tween(250))
+                        }
+                    },
+                    popEnterTransition = {
+                        if (reduceMotion) {
+                            EnterTransition.None
+                        } else {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = tween(250),
+                            ) + fadeIn(animationSpec = tween(250))
+                        }
+                    },
+                    popExitTransition = {
+                        if (reduceMotion) {
+                            ExitTransition.None
+                        } else {
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = tween(250),
+                            ) + fadeOut(animationSpec = tween(250))
+                        }
+                    },
+                    builder = navGraph,
+                )
+            }
         }
     }
     }
