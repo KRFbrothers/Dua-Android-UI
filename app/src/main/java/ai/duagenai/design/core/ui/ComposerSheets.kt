@@ -144,7 +144,7 @@ val ADK_BUILT_IN_TOOLS: List<String> = listOf(
 )
 
 /** Which composer sheet is open. Stored by name so `rememberSaveable` can keep it. */
-enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills, AgentMode }
+enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills, AgentMode, ChatInfo }
 
 /**
  * The Quick Action sheet (`QuickActionSheet`). Matches the 5-section layout:
@@ -1013,6 +1013,38 @@ private fun AgentModeOptionRows(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * The chat info drawer (Dua AI thread): a bottom sheet with the "Reply language" choice. The first row,
+ * Auto (empty id), follows the language the user writes in; the others ask the engine to reply in that language.
+ * A tap selects and closes.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ComposerChatInfoSheet(
+    options: List<AgentModeOption>,
+    selectedLanguage: String?,
+    onSelectLanguage: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        SheetColumn(title = stringResource(R.string.chat_info_title)) {
+            SheetSectionLabel(stringResource(R.string.chat_reply_language))
+            AgentModeOptionRows(
+                options = options,
+                selected = selectedLanguage.orEmpty(),
+                onSelect = { id -> onSelectLanguage(id.takeIf { it.isNotEmpty() }) },
+            )
         }
     }
 }

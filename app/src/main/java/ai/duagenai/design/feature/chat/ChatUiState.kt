@@ -4,6 +4,7 @@ import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.PendingAgentApproval
+import ai.duagenai.design.data.REPLY_LANGUAGES
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.screens.SavedMessage
 import androidx.compose.runtime.Immutable
@@ -69,6 +70,8 @@ data class ChatUiState(
     val savingMemoryFacts: Set<String> = emptySet(),
     /** MCP server names the engine has configured; null until the MCP sheet first asks. */
     val connectors: List<String>? = null,
+    /** The chat info drawer's reply language (one of [ChatReplyLanguages.all]); null = follow the user's language. */
+    val replyLanguage: String? = null,
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming
@@ -141,6 +144,17 @@ object ChatThinkingLevels {
 
     /** The engine's `thinkingLevel` for [level], or null when none is chosen. */
     fun wireValue(level: String?): String? = level.takeIf { it in all }
+}
+
+/**
+ * The reply languages the chat info drawer offers, matching the engine's `REPLY_LANGUAGES`
+ * (Dua-Backend `app.py`). A fixed list, never free text. Null means the reply follows the user's language.
+ */
+object ChatReplyLanguages {
+    val all: List<String> = REPLY_LANGUAGES
+
+    /** The engine's `replyLanguage` for [language], or null when none is chosen. */
+    fun wireValue(language: String?): String? = language.takeIf { it in all }
 }
 
 /**
