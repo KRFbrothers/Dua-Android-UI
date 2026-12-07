@@ -3055,7 +3055,7 @@ private fun MentionSuggestions(agents: List<AgentItem>, draftState: TextFieldSta
                 modifier = Modifier.minTouchTarget(),
             ) {
                 Text(
-                    text = "@$tag",
+                    text = stringResource(R.string.chat_mention_tag, tag),
                     style = DuaGenAITextStyles.rowTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
