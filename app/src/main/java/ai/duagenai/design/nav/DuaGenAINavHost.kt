@@ -75,6 +75,7 @@ import ai.duagenai.design.cube.AgentSwatch
 import ai.duagenai.design.cube.CreateAgentScreen
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
@@ -1058,6 +1059,13 @@ fun DuaGenAINavHost(
                     onClearHistory = { transcriptStore.clear(id) },
                     // A team agent a friend sees is read only (`editable: false`): no delete.
                     canDelete = isUserMadeAgent(id) && remoteAgents.firstOrNull { it.id == id }?.editable != false,
+                    // The agent's own bot. Dua AI keeps its panda until its owner picks a look.
+                    avatar = remoteAgents.firstOrNull { it.id == id }?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
+                    canEditLook = remoteAgents.firstOrNull { it.id == id }?.editable == true,
+                    onSaveLook = { look ->
+                        val agent = remoteAgents.firstOrNull { it.id == id }
+                        agent != null && agentsRepository.update(agent.copy(avatar = look)) is WriteResult.Success
+                    },
                     onDelete = {
                         // Only made agents reach here: drop ITS line (by stable
                         // id, so no other agent shifts), its transcript and its
