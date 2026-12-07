@@ -52,6 +52,27 @@ class HomeScreenTest {
     }
 
     @Test
+    fun chatRowTimeIsShortAndPreviewHasNoMarkdown() {
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val now = java.util.Date(1796672400000L) // 2026-12-07T19:40:00Z
+        assertEquals("7:29 PM", formatChatTime("2026-12-07T19:29:48.830326+00:00", now, utc))
+        assertEquals("2 Dec", formatChatTime("2026-12-02T12:25:43Z", now, utc))
+        assertEquals("3 Jan 2025", formatChatTime("2025-01-03T08:00:00+00:00", now, utc))
+        assertEquals("", formatChatTime("", now, utc))
+        assertEquals("TL;DR: done now", chatPreviewText("## **TL;DR:** done\n`now`"))
+    }
+
+    @Test
+    fun theStoreMarksAFailedChatUnderBothItsIds() {
+        val store = ai.duagenai.design.data.ChatTranscriptStore()
+        val uuid = "123e4567-e89b-12d3-a456-426614174000"
+        store.setFailed(uuid, true)
+        assertEquals(setOf(uuid), store.failedChats.value)
+        store.setFailed(uuid, false)
+        assertEquals(emptySet<String>(), store.failedChats.value)
+    }
+
+    @Test
     fun tapOnOrbOpensDuaAi() {
         home(dark = false)
         compose.onNodeWithTag("home_orb_fab").assertIsDisplayed().performClick()

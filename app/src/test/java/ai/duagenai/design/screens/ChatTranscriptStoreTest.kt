@@ -1621,6 +1621,36 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
+    fun `the thread follows a reply that grows while it streams`() {
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChatUiState(
+                chatId = AGENT_CHAT_ID,
+                chatTitle = "Dua AI",
+                messages = listOf(
+                    SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                    SavedMessage(SavedMessage.AGENT, "Start.", "10:00"),
+                ),
+                isOfficialAgent = true,
+            ),
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                ChatScreen(uiState = state.value, draftState = TextFieldState(), snackbarHostState = SnackbarHostState())
+            }
+        }
+        compose.waitForIdle()
+        val long = (1..120).joinToString("\n") { "Line $it of the plan." }
+        state.value = state.value.copy(
+            messages = state.value.messages.dropLast(1) + SavedMessage(SavedMessage.AGENT, long, "10:00"),
+        )
+        compose.waitForIdle()
+        val range = compose.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction())[0]
+            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("the list never scrolled", range.value() > 0f)
+        assertEquals(range.maxValue(), range.value(), 0.5f)
+    }
+
+    @Test
     fun `replyLanguage goes only on a Dua AI engine body and only when listed`() {
         val bodies = mutableListOf<String?>()
         val transport = HttpTransport { _, _, body, _ ->

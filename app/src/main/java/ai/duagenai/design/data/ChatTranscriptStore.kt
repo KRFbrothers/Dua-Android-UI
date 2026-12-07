@@ -61,6 +61,16 @@ class ChatTranscriptStore : ViewModel() {
     /** Every thread's transcript. Read by the screen; written only here. */
     val threads: StateFlow<Map<String, List<SavedMessage>>> = _threads.asStateFlow()
 
+    private val _failedChats = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Chats whose last send failed, by chat id and server conversation id. In memory only. */
+    val failedChats: StateFlow<Set<String>> = _failedChats.asStateFlow()
+
+    fun setFailed(chatId: String, failed: Boolean) {
+        val ids = setOfNotNull(chatId, serverConversationId(chatId))
+        _failedChats.value = if (failed) _failedChats.value + ids else _failedChats.value - ids
+    }
+
     /**
      * The messages of [chatId], seeded with [seed] the first time the thread is
      * opened.

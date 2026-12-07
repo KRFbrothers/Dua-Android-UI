@@ -15,6 +15,11 @@
 
 package ai.duagenai.design.screens
 
+import java.util.TimeZone
+import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
+import androidx.compose.runtime.compositionLocalOf
 import ai.duagenai.design.feature.home.HomeFilter
 import ai.duagenai.design.feature.home.visibleHomeConversations
 import ai.duagenai.design.data.ConversationItem
@@ -872,7 +877,7 @@ private fun ModeToggle(
 /** Official pinned agent identity (Dua AI). Copy in UI reads from `strings.xml`. */
 internal const val DUA_AI_TITLE = "Dua AI"
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
-internal const val DUA_AI_HERO_SUBTITLE = "[Custom Message]"
+internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua Gen AI"
 internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agent of Dua Gen AI"
 
 /**
@@ -1756,8 +1761,8 @@ private fun AgentHomeList(
                         val item = regularChats[index]
                         CanvasChatRow(
                             title = item.title,
-                            subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
-                            time = item.lastMessageAt,
+                            subtitle = chatRowSubtitle(item, tapToOpen),
+                            time = formatChatTime(item.lastMessageAt),
                             onClick = { onOpenListedChat(item.id, item.title) },
                         ) {
                             ChatAvatar(
@@ -1815,8 +1820,8 @@ private fun AgentHomeHeaderBlock(
                 pinnedChats.forEach { item ->
                     CanvasChatRow(
                         title = item.title,
-                        subtitle = item.lastMessagePreview.ifBlank { tapToOpen },
-                        time = item.lastMessageAt,
+                        subtitle = chatRowSubtitle(item, tapToOpen),
+                        time = formatChatTime(item.lastMessageAt),
                         onClick = { onOpenListedChat(item.id, item.title) },
                     ) {
                         ChatAvatar(
@@ -2392,4 +2397,44 @@ private fun HomeAgentErrorDark() = DuaGenAITheme(darkTheme = true) {
         mode = HomeMode.Agent,
         conversationsState = ConversationsUiState.Error("Conversations load nahi ho paye."),
     )
+}
+
+/** Ids of chats whose last send failed (see `ChatTranscriptStore.failedChats`). */
+internal val LocalFailedChatIds = compositionLocalOf { emptySet<String>() }
+
+@Composable
+internal fun chatRowSubtitle(item: ConversationItem, emptyText: String): String =
+    if (item.id in LocalFailedChatIds.current) {
+        stringResource(R.string.home_last_message_failed)
+    } else {
+        chatPreviewText(item.lastMessagePreview).ifBlank { emptyText }
+    }
+
+/** The server preview is raw markdown; a list row shows it as one plain line. */
+internal fun chatPreviewText(raw: String): String {
+    val noBlockMarks = raw.lineSequence().joinToString(" ") { it.trim().replace(Regex("^(#{1,6}|>)\\s+"), "") }
+    return formatChatMarkdown(noBlockMarks).text.replace("```", "").replace("**", "").trim()
+}
+
+/**
+ * Today shows the time, this year the day, older the date. A value that is not
+ * an ISO timestamp is shown as it is.
+ */
+internal fun formatChatTime(
+    raw: String,
+    now: Date = Date(),
+    zone: TimeZone = TimeZone.getDefault(),
+): String {
+    // SimpleDateFormat (minSdk 24) cannot read microseconds, so drop the fraction.
+    val iso = raw.replace(Regex("\\.\\d+"), "")
+    val at = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(iso) }.getOrNull()
+        ?: return raw
+    fun format(pattern: String, date: Date) =
+        SimpleDateFormat(pattern, Locale.US).apply { timeZone = zone }.format(date)
+    val pattern = when {
+        format("yyyyMMdd", at) == format("yyyyMMdd", now) -> "h:mm a"
+        format("yyyy", at) == format("yyyy", now) -> "d MMM"
+        else -> "d MMM yyyy"
+    }
+    return format(pattern, at)
 }

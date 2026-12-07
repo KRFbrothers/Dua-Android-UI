@@ -5297,7 +5297,7 @@ class DuaGenAINavHostTest {
     fun aPersonsThreadHasNoAgentPill() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_david_park" })
-        assertVisible(CHAT_MARKER)
+        assertVisible("Personal chat")
         assertNotVisible("Invite")
     }
 
