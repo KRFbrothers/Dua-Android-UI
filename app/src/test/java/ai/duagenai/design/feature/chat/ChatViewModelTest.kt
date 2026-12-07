@@ -723,6 +723,70 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `Dua AI tool-loop steps join the Thought card once per step id and move onto the reply`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
+            ): String {
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                onProgress(ChatProgressEvent("plan", "Planning…"))
+                onProgress(ChatProgressEvent("search", "Searching the web…"))
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                onProgress(ChatProgressEvent("search", "Searching the web", "done"))
+                onThinking(null, null, "Compare karte hain.")
+                gate.await()
+                onChunk(null, null, "Done!")
+                onAgentDone(null, null)
+                return "Done!"
+            }
+        }
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.send("compare", emptySet())
+        runCurrent()
+
+        assertEquals(
+            listOf("plan", "search"),
+            vm.uiState.value.liveSteps.map { it.step },
+        )
+        assertEquals(
+            "- Planning…\n- Searching the web\n\nCompare karte hain.",
+            vm.uiState.value.liveCardText,
+        )
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.liveSteps.isEmpty())
+        assertEquals(
+            "- Planning…\n- Searching the web\n\nCompare karte hain.",
+            vm.uiState.value.messages.last().thinking,
+        )
+    }
+
+    @Test
     fun `approval events render inline and reviewApproval transitions to server outcome`() = runTest(dispatcher) {
         var submitted: Pair<String, Boolean>? = null
         val source = object : ChatDataSource {

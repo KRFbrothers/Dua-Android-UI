@@ -817,7 +817,7 @@ fun ChatScreen(
     val messages = uiState.messages
     val agentTyping = uiState.isStreaming
     val progressStatus = uiState.progressStatus
-    val liveThinking = uiState.liveThinking
+    val liveThinking = uiState.liveCardText
     val pendingApprovals = uiState.pendingApprovals
     val contextChips = uiState.contextChips
     val errorText = uiState.errorMessage.orEmpty()

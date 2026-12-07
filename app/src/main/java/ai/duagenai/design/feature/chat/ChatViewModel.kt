@@ -5,6 +5,7 @@ import ai.duagenai.design.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.data.CONTEXT_ACTION_REMEMBER
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatFilePayload
+import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
@@ -455,8 +456,16 @@ class ChatViewModel(
         _uiState.update {
             val nextProgress = if (value) it.progressStatus else null
             val nextThinking = if (value) it.liveThinking else ""
-            if (it.isStreaming == value && it.progressStatus == nextProgress && it.liveThinking == nextThinking) it
-            else it.copy(isStreaming = value, progressStatus = nextProgress, liveThinking = nextThinking)
+            val nextSteps = if (value) it.liveSteps else emptyList()
+            if (it.isStreaming == value && it.progressStatus == nextProgress && it.liveThinking == nextThinking &&
+                it.liveSteps == nextSteps
+            ) it
+            else it.copy(
+                isStreaming = value,
+                progressStatus = nextProgress,
+                liveThinking = nextThinking,
+                liveSteps = nextSteps,
+            )
         }
     }
 
@@ -474,6 +483,12 @@ class ChatViewModel(
             transcriptStore.appendThinking(chatId, delta)
             syncMessages()
         }
+    }
+
+    /** One entry per step id: a later event (e.g. its `done` label) replaces the earlier one in place. */
+    private fun upsertStep(steps: List<ChatProgressEvent>, event: ChatProgressEvent): List<ChatProgressEvent> {
+        val index = steps.indexOfFirst { it.step == event.step }
+        return if (index < 0) steps + event else steps.toMutableList().also { it[index] = event }
     }
 
     private fun updateApproval(
@@ -613,7 +628,7 @@ class ChatViewModel(
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
         val viaApi = official && mentionsOtherAgent(text)
-        _uiState.update { it.copy(agentSuggestion = null, liveThinking = "") }
+        _uiState.update { it.copy(agentSuggestion = null, liveThinking = "", liveSteps = emptyList()) }
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
         val history = chatHistoryBefore(
@@ -688,7 +703,7 @@ class ChatViewModel(
                         onChunk = { agentId, agentName, delta ->
                             streamedAny = true
                             // The live thoughts move onto the reply bubble that starts here.
-                            val thoughts = if (agentId == null) _uiState.value.liveThinking else ""
+                            val thoughts = if (agentId == null) _uiState.value.liveCardText else ""
                             setStreaming(false)
                             transcriptStore.appendOrUpdateStreaming(
                                 chatId = chatId,
@@ -708,7 +723,14 @@ class ChatViewModel(
                                 } else if (progress.step == "wait" && !state.progressStatus.isNullOrBlank()) {
                                     state
                                 } else {
-                                    state.copy(progressStatus = progress.label)
+                                    state.copy(
+                                        progressStatus = progress.label,
+                                        liveSteps = if (official && progress.step != "wait") {
+                                            upsertStep(state.liveSteps, progress)
+                                        } else {
+                                            state.liveSteps
+                                        },
+                                    )
                                 }
                             }
                         },
