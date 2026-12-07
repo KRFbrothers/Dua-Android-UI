@@ -220,6 +220,60 @@ data class AgentActionResult(
     val tool: String = "",
 )
 
+/**
+ * One file's bytes for the AI, already base64 (no line breaks).
+ *
+ * Sent as a top-level `attachments` entry `{ name, mimeType, data }`: the
+ * Node API (`attachmentParts` in Dua-Backend `attachments.mjs`) and the
+ * engine (`decode_attachments` in `app.py`) both read that shape.
+ * [toString] never prints [base64].
+ */
+data class ChatFilePayload(
+    val name: String,
+    val mimeType: String,
+    val base64: String,
+    val byteCount: Int,
+) {
+    override fun toString(): String = "ChatFilePayload(name=$name, mimeType=$mimeType, bytes=$byteCount)"
+}
+
+/** Node `/api/chat` limits (Dua-Backend `attachmentParts`): 3 files, 2 MB total, JPEG/PNG/WebP/PDF. */
+internal const val API_MAX_FILES = 3
+internal const val API_MAX_FILE_BYTES = 2 * 1024 * 1024
+private val API_FILE_TYPES = setOf("image/jpeg", "image/png", "image/webp", "application/pdf")
+
+/**
+ * Engine limits for Dua AI: the gateway body is 5 MiB and base64 adds a
+ * third, so 3 MB of raw bytes in total; images, PDF, audio and video.
+ */
+internal const val ENGINE_MAX_FILES = 5
+internal const val ENGINE_MAX_FILE_BYTES = 3 * 1024 * 1024
+private val ENGINE_FILE_PREFIXES = listOf("image/", "application/pdf", "audio/", "video/")
+
+/**
+ * The [files] one request may carry, in order, inside the target's count,
+ * byte and type limits. A file that does not fit is left out (its text line
+ * is still in the turn), so one big file never fails the whole message.
+ */
+internal fun sendableFiles(files: List<ChatFilePayload>, engine: Boolean): List<ChatFilePayload> {
+    val maxFiles = if (engine) ENGINE_MAX_FILES else API_MAX_FILES
+    val maxBytes = if (engine) ENGINE_MAX_FILE_BYTES else API_MAX_FILE_BYTES
+    var total = 0
+    val result = mutableListOf<ChatFilePayload>()
+    for (file in files) {
+        val typeOk = if (engine) {
+            ENGINE_FILE_PREFIXES.any { file.mimeType.startsWith(it) }
+        } else {
+            file.mimeType in API_FILE_TYPES
+        }
+        if (!typeOk || file.base64.isEmpty() || file.byteCount <= 0) continue
+        if (result.size >= maxFiles || total + file.byteCount > maxBytes) continue
+        total += file.byteCount
+        result += file
+    }
+    return result
+}
+
 interface ChatDataSource {
     suspend fun sendMessage(
         chatId: String,
@@ -274,6 +328,8 @@ interface ChatDataSource {
      * @param agentMode Dua AI's composer mode as the engine's `agentMode`
      *   (`auto`, `instant`, `agentic`), or null to leave it out. Only a Dua AI
      *   thread sends it; the default drops it.
+     * @param files photos, PDFs and videos for this turn; [sendableFiles]
+     *   picks what the target accepts. The default drops them.
      */
     suspend fun streamMessage(
         chatId: String,
@@ -286,6 +342,7 @@ interface ChatDataSource {
         onProgress: (ChatProgressEvent) -> Unit = {},
         onApproval: (PendingAgentApproval) -> Unit = {},
         agentMode: String? = null,
+        files: List<ChatFilePayload> = emptyList(),
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -392,6 +449,7 @@ class RemoteChatDataSource(
         onProgress = {},
         onApproval = {},
         agentMode = null,
+        files = emptyList(),
     )
 
     override suspend fun streamMessage(
@@ -405,10 +463,12 @@ class RemoteChatDataSource(
         onProgress: (ChatProgressEvent) -> Unit,
         onApproval: (PendingAgentApproval) -> Unit,
         agentMode: String?,
+        files: List<ChatFilePayload>,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
+            files = files,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
 
@@ -488,6 +548,7 @@ class RemoteChatDataSource(
         stream: Boolean,
         conversationId: String?,
         agentMode: String? = null,
+        files: List<ChatFilePayload> = emptyList(),
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId)
         // The prior turns go first on both processes: neither backend loads the
@@ -512,6 +573,22 @@ class RemoteChatDataSource(
         // [conversationId] first. A new or local thread (`chat_…`, `dua-<uuid>`,
         // `group_<uuid>`, `made_agent_…`) omits the key instead of failing.
         chatConversationId(conversationId, chatId)?.let { payload.put("conversation_id", it) }
+
+        // The newest turn's photos/PDFs/videos: the same `{ name, mimeType, data }`
+        // shape on both processes, filtered to what that process accepts.
+        val sendable = sendableFiles(files, engine = isEngine)
+        if (sendable.isNotEmpty()) {
+            val list = JSONArray()
+            sendable.forEach { file ->
+                list.put(
+                    JSONObject()
+                        .put("name", file.name)
+                        .put("mimeType", file.mimeType)
+                        .put("data", file.base64),
+                )
+            }
+            payload.put("attachments", list)
+        }
 
         if (isEngine) {
             payload.put("skills", skillIds(skills))

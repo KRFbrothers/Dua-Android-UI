@@ -3,6 +3,8 @@ package ai.duagenai.design.feature.chat
 import ai.duagenai.design.data.AgentActionResult
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ChatDataSource
+import ai.duagenai.design.data.ChatFilePayload
+import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.PendingAgentApproval
@@ -251,8 +253,9 @@ class ChatViewModelTest {
     }
 
     /** Records the `agentMode` each send passes to the full streaming overload. */
-    private class ModeRecordingSource : ChatDataSource {
+    private class ModeRecordingSource(private val fail: Boolean = false) : ChatDataSource {
         val modes = mutableListOf<String?>()
+        val sentFiles = mutableListOf<List<ChatFilePayload>>()
         override suspend fun sendMessage(
             chatId: String,
             text: String,
@@ -271,8 +274,11 @@ class ChatViewModelTest {
             onProgress: (ChatProgressEvent) -> Unit,
             onApproval: (PendingAgentApproval) -> Unit,
             agentMode: String?,
+            files: List<ChatFilePayload>,
         ): String {
             modes += agentMode
+            sentFiles += listOf(files)
+            if (fail) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
             onChunk(null, null, "ok")
             onAgentDone(null, null)
             return "ok"
@@ -294,6 +300,23 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("auto", "instant", "agentic"), source.modes)
+    }
+
+    @Test
+    fun `an attached photo goes out as file bytes and Retry resends it`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(fail = true)
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        val photo = ChatFilePayload("cat.jpg", "image/jpeg", "AAAA", 3)
+        vm.addAttachment(ChatAttachment("cat.jpg", "[Attached photo: cat.jpg]", file = photo))
+        vm.addAttachment(ChatAttachment("notes.txt", "[Attached file: notes.txt]\n```\nhi\n```"))
+
+        assertTrue(vm.send("what is this?", emptySet()))
+        advanceUntilIdle()
+        vm.retryLastFailed(emptySet())
+        advanceUntilIdle()
+
+        // The text file stays inside the prompt; only the photo travels as bytes, on the send and the Retry.
+        assertEquals(listOf(listOf(photo), listOf(photo)), source.sentFiles)
     }
 
     @Test
@@ -386,6 +409,7 @@ class ChatViewModelTest {
                 onProgress: (ChatProgressEvent) -> Unit,
                 onApproval: (PendingAgentApproval) -> Unit,
                 agentMode: String?,
+                files: List<ChatFilePayload>,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -432,6 +456,7 @@ class ChatViewModelTest {
                 onProgress: (ChatProgressEvent) -> Unit,
                 onApproval: (PendingAgentApproval) -> Unit,
                 agentMode: String?,
+                files: List<ChatFilePayload>,
             ): String {
                 onApproval(
                     PendingAgentApproval(
