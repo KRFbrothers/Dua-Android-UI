@@ -410,6 +410,49 @@ class ChatTranscriptStoreTest {
         assertFalse(json.has("agentMode"))
     }
 
+    /** #4: Memory / Recall chips go out as the engine's `contextActions`, never to the Node chat. */
+    @Test
+    fun `contextActions go only on the engine body`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        runBlocking {
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID, text = "yaad rakho", skills = emptySet(), history = emptyList(),
+                conversationId = null, contextActions = listOf("remember", "recall", "remember", "bogus"),
+            )
+            source.streamMessage(
+                chatId = "chat_1", text = "hi", skills = emptySet(), history = emptyList(),
+                conversationId = null, contextActions = listOf("recall"),
+            )
+            source.streamMessage(AGENT_CHAT_ID, "plain", emptySet(), emptyList(), conversationId = null)
+        }
+        assertEquals("[\"remember\",\"recall\"]", JSONObject(bodies[0]!!).getJSONArray("contextActions").toString())
+        assertFalse(JSONObject(bodies[1]!!).has("contextActions"))
+        assertFalse(JSONObject(bodies[2]!!).has("contextActions"))
+    }
+
+    @Test
+    fun `a memory event reaches onMemoryFact and adds no text`() {
+        val facts = mutableListOf<String>()
+        val parser = ChatStreamParser(onMemoryFact = { facts += it })
+        listOf(
+            """data: {"type":"text","delta":"Noted"}""",
+            "",
+            """data: {"type":"memory","fact":"  Birthday is 5 March  "}""",
+            "",
+            """data: {"type":"memory","fact":"   "}""",
+            "",
+            """data: {"type":"done"}""",
+            "",
+        ).forEach(parser::accept)
+        assertEquals("Noted", parser.finish())
+        assertEquals(listOf("Birthday is 5 March"), facts)
+    }
+
     @Test
     fun `an agent_suggestion event reaches onSuggestion and adds no text`() {
         val suggestions = mutableListOf<AgentSuggestion>()

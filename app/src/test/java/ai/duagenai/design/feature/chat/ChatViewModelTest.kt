@@ -3,6 +3,8 @@ package ai.duagenai.design.feature.chat
 import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.AgentActionResult
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CONTEXT_ACTION_RECALL
+import ai.duagenai.design.data.CONTEXT_ACTION_REMEMBER
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatReplyException
@@ -22,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -60,6 +63,10 @@ class ChatViewModelTest {
         interrupted = "interrupted sentence",
         replyFailed = "failed sentence",
         defaultConversationTitle = "New chat",
+        memoryChip = "Memory",
+        recallChip = "Recall",
+        memorySaved = "saved sentence",
+        memorySaveFailed = "save failed sentence",
     )
 
     @Before
@@ -102,6 +109,7 @@ class ChatViewModelTest {
         source: ChatDataSource? = null,
         chatId: String = "chat_1",
         initialMessage: String? = null,
+        saveMemory: suspend (String) -> Unit = { error("saveMemory not expected") },
     ): ChatViewModel {
         val factory = viewModelFactory {
             initializer {
@@ -113,6 +121,7 @@ class ChatViewModelTest {
                     ioDispatcher = dispatcher,
                     sessionToken = { null },
                     fetchRemoteSkills = { error("signed out: never fetched") },
+                    saveMemory = saveMemory,
                 )
             }
         }
@@ -257,7 +266,9 @@ class ChatViewModelTest {
     private class ModeRecordingSource(
         private val fail: Boolean = false,
         private val suggestion: AgentSuggestion? = null,
+        private val memoryFact: String? = null,
     ) : ChatDataSource {
+        val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
         val sentFiles = mutableListOf<List<ChatFilePayload>>()
         val viaApiSends = mutableListOf<Boolean>()
@@ -282,13 +293,17 @@ class ChatViewModelTest {
             files: List<ChatFilePayload>,
             onSuggestion: (AgentSuggestion) -> Unit,
             viaApi: Boolean,
+            contextActions: List<String>,
+            onMemoryFact: (String) -> Unit,
         ): String {
             modes += agentMode
             sentFiles += listOf(files)
             viaApiSends += viaApi
+            actions += contextActions
             if (fail) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
             onChunk(null, null, "ok")
             suggestion?.let(onSuggestion)
+            memoryFact?.let(onMemoryFact)
             onAgentDone(null, null)
             return "ok"
         }
@@ -362,6 +377,91 @@ class ChatViewModelTest {
         assertTrue(mentionsOtherAgent("(@Writer) please"))
         assertFalse(mentionsOtherAgent("@dua-ai hi"))
         assertFalse(mentionsOtherAgent("no mention here"))
+    }
+
+    @Test
+    fun `Memory and Recall chips go out as contextActions on a Dua AI turn and on its Retry`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(fail = true)
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.addContextChip("Recall")
+        vm.addContextChip("Memory")
+
+        assertTrue(vm.send("mera birthday 5 March hai", emptySet()))
+        advanceUntilIdle()
+        assertTrue("chips clear on send", vm.uiState.value.contextChips.isEmpty())
+        vm.retryLastFailed(emptySet())
+        advanceUntilIdle()
+        vm.send("ab normal sawaal", emptySet())
+        advanceUntilIdle()
+
+        val both = listOf(CONTEXT_ACTION_REMEMBER, CONTEXT_ACTION_RECALL)
+        assertEquals(listOf(both, both, emptyList()), source.actions)
+    }
+
+    @Test
+    fun `an at mention turn and a normal thread never send contextActions`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.addContextChip("Memory")
+        vm.send("@Writer yaad rakhna", emptySet())
+        advanceUntilIdle()
+        val other = viewModel(source = source, chatId = "chat_1")
+        other.addContextChip("Recall")
+        other.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf(emptyList<String>(), emptyList()), source.actions)
+    }
+
+    @Test
+    fun `a proposed memory fact waits for Save and Not now drops it`() = runTest(dispatcher) {
+        val saved = mutableListOf<String>()
+        val source = ModeRecordingSource(memoryFact = "Birthday is 5 March")
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID, saveMemory = { saved += it })
+        val events = mutableListOf<ChatUiEvent>()
+        val collector = launch { vm.events.collect { events += it } }
+
+        vm.send("mera birthday 5 March hai", emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf("Birthday is 5 March"), vm.uiState.value.pendingMemoryFacts)
+        assertTrue("nothing saved before Save", saved.isEmpty())
+
+        vm.saveMemoryFact("Birthday is 5 March")
+        advanceUntilIdle()
+        assertEquals(listOf("Birthday is 5 March"), saved)
+        assertTrue(vm.uiState.value.pendingMemoryFacts.isEmpty())
+        assertEquals(ChatUiEvent.ShowSnackbar("saved sentence"), events.last())
+
+        vm.send("ek aur baat", emptySet())
+        advanceUntilIdle()
+        vm.dismissMemoryFact("Birthday is 5 March")
+        assertTrue(vm.uiState.value.pendingMemoryFacts.isEmpty())
+        assertEquals(1, saved.size)
+        collector.cancel()
+    }
+
+    @Test
+    fun `a failed memory save keeps the card and says so`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(memoryFact = "Likes chai")
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID, saveMemory = { throw IllegalStateException("down") })
+        val events = mutableListOf<ChatUiEvent>()
+        val collector = launch { vm.events.collect { events += it } }
+        vm.send("mujhe chai pasand hai", emptySet())
+        advanceUntilIdle()
+        vm.saveMemoryFact("Likes chai")
+        advanceUntilIdle()
+        assertEquals(listOf("Likes chai"), vm.uiState.value.pendingMemoryFacts)
+        assertTrue(vm.uiState.value.savingMemoryFacts.isEmpty())
+        assertEquals(ChatUiEvent.ShowSnackbar("save failed sentence"), events.last())
+        collector.cancel()
+    }
+
+    @Test
+    fun `a memory fact becomes a global fact memory row`() {
+        val item = memoryItemFromFact("  Likes chai  ")
+        assertTrue(item.id.matches(Regex("^mem_[0-9a-f]{20}$")))
+        assertEquals("Likes chai", item.title)
+        assertEquals("fact", item.category)
+        assertEquals("global", item.scope)
     }
 
     @Test
@@ -474,6 +574,8 @@ class ChatViewModelTest {
                 files: List<ChatFilePayload>,
                 onSuggestion: (AgentSuggestion) -> Unit,
                 viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -523,6 +625,8 @@ class ChatViewModelTest {
                 files: List<ChatFilePayload>,
                 onSuggestion: (AgentSuggestion) -> Unit,
                 viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
             ): String {
                 onApproval(
                     PendingAgentApproval(

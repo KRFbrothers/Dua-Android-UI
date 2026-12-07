@@ -48,6 +48,10 @@ data class ChatUiState(
     val remoteSkills: List<SkillItem>? = null,
     /** Dua AI's suggested agent after its last reply (Dua AI threads only), until the next send. */
     val agentSuggestion: AgentSuggestion? = null,
+    /** Facts Dua AI's `remember` proposed, each shown as a "Save to Memory?" card until Save or Not now. */
+    val pendingMemoryFacts: List<String> = emptyList(),
+    /** Facts whose Save is in flight (the card's button is disabled). */
+    val savingMemoryFacts: Set<String> = emptySet(),
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming

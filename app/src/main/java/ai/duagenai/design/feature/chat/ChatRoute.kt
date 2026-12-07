@@ -83,6 +83,10 @@ fun ChatRoute(
         replyFailed = stringResource(R.string.chat_reply_failed),
         defaultConversationTitle = stringResource(R.string.chat_default_title),
         actionFailed = stringResource(R.string.chat_approval_error_generic),
+        memoryChip = stringResource(R.string.quick_actions_memory),
+        recallChip = stringResource(R.string.quick_actions_recall),
+        memorySaved = stringResource(R.string.chat_memory_saved),
+        memorySaveFailed = stringResource(R.string.chat_memory_save_failed),
     )
     val context = LocalContext.current
     val factory = remember(context) {
@@ -178,6 +182,8 @@ fun ChatRoute(
         onApproveAction = { id -> viewModel.reviewApproval(id, approve = true) },
         onRejectAction = { id -> viewModel.reviewApproval(id, approve = false) },
         onAddContextChip = viewModel::addContextChip,
+        onSaveMemoryFact = viewModel::saveMemoryFact,
+        onDismissMemoryFact = viewModel::dismissMemoryFact,
         onAddAttachment = viewModel::addAttachment,
         onRemoveContextChip = viewModel::removeContextChip,
         onShowSnackbar = viewModel::showSnackbar,

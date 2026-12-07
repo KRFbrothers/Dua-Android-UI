@@ -771,6 +771,9 @@ fun ChatScreen(
     onApproveAction: (String) -> Unit = {},
     onRejectAction: (String) -> Unit = {},
     onAddContextChip: (String) -> Unit = {},
+    /** "Save to Memory?" card: Save and Not now for one proposed fact. */
+    onSaveMemoryFact: (String) -> Unit = {},
+    onDismissMemoryFact: (String) -> Unit = {},
     onAddAttachment: (ChatAttachment) -> Unit = {},
     onRemoveContextChip: (String) -> Unit = {},
     onShowSnackbar: (String) -> Unit = {},
@@ -984,6 +987,7 @@ fun ChatScreen(
     // The list is the conversation plus pending approvals, error, and active typing/progress row.
     val rows = messages.size +
         pendingApprovals.size +
+        uiState.pendingMemoryFacts.size +
         (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
         (if (showError) 1 else 0) +
         (if (agentTyping) 1 else 0)
@@ -1227,6 +1231,14 @@ fun ChatScreen(
                         onReject = { onRejectAction(approval.id) },
                     )
                 }
+                items(uiState.pendingMemoryFacts, key = { "memory_$it" }) { fact ->
+                    MemoryFactCard(
+                        fact = fact,
+                        saving = fact in uiState.savingMemoryFacts,
+                        onSave = { onSaveMemoryFact(fact) },
+                        onDismiss = { onDismissMemoryFact(fact) },
+                    )
+                }
                 val suggestion = uiState.agentSuggestion
                 if (suggestion != null && !agentTyping) {
                     item(key = "agent_suggestion") {
@@ -1332,7 +1344,8 @@ fun ChatScreen(
             onContext = { key ->
                 sheet = ComposerSheet.None
                 val chip = contextLabels[key]
-                if (chip != null) {
+                // Memory / Recall reach Dua AI's engine only (`contextActions`); elsewhere they would do nothing.
+                if (chip != null && isOfficialAgent) {
                     if (chip !in contextChips) onAddContextChip(chip)
                 } else {
                     showComingSoon()
@@ -2149,6 +2162,69 @@ private fun AgentSuggestionCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "Save to Memory?" (#4): a fact Dua AI's `remember` tool proposed. Nothing is
+ * saved until Save; Not now drops it.
+ */
+@Composable
+private fun MemoryFactCard(
+    fact: String,
+    saving: Boolean,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier
+            .widthIn(max = 320.dp)
+            .testTag("chat_memory_fact"),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.chat_memory_save_title),
+                style = DuaGenAITextStyles.meta,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = fact,
+                style = DuaGenAITextStyles.chatBody,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = onDismiss,
+                    enabled = !saving,
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(text = stringResource(R.string.chat_memory_not_now), style = DuaGenAITextStyles.button)
+                }
+                DuaButton(
+                    onClick = onSave,
+                    enabled = !saving,
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(text = stringResource(R.string.chat_memory_save), style = DuaGenAITextStyles.button)
                 }
             }
         }

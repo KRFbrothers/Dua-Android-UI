@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.chat
 
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CONTEXT_ACTION_RECALL
+import ai.duagenai.design.data.CONTEXT_ACTION_REMEMBER
 import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatReplyException
@@ -8,7 +10,9 @@ import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.PendingAgentApproval
+import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
@@ -79,6 +83,12 @@ data class ChatStrings(
     val replyFailed: String,
     val defaultConversationTitle: String,
     val actionFailed: String = "",
+    /** The Memory and Recall chip labels, as the composer shows them (`quick_actions_memory` / `_recall`). */
+    val memoryChip: String = "",
+    val recallChip: String = "",
+    /** Snackbars after a "Save to Memory?" card's Save. */
+    val memorySaved: String = "",
+    val memorySaveFailed: String = "",
 )
 
 /**
@@ -112,6 +122,8 @@ class ChatViewModel(
     private val remoteChat: () -> ChatDataSource = { RemoteChatDataSource() },
     private val remoteConversations: () -> ConversationsDataSource = { RemoteConversationsDataSource() },
     private val fetchRemoteSkills: suspend (agentId: String?) -> List<SkillItem> = { RemoteSkillsDataSource().fetch(it) },
+    /** Saves one confirmed memory fact (`POST /api/memories`); tests inject a fake. */
+    private val saveMemory: suspend (fact: String) -> Unit = { RemoteMemoryDataSource().add(memoryItemFromFact(it)) },
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -233,6 +245,7 @@ class ChatViewModel(
      * a Retry then sends the text lines only.
      */
     private var lastTurnFiles: List<ChatFilePayload> = emptyList()
+    private var lastTurnActions: List<String> = emptyList()
 
     /**
      * Sends [text] (already the composer's draft) as a new user turn, merging any
@@ -253,7 +266,18 @@ class ChatViewModel(
             else -> "$attachmentBlocks\n\n$trimmed"
         }
         pendingAttachments.clear()
-        launchReply(combined, recordUser = true, skills = skills, files = activeAttachments.mapNotNull { it.file })
+        val chips = _uiState.value.contextChips
+        val actions = buildList {
+            if (strings.memoryChip.isNotEmpty() && strings.memoryChip in chips) add(CONTEXT_ACTION_REMEMBER)
+            if (strings.recallChip.isNotEmpty() && strings.recallChip in chips) add(CONTEXT_ACTION_RECALL)
+        }
+        launchReply(
+            combined,
+            recordUser = true,
+            skills = skills,
+            files = activeAttachments.mapNotNull { it.file },
+            contextActions = actions,
+        )
         return true
     }
 
@@ -264,7 +288,7 @@ class ChatViewModel(
     fun retryLastFailed(skills: Set<String>) {
         val text = _uiState.value.failedPrompt.orEmpty()
         if (text.isEmpty() || _uiState.value.isStreaming) return
-        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles)
+        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions)
     }
 
     /**
@@ -316,6 +340,35 @@ class ChatViewModel(
                 }
             }
         }
+    }
+
+    /** "Save to Memory?" card: saves [fact] through `POST /api/memories`, then drops the card. */
+    fun saveMemoryFact(fact: String) {
+        if (fact !in _uiState.value.pendingMemoryFacts || fact in _uiState.value.savingMemoryFacts) return
+        _uiState.update { it.copy(savingMemoryFacts = it.savingMemoryFacts + fact) }
+        viewModelScope.launch {
+            val saved = try {
+                withContext(ioDispatcher) { saveMemory(fact) }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            _uiState.update { state ->
+                state.copy(
+                    pendingMemoryFacts = if (saved) state.pendingMemoryFacts - fact else state.pendingMemoryFacts,
+                    savingMemoryFacts = state.savingMemoryFacts - fact,
+                )
+            }
+            val message = if (saved) strings.memorySaved else strings.memorySaveFailed
+            if (message.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(message))
+        }
+    }
+
+    /** "Save to Memory?" card: Not now. Nothing is saved. */
+    fun dismissMemoryFact(fact: String) {
+        _uiState.update { it.copy(pendingMemoryFacts = it.pendingMemoryFacts - fact) }
     }
 
     fun selectMode(mode: String) {
@@ -520,10 +573,12 @@ class ChatViewModel(
         recordUser: Boolean,
         skills: Set<String>,
         files: List<ChatFilePayload> = emptyList(),
+        contextActions: List<String> = emptyList(),
     ) {
         // Guarded twice over: blank text, or a reply still in flight.
         if (text.isEmpty() || _uiState.value.isStreaming) return
         lastTurnFiles = files
+        lastTurnActions = contextActions
         val official = isOfficialAgent
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
@@ -585,6 +640,16 @@ class ChatViewModel(
                             if (official) _uiState.update { it.copy(agentSuggestion = suggestion) }
                         },
                         viaApi = viaApi,
+                        // Memory / Recall go to Dua AI's engine only; an @mention turn goes to Node.
+                        contextActions = if (official && !viaApi) contextActions else emptyList(),
+                        onMemoryFact = { fact ->
+                            if (official) {
+                                _uiState.update { state ->
+                                    if (fact in state.pendingMemoryFacts) state
+                                    else state.copy(pendingMemoryFacts = state.pendingMemoryFacts + fact)
+                                }
+                            }
+                        },
                         onChunk = { agentId, agentName, delta ->
                             streamedAny = true
                             setStreaming(false)
@@ -714,4 +779,19 @@ private class SavedValues(private val handle: SavedStateHandle?) {
     operator fun <T> set(key: String, value: T?) {
         if (handle != null) handle[key] = value else local[key] = value
     }
+}
+
+/**
+ * The memory row a confirmed "Save to Memory?" fact becomes: the same shape as
+ * Dua-Backend's auto-extracted memories (`mem_` id, category `fact`, global).
+ */
+internal fun memoryItemFromFact(fact: String): MemoryItem {
+    val text = fact.trim().take(200)
+    return MemoryItem(
+        id = "mem_" + java.util.UUID.randomUUID().toString().replace("-", "").take(20),
+        title = text,
+        summary = text,
+        timestamp = "Just now",
+        category = "fact",
+    )
 }
