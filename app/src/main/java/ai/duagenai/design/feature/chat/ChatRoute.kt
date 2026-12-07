@@ -200,6 +200,7 @@ fun ChatRoute(
         onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,
         onOpenAutomations = onOpenAutomations,
+        onLoadConnectors = viewModel::loadConnectors,
         onOpenDiscover = onOpenDiscover,
         onInvite = onInvite,
         dynamicSkills = dynamicSkills,

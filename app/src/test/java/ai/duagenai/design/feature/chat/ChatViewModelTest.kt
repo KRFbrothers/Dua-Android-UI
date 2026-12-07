@@ -110,6 +110,7 @@ class ChatViewModelTest {
         chatId: String = "chat_1",
         initialMessage: String? = null,
         saveMemory: suspend (String) -> Unit = { error("saveMemory not expected") },
+        fetchConnectors: suspend () -> List<String> = { error("connectors not expected") },
     ): ChatViewModel {
         val factory = viewModelFactory {
             initializer {
@@ -122,6 +123,7 @@ class ChatViewModelTest {
                     sessionToken = { null },
                     fetchRemoteSkills = { error("signed out: never fetched") },
                     saveMemory = saveMemory,
+                    fetchConnectors = fetchConnectors,
                 )
             }
         }
@@ -571,6 +573,27 @@ class ChatViewModelTest {
         assertTrue(vm.uiState.value.savingMemoryFacts.isEmpty())
         assertEquals(ChatUiEvent.ShowSnackbar("save failed sentence"), events.last())
         collector.cancel()
+    }
+
+    @Test
+    fun `the MCP sheet loads connector names once and keeps them`() = runTest(dispatcher) {
+        var calls = 0
+        val vm = viewModel(fetchConnectors = { calls++; listOf("docs") })
+        assertEquals(null, vm.uiState.value.connectors)
+        vm.loadConnectors()
+        advanceUntilIdle()
+        vm.loadConnectors()
+        advanceUntilIdle()
+        assertEquals(listOf("docs"), vm.uiState.value.connectors)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `a failed connectors load leaves the list unset so the sheet shows none configured`() = runTest(dispatcher) {
+        val vm = viewModel(fetchConnectors = { throw IllegalStateException("down") })
+        vm.loadConnectors()
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.connectors)
     }
 
     @Test
