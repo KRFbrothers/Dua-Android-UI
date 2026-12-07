@@ -371,7 +371,15 @@
     <string name="space_notifications_title">Notifications</string>
     <string name="space_notifications_empty">No notifications yet</string>
     <string name="space_notifications_error">Notifications load nahi ho payi.</string>
-    <string name="space_notifications_refresh_cd">Refresh notifications</string>
+    <!-- Notifications inbox (Stitch "Notifications") -->
+    <string name="notifications_mark_all_read_cd">Mark all notifications as read</string>
+    <string name="notifications_filter_all">All</string>
+    <string name="notifications_filter_unread">Unread</string>
+    <string name="notifications_filter_unread_count">Unread · %1$d</string>
+    <string name="notifications_today">Today</string>
+    <string name="notifications_earlier">Earlier</string>
+    <string name="notifications_unread_cd">Unread</string>
+    <string name="notifications_retry">Retry</string>
     <string name="artifacts_view_list">List view</string>
     <string name="artifacts_view_grid">Grid view</string>
     <string name="artifacts_filter_clear">Clear</string>

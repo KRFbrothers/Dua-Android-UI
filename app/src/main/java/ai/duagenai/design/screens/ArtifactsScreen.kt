@@ -28,11 +28,8 @@ import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsUiState as ArtifactsTabState
 import ai.duagenai.design.R
-import androidx.compose.runtime.mutableIntStateOf
-import ai.duagenai.design.data.NotificationItem
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.border
 
@@ -335,8 +332,8 @@ fun ArtifactsScreen(
     bottomBar: @Composable () -> Unit = {},
     /** The header `+`: starts a new chat, where artifacts are made. */
     onNew: () -> Unit = {},
-    /** Loads the owner's notifications for the header bell; null hides the bell. */
-    onLoadNotifications: (suspend () -> List<NotificationItem>)? = null,
+    /** Opens the notifications inbox from the header bell; null hides the bell. */
+    onOpenNotifications: (() -> Unit)? = null,
     /** Friend groups the owner can share into; the sheet shows Share and Comments only when non-empty. */
     shareGroups: List<ConversationItem> = emptyList(),
     /** Share and comment calls; null hides the share panel. */
@@ -377,8 +374,6 @@ fun ArtifactsScreen(
     )
 
 
-    var notificationsOpen by rememberSaveable { mutableStateOf(false) }
-
     Scaffold(
         modifier = modifier,
         containerColor = palette.listCanvas,
@@ -398,7 +393,7 @@ fun ArtifactsScreen(
                 pane = ArtifactPane.Artifact,
                 onSelectPane = onSelectPane,
                 onNew = onNew,
-                onOpenNotifications = onLoadNotifications?.let { { notificationsOpen = true } },
+                onOpenNotifications = onOpenNotifications,
                 query = query,
                 onQueryChange = onQueryChange,
                 searchHint = stringResource(R.string.artifacts_search_hint),
@@ -602,13 +597,6 @@ fun ArtifactsScreen(
         }
     }
 
-    if (notificationsOpen && onLoadNotifications != null) {
-        SpaceNotificationsSheet(
-            load = onLoadNotifications,
-            onDismiss = { notificationsOpen = false },
-        )
-    }
-
     // The delete confirmation. Confirming calls the repository; the screen never
     // touches the list itself.
     val pendingDelete = all.firstOrNull { it.id == pendingDeleteId }
@@ -794,107 +782,6 @@ private fun ArtifactPaneToggle(
         modifier = modifier.fillMaxWidth(),
         role = Role.RadioButton,
     )
-}
-
-/**
- * The bell's sheet: the owner's notifications (`GET /api/notifications`),
- * newest first, with a refresh button, an empty line and an error line.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun SpaceNotificationsSheet(
-    load: suspend () -> List<NotificationItem>,
-    onDismiss: () -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    var items by remember { mutableStateOf<List<NotificationItem>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var reloads by remember { mutableIntStateOf(0) }
-    val fallbackError = stringResource(R.string.space_notifications_error)
-    LaunchedEffect(reloads) {
-        items = null
-        error = null
-        try {
-            items = load()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = e.message?.takeIf { it.isNotBlank() } ?: fallbackError
-        }
-    }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = spacing.lg)
-                .padding(bottom = spacing.lg)
-                .testTag("space_notifications"),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.space_notifications_title),
-                    style = DuaGenAITextStyles.rowTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                val refreshCd = stringResource(R.string.space_notifications_refresh_cd)
-                IconButton(
-                    onClick = { reloads++ },
-                    modifier = Modifier
-                        .minTouchTarget()
-                        .semantics { contentDescription = refreshCd },
-                ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            val list = items
-            when {
-                error != null -> Text(
-                    text = error.orEmpty(),
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(vertical = spacing.lg),
-                )
-                list == null -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                list.isEmpty() -> Text(
-                    text = stringResource(R.string.space_notifications_empty),
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = spacing.xxl),
-                )
-                else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(list, key = { it.id }) { item ->
-                        Column(Modifier.fillMaxWidth().padding(vertical = spacing.smd)) {
-                            Text(
-                                text = item.title,
-                                style = DuaGenAITextStyles.rowTitle,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            if (item.body.isNotBlank()) {
-                                Text(
-                                    text = item.body,
-                                    style = DuaGenAITextStyles.snippet,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            if (item.createdAt.isNotBlank()) {
-                                Text(
-                                    text = item.createdAt,
-                                    style = DuaGenAITextStyles.meta,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        HorizontalDivider(color = teamilyPalette().listDivider)
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**

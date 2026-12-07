@@ -152,6 +152,7 @@ import ai.duagenai.design.screens.sampleMemories
 import ai.duagenai.design.screens.MeetingNotesScreen
 import ai.duagenai.design.screens.sampleMeetingNote
 import ai.duagenai.design.screens.NextActionsScreen
+import ai.duagenai.design.screens.NotificationsInboxScreen
 import ai.duagenai.design.screens.SearchCommand
 import ai.duagenai.design.screens.SearchKind
 import ai.duagenai.design.screens.SearchResult
@@ -231,6 +232,8 @@ object DuaGenAIRoutes {
     const val APPEARANCE = "appearance"
     const val STORAGE = "storage"
     const val NOTIFICATIONS = "notifications"
+    /** The notifications inbox (Stitch "Notifications"), opened from the Space and Me bells. */
+    const val NOTIFICATION_INBOX = "notifications/inbox"
     const val PROFILE_CHATS = "profile/chats"
     const val PROFILE_AGENTS = "profile/agents"
     const val PROFILE_ARTIFACTS = "profile/artifacts"
@@ -779,7 +782,7 @@ fun DuaGenAINavHost(
                     photoPath = profilePhotoPath,
                     onEditProfile = { navController.navigate(DuaGenAIRoutes.PROFILE) },
                     onOpenContacts = { navController.navigate(DuaGenAIRoutes.FRIEND_GROUPS) },
-                    onLoadNotifications = accountDataSource::fetchNotifications,
+                    onOpenNotifications = { navController.navigate(DuaGenAIRoutes.NOTIFICATION_INBOX) },
                 )
             }
 
@@ -1066,6 +1069,13 @@ fun DuaGenAINavHost(
                     },
                 )
             }
+            composable(DuaGenAIRoutes.NOTIFICATION_INBOX) {
+                NotificationsInboxScreen(
+                    load = accountDataSource::fetchNotifications,
+                    markRead = accountDataSource::markNotificationRead,
+                    onBack = { navController.popBackStack() },
+                )
+            }
             composable(DuaGenAIRoutes.SEARCH) {
                 val chatMeta = stringResource(R.string.search_meta_chat)
                 val agentMeta = stringResource(R.string.search_meta_agent)
@@ -1294,8 +1304,8 @@ fun DuaGenAINavHost(
                             DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE),
                         )
                     },
-                    // The bell lists the owner's notifications (GET /api/notifications).
-                    onLoadNotifications = accountDataSource::fetchNotifications,
+                    // The bell opens the notifications inbox (GET /api/notifications).
+                    onOpenNotifications = { navController.navigate(DuaGenAIRoutes.NOTIFICATION_INBOX) },
                     // The segmented control's Memory cell is a real destination,
                     // so it navigates there instead of drawing a second copy of
                     // the Memory list inside this screen. Memory no longer has a
