@@ -824,7 +824,7 @@ fun DuaAgentProfileScreen(
                     val skillCount = skillsList.size
                     ProfileRow(
                         c, if (skills) 47.dp else 95.dp, "puzzle", stringResource(R.string.agent_skills),
-                        subtitle = stringResource(if (skillCount == 1) R.string.agent_skills_active_one else R.string.agent_skills_active_other, skillCount),
+                        subtitle = pluralStringResource(R.plurals.agent_skills_active, skillCount, skillCount),
                         trail = if (skills) Trail.ChevUp else Trail.ChevDown, onClick = { skills = !skills },
                     )
                     if (skills) {
