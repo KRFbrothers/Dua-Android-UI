@@ -215,7 +215,9 @@ class ChatViewModel(
                     _uiState.update { it.copy(remoteSkills = fetched) }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    android.util.Log.w("ChatViewModel", "Failed to fetch remote skills", e)
+                }
             }
         }
         val first = initialMessage?.trim().orEmpty()

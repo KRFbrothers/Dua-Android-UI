@@ -145,6 +145,11 @@ fun SidebarDrawer(
     signedIn: Boolean,
     mode: HomeMode,
     history: List<ChatRow>,
+    onSelect: (DrawerDestination) -> Unit,
+    onModeChange: (HomeMode) -> Unit,
+    onOpenChat: (chatId: String, title: String) -> Unit,
+    onOpenProfile: () -> Unit,
+    modifier: Modifier = Modifier,
     /**
      * Load state for the history list. Null treats [history] as already loaded.
      * The nav host passes the real [ConversationsUiState] so a first load shows
@@ -155,11 +160,6 @@ fun SidebarDrawer(
     onRetryHistory: () -> Unit = {},
     /** Sign-in path for a non-retryable (401/403) conversations failure. */
     onSignIn: () -> Unit = {},
-    onSelect: (DrawerDestination) -> Unit,
-    onModeChange: (HomeMode) -> Unit,
-    onOpenChat: (chatId: String, title: String) -> Unit,
-    onOpenProfile: () -> Unit,
-    modifier: Modifier = Modifier,
     photoPath: String? = null,
     /** The header's search icon. Null keeps the coming-soon snackbar. */
     onOpenSearch: (() -> Unit)? = null,

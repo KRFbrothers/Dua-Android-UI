@@ -1681,12 +1681,13 @@ internal fun SkillConfigScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
+                        val activeCount = enabledIds.size + activeTools.size
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = palette.primarySoft,
                         ) {
                             Text(
-                                text = stringResource(R.string.capability_active_count, enabledIds.size + activeTools.size),
+                                text = pluralStringResource(R.plurals.capability_active_count, activeCount, activeCount),
                                 style = DuaGenAITextStyles.meta,
                                 color = palette.primaryInk,
                                 modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
@@ -1988,7 +1989,7 @@ internal fun SkillConfigScreen(
                                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                             ) {
                                                 Text(
-                                                    text = stringResource(R.string.mcp_tool_count, knownCount),
+                                                    text = pluralStringResource(R.plurals.mcp_tool_count, knownCount, knownCount),
                                                     style = DuaGenAITextStyles.meta,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
