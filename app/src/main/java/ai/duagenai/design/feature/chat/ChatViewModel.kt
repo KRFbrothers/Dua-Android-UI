@@ -8,6 +8,7 @@ import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.fetchAgentConnectors
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
