@@ -561,6 +561,7 @@ class ChatViewModel(
                         skills = skills,
                         history = history,
                         conversationId = serverId,
+                        agentMode = if (official) ChatModes.wireValue(_uiState.value.selectedMode) else null,
                         onChunk = { agentId, agentName, delta ->
                             streamedAny = true
                             setStreaming(false)

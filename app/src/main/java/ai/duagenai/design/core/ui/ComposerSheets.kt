@@ -4,6 +4,8 @@ import ai.duagenai.design.data.SkillItem
 
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -141,7 +144,7 @@ val ADK_BUILT_IN_TOOLS: List<String> = listOf(
 )
 
 /** Which composer sheet is open. Stored by name so `rememberSaveable` can keep it. */
-enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills }
+enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills, AgentMode }
 
 /**
  * The Quick Action sheet (`QuickActionSheet`). Matches the 5-section layout:
@@ -899,6 +902,67 @@ fun ComposerMcpSheet(
                     ),
                 )
                 ToolChips(ADK_BUILT_IN_TOOLS)
+            }
+        }
+    }
+}
+
+/** One row of the agent-mode sheet: the wire [id], its [label] and a one-line [summary]. */
+data class AgentModeOption(val id: String, val label: String, val summary: String)
+
+/**
+ * The agent-mode sheet (Teamily's Auto / Instant / Agentic picker): one 48dp+
+ * radio row per [options] entry, [selected] checked. A tap selects and closes.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ComposerAgentModeSheet(
+    options: List<AgentModeOption>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        SheetColumn(title = stringResource(R.string.chat_agent_mode_cd)) {
+            Column(Modifier.selectableGroup()) {
+                options.forEach { option ->
+                    val isSelected = option.id == selected
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = 48.dp)
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(option.id) },
+                            )
+                            .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = isSelected, onClick = null)
+                        Spacer(Modifier.width(spacing.md))
+                        Column {
+                            Text(
+                                text = option.label,
+                                style = DuaGenAITextStyles.rowTitle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = option.summary,
+                                style = DuaGenAITextStyles.snippet,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

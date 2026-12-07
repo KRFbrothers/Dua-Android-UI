@@ -275,6 +275,42 @@ class ChatTranscriptStoreTest {
         assertEquals("Chat request: the server is unavailable.", bare.userMessage)
     }
 
+    /** Dua AI's composer mode goes out as `agentMode` on the engine body only; a normal thread never sends it. */
+    @Test
+    fun `agentMode is sent only for a Dua AI thread`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        runBlocking {
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                agentMode = "agentic",
+            )
+            source.streamMessage(
+                chatId = "chat_1",
+                text = "Hi",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                agentMode = "instant",
+            )
+            source.streamMessage(AGENT_CHAT_ID, "Hi", emptySet(), emptyList(), conversationId = null)
+        }
+
+        assertEquals("agentic", JSONObject(bodies[0]!!).getString("agentMode"))
+        assertFalse(JSONObject(bodies[1]!!).has("agentMode"))
+        assertFalse(JSONObject(bodies[2]!!).has("agentMode"))
+    }
+
     @Test
     fun `a stream that ends in an error keeps the partial text and throws once`() {
         var posts = 0

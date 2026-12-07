@@ -137,10 +137,12 @@ fun ChatBar(
     onDismissChip: (String) -> Unit = {},
     /** Non-null shows the skills icon next to `+`; it opens the Quick Skills sheet. */
     onSkillsClick: (() -> Unit)? = null,
-    /** Non-null shows the "Auto" agent-mode chip after `+`. */
+    /** Non-null shows the agent-mode chip after `+`. */
     onAgentModeClick: (() -> Unit)? = null,
     /** Non-null shows the emoji button before Dictate. */
     onEmojiClick: (() -> Unit)? = null,
+    /** The agent-mode chip's text (Auto, Instant, Agentic); null shows "Auto". */
+    agentModeLabel: String? = null,
 ) {
     val palette = teamilyPalette()
     val focusManager = LocalFocusManager.current
@@ -152,7 +154,7 @@ fun ChatBar(
     val stopCd = stringResource(R.string.chat_stop_cd)
     val skillsCd = stringResource(R.string.skill_library_open_cd)
     val agentModeCd = stringResource(R.string.chat_agent_mode_cd)
-    val agentModeLabel = stringResource(R.string.chat_agent_mode_auto)
+    val modeLabel = agentModeLabel ?: stringResource(R.string.chat_agent_mode_auto)
     val emojiCd = stringResource(R.string.chat_emoji_cd)
     val voiceCd = voiceContentDescription ?: stringResource(R.string.voice_note_cd)
 
@@ -364,7 +366,7 @@ fun ChatBar(
             ) {
                 val touch = 48.dp
                 val divider = 9.dp
-                val chipWidth = 78.dp
+                val chipWidth = 100.dp
                 // The working controls always fit; the optional extras join
                 // only when the row still has room for them.
                 val base = touch * (if (onSkillsClick != null) 4 else 3)
@@ -401,7 +403,7 @@ fun ChatBar(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = agentModeLabel,
+                                    text = modeLabel,
                                     style = bodyStyle.copy(fontSize = 15.sp),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,

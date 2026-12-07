@@ -76,6 +76,11 @@
     <string name="chat_dictate_cd">Dictate</string>
     <string name="chat_scroll_bottom_cd">Scroll to bottom</string>
     <string name="chat_agent_mode_auto">Auto</string>
+    <string name="chat_agent_mode_instant">Instant</string>
+    <string name="chat_agent_mode_agentic">Agentic</string>
+    <string name="chat_agent_mode_auto_summary">Automatically picks the best mode</string>
+    <string name="chat_agent_mode_instant_summary">Quick, direct replies</string>
+    <string name="chat_agent_mode_agentic_summary">Plans and completes tasks autonomously</string>
     <string name="chat_agent_mode_cd">Agent mode</string>
     <string name="chat_emoji_cd">Emoji</string>
     <string name="chat_send_cd">Send message</string>
