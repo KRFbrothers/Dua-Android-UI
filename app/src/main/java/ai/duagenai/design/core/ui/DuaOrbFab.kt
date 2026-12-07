@@ -2,9 +2,11 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuagenAIInk
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -124,10 +126,13 @@ object DuaOrbDefaults {
     val BadgeSize: Dp = 14.dp
 
     /** Dots on the Fibonacci sphere. */
-    const val ParticleCount: Int = 64
+    const val ParticleCount: Int = 140
 
     /**
-     * Colours from the current [MaterialTheme.colorScheme].
+     * Colours from the design tokens: a DuagenAIGreen glass sphere with
+     * DuagenAIMint particles, rim and glow, as approved in the design canvas
+     * (7 Dec 2026). Both come from [teamilyPalette] (`gradientStart` is
+     * DuagenAIGreen, `logoMint` is DuagenAIMint in light and dark).
      *
      * Dark is detected from the surface, not from `primary`: this app's
      * primary green (#087C45) is the same in light and dark (AGENTS.md 6.19),
@@ -136,21 +141,23 @@ object DuaOrbDefaults {
     @Composable
     fun colors(): DuaOrbColors {
         val scheme = MaterialTheme.colorScheme
+        val palette = teamilyPalette()
         val dark = scheme.surface.luminance() < 0.5f
-        val primary = scheme.primary
-        val onPrimary = scheme.onPrimary
+        val green = palette.gradientStart
+        val mint = palette.logoMint
+        val light = scheme.onPrimary
         return DuaOrbColors(
-            core = if (dark) lerp(primary, scheme.surface, 0.12f) else primary,
-            coreHighlight = lerp(primary, onPrimary, if (dark) 0.45f else 0.55f),
-            particle = lerp(scheme.primaryContainer, onPrimary, if (dark) 0.35f else 0.7f),
-            particleDim = lerp(primary, scheme.primaryContainer, 0.5f).copy(alpha = 0.55f),
-            rim = lerp(onPrimary, scheme.primaryContainer, 0.3f),
-            glow = primary.copy(alpha = if (dark) 0.45f else 0.30f),
+            core = lerp(green, DuagenAIInk, if (dark) 0.55f else 0.45f),
+            coreHighlight = lerp(green, mint, 0.35f),
+            particle = lerp(mint, light, 0.75f),
+            particleDim = mint.copy(alpha = 0.55f),
+            rim = mint,
+            glow = mint.copy(alpha = if (dark) 0.50f else 0.40f),
             accent = scheme.tertiary,
             badge = scheme.tertiary,
             badgeBorder = scheme.surface,
-            pillContainer = scheme.primaryContainer,
-            pillContent = scheme.onSurface,
+            pillContainer = mint,
+            pillContent = DuagenAIInk,
         )
     }
 }
@@ -180,7 +187,7 @@ private fun DuaOrbState.spin(): Float = when (this) {
 /** The pill label, also used as the orb's accessibility state. */
 @Composable
 private fun DuaOrbState.label(): String = when (this) {
-    DuaOrbState.Idle -> stringResource(R.string.dua_ai_title)
+    DuaOrbState.Idle -> stringResource(R.string.orb_pill_ask_dua)
     DuaOrbState.Thinking -> stringResource(R.string.chat_thinking)
     DuaOrbState.Approval -> stringResource(R.string.chat_approval_badge)
     DuaOrbState.Voice -> stringResource(R.string.voice_live_title)
