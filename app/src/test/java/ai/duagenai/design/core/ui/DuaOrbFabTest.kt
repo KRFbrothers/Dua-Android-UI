@@ -160,7 +160,7 @@ class DuaOrbFabTest {
             }
         }
         listOf(
-            DuaOrbState.Idle to "Dua AI",
+            DuaOrbState.Idle to "Ask Dua",
             DuaOrbState.Thinking to "Thinking...",
             DuaOrbState.Approval to "Approval needed",
             DuaOrbState.Voice to "Voice Live",
