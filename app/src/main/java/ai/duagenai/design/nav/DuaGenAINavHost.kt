@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.feature.agents.AgentsRoute
+import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
@@ -956,6 +957,11 @@ fun DuaGenAINavHost(
                         navController.navigate(DuaGenAIRoutes.create(kind))
                     },
                     onOpenVoiceLive = { navController.navigate(DuaGenAIRoutes.VOICE_LIVE) },
+                    onOpenAutomations = {
+                        agentsViewModel.selectTab(AgentsTab.Automations)
+                        navController.navigateToTab(HomeTab.Managed)
+                    },
+                    onOpenDiscover = { navController.navigateToTab(HomeTab.Discover) },
                     skillsRepository = skillsRepository,
                     onOpenSkillLibrary = { navController.navigate(DuaGenAIRoutes.skillLibrary()) },
                 )

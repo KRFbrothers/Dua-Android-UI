@@ -691,6 +691,8 @@ fun ChatScreen(
     onOpenCreate: ((String) -> Unit)? = null,
     /** Opens full-screen Gemini Live voice session. */
     onOpenVoiceLive: () -> Unit = {},
+    onOpenAutomations: () -> Unit = {},
+    onOpenDiscover: () -> Unit = {},
     /** The agent header pill's "Invite": this agent's New Group. */
     onInvite: () -> Unit = {},
     // Where the transcript LIVES. A ViewModel, not `rememberSaveable`: see
@@ -754,6 +756,8 @@ fun ChatScreen(
         onOpenAgentProfile = onOpenAgentProfile,
         onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,
+        onOpenAutomations = onOpenAutomations,
+        onOpenDiscover = onOpenDiscover,
         onInvite = onInvite,
         transcriptStore = transcriptStore,
         chatDataSource = chatDataSource,
@@ -806,6 +810,8 @@ fun ChatScreen(
     onOpenAgentProfile: (() -> Unit)? = null,
     onOpenCreate: ((String) -> Unit)? = null,
     onOpenVoiceLive: () -> Unit = {},
+    onOpenAutomations: () -> Unit = {},
+    onOpenDiscover: () -> Unit = {},
     onInvite: () -> Unit = {},
     dynamicSkills: List<SkillItem>? = null,
     skillsRepository: SkillsRepository? = null,
@@ -1372,8 +1378,8 @@ fun ChatScreen(
                 sheet = ComposerSheet.None
                 onOpenVoiceLive()
             },
-            onExploreMore = { sheet = ComposerSheet.None; showComingSoon() },
-            onAllAutomations = { sheet = ComposerSheet.None; showComingSoon() },
+            onExploreMore = { sheet = ComposerSheet.None; onOpenDiscover() },
+            onAllAutomations = { sheet = ComposerSheet.None; onOpenAutomations() },
             onAutomate = { key ->
                 sheet = ComposerSheet.None
                 val prompt = automatePrompts[key]
