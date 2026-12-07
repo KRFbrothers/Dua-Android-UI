@@ -803,8 +803,16 @@ data class AgentItem(
     val kind: String = AGENT_KIND_PERSONAL,
     /** False for a team agent seen by a friend: no edit, no delete. */
     val editable: Boolean = true,
+    /**
+     * The agent's own avatar from the backend: an `AgentLook` value (`look:...`), a small `data:image/` picture,
+     * or null when none was chosen. An empty string sent on save clears it.
+     */
+    val avatar: String? = null,
 ) : Identifiable {
     val isTeam: Boolean get() = kind == AGENT_KIND_TEAM
+
+    /** [avatar], or a stable Dua Bot look drawn from the id, so every agent has its own face. */
+    val avatarOrDefault: String get() = avatar ?: AgentLook.fromSeed(id).encode()
 }
 
 const val AGENT_KIND_PERSONAL = "personal"
@@ -1194,6 +1202,7 @@ class RemoteAgentsDataSource(
             put("pinned", item.pinned)
             // Sent only for a team agent; personal is the backend default.
             if (item.isTeam) put("kind", AGENT_KIND_TEAM)
+            item.avatar?.let { put("avatar", it) }
         }.toString()
         val body = client.requestOrThrow("POST", ApiConfig.url("/api/agents"), payload, label = "Create agent")
         parseSingleAgent(body) ?: item
@@ -1206,6 +1215,8 @@ class RemoteAgentsDataSource(
             put("mode", item.mode)
             put("systemPrompt", item.systemPrompt)
             put("pinned", item.pinned)
+            // Null leaves the avatar alone; "" clears it.
+            item.avatar?.let { put("avatar", it) }
         }.toString()
         val body = client.requestOrThrow("PUT", ApiConfig.url("/api/agents/${encodePathSegment(item.id)}"), payload, label = "Update agent")
         parseSingleAgent(body) ?: item
@@ -1288,43 +1299,31 @@ fun parseAgents(body: String): List<AgentItem> {
     val arr = unwrapList(body, "agents", "Agents")
     val list = ArrayList<AgentItem>(arr.length())
     for (i in 0 until arr.length()) {
-        val obj = arr.optJSONObject(i) ?: continue
-        list += AgentItem(
-            id = obj.optString("id"),
-            name = obj.optString("name"),
-            description = obj.optString("description", ""),
-            mode = obj.optString("mode", "auto"),
-            systemPrompt = obj.optString("systemPrompt", ""),
-            model = obj.optString("model").takeIf { it.isNotBlank() && it != "null" },
-            pinned = obj.optBoolean("pinned", false),
-            isOfficial = obj.optBoolean("isOfficial", false),
-            createdAt = obj.optString("createdAt", ""),
-            updatedAt = obj.optString("updatedAt", ""),
-            kind = agentKindOf(obj),
-            editable = agentEditableOf(obj),
-        )
+        list += agentFromJson(arr.optJSONObject(i) ?: continue)
     }
     return list
 }
 
 fun parseSingleAgent(body: String): AgentItem? = runCatching {
     val root = JSONObject(body)
-    val obj = root.optJSONObject("agent") ?: root
-    AgentItem(
-        id = obj.optString("id"),
-        name = obj.optString("name"),
-        description = obj.optString("description", ""),
-        mode = obj.optString("mode", "auto"),
-        systemPrompt = obj.optString("systemPrompt", ""),
-        model = obj.optString("model").takeIf { it.isNotBlank() && it != "null" },
-        pinned = obj.optBoolean("pinned", false),
-        isOfficial = obj.optBoolean("isOfficial", false),
-        createdAt = obj.optString("createdAt", ""),
-        updatedAt = obj.optString("updatedAt", ""),
-        kind = agentKindOf(obj),
-        editable = agentEditableOf(obj),
-    )
+    agentFromJson(root.optJSONObject("agent") ?: root)
 }.getOrNull()
+
+private fun agentFromJson(obj: JSONObject) = AgentItem(
+    id = obj.optString("id"),
+    name = obj.optString("name"),
+    description = obj.optString("description", ""),
+    mode = obj.optString("mode", "auto"),
+    systemPrompt = obj.optString("systemPrompt", ""),
+    model = obj.optString("model").takeIf { it.isNotBlank() && it != "null" },
+    pinned = obj.optBoolean("pinned", false),
+    isOfficial = obj.optBoolean("isOfficial", false),
+    createdAt = obj.optString("createdAt", ""),
+    updatedAt = obj.optString("updatedAt", ""),
+    kind = agentKindOf(obj),
+    editable = agentEditableOf(obj),
+    avatar = obj.optString("avatar").takeIf { it.isNotBlank() && it != "null" },
+)
 
 fun parseInstructions(body: String): List<AgentInstructionItem> {
     val arr = unwrapList(body, "instructions", "Instructions")

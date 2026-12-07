@@ -6,6 +6,13 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.data.AgentLook
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -48,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -492,8 +500,9 @@ fun DuaChip(
  * The one agent avatar from the Stitch component library: a circle in one of
  * the palette's soft tints, picked from [seed] so the same agent always gets
  * the same colour, holding the robot glyph. With [initials] it is the pale
- * green monogram circle ("FR") instead. [modifier] is applied last so a ring
- * (`border`) draws over the fill.
+ * green monogram circle ("FR") instead. With [avatar] (an agent's `look:` value or a small
+ * `data:image/` picture from the backend) it is that character or picture instead; an empty or
+ * unreadable [avatar] changes nothing. [modifier] is applied last so a ring (`border`) draws over the fill.
  */
 @Composable
 fun DuaAvatar(
@@ -501,7 +510,10 @@ fun DuaAvatar(
     size: Dp,
     modifier: Modifier = Modifier,
     initials: String? = null,
+    avatar: String? = null,
 ) {
+    val look = remember(avatar) { AgentLook.parse(avatar) }
+    val picture = remember(avatar) { if (AgentLook.isPicture(avatar)) decodeAvatarPicture(avatar) else null }
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
     val tints = palette.avatarTints
@@ -514,7 +526,16 @@ fun DuaAvatar(
             .then(modifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (initials != null) {
+        if (look != null) {
+            DuaBotAvatar(look = look, size = size)
+        } else if (picture != null) {
+            Image(
+                bitmap = picture,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(size),
+            )
+        } else if (initials != null) {
             Text(
                 text = initials,
                 style = MaterialTheme.typography.labelMedium,
@@ -532,6 +553,12 @@ fun DuaAvatar(
         }
     }
 }
+
+/** The picture inside a `data:image/...;base64,...` avatar value, or null when it cannot be read. */
+private fun decodeAvatarPicture(value: String?): ImageBitmap? = runCatching {
+    val bytes = Base64.decode(value.orEmpty().substringAfter("base64,"), Base64.DEFAULT)
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+}.getOrNull()
 
 /**
  * The one list card container from the Stitch component library: a
