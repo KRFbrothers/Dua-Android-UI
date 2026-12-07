@@ -82,6 +82,15 @@
     <string name="chat_agent_mode_instant_summary">Quick, direct replies</string>
     <string name="chat_agent_mode_agentic_summary">Plans and completes tasks autonomously</string>
     <string name="chat_agent_mode_cd">Agent mode</string>
+    <string name="chat_thinking_level_cd">Thinking level</string>
+    <string name="chat_thinking_level_auto">Automatic</string>
+    <string name="chat_thinking_level_auto_summary">Dua AI chooses the level</string>
+    <string name="chat_thinking_level_low">Low</string>
+    <string name="chat_thinking_level_medium">Medium</string>
+    <string name="chat_thinking_level_high">High</string>
+    <string name="chat_thinking_level_low_summary">Fast responses, light reasoning</string>
+    <string name="chat_thinking_level_medium_summary">Balanced speed and depth</string>
+    <string name="chat_thinking_level_high_summary">Deep reasoning for complex tasks</string>
     <string name="chat_emoji_cd">Emoji</string>
     <string name="chat_send_cd">Send message</string>
     <string name="chat_stop_cd">Stop</string>

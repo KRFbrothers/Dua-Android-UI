@@ -156,6 +156,7 @@ class ChatViewModel(
             isGroup = args.isGroup,
             messages = transcriptStore.threads.value[chatId] ?: initialSeed,
             selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
+            selectedThinkingLevel = saved.get<String>(KEY_THINKING_LEVEL)?.takeIf { it in ChatThinkingLevels.all },
             contextChips = saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty(),
             failedPrompt = saved[KEY_RETRY],
             errorMessage = saved[KEY_ERROR],
@@ -377,6 +378,16 @@ class ChatViewModel(
         if (mode !in ChatModes.all) return
         saved[KEY_MODE] = mode
         _uiState.update { it.copy(selectedMode = mode) }
+    }
+
+    /**
+     * Picks a [ChatThinkingLevels] value, or null to go back to Automatic
+     * (the server decides). Persisted on [SavedStateHandle] like [selectMode].
+     */
+    fun selectThinkingLevel(level: String?) {
+        if (level != null && level !in ChatThinkingLevels.all) return
+        saved[KEY_THINKING_LEVEL] = level
+        _uiState.update { it.copy(selectedThinkingLevel = level) }
     }
 
     /** Adds a Quick Actions context chip (Memory, Recall) once. */
@@ -654,6 +665,7 @@ class ChatViewModel(
                         history = history,
                         conversationId = serverId,
                         agentMode = if (official && !viaApi) ChatModes.wireValue(_uiState.value.selectedMode) else null,
+                        thinkingLevel = if (official && !viaApi) ChatThinkingLevels.wireValue(_uiState.value.selectedThinkingLevel) else null,
                         files = files,
                         onSuggestion = { suggestion ->
                             if (official) _uiState.update { it.copy(agentSuggestion = suggestion) }
@@ -743,6 +755,7 @@ class ChatViewModel(
     companion object {
         private const val KEY_SAVED_CONVERSATION_ID = "chat_saved_conversation_id"
         private const val KEY_MODE = "chat_selected_mode"
+        private const val KEY_THINKING_LEVEL = "chat_thinking_level"
         private const val KEY_CHIPS = "chat_context_chips"
         private const val KEY_ERROR = "chat_error_text"
         private const val KEY_RETRY = "chat_retry_text"

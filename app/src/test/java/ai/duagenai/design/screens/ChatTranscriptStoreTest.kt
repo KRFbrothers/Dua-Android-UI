@@ -378,6 +378,85 @@ class ChatTranscriptStoreTest {
         assertFalse(JSONObject(bodies[2]!!).has("agentMode"))
     }
 
+    /** thinkingLevel goes on the Dua AI engine body only, and only when the user picked one. */
+    @Test
+    fun `thinkingLevel is sent only for a Dua AI engine turn when chosen`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(transport = transport, label = "Chat request"),
+        )
+        runBlocking {
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "high",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "medium",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "low",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "Plan it",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "nope",
+            )
+            source.streamMessage(
+                chatId = "chat_1",
+                text = "Hi",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "high",
+            )
+            source.streamMessage(
+                chatId = AGENT_CHAT_ID,
+                text = "@Writer blog likho",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                thinkingLevel = "high",
+                viaApi = true,
+            )
+        }
+
+        assertEquals("high", JSONObject(bodies[0]!!).getString("thinkingLevel"))
+        assertEquals("medium", JSONObject(bodies[1]!!).getString("thinkingLevel"))
+        assertEquals("low", JSONObject(bodies[2]!!).getString("thinkingLevel"))
+        assertFalse(JSONObject(bodies[3]!!).has("thinkingLevel"))
+        assertFalse(JSONObject(bodies[4]!!).has("thinkingLevel"))
+        assertFalse(JSONObject(bodies[5]!!).has("thinkingLevel"))
+        assertFalse(JSONObject(bodies[6]!!).has("thinkingLevel"))
+    }
+
     /** #3: a Dua AI turn that @mentions an agent goes to the Node chat with the same conversation. */
     @Test
     fun `a viaApi Dua AI turn goes to the node chat without engine fields`() {

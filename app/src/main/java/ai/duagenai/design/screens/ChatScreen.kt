@@ -163,6 +163,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.feature.chat.ChatAttachment
 import ai.duagenai.design.feature.chat.ChatModes
+import ai.duagenai.design.feature.chat.ChatThinkingLevels
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
 import ai.duagenai.design.feature.chat.agentMentionDraft
@@ -794,6 +795,8 @@ fun ChatScreen(
     onShowSnackbar: (String) -> Unit = {},
     /** Picks a [ChatModes] value from the Dua AI agent-mode sheet. */
     onSelectMode: (String) -> Unit = {},
+    /** Picks a [ChatThinkingLevels] value, or null for Automatic. */
+    onSelectThinkingLevel: (String?) -> Unit = {},
     onBack: () -> Unit = {},
     enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
     onToggleSkill: (String) -> Unit = {},
@@ -854,6 +857,28 @@ fun ChatScreen(
             ChatModes.AGENTIC,
             stringResource(R.string.chat_agent_mode_agentic),
             stringResource(R.string.chat_agent_mode_agentic_summary),
+        ),
+    )
+    val thinkingLevelOptions = listOf(
+        AgentModeOption(
+            "",
+            stringResource(R.string.chat_thinking_level_auto),
+            stringResource(R.string.chat_thinking_level_auto_summary),
+        ),
+        AgentModeOption(
+            ChatThinkingLevels.LOW,
+            stringResource(R.string.chat_thinking_level_low),
+            stringResource(R.string.chat_thinking_level_low_summary),
+        ),
+        AgentModeOption(
+            ChatThinkingLevels.MEDIUM,
+            stringResource(R.string.chat_thinking_level_medium),
+            stringResource(R.string.chat_thinking_level_medium_summary),
+        ),
+        AgentModeOption(
+            ChatThinkingLevels.HIGH,
+            stringResource(R.string.chat_thinking_level_high),
+            stringResource(R.string.chat_thinking_level_high_summary),
         ),
     )
     val defaultPhotoName = stringResource(R.string.chat_attachment_photo_default)
@@ -1397,6 +1422,9 @@ fun ChatScreen(
                 onSelectMode(mode)
             },
             onDismiss = { sheet = ComposerSheet.None },
+            thinkingOptions = thinkingLevelOptions,
+            selectedThinkingLevel = uiState.selectedThinkingLevel,
+            onSelectThinkingLevel = onSelectThinkingLevel,
         )
         ComposerSheet.None -> Unit
     }

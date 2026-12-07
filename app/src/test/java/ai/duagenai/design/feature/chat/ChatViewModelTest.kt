@@ -270,6 +270,7 @@ class ChatViewModelTest {
     ) : ChatDataSource {
         val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
+        val thinkingLevels = mutableListOf<String?>()
         val sentFiles = mutableListOf<List<ChatFilePayload>>()
         val viaApiSends = mutableListOf<Boolean>()
         override suspend fun sendMessage(
@@ -296,8 +297,10 @@ class ChatViewModelTest {
             contextActions: List<String>,
             onMemoryFact: (String) -> Unit,
             onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            thinkingLevel: String?,
         ): String {
             modes += agentMode
+            thinkingLevels += thinkingLevel
             sentFiles += listOf(files)
             viaApiSends += viaApi
             actions += contextActions
@@ -339,6 +342,7 @@ class ChatViewModelTest {
             contextActions: List<String>,
             onMemoryFact: (String) -> Unit,
             onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            thinkingLevel: String?,
         ): String {
             onThinking(thoughtAgentId, null, "Pehle plan.")
             gate.await()
@@ -403,6 +407,39 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("auto", "instant", "agentic"), source.modes)
+        assertEquals(listOf(null, null, null), source.thinkingLevels)
+    }
+
+    @Test
+    fun `a Dua AI send carries thinkingLevel only after the user picks one`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.selectedThinkingLevel)
+
+        vm.selectThinkingLevel("high")
+        vm.send("deep one", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("medium")
+        vm.send("balanced", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("low")
+        vm.send("quick", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel(null)
+        vm.send("server decides", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("nope")
+        assertNull(vm.uiState.value.selectedThinkingLevel)
+        vm.send("still default", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, "high", "medium", "low", null, null), source.thinkingLevels)
+        assertEquals("high", ChatThinkingLevels.HIGH)
+        assertEquals("medium", ChatThinkingLevels.MEDIUM)
+        assertEquals("low", ChatThinkingLevels.LOW)
     }
 
     @Test
@@ -410,6 +447,7 @@ class ChatViewModelTest {
         val source = ModeRecordingSource()
         val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
 
+        vm.selectThinkingLevel("high")
         vm.send("@Writer ek blog likho", emptySet())
         advanceUntilIdle()
         vm.send("@DuaAI tum hi batao", emptySet())
@@ -419,6 +457,7 @@ class ChatViewModelTest {
 
         assertEquals(listOf(true, false, false), source.viaApiSends)
         assertEquals(listOf(null, "auto", "auto"), source.modes)
+        assertEquals(listOf(null, "high", "high"), source.thinkingLevels)
     }
 
     @Test
@@ -565,10 +604,12 @@ class ChatViewModelTest {
         val source = ModeRecordingSource()
         val vm = viewModel(source = source, chatId = "chat_1")
         vm.selectMode(ChatModes.AGENTIC)
+        vm.selectThinkingLevel("high")
         vm.send("hello", emptySet())
         advanceUntilIdle()
 
         assertEquals(listOf<String?>(null), source.modes)
+        assertEquals(listOf<String?>(null), source.thinkingLevels)
     }
 
     @Test
@@ -656,6 +697,7 @@ class ChatViewModelTest {
                 contextActions: List<String>,
                 onMemoryFact: (String) -> Unit,
                 onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
             ): String {
                 onProgress(ChatProgressEvent("wait", "Still working…"))
                 onProgress(ChatProgressEvent("plan", "Planning…"))
@@ -708,6 +750,7 @@ class ChatViewModelTest {
                 contextActions: List<String>,
                 onMemoryFact: (String) -> Unit,
                 onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
             ): String {
                 onApproval(
                     PendingAgentApproval(
