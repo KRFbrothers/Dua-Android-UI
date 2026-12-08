@@ -139,6 +139,15 @@ data class TeamilyPalette(
     val plusIcon: Color,
     val navSelected: Color,
     val navSelectedContent: Color,
+    /**
+     * Dua Warm floating dock: capsule fill (`surface-card`), selected-tab fill
+     * (`surface-muted`), the selected tab's 1dp outline (`active-border-tab`,
+     * ink at 55%) and the capsule's hairline (`hairline-border`).
+     */
+    val dockFill: Color,
+    val dockSelected: Color,
+    val dockSelectedOutline: Color,
+    val dockEdge: Color,
     val accent: Color,
     val accentHover: Color,
     val accentPressed: Color,
@@ -293,6 +302,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     navSelected = Color(0xFF545A56),
     // Selected tab label is a pale green on the real Teamily AI app (4 Dec 2026), not white.
     navSelectedContent = Color(0xFFC1F0CE),
+    dockFill = Color(0xFF282E2C),
+    dockSelected = DuagenAISurfaceDarkHighest,
+    dockSelectedOutline = DuagenAIInkDark.copy(alpha = 0.55f),
+    dockEdge = Color(0xFF465048),
     accent = DuagenAIGreen,
     // Dark --nv-green-600 / -800 / -50 (same ramp steps as the light values).
     accentHover = Color(0xFF91D9A8),
@@ -424,6 +437,10 @@ val TeamilyLightPalette = TeamilyPalette(
     plusIcon = DuagenAIGreenOn,
     navSelected = DuagenAIGreenSoft,
     navSelectedContent = DuagenAIGreenInk,
+    dockFill = DuagenAISurface,
+    dockSelected = DuagenAICanvas,
+    dockSelectedOutline = DuagenAIInk.copy(alpha = 0.55f),
+    dockEdge = Color(0xFFE3EAE6),
     accent = DuagenAIGreen,
     accentHover = Color(0xFF118A51),
     accentPressed = DuagenAIGreenInk,

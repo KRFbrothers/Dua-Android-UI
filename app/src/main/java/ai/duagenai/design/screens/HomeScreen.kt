@@ -1869,8 +1869,8 @@ private fun AgentHomeHeaderBlock(
 /**
  * The floating bottom dock: a detached capsule (16dp side margin) on
  * `surfaceContainerLow` with a 1dp `outline` rim and no shadow, as in the
- * Stitch component library. Five tabs; the active one sits in a `navSelected`
- * pill, idle tabs use `onSurfaceVariant`.
+ * Dua Warm LabeledBottomBar. Five tabs; the active one sits in a `dockSelected`
+ * pill with a 1dp outline, idle and active tabs share the primary ink.
  *
  * Internal so the nav host can hand the SAME dock to the four tab screens
  * (Agents, Discover, Memory, Artifacts) through their `bottomBar` slot.
@@ -1893,7 +1893,6 @@ internal fun HomeBottomNav(
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
 
-    val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -1901,10 +1900,11 @@ internal fun HomeBottomNav(
             // sat the capsule about 12dp above the Teamily reference.
             .navigationBarsPadding()
             .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xs),
-        // Stitch component library: surface-container-low with a 1dp outline, no shadow.
+        // Dua Warm LabeledBottomBar: surface-card capsule, 1dp hairline, shadow-nav (4dp).
         shape = TeamilyShapes.capsule,
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(sizes.strokeThin, scheme.outline),
+        color = palette.dockFill,
+        border = BorderStroke(sizes.strokeThin, palette.dockEdge),
+        shadowElevation = 4.dp,
     ) {
         Row(
             // `selectableGroup()` makes the five tabs one tab list for TalkBack
@@ -1920,8 +1920,9 @@ internal fun HomeBottomNav(
                 } else {
                     tabLabel
                 }
-                val tint = if (active) palette.navSelectedContent
-                else scheme.onSurfaceVariant
+                // Dua Warm: selection is an outline, never a colour swap, so
+                // the active and idle tabs share the primary ink.
+                val tint = palette.textPrimary
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center,
@@ -1960,7 +1961,18 @@ internal fun HomeBottomNav(
                                 .matchParentSize()
                                 .padding(horizontal = spacing.xs, vertical = spacing.sm)
                                 .clip(TeamilyShapes.capsule)
-                                .background(if (active) palette.navSelected else Color.Transparent)
+                                .background(if (active) palette.dockSelected else Color.Transparent)
+                                .then(
+                                    if (active) {
+                                        Modifier.border(
+                                            sizes.strokeThin,
+                                            palette.dockSelectedOutline,
+                                            TeamilyShapes.capsule,
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .indication(interaction, LocalIndication.current),
                         )
                         Column(
@@ -1978,17 +1990,17 @@ internal fun HomeBottomNav(
                                     userPhotoPath = userPhotoPath,
                                 )
                                 if (tab == HomeTab.Space && hasUnreadSpace) {
-                                    // The reference's unread dot: 13.dp pale-green dot (#A2E4B6 fill with 2.dp #141816 outline ring)
+                                    // Dua Warm unread dot: brand-green dot ringed in the dock fill
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
                                             .offset(x = spacing.lg, y = -spacing.s5)
                                             .size(sizes.iconSection)
                                             .clip(CircleShape)
-                                            .background(palette.notificationOutline)
+                                            .background(palette.dockFill)
                                             .padding(spacing.xxs)
                                             .clip(CircleShape)
-                                            .background(palette.notificationDot),
+                                            .background(palette.accent),
                                     )
                                 }
                             }
