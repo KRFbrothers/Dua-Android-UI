@@ -1148,15 +1148,4 @@
     <string name="look_item_coffee">Coffee</string>
     <string name="look_item_chart">Chart</string>
     <string name="look_item_laptop">Laptop</string>
-    <!-- Space tab kit v43: Space shell, Memory graph, related items -->
-    <string name="space_related_artifacts">Related artifacts</string>
-    <string name="space_related_artifacts_empty">Koi related artifact nahi</string>
-    <string name="space_related_open">Open</string>
-    <string name="space_related_cd">Related: %1$s</string>
-    <string name="space_memory_open_source">Open source</string>
-    <string name="space_memory_view_list">List</string>
-    <string name="space_memory_view_graph">Graph</string>
-    <string name="space_memory_view_cd">Memory view: %1$s</string>
-    <string name="space_memory_graph_empty_title">Graph ke liye koi memory nahi</string>
-    <string name="space_memory_graph_empty_body">Memories aane par unke connections yahan graph me dikhenge.</string>
 </resources>

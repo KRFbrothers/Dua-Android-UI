@@ -84,11 +84,6 @@ data class ArtifactItem(
     val preview: String = "",
     /** A short-lived image link for the card, on the list response only. */
     val thumbnailUrl: String? = null,
-    /**
-     * Free-form tags, used only to relate an artifact to memories ([RelatedItems]).
-     * The backend does not send artifact tags yet, so this is empty until it does.
-     */
-    val tags: List<String> = emptyList(),
 ) : Identifiable
 
 /** Reads the Artifacts v2 fields of one artifact JSON object onto [base]. */
@@ -103,7 +98,6 @@ internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactIt
     preview = o.optString("preview", "").takeIf { it != "null" }?.trim()?.ifBlank { null } ?: base.preview,
     // Only https: the card loads it without credentials, and a plain-http link is never fetched.
     thumbnailUrl = o.optString("thumbnailUrl", "").takeIf { it.startsWith("https://") } ?: base.thumbnailUrl,
-    tags = if (o.has("tags")) parseTags(o) else base.tags,
 )
 
 /**
