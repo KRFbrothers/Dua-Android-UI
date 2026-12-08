@@ -1150,16 +1150,17 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_ASK_HINT)
 
         // …and nothing agent-related is. No section header, no search row, no
-        // bottom navigation, no agent row, no chat row.
+        // agent row, no chat row. The Dua Warm bottom bar is part of the Dua
+        // screen now, so its five labels ARE on screen.
         assertNotVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
         assertNotVisible(APP_NAME_TEXT)
         assertNotVisible("CHATS \u00b7 7")
         assertNotVisible("Search")
-        assertNotVisible(HomeTab.Managed.label)
-        assertNotVisible(HomeTab.Discover.label)
-        assertNotVisible(HomeTab.Space.label)
-        assertNotVisible(HomeTab.Me.label)
+        assertVisible(HomeTab.Managed.label)
+        assertVisible(HomeTab.Discover.label)
+        assertVisible(HomeTab.Space.label)
+        assertVisible(HomeTab.Me.label)
 
         // No chat row either: Dua's home is empty, so no conversation title is
         // on screen and no per-chat cube is drawn.

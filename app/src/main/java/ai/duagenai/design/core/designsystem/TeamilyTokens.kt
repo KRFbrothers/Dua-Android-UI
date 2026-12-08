@@ -148,6 +148,9 @@ data class TeamilyPalette(
     val dockSelected: Color,
     val dockSelectedOutline: Color,
     val dockEdge: Color,
+    /** Dua Warm `action-black` circle (voice / send) and the ink on it (`on-action`). */
+    val dockAction: Color,
+    val dockActionOn: Color,
     val accent: Color,
     val accentHover: Color,
     val accentPressed: Color,
@@ -313,6 +316,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     dockSelected = DuagenAISurfaceDarkHighest,
     dockSelectedOutline = DuagenAIInkDark.copy(alpha = 0.55f),
     dockEdge = Color(0xFF465048),
+    dockAction = DuagenAIGreenDark,
+    dockActionOn = DuagenAIGreenDarkOn,
     accent = DuagenAIGreen,
     // Dark --nv-green-600 / -800 / -50 (same ramp steps as the light values).
     accentHover = Color(0xFF91D9A8),
@@ -449,6 +454,8 @@ val TeamilyLightPalette = TeamilyPalette(
     dockSelected = DuagenAICanvas,
     dockSelectedOutline = DuagenAIInk.copy(alpha = 0.55f),
     dockEdge = Color(0xFFE3EAE6),
+    dockAction = DuagenAIGreenDarkOn,
+    dockActionOn = DuagenAIGreenOn,
     accent = DuagenAIGreen,
     accentHover = Color(0xFF118A51),
     accentPressed = DuagenAIGreenInk,

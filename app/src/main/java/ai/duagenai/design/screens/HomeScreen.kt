@@ -441,7 +441,7 @@ fun HomeScreen(
             if (mode == HomeMode.Dua) {
                 /* ================= DUA MODE =================
                  * Top bar: hamburger · Dua|Agent toggle · gear. Dua is a
-                 * chatbot: no chat list, no search row, no bottom navigation.
+                 * chatbot: no chat list, no search row; it has the Dua Warm composer and bottom bar.
                  * The body is a centred welcome (bot badge, greeting and four
                  * quick starters); a starter sends exactly like the composer —
                  * a NEW Dua thread carrying that text. */
@@ -456,11 +456,9 @@ fun HomeScreen(
                     onPick = { text -> onSendDuaMessage(text) },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
-                Box(
-                    Modifier.windowInsetsPadding(
-                        WindowInsets.navigationBars.union(WindowInsets.ime),
-                    ),
-                ) {
+                // The Dua Warm dock below carries its own navigation-bar inset, so
+                // only the keyboard inset is added here.
+                Box(Modifier.windowInsetsPadding(WindowInsets.ime)) {
                     Column {
                         // Attach / Voice taps explain themselves here.
                         SnackbarHost(snackbarHostState)
@@ -591,7 +589,16 @@ fun HomeScreen(
                             onDismissChip = { label ->
                                 duaAttachments = duaAttachments.filterNot { it.chipLabel == label }
                             },
-                            modifier = Modifier.padding(bottom = spacing.lg),
+                            warm = true,
+                            modifier = Modifier.padding(bottom = spacing.md),
+                        )
+                        // Dua Warm bottom bar: Dua screen only. The Agent screens keep their own dock.
+                        HomeBottomNav(
+                            selected = selectedTab,
+                            onSelect = onSelectTab,
+                            hasUnreadSpace = hasUnreadSpace,
+                            userPhotoPath = userPhotoPath,
+                            warm = true,
                         )
                         if (sheet == ComposerSheet.Plus) {
                             ComposerPlusSheet(
@@ -1877,8 +1884,9 @@ private fun AgentHomeHeaderBlock(
 /**
  * The floating bottom dock: a detached capsule (16dp side margin) on
  * `surfaceContainerLow` with a 1dp `outline` rim and no shadow, as in the
- * Dua Warm LabeledBottomBar. Five tabs; the active one sits in a `dockSelected`
- * pill with a 1dp outline, idle and active tabs share the primary ink.
+ * Stitch component library. Five tabs; the active one sits in a `navSelected`
+ * pill, idle tabs use `onSurfaceVariant`. With `warm` (Dua screen only) it is the
+ * Dua Warm LabeledBottomBar instead.
  *
  * Internal so the nav host can hand the SAME dock to the four tab screens
  * (Agents, Discover, Memory, Artifacts) through their `bottomBar` slot.
@@ -1896,11 +1904,18 @@ internal fun HomeBottomNav(
     hasUnreadSpace: Boolean = false,
     /** The Me tab's avatar photo. Null draws the panda mark. */
     userPhotoPath: String? = null,
+    /**
+     * Dua Warm look (white capsule, hairline, 4dp shadow, outlined selected tab,
+     * green unread dot). Only the Dua screen turns it on; the Agent screens keep
+     * the Stitch dock, so it is off by default.
+     */
+    warm: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
 
+    val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -1908,11 +1923,12 @@ internal fun HomeBottomNav(
             // sat the capsule about 12dp above the Teamily reference.
             .navigationBarsPadding()
             .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xs),
+        // Stitch component library: surface-container-low with a 1dp outline, no shadow.
         // Dua Warm LabeledBottomBar: surface-card capsule, 1dp hairline, shadow-nav (4dp).
         shape = TeamilyShapes.capsule,
-        color = palette.dockFill,
-        border = BorderStroke(sizes.strokeThin, palette.dockEdge),
-        shadowElevation = 4.dp,
+        color = if (warm) palette.dockFill else scheme.surfaceContainerLow,
+        border = BorderStroke(sizes.strokeThin, if (warm) palette.dockEdge else scheme.outline),
+        shadowElevation = if (warm) 4.dp else 0.dp,
     ) {
         val haptics = rememberDuaHaptics()
         Row(
@@ -1931,7 +1947,11 @@ internal fun HomeBottomNav(
                 }
                 // Dua Warm: selection is an outline, never a colour swap, so
                 // the active and idle tabs share the primary ink.
-                val tint = palette.textPrimary
+                val tint = when {
+                    warm -> palette.textPrimary
+                    active -> palette.navSelectedContent
+                    else -> scheme.onSurfaceVariant
+                }
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center,
@@ -1969,9 +1989,13 @@ internal fun HomeBottomNav(
                                 .matchParentSize()
                                 .padding(horizontal = spacing.xs, vertical = spacing.sm)
                                 .clip(TeamilyShapes.capsule)
-                                .background(if (active) palette.dockSelected else Color.Transparent)
+                                .background(
+                                    if (!active) Color.Transparent
+                                    else if (warm) palette.dockSelected
+                                    else palette.navSelected,
+                                )
                                 .then(
-                                    if (active) {
+                                    if (active && warm) {
                                         Modifier.border(
                                             sizes.strokeThin,
                                             palette.dockSelectedOutline,
@@ -1998,17 +2022,17 @@ internal fun HomeBottomNav(
                                     userPhotoPath = userPhotoPath,
                                 )
                                 if (tab == HomeTab.Space && hasUnreadSpace) {
-                                    // Dua Warm unread dot: brand-green dot ringed in the dock fill
+                                    // Unread dot. Stitch: pale-green dot with a ring. Dua Warm: brand-green dot ringed in the dock fill.
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
                                             .offset(x = spacing.lg, y = -spacing.s5)
                                             .size(sizes.iconSection)
                                             .clip(CircleShape)
-                                            .background(palette.dockFill)
+                                            .background(if (warm) palette.dockFill else palette.notificationOutline)
                                             .padding(spacing.xxs)
                                             .clip(CircleShape)
-                                            .background(palette.accent),
+                                            .background(if (warm) palette.accent else palette.notificationDot),
                                     )
                                 }
                             }
