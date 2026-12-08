@@ -87,15 +87,17 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.18 Tests, lint and R8 run only on GitHub Actions.** DO NOT run `./gradlew :app:testDebugUnitTest`, `./gradlew :app:lintDebug`, or `./gradlew :app:minifyReleaseWithR8` locally on the owner's machine (low-RAM laptop hangs). Verification workflow: push the branch, open a PR (or Draft PR) targeting `main`, and let `.github/workflows/pr-checks.yml` run all unit tests, lint, and R8 checks on GitHub Actions. Check results via `gh pr checks` / `gh run view --log-failed`. Never claim tests passed until GitHub Actions `PR checks` is green.
 
-**6.19 Design source of truth: Google Stitch only.** The one design source is the owner's Google Stitch project "Multi-Module Design System" (its `DESIGN.md` and screens). Penpot was dropped on 6 Dec 2026: Penpot boards, Penpot PNG exports, `teamily.zip` CSS, the old rulebook v0.6 and the old "1:1 spec" are history, not spec, even where a code comment still names them. If a comment, an old PR or a memory disagrees with Stitch, Stitch wins; fix the comment, not the design. Approved decisions, keep them:
-- Light background `#FFFFFF`. `#EEF2EF` is only Teamily web's outer frame / chrome fill, never the screen background.
-- Dark background `#1D2120`, dark card surface `#1A231E`.
+**6.19 Design source of truth: Dua Warm canvas only.** The one design source is the owner's Dua Warm design system artifact (https://claude.ai/artifact/LQC8d9hFfRQz287hnscPBg): its `tokens.json`, `README.md` and component cards. It replaces Google Stitch, which replaced Penpot on 6 Dec 2026 and was dropped on 8 Dec 2026. Stitch boards, Penpot boards, Penpot PNG exports, `teamily.zip` CSS, the old rulebook v0.6 and the old "1:1 spec" are history, not spec, even where a code comment still names them. If a comment, an old PR or a memory disagrees with Dua Warm, Dua Warm wins; fix the comment, not the design. Approved decisions, keep them:
+- Light background `#F6F8F5` (Dua Warm `canvas-bg`, `DuagenAISurfaceLow`), card surface `#FFFFFF`. `#EEF2EF` is only the muted fill (assistant bubbles, active nav pill) and Teamily web's outer frame, never the screen background.
+- Dark background `#1D2120`, dark card surface `#282E2C` (Dua Warm `surface-card`, owner decision 8 Dec 2026; the old `#1A231E` is retired).
 - Primary green `#087C45` in both light and dark.
 - Font Lato (`TeamilySansFontFamily`); code text uses the system default monospace (`FontFamily.Monospace`).
 - Navigation: five dock tabs Chats, Agents, Discover, Space, Me, plus the Sidebar and the Dua | Work toggle. Do not add, remove, rename or reorder them without the owner.
+- The Dua AI composer (`ChatComposerBar`) and the floating 3 + 1 bottom bar (Chat, Tasks, Make and the Computers circle) are for `Dua AI` only, never for any other agent. Every other screen uses the 5-tab bar.
+- Every chat screen uses the same ChatTopBar (Back, name pill, More), for Dua AI and every other agent.
 - These values live only as tokens in `core/designsystem/`. Change a value there, in a token PR, never in a screen.
 
-New UI is designed in Stitch and approved by the owner first, then coded one screen at a time.
+New UI is designed on the Dua Warm canvas and approved by the owner first, then coded one screen at a time.
 
 ## 7. Cross-repo
 
