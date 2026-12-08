@@ -1919,7 +1919,7 @@ internal fun ArtifactRevisionSheet(
                                 text = stringResource(R.string.artifacts_version_label, version.versionNum),
                                 style = DuaGenAITextStyles.rowTitle,
                                 color = if (version.id == shown.id) {
-                                    MaterialTheme.colorScheme.primary
+                                    teamilyPalette().accentText
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 },

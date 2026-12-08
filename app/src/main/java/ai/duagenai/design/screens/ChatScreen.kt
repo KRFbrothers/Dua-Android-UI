@@ -563,7 +563,7 @@ internal fun parseChatBlocks(raw: String): List<ChatBlock> {
 @Composable
 internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener: UrlOpener = rememberUrlOpener()) {
     val spacing = LocalDuaGenAISpacing.current
-    val linkColor = MaterialTheme.colorScheme.primary
+    val linkColor = teamilyPalette().accentText
     val ink = MaterialTheme.colorScheme.onSurface
     val body = DuaGenAITextStyles.chatBody
     val blocks = remember(raw) { parseChatBlocks(raw) }
@@ -1947,7 +1947,7 @@ private fun AgentApprovalCard(
     val statusColor = when (approval.resolutionStatus) {
         "failed" -> MaterialTheme.colorScheme.error
         "rejected" -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> MaterialTheme.colorScheme.primary
+        else -> teamilyPalette().accentText
     }
     val border = if (settled) {
         BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -2448,7 +2448,7 @@ private fun MemoryFactCard(
             Text(
                 text = stringResource(R.string.chat_memory_save_title),
                 style = DuaGenAITextStyles.meta,
-                color = MaterialTheme.colorScheme.primary,
+                color = teamilyPalette().accentText,
             )
             Text(
                 text = fact,
