@@ -240,6 +240,8 @@ object DuaGenAIRoutes {
     const val DISCOVER = "discover"
     const val MEMORY = "memory"
     const val ARTIFACTS = "artifacts"
+    /** The Space surface: Artifacts | Memory in one shell, plus the Memory graph (v43 kit). */
+    const val SPACE = SPACE_ROUTE
     const val PROFILE = "profile"
     /** The Me tab: the user's public profile (Teamily layout, no dock). */
     const val ME = "me"
@@ -357,6 +359,7 @@ internal fun homeTabFor(route: String?): HomeTab? = when (route) {
     DuaGenAIRoutes.DISCOVER -> HomeTab.Discover
     // The Space tab is the artifact library: same route, same screen, new name.
     DuaGenAIRoutes.ARTIFACTS -> HomeTab.Space
+    DuaGenAIRoutes.SPACE -> HomeTab.Space
     // The Me tab is the public profile; Edit profile (PROFILE) is pushed from it.
     DuaGenAIRoutes.ME -> HomeTab.Me
     else -> null
@@ -1349,6 +1352,21 @@ fun DuaGenAINavHost(
                             navController.navigate(DuaGenAIRoutes.ARTIFACTS)
                         }
                     },
+                    onNew = {
+                        navController.navigate(
+                            DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE),
+                        )
+                    },
+                )
+            }
+            // The Space shell (v43 kit): the SAME repositories the ARTIFACTS and
+            // MEMORY routes use, so the two surfaces always show the same data.
+            composable(DuaGenAIRoutes.SPACE) {
+                SpaceDestination(
+                    artifactsRepository = artifactsRepository,
+                    memoryRepository = memoryRepository,
+                    onSignIn = { navController.navigate(DuaGenAIRoutes.SETTINGS) },
+                    bottomBar = tabDock,
                     onNew = {
                         navController.navigate(
                             DuaGenAIRoutes.chat(DuaGenAIRoutes.newDuaChatId(), DuaGenAIRoutes.DUA_THREAD_TITLE),

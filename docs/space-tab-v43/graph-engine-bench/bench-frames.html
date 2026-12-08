@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Memory graph — frame smoothness bench</title>
+<style>
+  html,body{margin:0;padding:0;background:#0d1117;color:#c9d1d9;font:13px/1.5 ui-monospace,monospace}
+  #wrap{padding:16px}
+  canvas{display:block;width:1200px;height:800px;background:#fff;border-radius:8px}
+  h1{font-size:15px;margin:0 0 8px}
+  #log{white-space:pre;margin-top:10px;color:#8b949e}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>Frame smoothness — production offscreen path</h1>
+  <canvas id="graph" width="1200" height="800"></canvas>
+  <div id="log">idle</div>
+</div>
+<script>
+/* Same graph generator as bench.html, so the shapes are comparable. */
+function buildGraph(n, seed) {
+  var rnd = (function (s) {
+    return function () { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  })(seed);
+  var topics = ['Projects','People','Research','Meetings','Decisions',
+                'Notes','Assets','Snippets','Roadmap','Inbox'];
+  var nodes = [], edges = [];
+  var hubs = Math.min(topics.length, Math.max(2, Math.round(n / 34)));
+  var hubIds = [];
+  for (var h = 0; h < hubs; h++) {
+    var id = 't:' + topics[h].toLowerCase();
+    hubIds.push(id);
+    nodes.push({ id: id, label: topics[h], radius: 13, mass: 3.4 });
+  }
+  for (var i = 0; i < n - hubs; i++) {
+    var hub = hubIds[Math.floor(rnd() * hubs)];
+    var id2 = 'm:' + i;
+    nodes.push({ id: id2, label: topics[hubIds.indexOf(hub)] + ' ' + (i + 1),
+                 radius: 5 + Math.round(rnd() * 4), mass: 1 });
+    edges.push({ source: hub, target: id2 });
+    if (rnd() < 0.22) {
+      var other = hubIds[Math.floor(rnd() * hubs)];
+      if (other !== hub) edges.push({ source: hub, target: other, strength: 0.08 });
+    }
+    if (rnd() < 0.12 && i > 3) {
+      edges.push({ source: 'm:' + i, target: 'm:' + Math.floor(rnd() * i), strength: 0.12 });
+    }
+  }
+  return { nodes: nodes, edges: edges };
+}
+
+/* One run: attach an OffscreenCanvas to the instrumented worker, feed it the
+   graph, and collect every 'progress' perf sample until the layout ends or the
+   wall-clock budget runs out. This is the SAME worker code that ships; only the
+   timing counters were added by benchmark/instrument.py. */
+window.runBench = function (n, opts) {
+  opts = opts || {};
+  var budgetMs = opts.budgetMs || 20000;
+  return new Promise(function (resolve, reject) {
+    /* A canvas can be transferred to an OffscreenCanvas exactly ONCE, so every
+       run needs a fresh element — reusing one throws on the second run. */
+    var old = document.getElementById('graph');
+    var canvas = document.createElement('canvas');
+    canvas.id = 'graph';
+    canvas.width = 1200; canvas.height = 800;
+    old.parentNode.replaceChild(canvas, old);
+    var g = buildGraph(n, 12345 + n);
+    var w;
+    try { w = new Worker('bench-worker-instrumented.js'); }
+    catch (e) { reject('worker spawn failed: ' + e); return; }
+
+    var samples = [];
+    var last = null;
+    var done = false;
+    var t0 = performance.now();
+
+    function finish(reason) {
+      if (done) return;
+      done = true;
+      try { w.terminate(); } catch (e) {}
+      resolve({
+        n: n,
+        reason: reason,
+        wallMs: Math.round(performance.now() - t0),
+        nodes: g.nodes.length,
+        edges: g.edges.length,
+        samples: samples,
+        last: last
+      });
+    }
+
+    var timer = setTimeout(function () { finish('budget'); }, budgetMs);
+
+    w.onmessage = function (ev) {
+      var m = ev.data || {};
+      if (m.type === 'pong') {
+        /* handshake: only a worker that answered ping may receive the canvas */
+        var off = canvas.transferControlToOffscreen();
+        w.postMessage({ type: 'attach', canvas: off, width: 1200, height: 800,
+                        dpr: 1 }, [off]);
+        return;
+      }
+      if (m.type === 'attached') {
+        w.postMessage({ type: 'init', nodes: g.nodes, links: g.edges,
+                        width: 1200, height: 800, engine: 'fa2', alpha: 1 });
+        return;
+      }
+      if (m.type === 'progress' && m.perf) {
+        samples.push(m.perf);
+        last = m.perf;
+        return;
+      }
+      if (m.type === 'end') {
+        clearTimeout(timer);
+        if (m.perf) { samples.push(m.perf); last = m.perf; }
+        finish('settled');
+      }
+    };
+    w.onerror = function (e) { clearTimeout(timer); reject('worker error: ' + (e && e.message)); };
+    w.postMessage({ type: 'ping' });
+  });
+};
+</script>
+</body>
+</html>
