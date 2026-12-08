@@ -65,12 +65,12 @@ jobs:
           echo "Commit ${GITHUB_SHA} is the merge of PR #${MERGED}; release allowed."
 
       - name: Check out the repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # JDK 21 is required/recommended for Gradle 9.9.3 + AGP 9.1.1, while
       # Kotlin compiler targets Java 17 bytecode (jvmTarget = JVM_17).
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -90,7 +90,7 @@ jobs:
 
       # Caches the Gradle 9.9.3 distribution and dependency jars between runs.
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       # The exec bit on gradlew has been dropped by direct pushes twice
       # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.
