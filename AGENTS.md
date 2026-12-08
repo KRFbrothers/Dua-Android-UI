@@ -101,7 +101,7 @@ New UI is designed in Stitch and approved by the owner first, then coded one scr
 
 `API_CONTRACT.md` lives in `KRFbrothers/Dua-Backend` and the app never names it. What the app does cite is the backend's SSE wire format, in comments in `ChatTranscriptStore.kt` and `ChatTranscriptStoreTest.kt` pointing at `sse.mjs`. Treat `API_CONTRACT.md` as the contract of record by convention and update it in the same coordinated change as any shape you touch.
 
-Do not change these without a matching backend change: the `X-Dua-Native: 1` header sent on every call including anonymous ones, the no-redirect policy on authenticated requests (`instanceFollowRedirects` false, there to keep the bearer token from following a 3xx to another host), the auth header handling, the SSE `delta` field name, or `POST /api/chat` on either process. Personal chat goes to the Node API, agent chat to the Python engine; both are cross-repo surfaces.
+Do not change these without a matching backend change: the `X-Dua-Native: 1` header sent on every call including anonymous ones, the no-redirect policy on authenticated requests (`instanceFollowRedirects` false, there to keep the bearer token from following a 3xx to another host), the auth header handling, the SSE `delta` field name, or `POST /api/chat` on either process. Personal chat goes to the Node API at `/api/chat`; agent chat also goes to the Node API, at `AGENT_GATEWAY_PATH` (`/api/agent/chat`) in `ChatTranscriptStore.kt`, which forwards it to the Python engine; only agent action approvals (`ApiConfig.engineUrl(AGENT_ACTION_PATH)`) call the engine directly. All of these are cross-repo surfaces.
 
 ## 8. Done
 
