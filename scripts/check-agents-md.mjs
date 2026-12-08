@@ -831,7 +831,7 @@ claim("6.9", "every Kotlin filename under app/src/main/java is unique across fol
 
 claim("6.9", "no unapproved top-level folders under ai/duagenai/design/", () => {
   const base = "app/src/main/java/ai/duagenai/design";
-  const allowed = new Set(["core", "cube", "data", "feature", "nav", "screens"]);
+  const allowed = new Set(["core", "duaavatar", "data", "feature", "nav", "screens"]);
   const extra = readdirSync(join(ROOT, base), { withFileTypes: true })
     .filter((e) => e.isDirectory() && !allowed.has(e.name))
     .map((e) => e.name);
