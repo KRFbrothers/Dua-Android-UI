@@ -4,6 +4,7 @@ import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.AppearanceRoute
 import ai.duagenai.design.feature.settings.NotificationsRoute
 import ai.duagenai.design.feature.settings.ProfileRoute
@@ -11,9 +12,9 @@ import ai.duagenai.design.feature.settings.SettingsRoute
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.feature.settings.StorageRoute
 import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.screens.APP_LANGUAGES
 import ai.duagenai.design.screens.AddConnectorScreen
 import ai.duagenai.design.screens.CatalogApp
-import ai.duagenai.design.screens.ChannelRow
 import ai.duagenai.design.screens.ChannelsScreen
 import ai.duagenai.design.screens.ConnectorRow
 import ai.duagenai.design.screens.ConnectorsScreen
@@ -25,42 +26,46 @@ import ai.duagenai.design.screens.NotificationsInboxScreen
 import ai.duagenai.design.screens.ProfileListScreen
 import ai.duagenai.design.screens.RuntimesScreen
 import ai.duagenai.design.screens.SkillConfigScreen
+import ai.duagenai.design.screens.decodeChannels
+import ai.duagenai.design.screens.decodeConnectors
 import ai.duagenai.design.screens.encodeChannels
 import ai.duagenai.design.screens.encodeConnectors
 import ai.duagenai.design.screens.linesOf
 import ai.duagenai.design.screens.profileAgentRows
 import ai.duagenai.design.screens.profileArtifactRows
 import ai.duagenai.design.screens.profileChatRows
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /**
  * Registers Settings, Profile, ProfileList, SettingsSection sub-pages, Login,
  * FriendGroups, and NotificationInbox entries.
+ *
+ * State is read inside each `entry<...>` composable so updates propagate to
+ * entries already on the back stack.
  */
 internal fun EntryProviderScope<NavKey>.settingsEntries(
     navigator: DuaNavigator,
+    homeViewModel: HomeViewModel,
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     groupsDataSource: RemoteGroupsDataSource,
     conversationsRepository: ConversationsRepository,
-    conversationsState: ConversationsUiState,
-    retryConversations: () -> Unit,
     nameSyncFailedText: String,
-    madeAgents: String,
-    connectors: List<ConnectorRow>,
-    onConnectorsChange: (String) -> Unit,
-    recentConnectors: String,
-    onRecentConnectorsChange: (String) -> Unit,
-    channels: List<ChannelRow>,
-    onChannelsChange: (String) -> Unit,
-    languageId: String,
-    languageLabel: String,
-    onLanguageChange: (String) -> Unit,
-    enabledSkills: List<String>,
-    setEnabledSkills: (List<String>) -> Unit,
+    madeAgentsState: MutableState<String>,
+    connectorState: MutableState<String>,
+    recentConnectorsState: MutableState<String>,
+    channelState: MutableState<String>,
+    languageIdState: MutableState<String>,
+    enabledSkillsState: MutableState<String>,
 ) {
     entry<DuaNavKey.Settings> {
+        val connectors = decodeConnectors(connectorState.value)
+        val languageId = languageIdState.value
+        val languageLabel = APP_LANGUAGES.firstOrNull { it.id == languageId }?.label ?: "English"
         SettingsRoute(
             viewModel = settingsViewModel,
             accountDataSource = accountDataSource,
@@ -90,7 +95,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             nameSyncFailedMessage = nameSyncFailedText,
             onBack = navigator::popBack,
             chatCount = profileChatRows().size,
-            agentCount = profileAgentRows(linesOf(madeAgents)).size,
+            agentCount = profileAgentRows(linesOf(madeAgentsState.value)).size,
             artifactCount = profileArtifactRows().size,
             onOpenChats = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.CHATS)) },
             onOpenAgents = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.AGENTS)) },
@@ -110,7 +115,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             ProfileListKinds.AGENTS -> ProfileListScreen(
                 title = "Agents",
                 kicker = "Your agents",
-                rows = profileAgentRows(linesOf(madeAgents)),
+                rows = profileAgentRows(linesOf(madeAgentsState.value)),
                 onBack = navigator::popBack,
                 onOpenRow = { row -> navigator.openChat(row.id, row.title) },
             )
@@ -138,46 +143,55 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
                 viewModel = settingsViewModel,
                 onBack = navigator::popBack,
             )
-            SettingsSections.CONNECTORS -> ConnectorsScreen(
-                rows = connectors,
-                onChange = { onConnectorsChange(encodeConnectors(it)) },
-                onAdd = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.ADD_CONNECTOR)) },
-                onBack = navigator::popBack,
-            )
-            SettingsSections.ADD_CONNECTOR -> AddConnectorScreen(
-                already = connectors.map { it.key }.toSet(),
-                recentKeys = linesOf(recentConnectors),
-                onAdd = { app: CatalogApp ->
-                    if (connectors.none { it.key == app.key }) {
-                        onConnectorsChange(
-                            encodeConnectors(
+            SettingsSections.CONNECTORS -> {
+                val connectors = decodeConnectors(connectorState.value)
+                ConnectorsScreen(
+                    rows = connectors,
+                    onChange = { connectorState.value = encodeConnectors(it) },
+                    onAdd = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.ADD_CONNECTOR)) },
+                    onBack = navigator::popBack,
+                )
+            }
+            SettingsSections.ADD_CONNECTOR -> {
+                val connectors = decodeConnectors(connectorState.value)
+                val recent = recentConnectorsState.value
+                AddConnectorScreen(
+                    already = connectors.map { it.key }.toSet(),
+                    recentKeys = linesOf(recent),
+                    onAdd = { app: CatalogApp ->
+                        if (connectors.none { it.key == app.key }) {
+                            connectorState.value = encodeConnectors(
                                 connectors + ConnectorRow(app.key, app.label, app.subtitle, true),
-                            ),
-                        )
-                    }
-                    val next = listOf(app.key) + linesOf(recentConnectors).filter { it != app.key }
-                    onRecentConnectorsChange(next.take(10).joinToString("\n"))
-                },
-                onBack = navigator::popBack,
-            )
+                            )
+                        }
+                        val next = listOf(app.key) + linesOf(recent).filter { it != app.key }
+                        recentConnectorsState.value = next.take(10).joinToString("\n")
+                    },
+                    onBack = navigator::popBack,
+                )
+            }
             SettingsSections.RUNTIMES -> RuntimesScreen(onBack = navigator::popBack)
             SettingsSections.LANGUAGE -> LanguageScreen(
-                selectedId = languageId,
-                onSelect = onLanguageChange,
+                selectedId = languageIdState.value,
+                onSelect = { languageIdState.value = it },
                 onBack = navigator::popBack,
             )
             SettingsSections.CHANNELS -> ChannelsScreen(
-                rows = channels,
-                onChange = { onChannelsChange(encodeChannels(it)) },
+                rows = decodeChannels(channelState.value),
+                onChange = { channelState.value = encodeChannels(it) },
                 onBack = navigator::popBack,
             )
-            SettingsSections.SKILLS -> SkillConfigScreen(
-                enabledIds = enabledSkills.toSet(),
-                onToggle = { id ->
-                    setEnabledSkills(if (id in enabledSkills) enabledSkills - id else enabledSkills + id)
-                },
-                onBack = navigator::popBack,
-            )
+            SettingsSections.SKILLS -> {
+                val enabledSkills = enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
+                SkillConfigScreen(
+                    enabledIds = enabledSkills.toSet(),
+                    onToggle = { id ->
+                        val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                        enabledSkillsState.value = next.joinToString(",")
+                    },
+                    onBack = navigator::popBack,
+                )
+            }
             else -> Unit
         }
     }
@@ -190,12 +204,14 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
     }
 
     entry<DuaNavKey.FriendGroups> {
+        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+        val conversationsState = homeState.conversationsState
         FriendGroupsScreen(
             groups = (conversationsState as? ConversationsUiState.Loaded)
                 ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
             loading = conversationsState is ConversationsUiState.Loading,
             loadError = (conversationsState as? ConversationsUiState.Error)?.message,
-            onRetry = retryConversations,
+            onRetry = homeViewModel::retry,
             onBack = navigator::popBack,
             onOpenGroup = { group -> navigator.openChat(group.id, group.title) },
             onCreateGroup = { name ->

@@ -17,6 +17,7 @@ import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.canCreateTeamAgents
 import ai.duagenai.design.data.isOfficialAgentId
@@ -24,6 +25,7 @@ import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
+import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.feature.voice.VoiceLiveRoute
 import ai.duagenai.design.screens.AgentCatalogScreen
@@ -48,8 +50,11 @@ import ai.duagenai.design.screens.sampleMeetingNote
 import ai.duagenai.design.screens.sampleNextActions
 import ai.duagenai.design.screens.withMadeAgentIds
 import ai.duagenai.design.screens.withoutMadeAgent
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.CoroutineScope
@@ -58,24 +63,19 @@ import kotlinx.coroutines.launch
 /**
  * Registers chat, voice live, skills, agent creation/catalog, and all agent
  * profile / workspace / collaboration entries.
+ *
+ * Reactive flows and [MutableState] holders are read inside each `entry<...>`
+ * composable so mutations recompose the destination without re-creating entries.
  */
 internal fun EntryProviderScope<NavKey>.agentEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
-    sessionToken: String?,
-    profileName: String,
     agentTeamDefaultTitle: String,
-    conversations: List<ConversationItem>,
-    conversationsState: ConversationsUiState,
-    enabledSkills: List<String>,
-    setEnabledSkills: (List<String>) -> Unit,
-    mcpEnabled: Boolean,
-    setMcpEnabled: (Boolean) -> Unit,
-    madeAgents: String,
-    setMadeAgents: (String) -> Unit,
-    mutedAgents: Set<String>,
-    pinnedAgents: Set<String>,
+    enabledSkillsState: MutableState<String>,
+    mcpEnabledState: MutableState<String>,
+    madeAgentsState: MutableState<String>,
     transcriptStore: ChatTranscriptStore,
+    homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
@@ -87,9 +87,13 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     entry<DuaNavKey.Chat> { key ->
         val chatId = key.chatId
         val shownTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
-        val agentsState = agentsViewModel.uiState.value
+        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+        val conversationsState = homeState.conversationsState
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val remoteAgents = agentsState.agents
         val remoteSkills = agentsState.skills
+        val enabledSkills = enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
+        val mcpEnabled = mcpEnabledState.value == "1"
         val friendGroup = (conversationsState as? ConversationsUiState.Loaded)
             ?.conversations?.firstOrNull { it.id == chatId }?.takeIf { it.isFriendGroup }
         if (friendGroup != null) {
@@ -117,12 +121,11 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                 onBack = navigator::popBack,
                 enabledSkillIds = enabledSkills.toSet(),
                 onToggleSkill = { id ->
-                    setEnabledSkills(
-                        if (id in enabledSkills) enabledSkills - id else enabledSkills + id,
-                    )
+                    val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                    enabledSkillsState.value = next.joinToString(",")
                 },
                 mcpEnabled = mcpEnabled,
-                onToggleMcp = setMcpEnabled,
+                onToggleMcp = { mcpEnabledState.value = if (it) "1" else "0" },
                 dynamicSkills = remoteSkills,
                 transcriptStore = transcriptStore,
                 onOpenAgentProfile = if (isAgentChatId(chatId)) {
@@ -146,10 +149,12 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     }
 
     entry<DuaNavKey.VoiceLive> {
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         VoiceLiveRoute(
             onBack = navigator::popBack,
             signedIn = sessionToken != null,
-            userName = profileName,
+            userName = settingsState.profileName,
         )
     }
 
@@ -175,7 +180,8 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     }
 
     entry<DuaNavKey.CreateAgent> {
-        val remoteAgents = agentsViewModel.uiState.value.agents
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val remoteAgents = agentsState.agents
         val createAgent = { team: Boolean ->
             { name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String ->
                 scope.launch {
@@ -192,11 +198,9 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                         ),
                     )
                 }
-                setMadeAgents(
-                    plusLine(
-                        withMadeAgentIds(madeAgents),
-                        madeAgentLine(name, silhouette.name, swatch.name),
-                    ),
+                madeAgentsState.value = plusLine(
+                    withMadeAgentIds(madeAgentsState.value),
+                    madeAgentLine(name, silhouette.name, swatch.name),
                 )
                 navigator.replaceTop(DuaNavKey.ProfileList(ProfileListKinds.AGENTS))
             }
@@ -212,7 +216,8 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     entry<DuaNavKey.AgentProfile> { key ->
         val id = key.agentId
         val name = key.name
-        val agentsState = agentsViewModel.uiState.value
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val remoteAgents = agentsState.agents
         val remoteSkills = agentsState.skills
         DuaAgentProfileScreen(
@@ -224,9 +229,9 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             onOpenNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup(id, name)) },
             onOpenConnectApp = { navigator.navigate(DuaNavKey.AgentConnectApp(id, name)) },
             onOpenVoiceCall = { navigator.navigate(DuaNavKey.VoiceLive) },
-            muted = id in mutedAgents,
+            muted = id in settingsState.mutedAgents,
             onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
-            pinned = id in pinnedAgents,
+            pinned = id in settingsState.pinnedAgents,
             onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
             skillsList = remoteSkills.orEmpty(),
             onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
@@ -240,7 +245,7 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             },
             onDelete = {
                 scope.launch { agentsRepository.delete(id) }
-                setMadeAgents(withoutMadeAgent(madeAgents, id))
+                madeAgentsState.value = withoutMadeAgent(madeAgentsState.value, id)
                 transcriptStore.clear(id)
                 settingsViewModel.forgetAgent(id)
                 navigator.popToHome()
@@ -259,14 +264,16 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
         val id = key.agentId
         val name = key.name
         val owner = if (isOfficialAgentThread(id)) OFFICIAL_AGENT_ID else id
-        val artifactsLoad = artifactsViewModel.uiState.value.loadState
+        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+        val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val artifactsLoad = artifactsState.loadState
         val urlOpener = rememberUrlOpener()
         val newArtifactPrompt = stringResource(R.string.agent_artifacts_new_prompt)
         val filteredArtifacts = remember(artifactsLoad, owner) {
             (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts?.filter { it.agentId == owner }
         }
         DuaAgentWorkspaceScreen(
-            conversations = conversations,
+            conversations = homeState.conversations,
             onOpenConversation = { chatId, title -> navigator.openChat(chatId, title) },
             agentId = id,
             agentName = name,

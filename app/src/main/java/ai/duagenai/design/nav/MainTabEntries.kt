@@ -11,6 +11,7 @@ import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteImagineApi
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsRoute
@@ -19,6 +20,7 @@ import ai.duagenai.design.feature.home.HomeRoute
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.CreateKindScreen
@@ -31,8 +33,10 @@ import ai.duagenai.design.screens.SearchKind
 import ai.duagenai.design.screens.SearchResult
 import ai.duagenai.design.screens.SearchScreen
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +45,9 @@ import kotlinx.coroutines.launch
 /**
  * Registers the primary bottom-dock tabs (`Home`, `Agents`, `Discover`,
  * `Artifacts`, `Me`) plus `Memory`, `Create`, and `Search`.
+ *
+ * State is collected inside each `entry<...>` composable rather than captured
+ * by value when the provider is built, so updates always recompose the entry.
  */
 internal fun EntryProviderScope<NavKey>.mainTabEntries(
     navigator: DuaNavigator,
@@ -48,24 +55,20 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     openDrawer: () -> Unit,
     openSignIn: () -> Unit,
     tabDock: @Composable () -> Unit,
-    selectedTab: HomeTab,
-    hasUnreadSpace: Boolean,
-    sessionToken: String?,
-    profileName: String,
-    profileUsername: String,
-    profilePhotoPath: String?,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     memoryViewModel: MemoryViewModel,
     artifactsViewModel: ArtifactsViewModel,
+    settingsViewModel: SettingsViewModel,
     agentsRepository: AgentsRepository,
     artifactsRepository: ArtifactsRepository,
     memoryRepository: MemoryRepository,
     conversationsRepository: ConversationsRepository,
     groupsDataSource: RemoteGroupsDataSource,
-    conversationsState: ConversationsUiState,
 ) {
     entry<DuaNavKey.Home> {
+        val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         HomeRoute(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
@@ -77,9 +80,9 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             onNewChat = { navigator.popToHome() },
             onSelectTab = navigator::navigateToTab,
-            selectedTab = selectedTab,
-            userPhotoPath = profilePhotoPath,
-            hasUnreadSpace = hasUnreadSpace,
+            selectedTab = navigator.selectedTab,
+            userPhotoPath = settingsState.profilePhotoPath,
+            hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
             onSignIn = openSignIn,
@@ -113,7 +116,8 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Discover> {
-        val artifactsLoad = artifactsViewModel.uiState.value.loadState
+        val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val artifactsLoad = artifactsState.loadState
         DiscoverScreen(
             bottomBar = tabDock,
             artifacts = (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts,
@@ -140,6 +144,8 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Artifacts> {
+        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+        val conversationsState = homeState.conversationsState
         ArtifactsRoute(
             viewModel = artifactsViewModel,
             onSignIn = { navigator.navigate(DuaNavKey.Settings) },
@@ -154,14 +160,15 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Me> {
-        val remoteAgents = agentsViewModel.uiState.value.agents
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         PublicProfileScreen(
             onBack = navigator::popBack,
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
-            displayName = profileName,
-            username = profileUsername,
-            agents = remoteAgents.map { it.name },
-            photoPath = profilePhotoPath,
+            displayName = settingsState.profileName,
+            username = settingsState.profileUsername,
+            agents = agentsState.agents.map { it.name },
+            photoPath = settingsState.profilePhotoPath,
             onEditProfile = { navigator.navigate(DuaNavKey.Profile) },
             onOpenContacts = { navigator.navigate(DuaNavKey.FriendGroups) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
@@ -169,6 +176,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Create> { key ->
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         CreateKindScreen(
             kind = key.kind,
             onBack = navigator::popBack,
@@ -185,9 +193,12 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         val chatMeta = stringResource(R.string.search_meta_chat)
         val agentMeta = stringResource(R.string.search_meta_agent)
         val spaceMeta = stringResource(R.string.search_meta_space)
-        val conversations = homeViewModel.uiState.value.conversations
-        val remoteAgents = agentsViewModel.uiState.value.agents
-        val artifacts = (artifactsViewModel.uiState.value.loadState as? ArtifactsUiState.Loaded)
+        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val conversations = homeState.conversations
+        val remoteAgents = agentsState.agents
+        val artifacts = (artifactsState.loadState as? ArtifactsUiState.Loaded)
             ?.artifacts.orEmpty()
         val results = remember(conversations, remoteAgents, artifacts, chatMeta, agentMeta, spaceMeta) {
             conversations.map { SearchResult(it.id, SearchKind.Chat, it.title, it.lastMessagePreview.ifBlank { chatMeta }) } +

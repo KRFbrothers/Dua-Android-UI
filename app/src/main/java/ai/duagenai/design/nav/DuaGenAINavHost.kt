@@ -35,7 +35,6 @@ import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsUiEvent
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.APP_LANGUAGES
 import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.DEFAULT_CHANNEL_STATE
 import ai.duagenai.design.screens.DEFAULT_CONNECTOR_STATE
@@ -44,8 +43,6 @@ import ai.duagenai.design.screens.HomeBottomNav
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.LocalFailedChatIds
 import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.decodeChannels
-import ai.duagenai.design.screens.decodeConnectors
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
 import ai.duagenai.design.screens.withMadeAgentIds
@@ -73,7 +70,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -202,15 +198,9 @@ fun DuaGenAINavHost(
     val conversationsState = homeState.conversationsState
     val conversations = homeState.conversations
     val mode = homeState.mode
-    val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-    val hasUnreadSpace = artifactsTabState.hasUnreadSpace
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val themeMode = settingsState.themeMode
     val profilePhotoPath = settingsState.profilePhotoPath
-    val mutedAgents = settingsState.mutedAgents
-    val pinnedAgents = settingsState.pinnedAgents
-    val profileName = settingsState.profileName
-    val profileUsername = settingsState.profileUsername
 
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
@@ -227,14 +217,21 @@ fun DuaGenAINavHost(
     }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    var enabledSkillsRaw by rememberPersistedString("enabled_skills", DuaAgentSkills.ids.joinToString(","))
-    val enabledSkills: List<String> = enabledSkillsRaw.split(',').filter { it.isNotEmpty() }
-    val setEnabledSkills: (List<String>) -> Unit = { enabledSkillsRaw = it.joinToString(",") }
-    var mcpEnabledRaw by rememberPersistedString("mcp_enabled", "1")
-    val mcpEnabled: Boolean = mcpEnabledRaw == "1"
+    val enabledSkillsState = rememberPersistedString("enabled_skills", DuaAgentSkills.ids.joinToString(","))
+    val mcpEnabledState = rememberPersistedString("mcp_enabled", "1")
+    val madeAgentsState = rememberPersistedString("made_agents", "")
+    LaunchedEffect(madeAgentsState.value) {
+        val migrated = withMadeAgentIds(madeAgentsState.value)
+        if (migrated != madeAgentsState.value) madeAgentsState.value = migrated
+    }
+    val connectorState = rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
+    val recentConnectorsState = rememberPersistedString("recent_connectors", "")
+    val channelState = rememberPersistedString("channel_state", DEFAULT_CHANNEL_STATE)
+    val languageIdState = rememberPersistedString("language_id", "en")
 
-    val selectedTab = navigator.selectedTab
     val tabDock: @Composable () -> Unit = {
+        val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val dockSettingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             EmeraldParticleOrb(
                 state = DuaOrbState.Idle,
@@ -246,38 +243,23 @@ fun DuaGenAINavHost(
                     .testTag("tab_orb_fab"),
             )
             HomeBottomNav(
-                selected = selectedTab,
+                selected = navigator.selectedTab,
                 onSelect = navigator::navigateToTab,
-                userPhotoPath = profilePhotoPath,
-                hasUnreadSpace = hasUnreadSpace,
+                userPhotoPath = dockSettingsState.profilePhotoPath,
+                hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             )
         }
     }
-
-    var madeAgents by rememberPersistedString("made_agents", "")
-    LaunchedEffect(madeAgents) {
-        val migrated = withMadeAgentIds(madeAgents)
-        if (migrated != madeAgents) madeAgents = migrated
-    }
-    var connectorState by rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
-    var recentConnectors by rememberPersistedString("recent_connectors", "")
-    var channelState by rememberPersistedString("channel_state", DEFAULT_CHANNEL_STATE)
-    var languageId by rememberPersistedString("language_id", "en")
-    val connectors = decodeConnectors(connectorState)
-    val channels = decodeChannels(channelState)
-    val languageLabel = APP_LANGUAGES.firstOrNull { it.id == languageId }?.label ?: "English"
 
     val isDark = when (themeMode) {
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
         ThemeMode.System -> isSystemInDarkTheme()
     }
-    val isRobolectric = remember { runCatching { Class.forName("org.robolectric.Robolectric") }.isSuccess }
     val reduceMotion = rememberReduceMotion()
-    val noTransitions = isRobolectric || reduceMotion
 
     DuaGenAITheme(darkTheme = isDark) {
-        val layoutDirection = if (languageId == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+        val layoutDirection = if (languageIdState.value == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
             ModalNavigationDrawer(
                 modifier = modifier,
@@ -336,7 +318,7 @@ fun DuaGenAINavHost(
                             rememberViewModelStoreNavEntryDecorator(),
                         ),
                         transitionSpec = {
-                            if (noTransitions) {
+                            if (reduceMotion) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 (slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(250)) +
@@ -346,7 +328,7 @@ fun DuaGenAINavHost(
                             }
                         },
                         popTransitionSpec = {
-                            if (noTransitions) {
+                            if (reduceMotion) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 (slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
@@ -356,7 +338,7 @@ fun DuaGenAINavHost(
                             }
                         },
                         predictivePopTransitionSpec = {
-                            if (noTransitions) {
+                            if (reduceMotion) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 (slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
@@ -372,40 +354,26 @@ fun DuaGenAINavHost(
                                 openDrawer = { scope.launch { drawerState.open() } },
                                 openSignIn = openSignIn,
                                 tabDock = tabDock,
-                                selectedTab = selectedTab,
-                                hasUnreadSpace = hasUnreadSpace,
-                                sessionToken = sessionToken,
-                                profileName = profileName,
-                                profileUsername = profileUsername,
-                                profilePhotoPath = profilePhotoPath,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
                                 memoryViewModel = memoryViewModel,
                                 artifactsViewModel = artifactsViewModel,
+                                settingsViewModel = settingsViewModel,
                                 agentsRepository = agentsRepository,
                                 artifactsRepository = artifactsRepository,
                                 memoryRepository = memoryRepository,
                                 conversationsRepository = conversationsRepository,
                                 groupsDataSource = groupsDataSource,
-                                conversationsState = conversationsState,
                             )
                             agentEntries(
                                 navigator = navigator,
                                 scope = scope,
-                                sessionToken = sessionToken,
-                                profileName = profileName,
                                 agentTeamDefaultTitle = agentTeamDefaultTitle,
-                                conversations = conversations,
-                                conversationsState = conversationsState,
-                                enabledSkills = enabledSkills,
-                                setEnabledSkills = setEnabledSkills,
-                                mcpEnabled = mcpEnabled,
-                                setMcpEnabled = { mcpEnabledRaw = if (it) "1" else "0" },
-                                madeAgents = madeAgents,
-                                setMadeAgents = { madeAgents = it },
-                                mutedAgents = mutedAgents,
-                                pinnedAgents = pinnedAgents,
+                                enabledSkillsState = enabledSkillsState,
+                                mcpEnabledState = mcpEnabledState,
+                                madeAgentsState = madeAgentsState,
                                 transcriptStore = transcriptStore,
+                                homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
                                 artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
@@ -416,25 +384,18 @@ fun DuaGenAINavHost(
                             )
                             settingsEntries(
                                 navigator = navigator,
+                                homeViewModel = homeViewModel,
                                 settingsViewModel = settingsViewModel,
                                 accountDataSource = accountDataSource,
                                 groupsDataSource = groupsDataSource,
                                 conversationsRepository = conversationsRepository,
-                                conversationsState = conversationsState,
-                                retryConversations = homeViewModel::retry,
                                 nameSyncFailedText = nameSyncFailedText,
-                                madeAgents = madeAgents,
-                                connectors = connectors,
-                                onConnectorsChange = { connectorState = it },
-                                recentConnectors = recentConnectors,
-                                onRecentConnectorsChange = { recentConnectors = it },
-                                channels = channels,
-                                onChannelsChange = { channelState = it },
-                                languageId = languageId,
-                                languageLabel = languageLabel,
-                                onLanguageChange = { languageId = it },
-                                enabledSkills = enabledSkills,
-                                setEnabledSkills = setEnabledSkills,
+                                madeAgentsState = madeAgentsState,
+                                connectorState = connectorState,
+                                recentConnectorsState = recentConnectorsState,
+                                channelState = channelState,
+                                languageIdState = languageIdState,
+                                enabledSkillsState = enabledSkillsState,
                             )
                         },
                     )
