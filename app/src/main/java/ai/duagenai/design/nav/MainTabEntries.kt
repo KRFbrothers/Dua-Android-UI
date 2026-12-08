@@ -1,0 +1,218 @@
+package ai.duagenai.design.nav
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.ConversationsRepository
+import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.RemoteBuildApi
+import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.RemoteImagineApi
+import ai.duagenai.design.feature.agents.AgentsRoute
+import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ArtifactsRoute
+import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.home.HomeRoute
+import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.memory.MemoryRoute
+import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.screens.AgentTeamsPane
+import ai.duagenai.design.screens.CreateKindScreen
+import ai.duagenai.design.screens.DUA_AI_TITLE
+import ai.duagenai.design.screens.DiscoverScreen
+import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.screens.PublicProfileScreen
+import ai.duagenai.design.screens.SearchCommand
+import ai.duagenai.design.screens.SearchKind
+import ai.duagenai.design.screens.SearchResult
+import ai.duagenai.design.screens.SearchScreen
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Registers the primary bottom-dock tabs (`Home`, `Agents`, `Discover`,
+ * `Artifacts`, `Me`) plus `Memory`, `Create`, and `Search`.
+ */
+internal fun EntryProviderScope<NavKey>.mainTabEntries(
+    navigator: DuaNavigator,
+    scope: CoroutineScope,
+    openDrawer: () -> Unit,
+    openSignIn: () -> Unit,
+    tabDock: @Composable () -> Unit,
+    selectedTab: HomeTab,
+    hasUnreadSpace: Boolean,
+    sessionToken: String?,
+    profileName: String,
+    profileUsername: String,
+    profilePhotoPath: String?,
+    homeViewModel: HomeViewModel,
+    agentsViewModel: AgentsViewModel,
+    memoryViewModel: MemoryViewModel,
+    artifactsViewModel: ArtifactsViewModel,
+    agentsRepository: AgentsRepository,
+    artifactsRepository: ArtifactsRepository,
+    memoryRepository: MemoryRepository,
+    conversationsRepository: ConversationsRepository,
+    groupsDataSource: RemoteGroupsDataSource,
+    conversationsState: ConversationsUiState,
+) {
+    entry<DuaNavKey.Home> {
+        HomeRoute(
+            viewModel = homeViewModel,
+            onOpenDrawer = openDrawer,
+            onSendDuaMessage = { text ->
+                navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text)
+            },
+            onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
+            onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
+            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
+            onNewChat = { navigator.popToHome() },
+            onSelectTab = navigator::navigateToTab,
+            selectedTab = selectedTab,
+            userPhotoPath = profilePhotoPath,
+            hasUnreadSpace = hasUnreadSpace,
+            onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
+            onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onSignIn = openSignIn,
+            onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
+            onNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup()) },
+        )
+    }
+
+    entry<DuaNavKey.Agents> {
+        AgentsRoute(
+            viewModel = agentsViewModel,
+            onSignIn = openSignIn,
+            onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
+            bottomBar = tabDock,
+            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onBrowseCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) },
+            teamsPane = { query, padding ->
+                AgentTeamsPane(
+                    repository = agentsRepository,
+                    query = query,
+                    contentPadding = padding,
+                    onOpenChat = { chatId, title ->
+                        scope.launch { conversationsRepository.refresh() }
+                        navigator.openChat(chatId, title)
+                    },
+                    loadCircle = { groupsDataSource.circle() },
+                    loadAccountId = { groupsDataSource.accountId() },
+                )
+            },
+        )
+    }
+
+    entry<DuaNavKey.Discover> {
+        val artifactsLoad = artifactsViewModel.uiState.value.loadState
+        DiscoverScreen(
+            bottomBar = tabDock,
+            artifacts = (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts,
+            artifactsError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
+            onRetryArtifacts = artifactsViewModel::retry,
+            catalogRepository = agentsRepository,
+            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onNewChat = { navigator.openNewDuaChat() },
+            onFetchVersions = artifactsViewModel::fetchVersions,
+            onRevise = artifactsViewModel::reviseArtifact,
+            onFetchFileUrl = artifactsViewModel::fileUrl,
+        )
+    }
+
+    entry<DuaNavKey.Memory> {
+        MemoryRoute(
+            viewModel = memoryViewModel,
+            repository = memoryRepository,
+            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            bottomBar = tabDock,
+            onSelectArtifact = navigator::openArtifacts,
+            onNew = { navigator.openNewDuaChat() },
+        )
+    }
+
+    entry<DuaNavKey.Artifacts> {
+        ArtifactsRoute(
+            viewModel = artifactsViewModel,
+            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            bottomBar = tabDock,
+            onNew = { navigator.openNewDuaChat() },
+            onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
+            onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
+            shareGroups = (conversationsState as? ConversationsUiState.Loaded)
+                ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
+            groupsDataSource = groupsDataSource,
+        )
+    }
+
+    entry<DuaNavKey.Me> {
+        val remoteAgents = agentsViewModel.uiState.value.agents
+        PublicProfileScreen(
+            onBack = navigator::popBack,
+            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
+            displayName = profileName,
+            username = profileUsername,
+            agents = remoteAgents.map { it.name },
+            photoPath = profilePhotoPath,
+            onEditProfile = { navigator.navigate(DuaNavKey.Profile) },
+            onOpenContacts = { navigator.navigate(DuaNavKey.FriendGroups) },
+            onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
+        )
+    }
+
+    entry<DuaNavKey.Create> { key ->
+        CreateKindScreen(
+            kind = key.kind,
+            onBack = navigator::popBack,
+            signedIn = sessionToken != null,
+            onBanao = { prompt -> artifactsRepository.createDocument(prompt) },
+            onOpenLibrary = { navigator.navigateToTab(HomeTab.Space) },
+            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
+            build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
+        )
+    }
+
+    entry<DuaNavKey.Search> {
+        val chatMeta = stringResource(R.string.search_meta_chat)
+        val agentMeta = stringResource(R.string.search_meta_agent)
+        val spaceMeta = stringResource(R.string.search_meta_space)
+        val conversations = homeViewModel.uiState.value.conversations
+        val remoteAgents = agentsViewModel.uiState.value.agents
+        val artifacts = (artifactsViewModel.uiState.value.loadState as? ArtifactsUiState.Loaded)
+            ?.artifacts.orEmpty()
+        val results = remember(conversations, remoteAgents, artifacts, chatMeta, agentMeta, spaceMeta) {
+            conversations.map { SearchResult(it.id, SearchKind.Chat, it.title, it.lastMessagePreview.ifBlank { chatMeta }) } +
+                remoteAgents.map { SearchResult(it.id, SearchKind.Agent, it.name, it.description.ifBlank { agentMeta }) } +
+                artifacts.map { SearchResult(it.id, SearchKind.Space, it.title, spaceMeta.format(it.kind.ifBlank { it.type })) }
+        }
+        val urlOpener = rememberUrlOpener()
+        SearchScreen(
+            results = results,
+            onBack = navigator::popBack,
+            onCommand = { command ->
+                when (command) {
+                    SearchCommand.NewChat -> navigator.openNewDuaChat()
+                    SearchCommand.VoiceLive -> navigator.navigate(DuaNavKey.VoiceLive)
+                    SearchCommand.CreateAgent -> navigator.navigate(DuaNavKey.CreateAgent)
+                }
+            },
+            onOpen = { result ->
+                when (result.kind) {
+                    SearchKind.Chat, SearchKind.Agent -> navigator.openChat(result.id, result.title)
+                    SearchKind.Space -> if (!urlOpener.open(artifacts.firstOrNull { it.id == result.id }?.url)) {
+                        navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
+                    }
+                }
+            },
+        )
+    }
+}

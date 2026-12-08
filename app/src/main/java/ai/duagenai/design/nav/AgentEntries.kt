@@ -1,0 +1,348 @@
+package ai.duagenai.design.nav
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.cube.AgentSilhouette
+import ai.duagenai.design.cube.AgentSwatch
+import ai.duagenai.design.cube.CreateAgentScreen
+import ai.duagenai.design.data.AGENT_KIND_PERSONAL
+import ai.duagenai.design.data.AGENT_KIND_TEAM
+import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.ConversationsRepository
+import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.data.canCreateTeamAgents
+import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.feature.agents.AgentsTab
+import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.chat.ChatRoute
+import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.voice.VoiceLiveRoute
+import ai.duagenai.design.screens.AgentCatalogScreen
+import ai.duagenai.design.screens.AgentWorkspaceDestination
+import ai.duagenai.design.screens.DuaAgentConnectAppScreen
+import ai.duagenai.design.screens.DuaAgentNewGroupScreen
+import ai.duagenai.design.screens.DuaAgentProfileScreen
+import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
+import ai.duagenai.design.screens.FriendGroupScreen
+import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
+import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.screens.MeetingNotesScreen
+import ai.duagenai.design.screens.NextActionsScreen
+import ai.duagenai.design.screens.SkillLibraryScreen
+import ai.duagenai.design.screens.isAgentChatId
+import ai.duagenai.design.screens.isGroupChatId
+import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.screens.isUserMadeAgent
+import ai.duagenai.design.screens.madeAgentLine
+import ai.duagenai.design.screens.plusLine
+import ai.duagenai.design.screens.sampleMeetingNote
+import ai.duagenai.design.screens.sampleNextActions
+import ai.duagenai.design.screens.withMadeAgentIds
+import ai.duagenai.design.screens.withoutMadeAgent
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Registers chat, voice live, skills, agent creation/catalog, and all agent
+ * profile / workspace / collaboration entries.
+ */
+internal fun EntryProviderScope<NavKey>.agentEntries(
+    navigator: DuaNavigator,
+    scope: CoroutineScope,
+    sessionToken: String?,
+    profileName: String,
+    agentTeamDefaultTitle: String,
+    conversations: List<ConversationItem>,
+    conversationsState: ConversationsUiState,
+    enabledSkills: List<String>,
+    setEnabledSkills: (List<String>) -> Unit,
+    mcpEnabled: Boolean,
+    setMcpEnabled: (Boolean) -> Unit,
+    madeAgents: String,
+    setMadeAgents: (String) -> Unit,
+    mutedAgents: Set<String>,
+    pinnedAgents: Set<String>,
+    transcriptStore: ChatTranscriptStore,
+    agentsViewModel: AgentsViewModel,
+    artifactsViewModel: ArtifactsViewModel,
+    settingsViewModel: SettingsViewModel,
+    agentsRepository: AgentsRepository,
+    conversationsRepository: ConversationsRepository,
+    skillsRepository: SkillsRepository,
+    groupsDataSource: RemoteGroupsDataSource,
+) {
+    entry<DuaNavKey.Chat> { key ->
+        val chatId = key.chatId
+        val shownTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
+        val agentsState = agentsViewModel.uiState.value
+        val remoteAgents = agentsState.agents
+        val remoteSkills = agentsState.skills
+        val friendGroup = (conversationsState as? ConversationsUiState.Loaded)
+            ?.conversations?.firstOrNull { it.id == chatId }?.takeIf { it.isFriendGroup }
+        if (friendGroup != null) {
+            FriendGroupScreen(
+                conversationId = chatId,
+                title = friendGroup.title,
+                dataSource = groupsDataSource,
+                onBack = navigator::popBack,
+                onLeft = {
+                    scope.launch { conversationsRepository.refresh() }
+                    navigator.popBack()
+                },
+            )
+        } else {
+            ChatRoute(
+                chatId = chatId,
+                initialMessage = key.initialMessage?.ifBlank { null },
+                onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
+                isDuaAiConversation = isOfficialAgentId(
+                    (conversationsState as? ConversationsUiState.Loaded)
+                        ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
+                ),
+                chatTitle = shownTitle,
+                isGroup = isGroupChatId(chatId),
+                onBack = navigator::popBack,
+                enabledSkillIds = enabledSkills.toSet(),
+                onToggleSkill = { id ->
+                    setEnabledSkills(
+                        if (id in enabledSkills) enabledSkills - id else enabledSkills + id,
+                    )
+                },
+                mcpEnabled = mcpEnabled,
+                onToggleMcp = setMcpEnabled,
+                dynamicSkills = remoteSkills,
+                transcriptStore = transcriptStore,
+                onOpenAgentProfile = if (isAgentChatId(chatId)) {
+                    { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
+                } else {
+                    null
+                },
+                onInvite = { navigator.navigate(DuaNavKey.AgentNewGroup(chatId, shownTitle)) },
+                onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
+                onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
+                onOpenAutomations = {
+                    agentsViewModel.selectTab(AgentsTab.Automations)
+                    navigator.navigateToTab(HomeTab.Managed)
+                },
+                onOpenDiscover = { navigator.navigateToTab(HomeTab.Discover) },
+                mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
+                skillsRepository = skillsRepository,
+                onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
+            )
+        }
+    }
+
+    entry<DuaNavKey.VoiceLive> {
+        VoiceLiveRoute(
+            onBack = navigator::popBack,
+            signedIn = sessionToken != null,
+            userName = profileName,
+        )
+    }
+
+    entry<DuaNavKey.SkillLibrary> { key ->
+        SkillLibraryScreen(
+            repository = skillsRepository,
+            isReadOnly = key.readOnly,
+            onBack = navigator::popBack,
+        )
+    }
+
+    entry<DuaNavKey.AgentCatalog> {
+        AgentCatalogScreen(
+            repository = agentsRepository,
+            onBack = navigator::popBack,
+            onOpenChat = { chatId, title ->
+                scope.launch { conversationsRepository.refresh() }
+                navigator.replaceTop(DuaNavKey.Chat(chatId, title))
+            },
+            loadCircle = { groupsDataSource.circle() },
+            loadAccountId = { groupsDataSource.accountId() },
+        )
+    }
+
+    entry<DuaNavKey.CreateAgent> {
+        val remoteAgents = agentsViewModel.uiState.value.agents
+        val createAgent = { team: Boolean ->
+            { name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String ->
+                scope.launch {
+                    agentsRepository.add(
+                        AgentItem(
+                            id = "agent_${java.util.UUID.randomUUID()}",
+                            name = name,
+                            description = description.ifBlank { "Custom Agent ($name)" },
+                            systemPrompt = prompt,
+                            mode = "agent",
+                            icon = silhouette.name,
+                            color = swatch.name,
+                            kind = if (team) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL,
+                        ),
+                    )
+                }
+                setMadeAgents(
+                    plusLine(
+                        withMadeAgentIds(madeAgents),
+                        madeAgentLine(name, silhouette.name, swatch.name),
+                    ),
+                )
+                navigator.replaceTop(DuaNavKey.ProfileList(ProfileListKinds.AGENTS))
+            }
+        }
+        CreateAgentScreen(
+            onGeneratePrompt = { description, name -> agentsRepository.generatePrompt(description, name) },
+            onCreate = createAgent(false),
+            onCreateTeam = if (canCreateTeamAgents(remoteAgents)) createAgent(true) else null,
+            onCancel = navigator::popBack,
+        )
+    }
+
+    entry<DuaNavKey.AgentProfile> { key ->
+        val id = key.agentId
+        val name = key.name
+        val agentsState = agentsViewModel.uiState.value
+        val remoteAgents = agentsState.agents
+        val remoteSkills = agentsState.skills
+        DuaAgentProfileScreen(
+            agentId = id,
+            agentName = name,
+            onBack = navigator::popBack,
+            onOpenWorkspace = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.HUB)) },
+            onOpenOverview = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW)) },
+            onOpenNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup(id, name)) },
+            onOpenConnectApp = { navigator.navigate(DuaNavKey.AgentConnectApp(id, name)) },
+            onOpenVoiceCall = { navigator.navigate(DuaNavKey.VoiceLive) },
+            muted = id in mutedAgents,
+            onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
+            pinned = id in pinnedAgents,
+            onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
+            skillsList = remoteSkills.orEmpty(),
+            onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
+            onClearHistory = { transcriptStore.clear(id) },
+            canDelete = isUserMadeAgent(id) && remoteAgents.firstOrNull { it.id == id }?.editable != false,
+            avatar = remoteAgents.firstOrNull { it.id == id }?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
+            canEditLook = remoteAgents.firstOrNull { it.id == id }?.editable == true,
+            onSaveLook = { look ->
+                val agent = remoteAgents.firstOrNull { it.id == id }
+                agent != null && agentsRepository.update(agent.copy(avatar = look)) is WriteResult.Success
+            },
+            onDelete = {
+                scope.launch { agentsRepository.delete(id) }
+                setMadeAgents(withoutMadeAgent(madeAgents, id))
+                transcriptStore.clear(id)
+                settingsViewModel.forgetAgent(id)
+                navigator.popToHome()
+            },
+        )
+    }
+
+    entry<DuaNavKey.AgentConnectApp> {
+        DuaAgentConnectAppScreen(
+            onClose = navigator::popBack,
+            onConnect = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.CONNECTORS)) },
+        )
+    }
+
+    entry<DuaNavKey.AgentWorkspace> { key ->
+        val id = key.agentId
+        val name = key.name
+        val owner = if (isOfficialAgentThread(id)) OFFICIAL_AGENT_ID else id
+        val artifactsLoad = artifactsViewModel.uiState.value.loadState
+        val urlOpener = rememberUrlOpener()
+        val newArtifactPrompt = stringResource(R.string.agent_artifacts_new_prompt)
+        val filteredArtifacts = remember(artifactsLoad, owner) {
+            (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts?.filter { it.agentId == owner }
+        }
+        DuaAgentWorkspaceScreen(
+            conversations = conversations,
+            onOpenConversation = { chatId, title -> navigator.openChat(chatId, title) },
+            agentId = id,
+            agentName = name,
+            tab = key.tab,
+            onBack = navigator::popBack,
+            artifacts = filteredArtifacts,
+            artifactsLoadError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
+            onRetryArtifacts = artifactsViewModel::retry,
+            onNewArtifact = { navigator.openNewDuaChat(initialMessage = newArtifactPrompt) },
+            onOpenArtifact = { artifact ->
+                val chatId = artifact.conversationId
+                if (!urlOpener.open(artifact.url) && chatId != null) {
+                    navigator.openChat(chatId, artifact.title)
+                }
+            },
+            onOpen = { dest ->
+                when (dest) {
+                    AgentWorkspaceDestination.Overview ->
+                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW))
+                    AgentWorkspaceDestination.Artifacts ->
+                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.ARTIFACTS))
+                    AgentWorkspaceDestination.AgentApi ->
+                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.API))
+                    AgentWorkspaceDestination.LiveSites ->
+                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.LIVE_SITES))
+                    AgentWorkspaceDestination.Mail ->
+                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.MAIL))
+                    AgentWorkspaceDestination.Channels ->
+                        navigator.navigate(DuaNavKey.AgentConnectApp(id, name))
+                    AgentWorkspaceDestination.MeetingNotes ->
+                        navigator.navigate(DuaNavKey.MeetingNotes(id, name))
+                    AgentWorkspaceDestination.NextActions ->
+                        navigator.navigate(DuaNavKey.NextActions(id, name))
+                }
+            },
+        )
+    }
+
+    entry<DuaNavKey.AgentNewGroup> { key ->
+        DuaAgentNewGroupScreen(
+            agentId = key.agentId,
+            agentName = key.name,
+            onClose = navigator::popBack,
+            onCreate = { typedName ->
+                val title = typedName.ifBlank { agentTeamDefaultTitle }
+                val newGroupId = GROUP_CHAT_PREFIX + java.util.UUID.randomUUID().toString()
+                scope.launch {
+                    conversationsRepository.add(
+                        ConversationItem(
+                            id = newGroupId,
+                            title = title,
+                            isGroup = true,
+                        ),
+                    )
+                }
+                navigator.replaceTop(DuaNavKey.Chat(newGroupId, title))
+            },
+        )
+    }
+
+    entry<DuaNavKey.MeetingNotes> {
+        val askPrompt = stringResource(R.string.meeting_notes_ask_prompt, sampleMeetingNote.title)
+        MeetingNotesScreen(
+            note = sampleMeetingNote,
+            onBack = navigator::popBack,
+            onAskDua = { navigator.openNewDuaChat(initialMessage = askPrompt) },
+        )
+    }
+
+    entry<DuaNavKey.NextActions> {
+        val addPrompt = stringResource(R.string.next_actions_add_prompt)
+        NextActionsScreen(
+            actions = sampleNextActions,
+            isSample = true,
+            onBack = navigator::popBack,
+            onAdd = { navigator.openNewDuaChat(initialMessage = addPrompt) },
+        )
+    }
+}

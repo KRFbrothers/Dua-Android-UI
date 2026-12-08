@@ -19,3 +19,11 @@
 # these lines `minifyReleaseWithR8` fails with "Missing class".
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
+
+# Keep Navigation 3 @Serializable NavKey classes and generated serializers for
+# rememberNavBackStack() state restoration under R8 minification.
+-keepattributes *Annotation*,InnerClasses
+-keepclassmembers class ai.duagenai.design.nav.DuaNavKey** {
+    *;
+}
+-keep class ai.duagenai.design.nav.DuaNavKey$** { *; }

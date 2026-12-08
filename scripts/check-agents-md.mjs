@@ -324,9 +324,9 @@ claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiSta
 });
 
 claim("1", "the HOME, AGENTS, MEMORY and ARTIFACTS destinations render their Route composables", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt");
   const ok = src.includes("HomeRoute(") && src.includes("AgentsRoute(") && src.includes("MemoryRoute(") && src.includes("ArtifactsRoute(");
-  return { ok, expected: "DuaGenAINavHost delegates the four tabs to *Route", actual: ok ? "present" : "missing" };
+  return { ok, expected: "MainTabEntries delegates the four tabs to *Route", actual: ok ? "present" : "missing" };
 });
 
 claim("1", "AppContainer registers the four tab ViewModels", () => {
@@ -372,11 +372,11 @@ claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and
 });
 
 claim("1", "the SETTINGS, PROFILE, APPEARANCE, NOTIFICATIONS and STORAGE destinations render their Route composables", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/nav/SettingsEntries.kt");
   const ok = src.includes("SettingsRoute(") && src.includes("ProfileRoute(") &&
     src.includes("AppearanceRoute(") && src.includes("NotificationsRoute(") &&
     src.includes("StorageRoute(");
-  return { ok, expected: "DuaGenAINavHost delegates the five settings destinations to *Route", actual: ok ? "present" : "missing" };
+  return { ok, expected: "SettingsEntries delegates the five settings destinations to *Route", actual: ok ? "present" : "missing" };
 });
 
 claim("1", "AppContainer registers SettingsViewModel", () =>
@@ -408,7 +408,7 @@ claim("1", "ChatRoute collects uiState with collectAsStateWithLifecycle", () =>
 );
 
 claim("1", "the CHAT destination renders ChatRoute", () =>
-  has("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt", "} else ChatRoute("),
+  has("app/src/main/java/ai/duagenai/design/nav/AgentEntries.kt", "ChatRoute("),
 );
 
 claim("1", "AndroidManifest.xml registers DuaGenAIApplication", () =>
