@@ -89,7 +89,7 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 
 **6.19 Design source of truth: Dua Warm canvas only.** The one design source is the owner's Dua Warm design system artifact (https://claude.ai/artifact/LQC8d9hFfRQz287hnscPBg): its `tokens.json`, `README.md` and component cards. It replaces Google Stitch, which replaced Penpot on 6 Dec 2026 and was dropped on 8 Dec 2026. Stitch boards, Penpot boards, Penpot PNG exports, `teamily.zip` CSS, the old rulebook v0.6 and the old "1:1 spec" are history, not spec, even where a code comment still names them. If a comment, an old PR or a memory disagrees with Dua Warm, Dua Warm wins; fix the comment, not the design. Approved decisions, keep them:
 - Light background `#F6F8F5` (Dua Warm `canvas-bg`, `DuagenAISurfaceLow`), card surface `#FFFFFF`. `#EEF2EF` is only the muted fill (assistant bubbles, active nav pill) and Teamily web's outer frame, never the screen background.
-- Dark background `#1D2120`. Dark card surface: not settled, this file says `#1A231E` and Dua Warm says `#282E2C`; ask the owner before touching it.
+- Dark background `#1D2120`, dark card surface `#282E2C` (Dua Warm `surface-card`, owner decision 8 Dec 2026; the old `#1A231E` is retired).
 - Primary green `#087C45` in both light and dark.
 - Font Lato (`TeamilySansFontFamily`); code text uses the system default monospace (`FontFamily.Monospace`).
 - Navigation: five dock tabs Chats, Agents, Discover, Space, Me, plus the Sidebar and the Dua | Work toggle. Do not add, remove, rename or reorder them without the owner.
