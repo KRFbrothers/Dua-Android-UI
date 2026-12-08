@@ -1,5 +1,7 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.EncryptedTokenStore
 import ai.duagenai.design.data.RemoteAccountDataSource
@@ -1531,13 +1533,25 @@ fun NotificationsScreen(
     enabled: Map<NotificationSetting, Boolean> = defaultNotificationState,
     onToggle: (NotificationSetting, Boolean) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
+    onSendTestNotification: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val notificationManager = remember(context) {
+        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.notificationManager
+            ?: DuaNotificationManager(context.applicationContext ?: context)
+    }
+    val testSentMsg = stringResource(R.string.notifications_test_sent)
+    val testPermissionMsg = stringResource(R.string.notifications_test_permission_needed)
+    val testDisabledMsg = stringResource(R.string.notifications_test_disabled_hint)
 
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -1616,6 +1630,46 @@ fun NotificationsScreen(
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            item {
+                DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                    ) {
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            onClick = {
+                                if (onSendTestNotification != null) {
+                                    onSendTestNotification()
+                                } else {
+                                    val msg = when {
+                                        !notificationManager.hasNotificationPermission() -> testPermissionMsg
+                                        notificationManager.runTestNotificationDemo(notifications = enabled) -> testSentMsg
+                                        else -> testDisabledMsg
+                                    }
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(msg)
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("notifications_test_button"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.notifications_test_button),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.notifications_test_summary),
+                            style = DuaGenAITextStyles.snippet,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
         }

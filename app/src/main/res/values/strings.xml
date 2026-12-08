@@ -1152,4 +1152,27 @@
     <string name="look_item_coffee">Coffee</string>
     <string name="look_item_chart">Chart</string>
     <string name="look_item_laptop">Laptop</string>
+    <!-- Android OS notification channels, Live Updates & test action -->
+    <string name="notif_channel_replies_name">Agent &amp; chat replies</string>
+    <string name="notif_channel_replies_desc">Replies from Dua AI and your agents</string>
+    <string name="notif_channel_live_name">Live agent runs</string>
+    <string name="notif_channel_live_desc">Progress updates for active multi-step agent tasks</string>
+    <string name="notif_channel_general_name">General &amp; digests</string>
+    <string name="notif_channel_general_desc">System alerts, reminders, and weekly digests</string>
+    <string name="notif_live_complete">Completed</string>
+    <string name="notif_live_stopped">Stopped</string>
+    <string name="notif_live_failed">Failed</string>
+    <string name="notif_live_short_done">Done</string>
+    <string name="notifications_test_button">Send Test Notification</string>
+    <string name="notifications_test_summary">Posts a sample reply and a 5-second Live Update progress demo.</string>
+    <string name="notifications_test_reply_title">Dua AI</string>
+    <string name="notifications_test_reply_body">Live alerts are ready on this device.</string>
+    <string name="notifications_test_live_agent">Dua AI</string>
+    <string name="notifications_test_live_stage_1">Planning steps…</string>
+    <string name="notifications_test_live_stage_2">Searching workspace…</string>
+    <string name="notifications_test_live_stage_3">Synthesizing answer…</string>
+    <string name="notifications_test_live_stage_done">Demo task complete</string>
+    <string name="notifications_test_sent">Test notification &amp; Live Update sent</string>
+    <string name="notifications_test_permission_needed">Allow notifications in system settings to test alerts.</string>
+    <string name="notifications_test_disabled_hint">Turn on Push or Task updates above to receive notifications.</string>
 </resources>

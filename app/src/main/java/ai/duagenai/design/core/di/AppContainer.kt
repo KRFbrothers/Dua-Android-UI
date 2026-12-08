@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.di
 
+import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ChatTranscriptStore
@@ -41,6 +42,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 interface AppContainer {
     /** Profile settings over the app's one `dua_settings` DataStore. */
     val settingsStore: SettingsStore
+    val notificationManager: DuaNotificationManager
     val conversationsRepository: ConversationsRepository
     val agentsRepository: AgentsRepository
     val skillsRepository: SkillsRepository
@@ -67,6 +69,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
     private val appContext: Context = context.applicationContext ?: context
 
     override val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
+
+    override val notificationManager: DuaNotificationManager by lazy {
+        DuaNotificationManager(appContext, settingsStore)
+    }
 
     override val accountDataSource: RemoteAccountDataSource by lazy { RemoteAccountDataSource() }
 

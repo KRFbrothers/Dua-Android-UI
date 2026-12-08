@@ -109,6 +109,8 @@ fun DuaGenAINavHost(
     accountDataSourceOverride: RemoteAccountDataSource? = null,
     agentsRepositoryOverride: AgentsRepository? = null,
     skillsRepositoryOverride: SkillsRepository? = null,
+    pendingNavTarget: DuaNavKey? = null,
+    onConsumeNavTarget: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
@@ -209,6 +211,19 @@ fun DuaGenAINavHost(
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
     val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Settings) }
+
+    LaunchedEffect(container, settingsState.notifications, settingsState.mutedAgents) {
+        container?.notificationManager?.updatePreferences(
+            notifications = settingsState.notifications,
+            mutedAgentIds = settingsState.mutedAgents,
+        )
+    }
+
+    LaunchedEffect(pendingNavTarget, navigator) {
+        val target = pendingNavTarget ?: return@LaunchedEffect
+        navigator.navigate(target, singleTop = true)
+        onConsumeNavTarget()
+    }
 
     LaunchedEffect(settingsViewModel, navigator) {
         settingsViewModel.events.collect { event ->

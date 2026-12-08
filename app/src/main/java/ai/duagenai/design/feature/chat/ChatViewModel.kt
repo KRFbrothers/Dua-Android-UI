@@ -91,7 +91,27 @@ data class ChatStrings(
     /** Snackbars after a "Save to Memory?" card's Save. */
     val memorySaved: String = "",
     val memorySaveFailed: String = "",
+    val liveUpdateComplete: String = "",
+    val liveUpdateStopped: String = "",
+    val liveUpdateFailed: String = "",
 )
+
+/**
+ * Bridge between [ChatViewModel] and Android OS Live Updates so ViewModels stay
+ * decoupled from `Context` and `NotificationManager`.
+ */
+interface AgentLiveUpdateHandler {
+    fun isAppInBackground(): Boolean
+    fun postLiveUpdate(
+        runId: String,
+        agentName: String,
+        stageLabel: String,
+        progressPercent: Int,
+        isComplete: Boolean,
+        agentId: String?,
+        chatId: String?,
+    )
+}
 
 /**
  * The chat thread's business logic: sending, streaming, Stop, Retry, history
@@ -128,6 +148,7 @@ class ChatViewModel(
     private val saveMemory: suspend (fact: String) -> Unit = { RemoteMemoryDataSource().add(memoryItemFromFact(it)) },
     /** Reads the configured MCP server names (`GET /api/agent/connectors`); tests inject a fake. */
     private val fetchConnectors: suspend () -> List<String> = { fetchAgentConnectors() },
+    private val liveUpdateHandler: AgentLiveUpdateHandler? = null,
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -680,9 +701,13 @@ class ChatViewModel(
         // Offline until there is a session or an injected source.
         val source = chatDataSource
         val useLive = source != null || sessionToken() != null
+        val runId = "chat-run-$chatId-${System.nanoTime()}"
         replyJob?.cancel()
         replyBubbleStarted = false
         replyJob = viewModelScope.launch {
+            var postedLiveUpdate = false
+            var cancelledByUser = false
+            var failedRun = false
             // A thread the app made (`dua-<uuid>`, `group_<uuid>`) is created on
             // the server before its first send, so the backend saves every
             // message. Only for a signed-in user on the real source (or an
@@ -757,21 +782,47 @@ class ChatViewModel(
                         },
                         onAgentDone = { _, _ -> setStreaming(false) },
                         onProgress = { progress ->
+                            var updatedStepsCount = 0
+                            var doneStepsCount = 0
                             _uiState.update { state ->
                                 if (!state.isStreaming) {
                                     state
                                 } else if (progress.step == "wait" && !state.progressStatus.isNullOrBlank()) {
+                                    updatedStepsCount = state.liveSteps.size
+                                    doneStepsCount = state.liveSteps.count { it.state == "done" }
                                     state
                                 } else {
+                                    val nextSteps = if (official && progress.step != "wait") {
+                                        upsertStep(state.liveSteps, progress)
+                                    } else {
+                                        state.liveSteps
+                                    }
+                                    updatedStepsCount = nextSteps.size
+                                    doneStepsCount = nextSteps.count { it.state == "done" }
                                     state.copy(
                                         progressStatus = progress.label,
-                                        liveSteps = if (official && progress.step != "wait") {
-                                            upsertStep(state.liveSteps, progress)
-                                        } else {
-                                            state.liveSteps
-                                        },
+                                        liveSteps = nextSteps,
                                     )
                                 }
+                            }
+                            val handler = liveUpdateHandler
+                            val isMultiStep = updatedStepsCount > 1
+                            if (handler != null && (handler.isAppInBackground() || isMultiStep)) {
+                                val pct = if (updatedStepsCount <= 1) {
+                                    25
+                                } else {
+                                    ((doneStepsCount * 85) / updatedStepsCount).coerceIn(20, 90)
+                                }
+                                postedLiveUpdate = true
+                                handler.postLiveUpdate(
+                                    runId = runId,
+                                    agentName = chatTitle,
+                                    stageLabel = progress.label,
+                                    progressPercent = pct,
+                                    isComplete = false,
+                                    agentId = if (official) OFFICIAL_AGENT_ID else null,
+                                    chatId = chatId,
+                                )
                             }
                         },
                         onApproval = { approval ->
@@ -781,8 +832,10 @@ class ChatViewModel(
                     )
                 }
             } catch (e: CancellationException) {
+                cancelledByUser = true
                 throw e
             } catch (e: ChatReplyException) {
+                failedRun = true
                 // An empty or broken stream is a failed reply, never an empty
                 // success. Retry only when nothing was shown.
                 setFailure(
@@ -793,6 +846,7 @@ class ChatViewModel(
                     failedPrompt = text.takeIf { !streamedAny },
                 )
             } catch (e: ApiError) {
+                failedRun = true
                 // The server's message even after a partial reply (the partial
                 // text stays); a trace- or token-like one becomes the generic
                 // sentence. Retry only when nothing arrived.
@@ -805,11 +859,28 @@ class ChatViewModel(
                     failedPrompt = text.takeIf { e.retryable && !streamedAny },
                 )
             } catch (_: Exception) {
+                failedRun = true
                 // A raw exception message can hold a trace or a token, so it is
                 // never shown; the generic strings.xml sentence is.
                 if (!streamedAny) setFailure(strings.replyFailed, text)
             } finally {
                 setStreaming(false)
+                if (postedLiveUpdate) {
+                    val doneLabel = when {
+                        cancelledByUser -> strings.liveUpdateStopped
+                        failedRun -> strings.liveUpdateFailed
+                        else -> strings.liveUpdateComplete
+                    }.ifBlank { chatTitle }
+                    liveUpdateHandler?.postLiveUpdate(
+                        runId = runId,
+                        agentName = chatTitle,
+                        stageLabel = doneLabel,
+                        progressPercent = 100,
+                        isComplete = true,
+                        agentId = if (official) OFFICIAL_AGENT_ID else null,
+                        chatId = chatId,
+                    )
+                }
             }
         }
     }
@@ -838,6 +909,9 @@ class ChatViewModel(
         /** Optional test seam: an injected conversations source. */
         val CONVERSATIONS_SOURCE_KEY = object : CreationExtras.Key<ConversationsDataSource> {}
 
+        /** Optional Live Update notification bridge. */
+        val LIVE_UPDATE_HANDLER_KEY = object : CreationExtras.Key<AgentLiveUpdateHandler> {}
+
         /**
          * Builds a [ChatViewModel] from [extras]. Used by
          * `AppContainer.viewModelFactory` and by [Factory].
@@ -858,6 +932,7 @@ class ChatViewModel(
                 chatDataSource = extras[CHAT_DATA_SOURCE_KEY],
                 conversationsSource = extras[CONVERSATIONS_SOURCE_KEY],
                 savedState = savedState,
+                liveUpdateHandler = extras[LIVE_UPDATE_HANDLER_KEY],
             )
         }
 

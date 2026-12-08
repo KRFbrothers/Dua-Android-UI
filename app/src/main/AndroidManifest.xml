@@ -24,6 +24,8 @@
         NotificationsScreen via RequestPermission.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+ (API 36) Live Updates status chip promotion. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <application
         android:name=".DuaGenAIApplication"

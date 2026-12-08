@@ -1,18 +1,23 @@
 package ai.duagenai.design.nav
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import ai.duagenai.design.screens.OnboardingScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ai.duagenai.design.core.notifications.DuaNotificationManager
+import ai.duagenai.design.core.notifications.NotificationSyncWorker
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.screens.RequestNotificationPermissionOnOpen
@@ -33,12 +38,17 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
  * `isAppearanceLightStatusBars = !darkTheme` for the icon colour.
  */
 class MainActivity : ComponentActivity() {
+    private var pendingNavTarget by mutableStateOf<DuaNavKey?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Restore the saved sign-in and keep it in sync (survives restarts).
         TokenStore.persistTo(applicationContext)
+        pendingNavTarget = DuaNotificationManager.parseNotificationNavKey(intent)
+        // Schedule periodic notification sync safely (WorkManager may not be initialized in tests).
+        runCatching { NotificationSyncWorker.schedule(applicationContext) }
         var keepSplashOnScreen = true
         splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
         setContent {
@@ -69,9 +79,20 @@ class MainActivity : ComponentActivity() {
                 when (onboardingDone) {
                     null -> Unit
                     false -> OnboardingScreen(onDone = { scope.launch { settings.setOnboardingDone() } })
-                    true -> DuaGenAINavHost()
+                    true -> DuaGenAINavHost(
+                        pendingNavTarget = pendingNavTarget,
+                        onConsumeNavTarget = { pendingNavTarget = null },
+                    )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        DuaNotificationManager.parseNotificationNavKey(intent)?.let { target ->
+            pendingNavTarget = target
         }
     }
 }

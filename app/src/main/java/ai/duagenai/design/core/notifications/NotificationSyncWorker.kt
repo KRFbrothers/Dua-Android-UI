@@ -1,0 +1,122 @@
+package ai.duagenai.design.core.notifications
+
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.NotificationItem
+import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.data.SettingsRepository
+import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.screens.NotificationSetting
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
+
+/**
+ * Periodic WorkManager sync that fetches unread [NotificationItem]s and posts
+ * unseen items through [DuaNotificationManager], deduplicated in DataStore.
+ */
+class NotificationSyncWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        if (!TokenStore.isSignedIn) return Result.success()
+        val container = (applicationContext as? DuaGenAIApplication)?.containerOrNull
+        val settingsStore = container?.settingsStore ?: SettingsStore(applicationContext)
+        val notificationManager = container?.notificationManager
+            ?: DuaNotificationManager(applicationContext, settingsStore)
+        val accountDataSource = container?.accountDataSource ?: RemoteAccountDataSource()
+
+        val ok = syncUnreadNotifications(
+            settingsRepository = settingsStore,
+            notificationManager = notificationManager,
+            fetchNotifications = accountDataSource::fetchNotifications,
+        )
+        return if (ok) Result.success() else Result.retry()
+    }
+
+    companion object {
+        const val WORK_NAME = "dua_notification_sync"
+
+        fun schedule(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val request = PeriodicWorkRequestBuilder<NotificationSyncWorker>(
+                15,
+                TimeUnit.MINUTES,
+            )
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                request,
+            )
+        }
+
+        /**
+         * Fetches unread items, filters against [SettingsRepository.postedNotificationIds],
+         * posts unseen notifications when permitted, and records posted IDs so
+         * the same alert never fires twice.
+         */
+        suspend fun syncUnreadNotifications(
+            settingsRepository: SettingsRepository,
+            notificationManager: DuaNotificationManager,
+            fetchNotifications: suspend () -> List<NotificationItem>,
+        ): Boolean {
+            if (!notificationManager.hasNotificationPermission()) return true
+            val notifications = settingsRepository.notifications.first()
+            val mutedAgents = settingsRepository.mutedAgents.first()
+            notificationManager.updatePreferences(notifications, mutedAgents)
+
+            if (notifications[NotificationSetting.Push] != true) return true
+
+            val items = try {
+                fetchNotifications()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                return !e.retryable
+            } catch (_: Exception) {
+                return false
+            }
+
+            val postedIds = settingsRepository.postedNotificationIds.first()
+            val unseenUnread = items.filter { item ->
+                item.status.equals("unread", ignoreCase = true) && item.id !in postedIds
+            }
+            if (unseenUnread.isEmpty()) return true
+
+            val newlyPosted = mutableListOf<String>()
+            for (item in unseenUnread) {
+                val body = item.body.ifBlank { item.title }
+                val posted = notificationManager.postGeneralNotification(
+                    notificationId = item.id,
+                    title = item.title,
+                    body = body,
+                    navTarget = DuaNotificationManager.NAV_TARGET_NOTIFICATIONS,
+                    notifications = notifications,
+                    mutedAgentIds = mutedAgents,
+                )
+                if (posted) {
+                    newlyPosted += item.id
+                }
+            }
+            if (newlyPosted.isNotEmpty()) {
+                settingsRepository.markNotificationIdsPosted(newlyPosted)
+            }
+            return true
+        }
+    }
+}
