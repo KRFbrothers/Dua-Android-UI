@@ -5,6 +5,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -319,7 +320,7 @@ private fun VoiceIllustration() {
             Text(
                 text = stringResource(R.string.onboarding_voice_caption_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = teamilyPalette().accentText,
             )
             Text(
                 text = stringResource(R.string.onboarding_voice_caption),

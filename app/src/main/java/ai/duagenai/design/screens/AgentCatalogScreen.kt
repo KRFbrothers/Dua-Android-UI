@@ -1001,7 +1001,7 @@ private fun AgentCatalogCard(
                     Text(
                         text = stringResource(agentCategoryLabelRes(agent.category)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                     )
                 }
             }
@@ -1168,7 +1168,7 @@ fun AgentCatalogDetailsSheet(
                                     Text(
                                         text = stringResource(R.string.agent_catalog_version, agent.version),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = teamilyPalette().accentText,
                                     )
                                 }
                             }

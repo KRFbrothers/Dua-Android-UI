@@ -1333,7 +1333,7 @@ private fun MemoryCard(
                             if (badge == MemoryBadge.New) R.string.memory_badge_new else R.string.memory_badge_updated,
                         ),
                         style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                     )
                 }
             }

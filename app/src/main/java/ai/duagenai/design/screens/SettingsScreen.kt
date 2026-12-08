@@ -142,6 +142,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.PandaMark
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -846,7 +847,7 @@ fun LoginScreen(
                                     maskBearerToken(storedEncryptedToken),
                                 ),
                                 style = DuaGenAITextStyles.meta,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = teamilyPalette().accentText,
                                 modifier = Modifier.testTag("login_masked_header_preview"),
                             )
 
@@ -1103,7 +1104,7 @@ private fun SignInDialog(
                     Text(
                         text = info,
                         style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                     )
                 }
                 val message = error
@@ -1220,7 +1221,7 @@ internal fun FriendCircleDialog(
                     Text(
                         text = code,
                         style = DuaGenAITextStyles.rowTitle,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                         modifier = Modifier.testTag("friend_circle_code"),
                     )
                     Text(
@@ -2060,7 +2061,7 @@ fun ProfileScreen(
                         icon = Icons.Outlined.AlternateEmail,
                         onClick = { editing = "username" },
                         subtitleColor = if (usernameEmpty) {
-                            MaterialTheme.colorScheme.primary
+                            teamilyPalette().accentText
                         } else {
                             Color.Unspecified
                         },

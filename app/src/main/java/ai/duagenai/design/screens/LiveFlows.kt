@@ -1314,7 +1314,7 @@ private fun BackendRow(
         status is RuntimeStatus.Ready -> Triple(
             stringResource(R.string.runtimes_ready),
             status.detail,
-            MaterialTheme.colorScheme.primary,
+            teamilyPalette().accentText,
         )
         status is RuntimeStatus.NotReady -> Triple(
             stringResource(R.string.runtimes_not_ready),
