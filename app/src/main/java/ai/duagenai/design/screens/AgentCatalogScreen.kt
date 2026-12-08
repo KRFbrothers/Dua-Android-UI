@@ -3,11 +3,20 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
+import ai.duagenai.design.core.ui.DuaSwitchRow
+import ai.duagenai.design.core.ui.duaFieldColors
+import ai.duagenai.design.duaavatar.AgentSilhouette
+import ai.duagenai.design.duaavatar.AgentSwatch
+import ai.duagenai.design.duaavatar.DuaProfileCard
+import ai.duagenai.design.duaavatar.DuaProfileColorCard
+import ai.duagenai.design.duaavatar.DuaProfilePreview
+import ai.duagenai.design.duaavatar.DuaProfileShapeCard
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
@@ -32,26 +41,32 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +78,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,7 +101,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -980,7 +1001,7 @@ private fun AgentCatalogCard(
                     Text(
                         text = stringResource(agentCategoryLabelRes(agent.category)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                     )
                 }
             }
@@ -1147,7 +1168,7 @@ fun AgentCatalogDetailsSheet(
                                     Text(
                                         text = stringResource(R.string.agent_catalog_version, agent.version),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = teamilyPalette().accentText,
                                     )
                                 }
                             }
@@ -1207,3 +1228,247 @@ fun AgentCatalogDetailsSheet(
         }
     }
 }
+
+private const val CreateAgentNameMaxChars = 80
+
+/** Create Agent — uses [DuaProfilePreview], [DuaProfileColorCard], and [DuaProfileShapeCard] for avatar look. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CreateAgentScreen(
+    modifier: Modifier = Modifier,
+    onCreate: (name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String) -> Unit =
+        { _, _, _, _, _ -> },
+    onCancel: () -> Unit = {},
+    /** Non-null shows "describe it in one line" and writes the agent's prompt with [name] and the description. */
+    onGeneratePrompt: (suspend (description: String, name: String) -> String)? = null,
+    /**
+     * Non-null shows the "Team agent" switch (only the Dua AI owner may make
+     * one). With the switch on, Create calls this instead of [onCreate].
+     */
+    onCreateTeam: ((name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String) -> Unit)? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    var name by rememberSaveable { mutableStateOf("") }
+    var silhouette by rememberSaveable { mutableStateOf(AgentSilhouette.DEFAULT) }
+    var swatch by rememberSaveable { mutableStateOf(AgentSwatch.DEFAULT) }
+    var description by rememberSaveable { mutableStateOf("") }
+    var prompt by rememberSaveable { mutableStateOf("") }
+    var team by rememberSaveable { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
+    var generateFailed by remember { mutableStateOf(false) }
+    val generateScope = rememberCoroutineScope()
+    val canCreate = name.trim().isNotEmpty()
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    DuaIconButton(
+                        onClick = onCancel,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.padding(start = spacing.xs),
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = null)
+                    }
+                },
+                title = {
+                    Text(
+                        text = stringResource(R.string.create_agent_title),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .navigationBarsPadding()
+                    .imePadding(),
+            ) {
+                HorizontalDivider(color = DuaGenAITheme.colors.hairline)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.gutter, vertical = spacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = onCancel,
+                        modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.look_cancel),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    DuaButton(
+                        onClick = {
+                            val create = onCreateTeam?.takeIf { team } ?: onCreate
+                            create(name.trim(), silhouette, swatch, description.trim(), prompt.trim())
+                        },
+                        enabled = canCreate,
+                        modifier = Modifier
+                            .widthIn(min = 140.dp, max = 240.dp)
+                            .sizeIn(minHeight = MinTouchTarget),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(spacing.xs))
+                        Text(stringResource(R.string.create_agent_action), style = DuaGenAITextStyles.button)
+                    }
+                }
+            }
+        },
+    ) { inner ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.gutter, vertical = spacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.create_agent_look_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(spacing.md))
+
+            DuaProfilePreview(
+                silhouette = silhouette,
+                swatch = swatch,
+                onSilhouetteChange = { silhouette = it },
+                onSwatchChange = { swatch = it },
+            )
+            Spacer(Modifier.height(spacing.md))
+
+            DuaProfileColorCard(
+                swatch = swatch,
+                onSwatchChange = { swatch = it },
+            )
+            Spacer(Modifier.height(spacing.md))
+
+            DuaProfileCard {
+                Text(
+                    text = stringResource(R.string.create_agent_name_label),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
+                    modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
+                    singleLine = true,
+                    shape = TeamilyShapes.card,
+                    colors = duaFieldColors(),
+                    placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Done,
+                    ),
+                )
+
+                if (onGeneratePrompt != null) {
+                    Spacer(Modifier.height(spacing.md))
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = {
+                            description = it.take(500)
+                            if (generateFailed) generateFailed = false
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
+                        minLines = 2,
+                        shape = TeamilyShapes.card,
+                        colors = duaFieldColors(),
+                        placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
+                    )
+                    Spacer(Modifier.height(spacing.xs))
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = {
+                            generating = true
+                            generateFailed = false
+                            generateScope.launch {
+                                try {
+                                    prompt = onGeneratePrompt(description.trim(), name.trim())
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    generateFailed = true
+                                } finally {
+                                    generating = false
+                                }
+                            }
+                        },
+                        enabled = description.isNotBlank() && !generating,
+                        modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
+                    ) {
+                        Text(
+                            stringResource(if (generating) R.string.create_agent_generating else R.string.create_agent_generate),
+                            style = DuaGenAITextStyles.button,
+                        )
+                    }
+                    if (generateFailed) {
+                        Text(
+                            text = stringResource(R.string.create_agent_generate_failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("create_agent_generate_failed"),
+                        )
+                    }
+                    if (prompt.isNotEmpty()) {
+                        Spacer(Modifier.height(spacing.xs))
+                        OutlinedTextField(
+                            value = prompt,
+                            onValueChange = { prompt = it.take(8000) },
+                            modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
+                            minLines = 4,
+                            shape = TeamilyShapes.card,
+                            colors = duaFieldColors(),
+                            label = { Text(stringResource(R.string.create_agent_prompt_label)) },
+                        )
+                    }
+                }
+            }
+
+            if (onCreateTeam != null) {
+                Spacer(Modifier.height(spacing.md))
+                DuaProfileCard {
+                    DuaSwitchRow(
+                        title = stringResource(R.string.create_agent_team_title),
+                        summary = stringResource(R.string.create_agent_team_summary),
+                        checked = team,
+                        onCheckedChange = { team = it },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.testTag("create_agent_team"),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(spacing.md))
+            DuaProfileShapeCard(
+                silhouette = silhouette,
+                onSilhouetteChange = { silhouette = it },
+            )
+        }
+    }
+}
+
+@Preview(name = "Create Agent — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun CreateAgentLight() = DuaGenAITheme(darkTheme = false) { CreateAgentScreen() }
+
+@Preview(name = "Create Agent — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun CreateAgentDark() = DuaGenAITheme(darkTheme = true) { CreateAgentScreen() }

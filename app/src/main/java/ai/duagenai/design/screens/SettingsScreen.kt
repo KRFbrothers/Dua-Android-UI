@@ -1,5 +1,7 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.EncryptedTokenStore
 import ai.duagenai.design.data.RemoteAccountDataSource
@@ -140,6 +142,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.PandaMark
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -149,6 +152,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.text.style.TextOverflow
 
 /* ============================================================================
@@ -843,7 +847,7 @@ fun LoginScreen(
                                     maskBearerToken(storedEncryptedToken),
                                 ),
                                 style = DuaGenAITextStyles.meta,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = teamilyPalette().accentText,
                                 modifier = Modifier.testTag("login_masked_header_preview"),
                             )
 
@@ -1100,7 +1104,7 @@ private fun SignInDialog(
                     Text(
                         text = info,
                         style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                     )
                 }
                 val message = error
@@ -1217,7 +1221,7 @@ internal fun FriendCircleDialog(
                     Text(
                         text = code,
                         style = DuaGenAITextStyles.rowTitle,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                         modifier = Modifier.testTag("friend_circle_code"),
                     )
                     Text(
@@ -1530,13 +1534,25 @@ fun NotificationsScreen(
     enabled: Map<NotificationSetting, Boolean> = defaultNotificationState,
     onToggle: (NotificationSetting, Boolean) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
+    onSendTestNotification: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val notificationManager = remember(context) {
+        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.notificationManager
+            ?: DuaNotificationManager(context.applicationContext ?: context)
+    }
+    val testSentMsg = stringResource(R.string.notifications_test_sent)
+    val testPermissionMsg = stringResource(R.string.notifications_test_permission_needed)
+    val testDisabledMsg = stringResource(R.string.notifications_test_disabled_hint)
 
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -1592,13 +1608,17 @@ fun NotificationsScreen(
                     shape = DuaGenAITheme.shapes.card,
                     color = MaterialTheme.colorScheme.surface,
                 ) {
+                    val haptics = rememberDuaHaptics()
                     Column {
                         NotificationSetting.values().forEachIndexed { index, setting ->
                             if (index > 0) HorizontalDivider(color = colors.hairline)
                             DuaSwitchRow(
                                 title = setting.label,
                                 checked = enabled[setting] == true,
-                                onCheckedChange = { onToggle(setting, it) },
+                                onCheckedChange = { checked ->
+                                    haptics.toggle(checked)
+                                    onToggle(setting, checked)
+                                },
                                 contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
                             )
                         }
@@ -1611,6 +1631,46 @@ fun NotificationsScreen(
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            item {
+                DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                    ) {
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            onClick = {
+                                if (onSendTestNotification != null) {
+                                    onSendTestNotification()
+                                } else {
+                                    val msg = when {
+                                        !notificationManager.hasNotificationPermission() -> testPermissionMsg
+                                        notificationManager.runTestNotificationDemo(notifications = enabled) -> testSentMsg
+                                        else -> testDisabledMsg
+                                    }
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(msg)
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("notifications_test_button"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.notifications_test_button),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.notifications_test_summary),
+                            style = DuaGenAITextStyles.snippet,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
         }
@@ -2001,7 +2061,7 @@ fun ProfileScreen(
                         icon = Icons.Outlined.AlternateEmail,
                         onClick = { editing = "username" },
                         subtitleColor = if (usernameEmpty) {
-                            MaterialTheme.colorScheme.primary
+                            teamilyPalette().accentText
                         } else {
                             Color.Unspecified
                         },

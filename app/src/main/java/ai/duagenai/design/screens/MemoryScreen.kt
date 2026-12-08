@@ -318,10 +318,6 @@ fun MemoryScreen(
     onSignIn: () -> Unit = {},
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
-    /** The header's Artifact cell (the Space shell switches its own tab). */
-    onSelectArtifact: () -> Unit = {},
-    /** The header `+`: starts a new Dua thread. */
-    onNew: () -> Unit = {},
 ) {
     val viewModel: MemoryViewModel = viewModel(
         key = "memory:${System.identityHashCode(repository)}",
@@ -341,8 +337,6 @@ fun MemoryScreen(
         onShare = onShare,
         onSignIn = onSignIn,
         bottomBar = bottomBar,
-        onSelectArtifact = onSelectArtifact,
-        onNew = onNew,
     )
 }
 
@@ -1339,7 +1333,7 @@ private fun MemoryCard(
                             if (badge == MemoryBadge.New) R.string.memory_badge_new else R.string.memory_badge_updated,
                         ),
                         style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                     )
                 }
             }

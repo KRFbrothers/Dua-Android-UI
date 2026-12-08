@@ -81,6 +81,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
@@ -117,6 +119,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.semantics
@@ -172,6 +175,7 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
@@ -1729,7 +1733,11 @@ private fun AgentHomeList(
             }
         }
     } else {
+        val listState = rememberLazyListState()
+        val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 0.5f) }
         LazyColumn(
+            state = listState,
+            cacheWindow = cacheWindow,
             modifier = modifier.fillMaxWidth(),
             contentPadding = PaddingValues(top = spacing.xxs, bottom = spacing.s112),
         ) {
@@ -1760,8 +1768,8 @@ private fun AgentHomeList(
                     items(regularChats.size, key = { regularChats[it].id }) { index ->
                         val item = regularChats[index]
                         CanvasChatRow(
-                            title = item.title,
-                            subtitle = chatRowSubtitle(item, tapToOpen),
+                            title = homeChatRowTitle(item),
+                            subtitle = homeChatRowSubtitle(item, tapToOpen),
                             time = formatChatTime(item.lastMessageAt),
                             onClick = { onOpenListedChat(item.id, item.title) },
                         ) {
@@ -1819,8 +1827,8 @@ private fun AgentHomeHeaderBlock(
             if (pinnedExpanded) {
                 pinnedChats.forEach { item ->
                     CanvasChatRow(
-                        title = item.title,
-                        subtitle = chatRowSubtitle(item, tapToOpen),
+                        title = homeChatRowTitle(item),
+                        subtitle = homeChatRowSubtitle(item, tapToOpen),
                         time = formatChatTime(item.lastMessageAt),
                         onClick = { onOpenListedChat(item.id, item.title) },
                     ) {
@@ -1906,6 +1914,7 @@ internal fun HomeBottomNav(
         border = BorderStroke(sizes.strokeThin, palette.dockEdge),
         shadowElevation = 4.dp,
     ) {
+        val haptics = rememberDuaHaptics()
         Row(
             // `selectableGroup()` makes the five tabs one tab list for TalkBack
             // (the HTML preview's role="tablist").
@@ -1932,12 +1941,11 @@ internal fun HomeBottomNav(
                     // by the selected pill's rounded corner. The ripple is drawn
                     // in that clipped layer, so it keeps the capsule shape.
                     val interaction = remember { MutableInteractionSource() }
-                    val haptic = LocalHapticFeedback.current
                     Box(
                         modifier = Modifier
                             .teamilyPressScale(interaction, targetScale = 0.97f)
                             .clickable(interactionSource = interaction, indication = null) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                haptics.segmentTick()
                                 onSelect(tab)
                             }
                             // 72dp tab. The selected pill is inset 6dp, so it draws at 60dp
@@ -2421,6 +2429,42 @@ internal fun chatRowSubtitle(item: ConversationItem, emptyText: String): String 
     } else {
         chatPreviewText(item.lastMessagePreview).ifBlank { emptyText }
     }
+
+/**
+ * Every chat started from "+" is saved with the same title, "Dua"
+ * ([DUA_THREAD_TITLE]), so the Home list read "Dua, Dua, Dua" and the chats
+ * could not be told apart. Such a row shows its message as the title and the
+ * agent name ("Dua") under it. Named chats, groups and teams keep their title.
+ */
+internal fun hasDefaultChatTitle(item: ConversationItem): Boolean {
+    if (item.isGroup || item.isFriendGroup) return false
+    val title = item.title.trim()
+    return title.isEmpty() || title == DUA_THREAD_TITLE || title == "New chat"
+}
+
+/** The Home row's title and subtitle, without Compose, so tests can call it. */
+internal fun homeChatRowText(item: ConversationItem, failed: Boolean, failedText: String, emptyText: String): Pair<String, String> {
+    val preview = chatPreviewText(item.lastMessagePreview)
+    val title = item.title.ifBlank { DUA_THREAD_TITLE }
+    return when {
+        failed -> title to failedText
+        hasDefaultChatTitle(item) && preview.isNotBlank() -> preview to DUA_THREAD_TITLE
+        else -> title to preview.ifBlank { emptyText }
+    }
+}
+
+@Composable
+private fun homeChatRowTitle(item: ConversationItem): String =
+    homeChatRowText(item, item.id in LocalFailedChatIds.current, "", "").first
+
+@Composable
+private fun homeChatRowSubtitle(item: ConversationItem, emptyText: String): String =
+    homeChatRowText(
+        item,
+        failed = item.id in LocalFailedChatIds.current,
+        failedText = stringResource(R.string.home_last_message_failed),
+        emptyText = emptyText,
+    ).second
 
 /** The server preview is raw markdown; a list row shows it as one plain line. */
 internal fun chatPreviewText(raw: String): String {

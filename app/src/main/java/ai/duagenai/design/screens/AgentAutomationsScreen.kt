@@ -183,7 +183,7 @@ fun AgentAutomationsScreen(
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        color = if (state.error != null) MaterialTheme.colorScheme.error else teamilyPalette().accentText,
                         modifier = Modifier.testTag("automation_message"),
                     )
                 }

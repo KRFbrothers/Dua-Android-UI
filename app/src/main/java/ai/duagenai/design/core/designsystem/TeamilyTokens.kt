@@ -153,6 +153,13 @@ data class TeamilyPalette(
     val accentPressed: Color,
     val accentSoft: Color,
     val accentContrast: Color,
+    /**
+     * Green for TEXT (links, badges, status lines), not for fills. Light keeps
+     * the brand green (#087C45, 5:1 on white). Dark uses the pale green ink
+     * #A2E4B6, because #087C45 text on the dark canvas / cards is only
+     * 3.1:1 / 2.6:1, below the 4.5:1 text minimum.
+     */
+    val accentText: Color,
     val logoMint: Color,
     val gradientStart: Color,
     val gradientEnd: Color,
@@ -313,6 +320,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     accentSoft = DuagenAIBrandSoftDark,
     // Dark --action-primary-text.
     accentContrast = Color(0xFF17201B),
+    accentText = DuagenAIGreenDarkInk,
     // --nv-brand-product / --nv-signal
     logoMint = DuagenAIMint,
     gradientStart = DuagenAIGreen,
@@ -446,6 +454,7 @@ val TeamilyLightPalette = TeamilyPalette(
     accentPressed = DuagenAIGreenInk,
     accentSoft = DuagenAIGreenSoft,
     accentContrast = DuagenAIGreenOn,
+    accentText = DuagenAIGreen,
     logoMint = DuagenAIMint,
     gradientStart = DuagenAIGreen,
     gradientEnd = DuagenAIMint,

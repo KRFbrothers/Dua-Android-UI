@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -585,8 +587,9 @@ object DuaGenAITheme {
         content: @Composable () -> Unit,
     ) {
         val palette = if (darkTheme) TeamilyDarkPalette else TeamilyLightPalette
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = if (darkTheme) darkScheme(palette) else lightScheme(palette),
+            motionScheme = MotionScheme.expressive(),
             typography = TeamilyTypography,
             shapes = MaterialTheme.shapes.copy(
                 small = TeamilyShapes.md,

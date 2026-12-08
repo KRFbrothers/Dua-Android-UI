@@ -147,6 +147,7 @@ fun ChatBar(
     val palette = teamilyPalette()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val haptics = rememberDuaHaptics()
 
     val attachCd = stringResource(R.string.chat_attach_cd)
     val dictateCd = stringResource(R.string.chat_dictate_cd)
@@ -211,6 +212,7 @@ fun ChatBar(
 
     fun handleSend() {
         if (!canSend) return
+        haptics.confirm()
         onSend()
         focusManager.clearFocus()
         keyboardController?.hide()
@@ -382,7 +384,10 @@ fun ChatBar(
                         icon = Icons.Outlined.Add,
                         contentDescription = attachCd,
                         enabled = enabled,
-                        onClick = onAttachClick,
+                        onClick = {
+                            haptics.virtualKey()
+                            onAttachClick()
+                        },
                     )
                     if (showAgentMode && onAgentModeClick != null) {
                         Box(
@@ -443,7 +448,10 @@ fun ChatBar(
                             icon = Icons.Outlined.Mic,
                             contentDescription = dictateCd,
                             enabled = enabled,
-                            onClick = onDictateClick,
+                            onClick = {
+                                haptics.virtualKey()
+                                onDictateClick()
+                            },
                         )
                     }
 
@@ -459,9 +467,24 @@ fun ChatBar(
                         label = "PrimaryActionTransition",
                     ) { target ->
                         val (cd, clickEnabled, onClick) = when (target) {
-                            TrailingAction.Stop -> Triple(stopCd, true, { onStop?.invoke(); Unit })
+                            TrailingAction.Stop -> Triple(
+                                stopCd,
+                                true,
+                                {
+                                    haptics.reject()
+                                    onStop?.invoke()
+                                    Unit
+                                },
+                            )
                             TrailingAction.Send -> Triple(sendCd, canSend, { handleSend() })
-                            TrailingAction.Voice -> Triple(voiceCd, enabled, onVoiceMessageClick)
+                            TrailingAction.Voice -> Triple(
+                                voiceCd,
+                                enabled,
+                                {
+                                    haptics.virtualKey()
+                                    onVoiceMessageClick()
+                                },
+                            )
                         }
                         Box(
                             modifier = Modifier

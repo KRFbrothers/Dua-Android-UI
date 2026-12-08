@@ -16,7 +16,10 @@
     <string name="create_agent_name_hint">Name your Agent</string>
     <string name="create_agent_action">Create</string>
     <string name="create_agent_name_label">Name</string>
+    <string name="create_agent_color_label">Colour</string>
     <string name="create_agent_shape_label">Shape</string>
+    <string name="create_agent_look_subtitle">Tap karke shape aur colour chuno.</string>
+    <string name="create_agent_preview_click_label">Change agent shape</string>
     <string name="create_agent_team_title">Team agent</string>
     <string name="create_agent_team_summary">Share it with your friends. They can chat with it but never see its prompt or model.</string>
     <!-- Dua home composer: Attach / Voice are not wired yet. Also used for
@@ -674,6 +677,7 @@
     <string name="agent_connect_action">Connect</string>
     <string name="agent_manage_in_settings">Manage in Settings</string>
     <string name="agent_workspace_title">Agent workspace</string>
+    <string name="agent_workspace_tab_api">API</string>
     <string name="agent_workspace_home_link">Agent home</string>
     <string name="agent_workspace_manage">MANAGE</string>
     <string name="agent_workspace_chat">CHAT</string>
@@ -1148,15 +1152,27 @@
     <string name="look_item_coffee">Coffee</string>
     <string name="look_item_chart">Chart</string>
     <string name="look_item_laptop">Laptop</string>
-    <!-- Space tab kit v43: Space shell, Memory graph, related items -->
-    <string name="space_related_artifacts">Related artifacts</string>
-    <string name="space_related_artifacts_empty">Koi related artifact nahi</string>
-    <string name="space_related_open">Open</string>
-    <string name="space_related_cd">Related: %1$s</string>
-    <string name="space_memory_open_source">Open source</string>
-    <string name="space_memory_view_list">List</string>
-    <string name="space_memory_view_graph">Graph</string>
-    <string name="space_memory_view_cd">Memory view: %1$s</string>
-    <string name="space_memory_graph_empty_title">Graph ke liye koi memory nahi</string>
-    <string name="space_memory_graph_empty_body">Memories aane par unke connections yahan graph me dikhenge.</string>
+    <!-- Android OS notification channels, Live Updates & test action -->
+    <string name="notif_channel_replies_name">Agent &amp; chat replies</string>
+    <string name="notif_channel_replies_desc">Replies from Dua AI and your agents</string>
+    <string name="notif_channel_live_name">Live agent runs</string>
+    <string name="notif_channel_live_desc">Progress updates for active multi-step agent tasks</string>
+    <string name="notif_channel_general_name">General &amp; digests</string>
+    <string name="notif_channel_general_desc">System alerts, reminders, and weekly digests</string>
+    <string name="notif_live_complete">Completed</string>
+    <string name="notif_live_stopped">Stopped</string>
+    <string name="notif_live_failed">Failed</string>
+    <string name="notif_live_short_done">Done</string>
+    <string name="notifications_test_button">Send Test Notification</string>
+    <string name="notifications_test_summary">Posts a sample reply and a 5-second Live Update progress demo.</string>
+    <string name="notifications_test_reply_title">Dua AI</string>
+    <string name="notifications_test_reply_body">Live alerts are ready on this device.</string>
+    <string name="notifications_test_live_agent">Dua AI</string>
+    <string name="notifications_test_live_stage_1">Planning steps…</string>
+    <string name="notifications_test_live_stage_2">Searching workspace…</string>
+    <string name="notifications_test_live_stage_3">Synthesizing answer…</string>
+    <string name="notifications_test_live_stage_done">Demo task complete</string>
+    <string name="notifications_test_sent">Test notification &amp; Live Update sent</string>
+    <string name="notifications_test_permission_needed">Allow notifications in system settings to test alerts.</string>
+    <string name="notifications_test_disabled_hint">Turn on Push or Task updates above to receive notifications.</string>
 </resources>

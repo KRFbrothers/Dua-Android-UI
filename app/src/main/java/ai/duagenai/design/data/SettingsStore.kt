@@ -20,6 +20,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -74,6 +75,8 @@ interface SettingsRepository {
     val profileLinks: Flow<String>
     val mutedAgents: Flow<Set<String>>
     val pinnedAgents: Flow<Set<String>>
+    val postedNotificationIds: Flow<Set<String>>
+        get() = emptyFlow()
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setStorageUsedGb(value: Double)
     suspend fun setNotification(setting: NotificationSetting, enabled: Boolean)
@@ -88,6 +91,7 @@ interface SettingsRepository {
     suspend fun setAgentMuted(agentId: String, on: Boolean)
     suspend fun setAgentPinned(agentId: String, on: Boolean)
     suspend fun forgetAgent(agentId: String)
+    suspend fun markNotificationIdsPosted(ids: Collection<String>) {}
 }
 
 class SettingsStore(private val context: Context) : SettingsRepository {
@@ -120,6 +124,9 @@ class SettingsStore(private val context: Context) : SettingsRepository {
 
     /** Artifact ids the user has already seen on the Space tab (the unread source). */
     private val seenArtifactsKey = stringSetPreferencesKey("artifact_seen_ids")
+
+    /** Remote notification ids already posted to the Android OS tray (deduplication). */
+    private val postedNotificationIdsKey = stringSetPreferencesKey("posted_notification_ids")
 
     /** Whether the first-run tour has been seen. False on a fresh install. */
     val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { prefs ->
@@ -328,6 +335,22 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         }
     }
 
+    override val postedNotificationIds: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
+        prefs[postedNotificationIdsKey].orEmpty()
+    }
+
+    override suspend fun markNotificationIdsPosted(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val updated = (prefs[postedNotificationIdsKey].orEmpty() + ids)
+            prefs[postedNotificationIdsKey] = if (updated.size > MAX_POSTED_NOTIFICATION_IDS) {
+                updated.toList().takeLast(MAX_POSTED_NOTIFICATION_IDS).toSet()
+            } else {
+                updated
+            }
+        }
+    }
+
     /** Drops every per-agent flag of [agentId] (the agent was deleted). */
     override suspend fun forgetAgent(agentId: String) {
         context.settingsDataStore.edit { prefs ->
@@ -408,5 +431,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
 
         /** What "Clear cache" leaves behind — the demo's post-clear value. */
         const val CLEARED_STORAGE_USED_GB = 0.4
+
+        private const val MAX_POSTED_NOTIFICATION_IDS = 500
     }
 }

@@ -16,6 +16,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.selection.SelectionContainer
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -403,7 +404,7 @@ fun FriendGroupScreen(
                         ) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 if (!mine) {
-                                    Text(sender, style = DuaGenAITextStyles.eyebrow, color = MaterialTheme.colorScheme.primary)
+                                    Text(sender, style = DuaGenAITextStyles.eyebrow, color = teamilyPalette().accentText)
                                 }
                                 Text(message.content, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface)
                             }
@@ -585,7 +586,7 @@ private fun MemberRow(name: String, badge: String? = null, action: @Composable (
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(name, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         if (badge != null) {
-            Text(badge, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.primary)
+            Text(badge, style = DuaGenAITextStyles.meta, color = teamilyPalette().accentText)
         }
         action()
     }
@@ -873,7 +874,7 @@ internal fun ArtifactCommentsSection(
                     Text(
                         text = if (comment.mine && mineLabel != null) mineLabel else nameOf(comment.authorId),
                         style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                     )
                     Text(comment.body, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface)
                 }
