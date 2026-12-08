@@ -149,6 +149,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.text.style.TextOverflow
 
 /* ============================================================================
@@ -1592,13 +1593,17 @@ fun NotificationsScreen(
                     shape = DuaGenAITheme.shapes.card,
                     color = MaterialTheme.colorScheme.surface,
                 ) {
+                    val haptics = rememberDuaHaptics()
                     Column {
                         NotificationSetting.values().forEachIndexed { index, setting ->
                             if (index > 0) HorizontalDivider(color = colors.hairline)
                             DuaSwitchRow(
                                 title = setting.label,
                                 checked = enabled[setting] == true,
-                                onCheckedChange = { onToggle(setting, it) },
+                                onCheckedChange = { checked ->
+                                    haptics.toggle(checked)
+                                    onToggle(setting, checked)
+                                },
                                 contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
                             )
                         }

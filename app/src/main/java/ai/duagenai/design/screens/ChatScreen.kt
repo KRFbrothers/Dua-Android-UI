@@ -68,6 +68,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -865,6 +866,7 @@ fun ChatScreen(
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val listState = rememberLazyListState()
+    val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 0.5f) }
     val context = LocalContext.current
     val attachmentScope = rememberCoroutineScope()
 
@@ -1262,6 +1264,7 @@ fun ChatScreen(
         ) {
             LazyColumn(
                 state = listState,
+                cacheWindow = cacheWindow,
                 modifier = Modifier
                     .clipToBounds()
                     .fillMaxSize(),
