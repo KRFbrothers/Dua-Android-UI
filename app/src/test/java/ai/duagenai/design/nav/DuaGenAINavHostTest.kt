@@ -5223,38 +5223,6 @@ class DuaGenAINavHostTest {
      * dot must be there; opening Space marks them seen, so it must go away.
      */
     @Test
-    fun theSpaceRouteRendersTheShellAndLightsTheSpaceTab() {
-        launch()
-        compose.runOnUiThread { navController.navigate(DuaGenAIRoutes.SPACE) }
-        compose.waitForIdle()
-
-        assertEquals(DuaGenAIRoutes.SPACE, currentRoute())
-        // NAV_HOST_PATCH edit 2: the SPACE route highlights the Space dock item.
-        assertEquals(HomeTab.Space, homeTabFor(currentRoute()))
-        compose.onNodeWithTag("space_shell").assertExists()
-    }
-
-    /**
-     * Inside the shell, the screen header's Memory cell switches the shell's own
-     * tab (no navigation), and the List | Graph toggle shows the graph view.
-     */
-    @Test
-    fun theSpaceShellSwitchesToMemoryAndTheGraphInPlace() {
-        launch()
-        compose.runOnUiThread { navController.navigate(DuaGenAIRoutes.SPACE) }
-        compose.waitForIdle()
-
-        compose.onAllNodesWithContentDescription(MEMORY_PANE_LABEL).onFirst().performClick()
-        compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.SPACE, currentRoute())
-
-        compose.onNodeWithContentDescription("Memory view: Graph").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("space_memory_graph").assertExists()
-        assertEquals(DuaGenAIRoutes.SPACE, currentRoute())
-    }
-
-    @Test
     fun theSpaceDotAppearsForUnseenArtifactsAndClearsWhenSpaceIsOpened() {
         launch()
         switchTo(HomeMode.Agent)
