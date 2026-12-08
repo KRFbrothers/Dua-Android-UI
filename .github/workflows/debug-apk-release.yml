@@ -113,8 +113,12 @@ jobs:
           echo "DUA_DEBUG_KEYSTORE_PATH=${KEYSTORE}" >> "${GITHUB_ENV}"
 
       # Runs JVM unit tests before assembling the debug and perf APKs as a release gate.
+      # Same memory settings as pr-checks.yml: one worker and a 2 GB Kotlin
+      # daemon. With the defaults (parallel workers, 1 GB Kotlin daemon) the
+      # debug and perf compiles ran side by side and failed with "Not enough
+      # memory to run compilation" on every merge from PR #306 to #308.
       - name: Run unit tests and build the debug and perf APKs
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assemblePerf --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assemblePerf --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
       # Fails loudly if the APKs are not where AGP is expected to put them, so a
       # silent build change cannot produce an empty release.
