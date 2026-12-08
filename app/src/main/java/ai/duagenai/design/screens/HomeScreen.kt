@@ -81,6 +81,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
@@ -117,6 +119,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.semantics
@@ -1729,7 +1732,11 @@ private fun AgentHomeList(
             }
         }
     } else {
+        val listState = rememberLazyListState()
+        val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 0.5f) }
         LazyColumn(
+            state = listState,
+            cacheWindow = cacheWindow,
             modifier = modifier.fillMaxWidth(),
             contentPadding = PaddingValues(top = spacing.xxs, bottom = spacing.s112),
         ) {
@@ -1906,6 +1913,7 @@ internal fun HomeBottomNav(
         color = scheme.surfaceContainerLow,
         border = BorderStroke(sizes.strokeThin, scheme.outline),
     ) {
+        val haptics = rememberDuaHaptics()
         Row(
             // `selectableGroup()` makes the five tabs one tab list for TalkBack
             // (the HTML preview's role="tablist").
@@ -1931,12 +1939,11 @@ internal fun HomeBottomNav(
                     // by the selected pill's rounded corner. The ripple is drawn
                     // in that clipped layer, so it keeps the capsule shape.
                     val interaction = remember { MutableInteractionSource() }
-                    val haptic = LocalHapticFeedback.current
                     Box(
                         modifier = Modifier
                             .teamilyPressScale(interaction, targetScale = 0.97f)
                             .clickable(interactionSource = interaction, indication = null) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                haptics.segmentTick()
                                 onSelect(tab)
                             }
                             // 72dp tab. The selected pill is inset 6dp, so it draws at 60dp

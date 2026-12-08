@@ -225,6 +225,14 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Release")}\"")
             buildConfigField("String", "ENGINE_BASE_URL", "\"${engineBaseUrlFor("Release")}\"")
         }
+        create("perf") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -283,6 +291,8 @@ val robolectricAndroidAll = configurations.resolvable("robolectricAndroidAll") {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-splashscreen:1.2.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
 

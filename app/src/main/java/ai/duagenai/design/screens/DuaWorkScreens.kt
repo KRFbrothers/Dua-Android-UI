@@ -58,6 +58,7 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.data.AgentLook
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -1236,6 +1237,7 @@ fun DuaAgentWorkspaceScreen(
     onOpenArtifact: (ArtifactItem) -> Unit = {},
 ) {
     val c = rememberAgentColors()
+    val haptics = rememberDuaHaptics()
     if (tab != "hub") {
         val tabDefs = listOf(
             "overview" to stringResource(R.string.agent_overview_title),
@@ -1280,7 +1282,10 @@ fun DuaAgentWorkspaceScreen(
                     val selected = index == selectedIndex
                     Tab(
                         selected = selected,
-                        onClick = { activeTab = tabKey },
+                        onClick = {
+                            haptics.segmentTick()
+                            activeTab = tabKey
+                        },
                         selectedContentColor = c.primaryInk,
                         unselectedContentColor = c.ink2,
                         text = {

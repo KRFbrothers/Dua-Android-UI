@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import ai.duagenai.design.screens.OnboardingScreen
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
@@ -33,10 +34,13 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Restore the saved sign-in and keep it in sync (survives restarts).
         TokenStore.persistTo(applicationContext)
+        var keepSplashOnScreen = true
+        splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
         setContent {
             val context = LocalContext.current
             val settings = remember(context) { SettingsStore(context.applicationContext) }
@@ -56,9 +60,10 @@ class MainActivity : ComponentActivity() {
             val notificationPermission = rememberNotificationPermission()
             RequestNotificationPermissionOnOpen(notificationPermission)
             // The first-run tour shows once, before the app, until it is
-            // finished or skipped. Null while DataStore loads: draw nothing for
-            // that frame rather than flash the tour at a returning user.
+            // finished or skipped. Keep the native splash up while DataStore
+            // loads so returning users never see a blank frame flash.
             val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle(initialValue = null)
+            keepSplashOnScreen = onboardingDone == null
             val scope = rememberCoroutineScope()
             DuaGenAITheme(darkTheme = isDark) {
                 when (onboardingDone) {
