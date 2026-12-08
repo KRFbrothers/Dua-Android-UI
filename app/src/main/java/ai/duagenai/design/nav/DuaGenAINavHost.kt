@@ -193,6 +193,10 @@ fun DuaGenAINavHost(
         artifactsViewModel.bind(artifactsRepository)
         artifactsRepository.load()
     }
+    LaunchedEffect(memoryRepository) {
+        memoryViewModel.bind(memoryRepository)
+        memoryRepository.load()
+    }
 
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val conversationsState = homeState.conversationsState
@@ -361,7 +365,6 @@ fun DuaGenAINavHost(
                                 settingsViewModel = settingsViewModel,
                                 agentsRepository = agentsRepository,
                                 artifactsRepository = artifactsRepository,
-                                memoryRepository = memoryRepository,
                                 conversationsRepository = conversationsRepository,
                                 groupsDataSource = groupsDataSource,
                             )

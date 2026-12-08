@@ -7,7 +7,6 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteImagineApi
@@ -62,7 +61,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     settingsViewModel: SettingsViewModel,
     agentsRepository: AgentsRepository,
     artifactsRepository: ArtifactsRepository,
-    memoryRepository: MemoryRepository,
     conversationsRepository: ConversationsRepository,
     groupsDataSource: RemoteGroupsDataSource,
 ) {
@@ -135,7 +133,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     entry<DuaNavKey.Memory> {
         MemoryRoute(
             viewModel = memoryViewModel,
-            repository = memoryRepository,
             onSignIn = { navigator.navigate(DuaNavKey.Settings) },
             bottomBar = tabDock,
             onSelectArtifact = navigator::openArtifacts,
