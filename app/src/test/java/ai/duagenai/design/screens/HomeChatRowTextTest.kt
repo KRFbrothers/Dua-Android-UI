@@ -18,8 +18,8 @@ class HomeChatRowTextTest {
 
     @Test
     fun namedChat_keepsItsTitle() {
-        val item = ConversationItem(id = "2", title = "Dua Work", lastMessagePreview = "TL;DR: done")
-        assertEquals("Dua Work" to "TL;DR: done", row(item))
+        val item = ConversationItem(id = "2", title = "Trip plan", lastMessagePreview = "TL;DR: done")
+        assertEquals("Trip plan" to "TL;DR: done", row(item))
     }
 
     @Test
