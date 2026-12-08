@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-12-07T10:36:16.539Z",
+  "path": "page.html + graph-main.js (the shipped WebView page)",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+    "hardwareConcurrency": 64,
+    "cpuModel": "AMD EPYC 9354P 32-Core Processor",
+    "totalMemMB": 773338,
+    "platform": "linux",
+    "arch": "x64",
+    "note": "Headless Chromium on a 48-core AMD EPYC host — NOT an Android device or WebView."
+  },
+  "sizes": [
+    100,
+    250,
+    500,
+    1000,
+    2000
+  ],
+  "consoleErrors": [],
+  "runs": [
+    {
+      "n": 100,
+      "nodes": 100,
+      "readyMs": 182,
+      "raf": {
+        "count": 357,
+        "avgMs": 17.27,
+        "p95Ms": 16.8,
+        "maxMs": 83.3,
+        "over50": 3,
+        "over33": 4
+      },
+      "taps": 50,
+      "hitTestAvgMs": 8,
+      "hitTestSamples": 50,
+      "engineErrors": [],
+      "settled": true
+    },
+    {
+      "n": 250,
+      "nodes": 250,
+      "readyMs": 18,
+      "raf": {
+        "count": 355,
+        "avgMs": 16.95,
+        "p95Ms": 16.8,
+        "maxMs": 50,
+        "over50": 0,
+        "over33": 3
+      },
+      "taps": 50,
+      "hitTestAvgMs": 10.56,
+      "hitTestSamples": 50,
+      "engineErrors": [],
+      "settled": true
+    },
+    {
+      "n": 500,
+      "nodes": 500,
+      "readyMs": 76,
+      "raf": {
+        "count": 351,
+        "avgMs": 17.09,
+        "p95Ms": 16.8,
+        "maxMs": 66.6,
+        "over50": 1,
+        "over33": 5
+      },
+      "taps": 50,
+      "hitTestAvgMs": 12.96,
+      "hitTestSamples": 50,
+      "engineErrors": [],
+      "settled": true
+    },
+    {
+      "n": 1000,
+      "nodes": 1000,
+      "readyMs": 26,
+      "raf": {
+        "count": 359,
+        "avgMs": 16.76,
+        "p95Ms": 16.8,
+        "maxMs": 33.4,
+        "over50": 0,
+        "over33": 1
+      },
+      "taps": 50,
+      "hitTestAvgMs": 13.36,
+      "hitTestSamples": 50,
+      "engineErrors": [],
+      "settled": true
+    },
+    {
+      "n": 2000,
+      "nodes": 2000,
+      "readyMs": 22,
+      "raf": {
+        "count": 343,
+        "avgMs": 17.49,
+        "p95Ms": 16.8,
+        "maxMs": 66.7,
+        "over50": 2,
+        "over33": 8
+      },
+      "taps": 50,
+      "hitTestAvgMs": 13.62,
+      "hitTestSamples": 50,
+      "engineErrors": [],
+      "settled": true
+    }
+  ]
+}
