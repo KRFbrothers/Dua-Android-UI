@@ -71,6 +71,9 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SecondaryScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.Text
@@ -1225,8 +1228,112 @@ fun DuaAgentWorkspaceScreen(
     onAgentHome: () -> Unit = onBack,
     conversations: List<ConversationItem> = emptyList(),
     onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
+    tab: String = "hub",
+    artifacts: List<ArtifactItem>? = emptyList(),
+    artifactsLoadError: String? = null,
+    onRetryArtifacts: () -> Unit = {},
+    onNewArtifact: () -> Unit = {},
+    onOpenArtifact: (ArtifactItem) -> Unit = {},
 ) {
     val c = rememberAgentColors()
+    if (tab != "hub") {
+        val tabDefs = listOf(
+            "overview" to stringResource(R.string.agent_overview_title),
+            "artifacts" to stringResource(R.string.agent_artifacts_title),
+            "api" to stringResource(R.string.agent_workspace_tab_api),
+            "live_sites" to stringResource(R.string.agent_live_sites_title),
+            "mail" to stringResource(R.string.agent_mail_title),
+        )
+        var activeTab by rememberSaveable(tab) { mutableStateOf(tab) }
+        val selectedIndex = tabDefs.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
+        Column(modifier.fillMaxSize().background(c.body)) {
+            AgentTop(c, hairline = false) {
+                AgentAppBar(stringResource(R.string.agent_workspace_title), c, onBack, center = true) {
+                    if (activeTab == "artifacts") {
+                        DuaIconButton(
+                            onClick = onNewArtifact,
+                            contentDescription = stringResource(R.string.agent_artifacts_new),
+                            primary = true,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 12.dp)
+                                .testTag("agent_artifacts_new"),
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null)
+                        }
+                    }
+                }
+            }
+            SecondaryScrollableTabRow(
+                selectedTabIndex = selectedIndex,
+                containerColor = c.body,
+                contentColor = c.primaryInk,
+                edgePadding = 16.dp,
+                indicator = {
+                    TabRowDefaults.SecondaryIndicator(
+                        modifier = Modifier.tabIndicatorOffset(selectedIndex, matchContentSize = false),
+                        color = c.primaryInk,
+                    )
+                },
+            ) {
+                tabDefs.forEachIndexed { index, (tabKey, label) ->
+                    val selected = index == selectedIndex
+                    Tab(
+                        selected = selected,
+                        onClick = { activeTab = tabKey },
+                        selectedContentColor = c.primaryInk,
+                        unselectedContentColor = c.ink2,
+                        text = {
+                            Text(
+                                text = label,
+                                style = t(13, 18, selected),
+                            )
+                        },
+                    )
+                }
+            }
+            when (activeTab) {
+                "artifacts" -> DuaAgentArtifactsScreen(
+                    modifier = Modifier.weight(1f),
+                    onBack = onBack,
+                    agentName = agentName,
+                    artifacts = artifacts,
+                    loadError = artifactsLoadError,
+                    onRetry = onRetryArtifacts,
+                    onNew = onNewArtifact,
+                    onOpen = onOpenArtifact,
+                    showTopBar = false,
+                )
+                "api" -> DuaAgentApiScreen(
+                    modifier = Modifier.weight(1f),
+                    onBack = onBack,
+                    agentName = agentName,
+                    showTopBar = false,
+                )
+                "live_sites" -> DuaAgentLiveSitesScreen(
+                    modifier = Modifier.weight(1f),
+                    onBack = onBack,
+                    agentName = agentName,
+                    showTopBar = false,
+                )
+                "mail" -> DuaAgentMailScreen(
+                    modifier = Modifier.weight(1f),
+                    onBack = onBack,
+                    showTopBar = false,
+                )
+                else -> DuaAgentOverviewScreen(
+                    modifier = Modifier.weight(1f),
+                    onBack = onBack,
+                    agentName = agentName,
+                    agentId = agentId,
+                    conversations = conversations,
+                    onOpenConversation = onOpenConversation,
+                    showTopBar = false,
+                )
+            }
+        }
+        return
+    }
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     var query by rememberSaveable { mutableStateOf("") }
     val shown = conversations.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
@@ -1338,6 +1445,7 @@ fun DuaAgentOverviewScreen(
     agentId: String = AGENT_CHAT_ID,
     conversations: List<ConversationItem> = emptyList(),
     onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
+    showTopBar: Boolean = true,
 ) {
     val description = if (isOfficialAgentThread(agentId)) {
         stringResource(R.string.dua_ai_pinned_subtitle)
@@ -1347,8 +1455,10 @@ fun DuaAgentOverviewScreen(
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, subtitle = stringResource(R.string.agent_overview_subtitle)) {
-            AgentAppBar(stringResource(R.string.agent_overview_title), c, onBack, center = true, icon = "bars")
+        if (showTopBar) {
+            AgentTop(c, subtitle = stringResource(R.string.agent_overview_subtitle)) {
+                AgentAppBar(stringResource(R.string.agent_overview_title), c, onBack, center = true, icon = "bars")
+            }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(15.dp))
@@ -1490,6 +1600,7 @@ fun DuaAgentArtifactsScreen(
     onRetry: () -> Unit = {},
     onNew: () -> Unit = {},
     onOpen: (ArtifactItem) -> Unit = {},
+    showTopBar: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
@@ -1500,30 +1611,32 @@ fun DuaAgentArtifactsScreen(
         modifier
             .fillMaxSize()
             .background(scheme.background)
-            .statusBarsPadding()
+            .then(if (showTopBar) Modifier.statusBarsPadding() else Modifier)
             .navigationBarsPadding(),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-            }
-            Text(
-                stringResource(R.string.agent_artifacts_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onSurface,
-                modifier = Modifier.weight(1f).padding(horizontal = space.md),
-            )
-            DuaIconButton(
-                onClick = onNew,
-                contentDescription = stringResource(R.string.agent_artifacts_new),
-                primary = true,
-                modifier = Modifier.testTag("agent_artifacts_new"),
+        if (showTopBar) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
+                DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                }
+                Text(
+                    stringResource(R.string.agent_artifacts_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    modifier = Modifier.weight(1f).padding(horizontal = space.md),
+                )
+                DuaIconButton(
+                    onClick = onNew,
+                    contentDescription = stringResource(R.string.agent_artifacts_new),
+                    primary = true,
+                    modifier = Modifier.testTag("agent_artifacts_new"),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                }
             }
         }
         Column(
@@ -1723,7 +1836,12 @@ private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, c
 
 /** SVG 10 — Agent API, Setup tab. */
 @Composable
-fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_AI_TITLE) {
+fun DuaAgentApiScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    agentName: String = DUA_AI_TITLE,
+    showTopBar: Boolean = true,
+) {
     val c = rememberAgentColors()
     val toggles = remember { mutableStateMapOf<String, Boolean>() }
     val apiTabs = listOf(
@@ -1734,28 +1852,45 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
         stringResource(R.string.agent_api_tab_site_access),
     )
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(
-            c,
-            subtitle = stringResource(R.string.agent_api_subtitle, agentName),
-            below = {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 11.dp)
-                        .height(28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    apiTabs.forEachIndexed { i, tab ->
-                        UnderlinedTab({ Text(tab, style = t(14, 20, i == 0), color = if (i == 0) c.tabActive else c.tabIdle) }, c, on = i == 0)
+        if (showTopBar) {
+            AgentTop(
+                c,
+                subtitle = stringResource(R.string.agent_api_subtitle, agentName),
+                below = {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 11.dp)
+                            .height(28.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        apiTabs.forEachIndexed { i, tab ->
+                            UnderlinedTab({ Text(tab, style = t(14, 20, i == 0), color = if (i == 0) c.tabActive else c.tabIdle) }, c, on = i == 0)
+                        }
                     }
+                },
+            ) {
+                AgentAppBar(stringResource(R.string.agent_api_title), c, onBack, center = true, icon = "api") {
+                    AgentIcon("book", 24.dp, c.ink, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
                 }
-            },
-        ) {
-            AgentAppBar(stringResource(R.string.agent_api_title), c, onBack, center = true, icon = "api") {
-                AgentIcon("book", 24.dp, c.ink, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
             }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 11.dp)
+                    .height(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                apiTabs.forEachIndexed { i, tab ->
+                    UnderlinedTab({ Text(tab, style = t(14, 20, i == 0), color = if (i == 0) c.tabActive else c.tabIdle) }, c, on = i == 0)
+                }
+            }
+            Hairline(c)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Spacer(Modifier.height(12.dp))
@@ -1821,11 +1956,18 @@ fun DuaAgentApiScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, ag
 
 /** SVG 11 — Live Sites empty state. */
 @Composable
-fun DuaAgentLiveSitesScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}, agentName: String = DUA_AI_TITLE) {
+fun DuaAgentLiveSitesScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    agentName: String = DUA_AI_TITLE,
+    showTopBar: Boolean = true,
+) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, subtitle = stringResource(R.string.agent_live_sites_subtitle, agentName)) {
-            AgentAppBar(stringResource(R.string.agent_live_sites_title), c, onBack, center = true, icon = "window")
+        if (showTopBar) {
+            AgentTop(c, subtitle = stringResource(R.string.agent_live_sites_subtitle, agentName)) {
+                AgentAppBar(stringResource(R.string.agent_live_sites_title), c, onBack, center = true, icon = "window")
+            }
         }
         Column(
             modifier = Modifier
@@ -1861,11 +2003,17 @@ fun DuaAgentLiveSitesScreen(modifier: Modifier = Modifier, onBack: () -> Unit = 
 
 /** SVG 12 — Mail, coming soon on mobile. */
 @Composable
-fun DuaAgentMailScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
+fun DuaAgentMailScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    showTopBar: Boolean = true,
+) {
     val c = rememberAgentColors()
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c, hairline = false) {
-            AgentAppBar(stringResource(R.string.agent_mail_title), c, onBack, center = true, icon = "mail")
+        if (showTopBar) {
+            AgentTop(c, hairline = false) {
+                AgentAppBar(stringResource(R.string.agent_mail_title), c, onBack, center = true, icon = "mail")
+            }
         }
         Column(
             modifier = Modifier

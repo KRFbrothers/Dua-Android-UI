@@ -46,9 +46,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.ComposeNavigator
-import androidx.navigation.testing.TestNavHostController
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ai.duagenai.design.BuildConfig
 import ai.duagenai.design.data.ApiConfig
@@ -794,29 +794,25 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * A real [NavHostController] bound to the test activity, so the test can
-     * both drive the graph directly and read the resulting back stack.
+     * The Navigation 3 [NavBackStack] bound to the test host, so tests can
+     * both drive navigation directly and inspect the resulting back stack.
      */
-    private lateinit var navController: NavHostController
+    private lateinit var backStack: NavBackStack<NavKey>
 
     /** Launches the graph. Call at most once per test — see rule 1 above. */
     private fun launch(
         conversationsRepositoryOverride: ConversationsRepository? = null,
         agentsRepositoryOverride: AgentsRepository? = null,
     ) {
-        navController = TestNavHostController(compose.activity).apply {
-            // Navigation Compose needs its navigator registered before the graph
-            // is attached; TestNavHostController does not do it for you.
-            navigatorProvider.addNavigator(ComposeNavigator())
-        }
         compose.setContent {
+            backStack = rememberNavBackStack(DuaNavKey.Home)
             DuaGenAITheme(darkTheme = false) {
                 // The nav host's signed-out source is EMPTY in production (a build
                 // must never ship fake rows), so the UI tests that assert on a
                 // populated grid/list pass the fixtures explicitly. This is the
                 // same seam a `@Preview` uses.
                 DuaGenAINavHost(
-                    navController = navController,
+                    backStack = backStack,
                     signedOutArtifacts = demoArtifacts,
                     signedOutMemories = sampleMemories,
                     conversationsRepositoryOverride = conversationsRepositoryOverride,
@@ -985,19 +981,18 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
     }
 
-    private fun currentRoute(): String? =
-        navController.currentBackStackEntry?.destination?.route
+    private fun currentKey(): NavKey? = backStack.lastOrNull()
 
     /**
      * ChatScreen is on top. Agent threads have the header pill and no status
-     * line, so the marker is the route, not [CHAT_MARKER].
+     * line, so the marker is the key, not [CHAT_MARKER].
      */
     private fun assertOnChat() {
-        assertEquals("a chat thread must be open", DuaGenAIRoutes.CHAT, currentRoute())
+        assertTrue("a chat thread must be open", currentKey() is DuaNavKey.Chat)
     }
 
     private fun assertNotOnChat() {
-        assertTrue("no chat thread may be open", currentRoute() != DuaGenAIRoutes.CHAT)
+        assertTrue("no chat thread may be open", currentKey() !is DuaNavKey.Chat)
     }
 
     /**
@@ -1074,7 +1069,7 @@ class DuaGenAINavHostTest {
      */
     private fun openChatFromDrawer(chat: ChatCase) {
         compose.runOnUiThread {
-            navController.navigate(DuaGenAIRoutes.chat(chat.chatId, chat.title))
+            backStack.add(DuaNavKey.Chat(chat.chatId, chat.title))
         }
         compose.waitForIdle()
     }
@@ -1223,10 +1218,10 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitForIdle()
 
-        assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
-        val firstId = navController.currentBackStackEntry?.arguments?.getString("chatId").orEmpty()
+        val firstChat = currentKey() as DuaNavKey.Chat
+        val firstId = firstChat.chatId
         assertTrue("a fresh Dua chat id", firstId.startsWith("dua-"))
-        assertVisible(DuaGenAIRoutes.DUA_THREAD_TITLE)
+        assertVisible(DUA_THREAD_TITLE)
         assertVisibleSubstring("Plan my week")
         // A new thread, not the sample conversation.
         assertNotVisible("Can we integrate our team skills and MCP tools here?")
@@ -1238,13 +1233,13 @@ class DuaGenAINavHostTest {
         // Back to home: the draft was cleared; a second Send is a new thread.
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         assertVisible(DUA_ASK_HINT)
         compose.onNode(hasSetTextAction()).performTextInput("Second")
         compose.waitForIdle()
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitForIdle()
-        val secondId = navController.currentBackStackEntry?.arguments?.getString("chatId").orEmpty()
+        val secondId = (currentKey() as DuaNavKey.Chat).chatId
         assertTrue(secondId.startsWith("dua-") && secondId != firstId)
         assertNotVisible("Plan my week")
     }
@@ -1264,10 +1259,10 @@ class DuaGenAINavHostTest {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithText(COMING_SOON).fetchSemanticsNodes().isNotEmpty()
         }
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         compose.onNodeWithContentDescription(VOICE_LABEL).performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.VOICE_LIVE, currentRoute())
+        assertEquals(DuaNavKey.VoiceLive, currentKey())
     }
 
     /** Dua home's welcome: greeting and starter cards; a card opens a new Dua chat with its prompt. */
@@ -1279,10 +1274,9 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_GREETING)
         compose.onNodeWithText(DUA_STARTER).performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
-        val id = navController.currentBackStackEntry?.arguments?.getString("chatId").orEmpty()
-        assertTrue("a fresh Dua chat id", id.startsWith("dua-"))
-        assertEquals(DUA_STARTER_PROMPT, navController.currentBackStackEntry?.arguments?.getString("message"))
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertTrue("a fresh Dua chat id", chatKey.chatId.startsWith("dua-"))
+        assertEquals(DUA_STARTER_PROMPT, chatKey.initialMessage)
     }
 
     /** The app launches straight into Dua home. */
@@ -1396,7 +1390,7 @@ class DuaGenAINavHostTest {
     fun thePlusMenuCreateAgentOpensTheCreateAgentScreen() {
         openCreateAgent()
 
-        assertEquals(DuaGenAIRoutes.CREATE_AGENT, currentRoute())
+        assertEquals(DuaNavKey.CreateAgent, currentKey())
         assertVisible(CREATE_AGENT_TITLE)
         assertVisible(CREATE_AGENT_NAME_HINT)
         assertNotVisible("New Agent 1")
@@ -1443,14 +1437,10 @@ class DuaGenAINavHostTest {
         createButton().performClick()
         compose.waitForIdle()
 
-        assertEquals(DuaGenAIRoutes.PROFILE_AGENTS, currentRoute())
+        assertEquals(DuaNavKey.ProfileList(ProfileListKinds.AGENTS), currentKey())
         assertVisible("Research Buddy")
         // The form is popped, so Back from the list does not reopen it.
-        assertTrue(
-            navController.currentBackStack.value.none {
-                it.destination.route == DuaGenAIRoutes.CREATE_AGENT
-            },
-        )
+        assertTrue(backStack.none { it == DuaNavKey.CreateAgent })
     }
 
     /** Close leaves Create Agent without saving anything. */
@@ -1461,7 +1451,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Close").performClick()
         compose.waitForIdle()
 
-        assertTrue(currentRoute() != DuaGenAIRoutes.CREATE_AGENT)
+        assertTrue(currentKey() != DuaNavKey.CreateAgent)
         assertNotVisible("Draft")
     }
 
@@ -1503,7 +1493,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Dua mode", 1)
         compose.onNodeWithContentDescription("Agent mode").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         // Agent home: menu, brand, +, search, Dua AI hero, Chats, dock.
         assertVisibleDescCount("Open menu", 1)
         assertVisible(APP_NAME_TEXT)
@@ -1528,7 +1518,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Switch to Dua mode", 1)
         modeRow("Dua").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         assertVisibleDescCount(CLOSE_DRAWER, 0)
         assertVisible(DUA_GREETING)
         for (starter in DUA_STARTERS) assertVisible(starter)
@@ -1583,19 +1573,19 @@ class DuaGenAINavHostTest {
         // Profile plan is still a placeholder and says so.
         compose.onNodeWithContentDescription(DRAWER_PROFILE, substring = true).performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
         compose.onNodeWithText(SETTINGS_EDIT_PROFILE_LABEL).performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.PROFILE, currentRoute())
+        assertEquals(DuaNavKey.Profile, currentKey())
         assertTrue("profile plan carries Demo", demoCount() >= 1)
         // Profile was opened from Settings, so one Back lands on Settings and
         // a second Back returns to Home — the stack the rest of this test needs.
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
 
         // Agent home's Chats section: honest empty state, no demo rows.
         switchTo(HomeMode.Agent)
@@ -1640,8 +1630,8 @@ class DuaGenAINavHostTest {
 
         assertEquals(
             "the Agents tab must open the agents screen",
-            DuaGenAIRoutes.AGENTS,
-            currentRoute(),
+            DuaNavKey.Agents,
+            currentKey(),
         )
     }
 
@@ -1660,7 +1650,7 @@ class DuaGenAINavHostTest {
         // would re-render with Chats active and this would fail.
         compose.onNodeWithText(HomeTab.Discover.label).performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.DISCOVER, currentRoute())
+        assertEquals(DuaNavKey.Discover, currentKey())
         // The Discover screen carries the same dock, with Discover lit.
         assertTabSelected(HomeTab.Discover.label)
 
@@ -1668,7 +1658,7 @@ class DuaGenAINavHostTest {
         // stay stuck on Discover).
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         assertTabSelected(HomeTab.Chats.label)
     }
 
@@ -1678,14 +1668,14 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        for ((tab, route) in listOf(
-            HomeTab.Managed to DuaGenAIRoutes.AGENTS,
-            HomeTab.Discover to DuaGenAIRoutes.DISCOVER,
-            HomeTab.Space to DuaGenAIRoutes.ARTIFACTS,
+        for ((tab, key) in listOf(
+            HomeTab.Managed to DuaNavKey.Agents,
+            HomeTab.Discover to DuaNavKey.Discover,
+            HomeTab.Space to DuaNavKey.Artifacts,
         )) {
             compose.onAllNodes(hasText(tab.label) and hasClickAction()).onLast().performClick()
             compose.waitForIdle()
-            assertEquals(route, currentRoute())
+            assertEquals(key, currentKey())
             assertTabSelected(tab.label)
             assertEquals(
                 5,
@@ -1698,21 +1688,21 @@ class DuaGenAINavHostTest {
         // Three tab hops later, Back still lands on Home: nothing stacked.
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         compose.onAllNodes(hasText(HomeTab.Me.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.ME, currentRoute())
+        assertEquals(DuaNavKey.Me, currentKey())
         assertVisible("Likes & Saves")
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
 
         // Chats from a tab screen pops back to Home too.
         compose.onAllNodes(hasText(HomeTab.Discover.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasText(HomeTab.Chats.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         assertTabSelected(HomeTab.Chats.label)
     }
 
@@ -2034,15 +2024,15 @@ class DuaGenAINavHostTest {
 
     @Test
     fun homeTabForMapsTheFiveTabRoutesOnly() {
-        assertEquals(HomeTab.Chats, homeTabFor(DuaGenAIRoutes.HOME))
-        assertEquals(HomeTab.Managed, homeTabFor(DuaGenAIRoutes.AGENTS))
-        assertEquals(HomeTab.Discover, homeTabFor(DuaGenAIRoutes.DISCOVER))
-        assertEquals(HomeTab.Space, homeTabFor(DuaGenAIRoutes.ARTIFACTS))
-        assertEquals(HomeTab.Me, homeTabFor(DuaGenAIRoutes.ME))
-        assertEquals(null, homeTabFor(DuaGenAIRoutes.PROFILE))
-        // Memory is a real route but NOT a dock tab any more.
-        assertEquals(null, homeTabFor(DuaGenAIRoutes.MEMORY))
-        assertEquals(null, homeTabFor(DuaGenAIRoutes.SETTINGS))
+        assertEquals(HomeTab.Chats, homeTabFor(DuaNavKey.Home))
+        assertEquals(HomeTab.Managed, homeTabFor(DuaNavKey.Agents))
+        assertEquals(HomeTab.Discover, homeTabFor(DuaNavKey.Discover))
+        assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Artifacts))
+        assertEquals(HomeTab.Me, homeTabFor(DuaNavKey.Me))
+        assertEquals(null, homeTabFor(DuaNavKey.Profile))
+        // Memory is a real destination but NOT a dock tab any more.
+        assertEquals(null, homeTabFor(DuaNavKey.Memory))
+        assertEquals(null, homeTabFor(DuaNavKey.Settings))
         assertEquals(5, HomeTab.entries.size)
     }
 
@@ -2069,8 +2059,8 @@ class DuaGenAINavHostTest {
 
         assertEquals(
             "the Memory tab must open the memory screen",
-            DuaGenAIRoutes.MEMORY,
-            currentRoute(),
+            DuaNavKey.Memory,
+            currentKey(),
         )
         // The screen itself, not just the route: its title and its real list.
         assertVisible(MEMORY_HEADING)
@@ -2174,8 +2164,8 @@ class DuaGenAINavHostTest {
 
         assertEquals(
             "the Artifacts tab must open the artifacts screen",
-            DuaGenAIRoutes.ARTIFACTS,
-            currentRoute(),
+            DuaNavKey.Artifacts,
+            currentKey(),
         )
         assertVisible(ARTIFACTS_HEADING)
         // launch() seeds demoArtifacts, so the grid is showing. The empty line is
@@ -2327,7 +2317,7 @@ class DuaGenAINavHostTest {
         launch()
         openProfileFromDrawer()
 
-        assertEquals(DuaGenAIRoutes.PROFILE, currentRoute())
+        assertEquals(DuaNavKey.Profile, currentKey())
         assertVisible("Profile")
         assertVisible("Name")
         assertVisible("About")
@@ -3252,7 +3242,7 @@ class DuaGenAINavHostTest {
             // Back to Home for the next row — never a second setContent.
             compose.onNodeWithContentDescription("Back").performClick()
             compose.waitForIdle()
-            assertEquals("back must return to Home between rows", DuaGenAIRoutes.HOME, currentRoute())
+            assertEquals("back must return to Home between rows", DuaNavKey.Home, currentKey())
         }
     }
 
@@ -3273,27 +3263,22 @@ class DuaGenAINavHostTest {
 
         openChatFromDrawer(CHATS.first { it.chatId == "chat_david_park" })
 
-        assertEquals(
-            "the row must navigate to the chat route, not to a generic screen",
-            DuaGenAIRoutes.CHAT,
-            currentRoute(),
-        )
-        val args = navController.currentBackStackEntry?.arguments
-        assertEquals("chat_david_park", args?.getString("chatId"))
-        assertEquals("David Park", args?.getString("title"))
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertEquals("chat_david_park", chatKey.chatId)
+        assertEquals("David Park", chatKey.title)
     }
 
     @Test
     fun aTitleWithASeparatorSurvivesTheRoute() {
         launch()
 
-        // "Design Team · 5" contains a middle dot and a space. Uri.encode must
-        // keep them intact or the title would arrive truncated.
+        // "Design Team · 5" contains a middle dot and a space. Typed NavKeys must
+        // keep them intact without URL-encoding truncation.
         openChatFromDrawer(CHATS.first { it.chatId == "chat_design_team" })
 
-        val args = navController.currentBackStackEntry?.arguments
-        assertEquals("Design Team \u00b7 5", args?.getString("title"))
-        assertEquals("chat_design_team", args?.getString("chatId"))
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertEquals("Design Team \u00b7 5", chatKey.title)
+        assertEquals("chat_design_team", chatKey.chatId)
         assertVisibleDescCount(avatarLabel("Design Team \u00b7 5"), THREAD_HEADER_CUBES)
     }
 
@@ -3317,8 +3302,8 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_ASK_HINT)
         assertEquals(
             "back must pop the chat entry, leaving Home on top",
-            DuaGenAIRoutes.HOME,
-            currentRoute(),
+            DuaNavKey.Home,
+            currentKey(),
         )
     }
 
@@ -3329,7 +3314,7 @@ class DuaGenAINavHostTest {
         openChatFromDrawer(CHATS.first { it.chatId == "chat_family" })
         assertOnChat()
 
-        // NavHost installs a BackHandler; dispatch through the activity so the
+        // NavDisplay installs a BackHandler; dispatch through the activity so the
         // real system-back path is exercised, not just the toolbar button.
         compose.runOnUiThread {
             compose.activity.onBackPressedDispatcher.onBackPressed()
@@ -3337,7 +3322,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertNotOnChat()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     @Test
@@ -3351,8 +3336,8 @@ class DuaGenAINavHostTest {
 
             assertEquals(
                 "back from ${chat.chatId} must land on Home",
-                DuaGenAIRoutes.HOME,
-                currentRoute(),
+                DuaNavKey.Home,
+                currentKey(),
             )
         }
     }
@@ -3365,7 +3350,7 @@ class DuaGenAINavHostTest {
 
         for (chat in CHATS) {
             compose.runOnUiThread {
-                navController.navigate(DuaGenAIRoutes.chat(chat.chatId, chat.title))
+                backStack.add(DuaNavKey.Chat(chat.chatId, chat.title))
             }
             compose.waitForIdle()
 
@@ -3374,7 +3359,7 @@ class DuaGenAINavHostTest {
             startConversation()
             assertVisibleDescCount(bubbleLabel(chat.title), THREAD_BUBBLE_CUBES)
 
-            compose.runOnUiThread { navController.popBackStack() }
+            compose.runOnUiThread { if (backStack.size > 1) backStack.removeLastOrNull() }
             compose.waitForIdle()
         }
     }
@@ -3395,7 +3380,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("HISTORY")
         assertVisible(DUA_GREETING)
         assertVisible(DUA_ASK_HINT)
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     /** A drawer toggle segment, found by its TalkBack action. */
@@ -3425,7 +3410,7 @@ class DuaGenAINavHostTest {
         // Drawer closed, Agent home is showing.
         assertVisibleDescCount(CLOSE_DRAWER, 0)
         assertNotVisible("HISTORY")
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         assertVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
         assertVisible(APP_NAME_TEXT)
@@ -3471,7 +3456,7 @@ class DuaGenAINavHostTest {
             assertVisible("Jaldi aa raha hai")
             // The drawer stayed open: its close X is still on screen.
             assertTrue(visibleDescCount(CLOSE_DRAWER) > 0)
-            assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+            assertEquals(DuaNavKey.Home, currentKey())
         }
     }
 
@@ -3564,7 +3549,7 @@ class DuaGenAINavHostTest {
         // The drawer closed and launch home (Dua) is showing. The Chat pill
         // does not change mode.
         assertNotVisible("HISTORY")
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         assertVisible(DUA_GREETING)
         assertVisible(DUA_ASK_HINT)
     }
@@ -3604,8 +3589,8 @@ class DuaGenAINavHostTest {
 
         assertEquals(
             "the drawer avatar must open Settings, not Profile",
-            DuaGenAIRoutes.SETTINGS,
-            currentRoute(),
+            DuaNavKey.Settings,
+            currentKey(),
         )
 
         // SettingsScreen is really on screen, not just the route: its signed-out
@@ -3625,15 +3610,15 @@ class DuaGenAINavHostTest {
     fun settingsEditProfileOpensTheProfileScreen() {
         launch()
         openSettingsFromDrawer()
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
 
         compose.onNodeWithText(SETTINGS_EDIT_PROFILE_LABEL).performClick()
         compose.waitForIdle()
 
         assertEquals(
             "Edit profile must open the existing profile route",
-            DuaGenAIRoutes.PROFILE,
-            currentRoute(),
+            DuaNavKey.Profile,
+            currentKey(),
         )
         assertVisible("Profile")
         assertVisible("Name")
@@ -3654,7 +3639,7 @@ class DuaGenAINavHostTest {
         openDrawer()
         compose.onNodeWithContentDescription(DRAWER_PROFILE, substring = true).performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
 
         compose.runOnUiThread {
             compose.activity.onBackPressedDispatcher.onBackPressed()
@@ -3663,8 +3648,8 @@ class DuaGenAINavHostTest {
 
         assertEquals(
             "back from Settings must land on Home",
-            DuaGenAIRoutes.HOME,
-            currentRoute(),
+            DuaNavKey.Home,
+            currentKey(),
         )
         // Home is really back: Dua home (the launch home) is visible again.
         assertVisible(DUA_GREETING)
@@ -3674,7 +3659,7 @@ class DuaGenAINavHostTest {
     /**
      * The avatar is reachable from Agent's home too, and still opens Settings.
      *
-     * The drawer is a sibling of the NavHost, so it is the same sheet in both
+     * The drawer is a sibling of the NavDisplay, so it is the same sheet in both
      * modes. This pins that the wiring is not Dua-only.
      */
     @Test
@@ -3686,7 +3671,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription(DRAWER_PROFILE, substring = true).performClick()
         compose.waitForIdle()
 
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
         assertVisible("Not signed in")
         assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
     }
@@ -3712,15 +3697,15 @@ class DuaGenAINavHostTest {
      * The Appearance row opens the Appearance screen.
      *
      * The row used to be inert (`SettingsRow("Appearance", "Night mode", ...)`
-     * with no `onClick`). It is now wired to [DuaGenAIRoutes.APPEARANCE] through
-     * the same `navController.navigate(...)` every other destination uses, and
+     * with no `onClick`). It is now wired to [DuaNavKey.SettingsSection] (`"appearance"`)
+     * through the same `DuaNavigator` every other destination uses, and
      * its subtitle is the CURRENT theme mode rather than a fixed string.
      */
     @Test
     fun theAppearanceRowOpensTheAppearanceScreen() {
         launch()
         openSettingsFromHome()
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
 
         compose.onNodeWithText("Appearance").performScrollTo()
         compose.waitForIdle()
@@ -3728,9 +3713,9 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertEquals(
-            "the Appearance row must open the appearance route",
-            DuaGenAIRoutes.APPEARANCE,
-            currentRoute(),
+            "the Appearance row must open the appearance section",
+            DuaNavKey.SettingsSection(SettingsSections.APPEARANCE),
+            currentKey(),
         )
         // The screen itself: its title and all three choices.
         assertVisible(APPEARANCE_HEADING)
@@ -3755,7 +3740,7 @@ class DuaGenAINavHostTest {
 
         compose.onNodeWithText("Appearance").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.APPEARANCE, currentRoute())
+        assertEquals(DuaNavKey.SettingsSection(SettingsSections.APPEARANCE), currentKey())
 
         compose.onNodeWithText("Dark").performClick()
         compose.waitForIdle()
@@ -3763,7 +3748,7 @@ class DuaGenAINavHostTest {
         // Back to Settings: the row's subtitle is now the saved mode.
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasText("Dark")).fetchSemanticsNodes().isNotEmpty()
         }
@@ -3775,7 +3760,7 @@ class DuaGenAINavHostTest {
     /**
      * The Storage row opens the Storage screen, and Clear cache asks first.
      *
-     * The row is wired to [DuaGenAIRoutes.STORAGE]; the screen shows the usage
+     * The row is wired to [SettingsSections.STORAGE]; the screen shows the usage
      * and a Clear-cache action that opens a confirmation dialog before it
      * writes anything — the destructive-action guard.
      */
@@ -3790,9 +3775,9 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertEquals(
-            "the Storage row must open the storage route",
-            DuaGenAIRoutes.STORAGE,
-            currentRoute(),
+            "the Storage row must open the storage section",
+            DuaNavKey.SettingsSection(SettingsSections.STORAGE),
+            currentKey(),
         )
         assertVisible(STORAGE_HEADING)
         assertVisible(CLEAR_CACHE)
@@ -3807,7 +3792,7 @@ class DuaGenAINavHostTest {
     /**
      * The Notifications row opens the Notifications screen with its switches.
      *
-     * The row is wired to [DuaGenAIRoutes.NOTIFICATIONS]; the screen lists the
+     * The row is wired to [SettingsSections.NOTIFICATIONS]; the screen lists the
      * three switches and its summary line is derived from the same map.
      */
     @Test
@@ -3821,9 +3806,9 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertEquals(
-            "the Notifications row must open the notifications route",
-            DuaGenAIRoutes.NOTIFICATIONS,
-            currentRoute(),
+            "the Notifications row must open the notifications section",
+            DuaNavKey.SettingsSection(SettingsSections.NOTIFICATIONS),
+            currentKey(),
         )
         assertVisible(NOTIFICATIONS_HEADING)
         for (switch in NOTIFICATION_SWITCHES) assertVisible(switch)
@@ -3849,14 +3834,9 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
-        assertEquals(
-            "the hero card must open the chat route, not a new screen",
-            DuaGenAIRoutes.CHAT,
-            currentRoute(),
-        )
-        val args = navController.currentBackStackEntry?.arguments
-        assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
-        assertEquals(DUA_AI_TITLE, args?.getString("title"))
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertEquals(AGENT_CHAT_ID, chatKey.chatId)
+        assertEquals(DUA_AI_TITLE, chatKey.title)
     }
 
     /**
@@ -3878,15 +3858,14 @@ class DuaGenAINavHostTest {
         assertNotVisible("Ask Dua")
         compose.onNodeWithTag("tab_orb_fab").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
-        val args = navController.currentBackStackEntry?.arguments
-        assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertEquals(AGENT_CHAT_ID, chatKey.chatId)
 
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         compose.onNodeWithTag("tab_orb_fab").performTouchInput { longClick() }
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.VOICE_LIVE, currentRoute())
+        assertEquals(DuaNavKey.VoiceLive, currentKey())
     }
 
     /**
@@ -3905,10 +3884,9 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
 
-        assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
-        val args = navController.currentBackStackEntry?.arguments
-        assertEquals(AGENT_CHAT_ID, args?.getString("chatId"))
-        assertEquals(DUA_AI_TITLE, args?.getString("title"))
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertEquals(AGENT_CHAT_ID, chatKey.chatId)
+        assertEquals(DUA_AI_TITLE, chatKey.title)
     }
 
     /** One of the listed chats opens its own existing thread id. */
@@ -3925,7 +3903,7 @@ class DuaGenAINavHostTest {
 
         assertNotVisible("Code Reviewer")
         assertVisible("No conversations yet")
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     /**
@@ -4149,7 +4127,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
 
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
         // Agent's home, not Dua's: the agent surface is back and the Dua pill is
         // not. The mode is hoisted in the host, so it survives the round trip.
         assertVisible(CHATS_HEADER)
@@ -5137,14 +5115,9 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Agent)
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
-        assertEquals(
-            AGENT_CHAT_ID,
-            navController.currentBackStackEntry?.arguments?.getString("chatId"),
-        )
-        assertEquals(
-            DUA_AI_TITLE,
-            navController.currentBackStackEntry?.arguments?.getString("title"),
-        )
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertEquals(AGENT_CHAT_ID, chatKey.chatId)
+        assertEquals(DUA_AI_TITLE, chatKey.title)
         assertVisible(DUA_AI_TITLE)
         assertVisible("No messages yet")
         compose.onNode(hasSetTextAction()).performTextInput("Plan our sprint")
@@ -5165,11 +5138,13 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Verified", 1)
         assertVisible("Invite")
         clickVisibleText(DUA_AI_TITLE)
-        assertEquals(DuaGenAIRoutes.AGENT_PROFILE, currentRoute())
-        assertEquals(AGENT_CHAT_ID, navController.currentBackStackEntry?.arguments?.getString("agentId"))
+        assertEquals(DuaNavKey.AgentProfile(AGENT_CHAT_ID, DUA_AI_TITLE), currentKey())
         compose.onNodeWithContentDescription("Open agent workspace").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.AGENT_WORKSPACE, currentRoute())
+        assertEquals(
+            DuaNavKey.AgentWorkspace(AGENT_CHAT_ID, DUA_AI_TITLE, WorkspaceTabs.HUB),
+            currentKey(),
+        )
         assertVisible("Agent workspace")
         assertVisible(DUA_AI_TITLE)
     }
@@ -5201,10 +5176,9 @@ class DuaGenAINavHostTest {
         assertVisible(AGENT_COMPOSER_HINT)
         clickVisibleText("Webpage Developer")
 
-        assertEquals(DuaGenAIRoutes.AGENT_PROFILE, currentRoute())
-        val args = navController.currentBackStackEntry?.arguments
-        assertEquals("chat_webpage_developer", args?.getString("agentId"))
-        assertEquals("Webpage Developer", args?.getString("name"))
+        val profileKey = currentKey() as DuaNavKey.AgentProfile
+        assertEquals("chat_webpage_developer", profileKey.agentId)
+        assertEquals("Webpage Developer", profileKey.name)
         assertTrue(compose.onAllNodesWithText("Webpage Developer").fetchSemanticsNodes().count { isOnScreen(it) } >= 2)
         assertNotVisible(DUA_AI_TITLE)
         assertVisible("AI")
@@ -5237,7 +5211,7 @@ class DuaGenAINavHostTest {
         // Opening Space is what marks them read.
         compose.onAllNodes(hasText(HomeTab.Space.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.ARTIFACTS, currentRoute())
+        assertEquals(DuaNavKey.Artifacts, currentKey())
 
         // Back on Home the dot is gone: the user has now seen the list.
         compose.activity.onBackPressedDispatcher.onBackPressed()
@@ -5261,7 +5235,7 @@ class DuaGenAINavHostTest {
     fun aCreatedGroupShowsItsTypedNameInTheHeader() {
         launch()
         compose.runOnUiThread {
-            navController.navigate(DuaGenAIRoutes.chat("group_abc123", "Q4 Planning"))
+            backStack.add(DuaNavKey.Chat("group_abc123", "Q4 Planning"))
         }
         compose.waitForIdle()
 
@@ -5283,7 +5257,7 @@ class DuaGenAINavHostTest {
     fun aGroupThreadDoesNotClaimToBeAnAgent() {
         launch()
         compose.runOnUiThread {
-            navController.navigate(DuaGenAIRoutes.chat("group_abc123", "Q4 Planning"))
+            backStack.add(DuaNavKey.Chat("group_abc123", "Q4 Planning"))
         }
         compose.waitForIdle()
 
@@ -5308,8 +5282,8 @@ class DuaGenAINavHostTest {
         openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
         compose.onNodeWithText("Invite").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.AGENT_NEW_GROUP, currentRoute())
-        assertEquals("chat_webpage_developer", navController.currentBackStackEntry?.arguments?.getString("agentId"))
+        val newGroupKey = currentKey() as DuaNavKey.AgentNewGroup
+        assertEquals("chat_webpage_developer", newGroupKey.agentId)
         assertVisible("New Group")
         assertVisibleDescCount(avatarLabel("Webpage Developer"), 1)
     }
@@ -5332,7 +5306,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithText("Delete agent").performClick()
         compose.waitForIdle()
         assertNotVisible("Delete Webpage Developer?")
-        assertEquals(DuaGenAIRoutes.AGENT_PROFILE, currentRoute())
+        assertEquals(DuaNavKey.AgentProfile("chat_webpage_developer", "Webpage Developer"), currentKey())
     }
 
     /** Clear Chat History asks first, then empties that agent's thread. */
@@ -5377,14 +5351,20 @@ class DuaGenAINavHostTest {
         openWebpageDeveloperProfile()
         compose.onNodeWithContentDescription("Open agent workspace").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.AGENT_WORKSPACE, currentRoute())
+        assertEquals(
+            DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.HUB),
+            currentKey(),
+        )
         assertVisible("Agent workspace")
         assertVisible("Webpage Developer")
         assertNotVisible(DUA_AI_TITLE)
 
         compose.onNodeWithText("Overview").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.AGENT_OVERVIEW, currentRoute())
+        assertEquals(
+            DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.OVERVIEW),
+            currentKey(),
+        )
         assertVisible("Pick up where Webpage Developer left off")
         assertVisible("Webpage Developer")
         assertNotVisible("Pick up where Dua AI left off")
@@ -5402,24 +5382,24 @@ class DuaGenAINavHostTest {
 
     /** Creates one agent through the real Create Agent form; lands on Profile -> Agents. */
     private fun createAgentNamed(name: String) {
-        if (currentRoute() != DuaGenAIRoutes.CREATE_AGENT) {
-            compose.runOnUiThread { navController.navigate(DuaGenAIRoutes.CREATE_AGENT) }
+        if (currentKey() != DuaNavKey.CreateAgent) {
+            compose.runOnUiThread { backStack.add(DuaNavKey.CreateAgent) }
             compose.waitForIdle()
         }
         compose.onNode(hasTestTag("create_agent_name")).performTextInput(name)
         compose.waitForIdle()
         createButton().performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.PROFILE_AGENTS, currentRoute())
+        assertEquals(DuaNavKey.ProfileList(ProfileListKinds.AGENTS), currentKey())
     }
 
     /** The chat id the Agents list row [name] opens (then back to the list). */
     private fun madeAgentIdOf(name: String): String {
-        assertEquals(DuaGenAIRoutes.PROFILE_AGENTS, currentRoute())
+        assertEquals(DuaNavKey.ProfileList(ProfileListKinds.AGENTS), currentKey())
         clickVisibleText(name)
-        assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
-        val id = navController.currentBackStackEntry?.arguments?.getString("chatId").orEmpty()
-        compose.runOnUiThread { navController.popBackStack() }
+        val chatKey = currentKey() as DuaNavKey.Chat
+        val id = chatKey.chatId
+        compose.runOnUiThread { if (backStack.size > 1) backStack.removeLastOrNull() }
         compose.waitForIdle()
         return id
     }
@@ -5460,7 +5440,7 @@ class DuaGenAINavHostTest {
 
         // Delete Beta from its profile.
         compose.runOnUiThread {
-            navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_PROFILE, beta, "Beta"))
+            backStack.add(DuaNavKey.AgentProfile(beta, "Beta"))
         }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("More").performClick()
@@ -5471,7 +5451,7 @@ class DuaGenAINavHostTest {
         assertVisible("Delete Beta?")
         compose.onNodeWithText("Delete").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.HOME, currentRoute())
+        assertEquals(DuaNavKey.Home, currentKey())
 
         // Beta's flags are dropped; Gamma's are still its own.
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -5488,7 +5468,7 @@ class DuaGenAINavHostTest {
         assertTrue(transcripts.threads.value[alpha].orEmpty().none { it.text == "beta-only" || it.text == "gamma-only" })
 
         // The list keeps Alpha and Gamma, with the SAME ids as before.
-        compose.runOnUiThread { navController.navigate(DuaGenAIRoutes.PROFILE_AGENTS) }
+        compose.runOnUiThread { backStack.add(DuaNavKey.ProfileList(ProfileListKinds.AGENTS)) }
         compose.waitForIdle()
         assertVisible("Alpha")
         assertVisible("Gamma")
@@ -5498,7 +5478,7 @@ class DuaGenAINavHostTest {
 
         // Gamma's profile shows its own Mute / Pin, Alpha's shows none.
         compose.runOnUiThread {
-            navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_PROFILE, gamma, "Gamma"))
+            backStack.add(DuaNavKey.AgentProfile(gamma, "Gamma"))
         }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Mute Notifications").performScrollTo()
@@ -5506,7 +5486,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Mute Notifications").assertIsOn()
         compose.onNodeWithContentDescription("Pin to Top").assertIsOn()
         compose.runOnUiThread {
-            navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_PROFILE, alpha, "Alpha"))
+            backStack.add(DuaNavKey.AgentProfile(alpha, "Alpha"))
         }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Mute Notifications").performScrollTo()
@@ -5546,14 +5526,13 @@ class DuaGenAINavHostTest {
     fun anAgentNameWithSpecialCharactersRoundTripsToItsProfile() {
         val name = "R&D ? Ops / A+B"
         launch()
-        compose.runOnUiThread { navController.navigate(DuaGenAIRoutes.chat("made_agent_uspecial", name)) }
+        compose.runOnUiThread { backStack.add(DuaNavKey.Chat("made_agent_uspecial", name)) }
         compose.waitForIdle()
-        assertEquals(name, navController.currentBackStackEntry?.arguments?.getString("title"))
+        assertEquals(name, (currentKey() as DuaNavKey.Chat).title)
         clickVisibleText(name)
-        assertEquals(DuaGenAIRoutes.AGENT_PROFILE, currentRoute())
-        val args = navController.currentBackStackEntry?.arguments
-        assertEquals("made_agent_uspecial", args?.getString("agentId"))
-        assertEquals(name, args?.getString("name"))
+        val profileKey = currentKey() as DuaNavKey.AgentProfile
+        assertEquals("made_agent_uspecial", profileKey.agentId)
+        assertEquals(name, profileKey.name)
         assertTrue(compose.onAllNodesWithText(name).fetchSemanticsNodes().count { isOnScreen(it) } >= 1)
     }
 
@@ -5566,14 +5545,12 @@ class DuaGenAINavHostTest {
     fun muteAndPinStayPerAgentAndSurviveHostRecreation() {
         val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
         runBlocking { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
-        navController = TestNavHostController(compose.activity).apply {
-            navigatorProvider.addNavigator(ComposeNavigator())
-        }
         val restorer = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
         restorer.setContent {
+            backStack = rememberNavBackStack(DuaNavKey.Home)
             DuaGenAITheme(darkTheme = false) {
                 DuaGenAINavHost(
-                    navController = navController,
+                    backStack = backStack,
                     signedOutArtifacts = demoArtifacts,
                     signedOutMemories = sampleMemories,
                 )
@@ -5582,7 +5559,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         fun openProfile(id: String, name: String) {
             compose.runOnUiThread {
-                navController.navigate(DuaGenAIRoutes.agent(DuaGenAIRoutes.AGENT_PROFILE, id, name))
+                backStack.add(DuaNavKey.AgentProfile(id, name))
             }
             compose.waitForIdle()
             compose.onNodeWithContentDescription("Mute Notifications").performScrollTo()
@@ -5673,7 +5650,7 @@ class DuaGenAINavHostTest {
 
         assertVisible("No agents yet")
         assertNotVisible("Slides Assistant")
-        assertEquals(DuaGenAIRoutes.AGENTS, currentRoute())
+        assertEquals(DuaNavKey.Agents, currentKey())
     }
 
     /** Discover's + starts a NEW Dua thread (the sample starter cards are gone). */
@@ -5686,9 +5663,8 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         compose.onNodeWithContentDescription("New chat from Discover").performClick()
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.CHAT, currentRoute())
-        val args = navController.currentBackStackEntry?.arguments
-        assertTrue(args?.getString("chatId").orEmpty().startsWith("dua-"))
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertTrue(chatKey.chatId.startsWith("dua-"))
     }
 
     /** Overview shows clean values instead of the raw [agent-id] / [agent-url] placeholders. */
@@ -5934,7 +5910,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("Retry")
         clickVisibleText("Sign in")
         compose.waitForIdle()
-        assertEquals(DuaGenAIRoutes.SETTINGS, currentRoute())
+        assertEquals(DuaNavKey.Settings, currentKey())
     }
 
     @Test

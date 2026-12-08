@@ -674,6 +674,7 @@
     <string name="agent_connect_action">Connect</string>
     <string name="agent_manage_in_settings">Manage in Settings</string>
     <string name="agent_workspace_title">Agent workspace</string>
+    <string name="agent_workspace_tab_api">API</string>
     <string name="agent_workspace_home_link">Agent home</string>
     <string name="agent_workspace_manage">MANAGE</string>
     <string name="agent_workspace_chat">CHAT</string>
