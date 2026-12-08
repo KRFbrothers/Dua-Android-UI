@@ -186,6 +186,9 @@ class ChatViewModel(
 
     /** The pending reply, so Stop can cancel it. */
     private var replyJob: Job? = null
+
+    /** True once Dua AI's reply bubble has started; later thoughts go onto that bubble, not the live card. */
+    private var replyBubbleStarted = false
     private var started = false
 
     init {
@@ -506,7 +509,7 @@ class ChatViewModel(
     private fun appendThinking(delta: String) {
         var live = false
         _uiState.update { state ->
-            live = state.isStreaming
+            live = state.isStreaming && !replyBubbleStarted
             if (live) state.copy(liveThinking = state.liveThinking + delta) else state
         }
         if (!live) {
@@ -677,6 +680,8 @@ class ChatViewModel(
         // Offline until there is a session or an injected source.
         val source = chatDataSource
         val useLive = source != null || sessionToken() != null
+        replyJob?.cancel()
+        replyBubbleStarted = false
         replyJob = viewModelScope.launch {
             // A thread the app made (`dua-<uuid>`, `group_<uuid>`) is created on
             // the server before its first send, so the backend saves every
@@ -735,7 +740,11 @@ class ChatViewModel(
                             streamedAny = true
                             // The live thoughts move onto the reply bubble that starts here.
                             val thoughts = if (agentId == null) _uiState.value.liveCardText else ""
-                            setStreaming(false)
+                            if (agentId == null && !replyBubbleStarted) {
+                                // Stay streaming, but hand the live card over to the reply bubble.
+                                replyBubbleStarted = true
+                                _uiState.update { it.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null) }
+                            }
                             transcriptStore.appendOrUpdateStreaming(
                                 chatId = chatId,
                                 agentId = agentId,

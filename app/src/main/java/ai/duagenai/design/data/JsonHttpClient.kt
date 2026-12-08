@@ -4,7 +4,10 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
@@ -244,6 +247,7 @@ fun interface HttpTransport {
         body: String?,
         token: String?,
         onLine: (String) -> Unit,
+        onDisconnectReady: ((() -> Unit) -> Unit)? = null,
     ) {
         val result = execute(method, url, body, token)
         result.lineSequence().forEach(onLine)
@@ -334,6 +338,7 @@ class UrlConnectionTransport(
         body: String?,
         token: String?,
         onLine: (String) -> Unit,
+        onDisconnectReady: ((() -> Unit) -> Unit)?,
     ) {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = method
@@ -348,6 +353,7 @@ class UrlConnectionTransport(
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
             }
         }
+        onDisconnectReady?.invoke { runCatching { connection.disconnect() } }
         try {
             if (body != null) {
                 connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
@@ -521,21 +527,45 @@ class JsonHttpClient(
         val effectiveLabel = label ?: this.label
         val attempts = retryPolicy.attemptsFor(method)
         var lastError: ApiError? = null
+        val job = currentCoroutineContext()[Job]
 
         for (attempt in 1..attempts) {
+            var receivedAnyLine = false
+            val disconnectRef = AtomicReference<(() -> Unit)?>(null)
+            val cancelHandle = job?.invokeOnCompletion { cause ->
+                if (cause != null) disconnectRef.get()?.invoke()
+            }
             try {
-                withSessionRetry { token -> transport.stream(method, url, body, token, onLine) }
+                withSessionRetry { token ->
+                    transport.stream(
+                        method = method,
+                        url = url,
+                        body = body,
+                        token = token,
+                        onLine = { line ->
+                            receivedAnyLine = true
+                            onLine(line)
+                        },
+                        onDisconnectReady = { disconnect ->
+                            disconnectRef.set(disconnect)
+                            if (job?.isCancelled == true) disconnect()
+                        },
+                    )
+                }
                 return
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpStatusException) {
                 val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body))
                 lastError = error
-                if (!error.retryable || attempt == attempts) throw error
+                if (!error.retryable || receivedAnyLine || attempt == attempts) throw error
             } catch (e: IOException) {
+                if (job?.isCancelled == true) throw CancellationException("Stream cancelled", e)
                 val error = failureForIo(e, effectiveLabel)
                 lastError = error
-                if (attempt == attempts) throw error
+                if (receivedAnyLine || attempt == attempts) throw error
+            } finally {
+                cancelHandle?.dispose()
             }
             retryPolicy.backoffBeforeRetry(attempt)
         }
