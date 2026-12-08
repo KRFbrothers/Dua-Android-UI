@@ -1,0 +1,42 @@
+package ai.duagenai.design.screens
+
+import ai.duagenai.design.data.ConversationItem
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Home rows: chats saved with the default "Dua" title show their message instead. */
+class HomeChatRowTextTest {
+
+    private fun row(item: ConversationItem, failed: Boolean = false) =
+        homeChatRowText(item, failed = failed, failedText = "Failed", emptyText = "Tap to open")
+
+    @Test
+    fun defaultTitle_showsMessageAsTitle_andDuaUnderIt() {
+        val item = ConversationItem(id = "1", title = "Dua", lastMessagePreview = "Hello Dua, give me 3 tips")
+        assertEquals("Hello Dua, give me 3 tips" to "Dua", row(item))
+    }
+
+    @Test
+    fun namedChat_keepsItsTitle() {
+        val item = ConversationItem(id = "2", title = "Dua Work", lastMessagePreview = "TL;DR: done")
+        assertEquals("Dua Work" to "TL;DR: done", row(item))
+    }
+
+    @Test
+    fun group_keepsDefaultTitle() {
+        val item = ConversationItem(id = "3", title = "Dua", isGroup = true, lastMessagePreview = "hi")
+        assertEquals("Dua" to "hi", row(item))
+    }
+
+    @Test
+    fun defaultTitle_withoutMessage_staysDua() {
+        val item = ConversationItem(id = "4", title = "Dua")
+        assertEquals("Dua" to "Tap to open", row(item))
+    }
+
+    @Test
+    fun failedSend_keepsTitle_andShowsFailure() {
+        val item = ConversationItem(id = "5", title = "Dua", lastMessagePreview = "hi")
+        assertEquals("Dua" to "Failed", row(item, failed = true))
+    }
+}
