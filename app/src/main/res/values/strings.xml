@@ -16,7 +16,10 @@
     <string name="create_agent_name_hint">Name your Agent</string>
     <string name="create_agent_action">Create</string>
     <string name="create_agent_name_label">Name</string>
+    <string name="create_agent_color_label">Colour</string>
     <string name="create_agent_shape_label">Shape</string>
+    <string name="create_agent_look_subtitle">Tap karke shape aur colour chuno.</string>
+    <string name="create_agent_preview_click_label">Change agent shape</string>
     <string name="create_agent_team_title">Team agent</string>
     <string name="create_agent_team_summary">Share it with your friends. They can chat with it but never see its prompt or model.</string>
     <!-- Dua home composer: Attach / Voice are not wired yet. Also used for

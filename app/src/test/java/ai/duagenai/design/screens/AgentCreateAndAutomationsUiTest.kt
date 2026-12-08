@@ -1,7 +1,6 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.cube.CreateAgentScreen
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
 import androidx.activity.ComponentActivity

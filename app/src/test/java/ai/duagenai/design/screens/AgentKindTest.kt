@@ -1,7 +1,6 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.cube.CreateAgentScreen
 import ai.duagenai.design.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.data.AGENT_KIND_TEAM
 import ai.duagenai.design.data.canCreateTeamAgents
