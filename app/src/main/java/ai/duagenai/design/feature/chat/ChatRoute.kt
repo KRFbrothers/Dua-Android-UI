@@ -91,11 +91,40 @@ fun ChatRoute(
         recallChip = stringResource(R.string.quick_actions_recall),
         memorySaved = stringResource(R.string.chat_memory_saved),
         memorySaveFailed = stringResource(R.string.chat_memory_save_failed),
+        liveUpdateComplete = stringResource(R.string.notif_live_complete),
+        liveUpdateStopped = stringResource(R.string.notif_live_stopped),
+        liveUpdateFailed = stringResource(R.string.notif_live_failed),
     )
     val context = LocalContext.current
-    val factory = remember(context) {
-        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
-            ?: ChatViewModel.Factory
+    val app = remember(context) { context.applicationContext as? DuaGenAIApplication }
+    val factory = remember(app) {
+        app?.containerOrNull?.viewModelFactory ?: ChatViewModel.Factory
+    }
+    val liveUpdateHandler = remember(app) {
+        val notificationManager = app?.containerOrNull?.notificationManager ?: return@remember null
+        object : AgentLiveUpdateHandler {
+            override fun isAppInBackground(): Boolean = app.isInBackground
+
+            override fun postLiveUpdate(
+                runId: String,
+                agentName: String,
+                stageLabel: String,
+                progressPercent: Int,
+                isComplete: Boolean,
+                agentId: String?,
+                chatId: String?,
+            ) {
+                notificationManager.postAgentLiveUpdate(
+                    runId = runId,
+                    agentName = agentName,
+                    stageLabel = stageLabel,
+                    progressPercent = progressPercent,
+                    isComplete = isComplete,
+                    agentId = agentId,
+                    chatId = chatId,
+                )
+            }
+        }
     }
     val owner = checkNotNull(LocalViewModelStoreOwner.current) { "ChatRoute needs a ViewModelStoreOwner" }
     val defaultExtras = if (owner is HasDefaultViewModelProviderFactory) {
@@ -121,6 +150,7 @@ fun ChatRoute(
         set(ChatViewModel.STRINGS_KEY, strings)
         chatDataSource?.let { set(ChatViewModel.CHAT_DATA_SOURCE_KEY, it) }
         conversationsSource?.let { set(ChatViewModel.CONVERSATIONS_SOURCE_KEY, it) }
+        liveUpdateHandler?.let { set(ChatViewModel.LIVE_UPDATE_HANDLER_KEY, it) }
     }
     val viewModel: ChatViewModel = viewModel(
         viewModelStoreOwner = owner,
