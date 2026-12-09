@@ -56,6 +56,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.ui.AgentLookSheet
 import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.core.ui.DuaTopBarCircle
 import ai.duagenai.design.data.AgentLook
