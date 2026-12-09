@@ -132,7 +132,7 @@ object DuaOrbDefaults {
     val FabSize: Dp = 60.dp
 
     /** The orb inside the expanded pill. The pill row itself keeps 48dp. */
-    val MiniSize: Dp = 40.dp
+    val MiniSize: Dp = 32.dp
 
     /** Approval badge dot. */
     val BadgeSize: Dp = 14.dp
@@ -160,8 +160,9 @@ object DuaOrbDefaults {
             light = white,
             badge = DuagenAIWarning,
             badgeBorder = scheme.surface,
-            pillStart = lerp(DuagenAIGreen, DuagenAIMint, 0.15f),
-            pillEnd = DuagenAIGreenInk,
+            // Dua Warm "Ask Dua" pill: flat accent-brand fill, white label.
+            pillStart = DuagenAIGreen,
+            pillEnd = DuagenAIGreen,
             pillApprovalStart = lerp(DuagenAIWarning, white, 0.55f),
             pillApprovalEnd = lerp(DuagenAIWarning, white, 0.2f),
             pillContent = white,
