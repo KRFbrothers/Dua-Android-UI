@@ -265,6 +265,7 @@ fun DuaGenAINavHost(
                 selected = navigator.selectedTab,
                 onSelect = navigator::navigateToTab,
                 userPhotoPath = dockSettingsState.profilePhotoPath,
+                userName = dockSettingsState.profileName,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             )
         }
