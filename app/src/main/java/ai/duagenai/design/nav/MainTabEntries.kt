@@ -80,6 +80,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onSelectTab = navigator::navigateToTab,
             selectedTab = navigator.selectedTab,
             userPhotoPath = settingsState.profilePhotoPath,
+            userName = settingsState.profileName,
             hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },

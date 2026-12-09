@@ -46,6 +46,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.designsystem.DemoBadge
 import ai.duagenai.design.duaavatar.DuaMark
+import ai.duagenai.design.duaavatar.LocalProfileLook
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -355,6 +356,8 @@ fun HomeScreen(
      * Profile screen's own avatar.
      */
     userPhotoPath: String? = null,
+    /** The profile name; its first letter is the Me tab's avatar when there is no photo or look. */
+    userName: String = "",
     conversations: List<ConversationItem> = emptyList(),
     /**
      * Load state for the agent-home conversation list and the drawer.
@@ -744,6 +747,7 @@ fun HomeScreen(
                         onSelect = onSelectTab,
                         hasUnreadSpace = hasUnreadSpace,
                         userPhotoPath = userPhotoPath,
+                        userName = userName,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                     // Dua AI orb: floats bottom-end, one dock height plus a
@@ -1910,6 +1914,7 @@ internal fun HomeBottomNav(
     hasUnreadSpace: Boolean = false,
     /** The Me tab's avatar photo. Null draws the default mark. */
     userPhotoPath: String? = null,
+    userName: String = "",
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -2005,6 +2010,7 @@ internal fun HomeBottomNav(
                                     tint = tint,
                                     strong = active,
                                     userPhotoPath = userPhotoPath,
+                                    userName = userName,
                                 )
                                 if (tab == HomeTab.Space && hasUnreadSpace) {
                                     // The reference's unread dot: 13.dp pale-green dot (#A2E4B6 fill with 2.dp #141816 outline ring)
@@ -2052,6 +2058,7 @@ private fun TabGlyph(
     tint: Color,
     strong: Boolean = false,
     userPhotoPath: String? = null,
+    userName: String = "",
 ) {
     val sizes = LocalDuaGenAISizes.current
     // The chat list keeps Chats selected. That tab's glyph is the default mark
@@ -2064,6 +2071,24 @@ private fun TabGlyph(
     // screen shows, at the dock's icon size. The tab label is the accessible
     // name, so the photo stays decorative, same as the Chats default mark.
     if (tab == HomeTab.Me) {
+        // Dua Warm: with no photo and no chosen look, the Me icon is the
+        // name's first letter in a pale-green circle.
+        val initial = userName.trim().firstOrNull()?.uppercaseChar()
+        if (userPhotoPath == null && LocalProfileLook.current == null && initial != null) {
+            val palette = teamilyPalette()
+            Box(
+                modifier = Modifier.size(26.dp).clip(CircleShape).background(palette.primarySoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = initial.toString(),
+                    style = DuaGenAITextStyles.navLabel,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.accentText,
+                )
+            }
+            return
+        }
         ProfileOrCubeAvatar(
             photoPath = userPhotoPath,
             size = sizes.iconLg,

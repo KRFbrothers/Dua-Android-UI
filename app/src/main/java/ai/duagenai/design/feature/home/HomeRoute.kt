@@ -33,6 +33,7 @@ fun HomeRoute(
     onNewGroup: () -> Unit = {},
     hasUnreadSpace: Boolean = false,
     userPhotoPath: String? = null,
+    userName: String = "",
     onSignIn: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,6 +60,7 @@ fun HomeRoute(
         visibleConversations = uiState.visibleConversations,
         hasUnreadSpace = hasUnreadSpace,
         userPhotoPath = userPhotoPath,
+        userName = userName,
         conversations = uiState.conversations,
         conversationsState = uiState.conversationsState,
         onRetryConversations = viewModel::retry,
