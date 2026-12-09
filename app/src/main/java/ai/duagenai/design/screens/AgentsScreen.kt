@@ -71,6 +71,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.MinTouchTarget
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
