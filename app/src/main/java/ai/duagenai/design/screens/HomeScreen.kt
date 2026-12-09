@@ -180,7 +180,6 @@ import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaBarDestination
 import ai.duagenai.design.core.ui.DuaFloatingBottomBar
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.DuaTopBarCircle
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
@@ -948,7 +947,7 @@ private fun AgentHomeTopBar(
             .fillMaxWidth()
             .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.sm, bottom = spacing.sm),
     ) {
-        DuaTopBarCircle(
+        DuaIconButton(
             onClick = onOpenDrawer,
             contentDescription = stringResource(R.string.home_open_menu_cd),
             modifier = Modifier.align(Alignment.CenterStart),
@@ -977,10 +976,10 @@ private fun AgentHomeTopBar(
         // RIGHT: the green "+" circle. Opens the real-action menu.
         var menuOpen by remember { mutableStateOf(false) }
         Box(Modifier.align(Alignment.CenterEnd)) {
-            DuaTopBarCircle(
+            DuaIconButton(
                 onClick = { menuOpen = true },
                 contentDescription = stringResource(R.string.home_new_chat_cd),
-                filled = true,
+                primary = true,
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }

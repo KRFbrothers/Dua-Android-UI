@@ -63,7 +63,6 @@ import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaTitlePill
-import ai.duagenai.design.core.ui.DuaTopBarCircle
 import ai.duagenai.design.data.AgentLook
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
@@ -444,7 +443,7 @@ fun AgentChatHeaderPill(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DuaTopBarCircle(onClick = onBack, contentDescription = backLabel) {
+        DuaIconButton(onClick = onBack, contentDescription = backLabel) {
             AgentIcon("back", 24.dp, ink)
         }
         Spacer(Modifier.width(8.dp))
@@ -475,7 +474,7 @@ fun AgentChatHeaderPill(
         // The 3-dot button opens this agent's workspace. Invite (New Group) and
         // Chat info (reply language) live on the agent's profile.
         if (onOpenWorkspace != null) {
-            DuaTopBarCircle(onClick = onOpenWorkspace, contentDescription = workspaceLabel) {
+            DuaIconButton(onClick = onOpenWorkspace, contentDescription = workspaceLabel) {
                 AgentIcon("more", 24.dp, ink)
             }
         }
@@ -754,7 +753,7 @@ fun DuaAgentProfileScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DuaTopBarCircle(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
                     AgentIcon("back", 24.dp, titleInk)
                 }
                 Spacer(Modifier.width(8.dp))
@@ -792,7 +791,7 @@ fun DuaAgentProfileScreen(
                             )
                         }
                         if (canEditLook) {
-                            DuaTopBarCircle(
+                            DuaIconButton(
                                 onClick = onOpenSettings,
                                 contentDescription = stringResource(R.string.look_customize),
                                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
@@ -1340,7 +1339,7 @@ fun DuaAgentWorkspaceScreen(
     Column(modifier.fillMaxSize().background(c.body)) {
         // Dua Warm: Back circle + centred title.
         Box(Modifier.fillMaxWidth().background(c.topbar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            DuaTopBarCircle(onClick = onBack, contentDescription = stringResource(R.string.back), modifier = Modifier.align(Alignment.CenterStart)) {
+            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back), modifier = Modifier.align(Alignment.CenterStart)) {
                 AgentIcon("back", 24.dp, c.ink)
             }
             Text(
@@ -2120,7 +2119,7 @@ fun DuaAgentSettingsScreen(
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                DuaTopBarCircle(
+                DuaIconButton(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
                     modifier = Modifier.align(Alignment.CenterStart),
@@ -2161,7 +2160,7 @@ fun DuaAgentSettingsScreen(
                         } else {
                             DuaAvatar(seed = agentId, avatar = look, size = 96.dp, modifier = Modifier.semantics { contentDescription = avatarCd })
                         }
-                        DuaTopBarCircle(
+                        DuaIconButton(
                             onClick = { lookSheet = true },
                             contentDescription = stringResource(R.string.agent_settings_change_photo),
                             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
@@ -2238,7 +2237,7 @@ fun DuaAgentNewGroupScreen(
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                DuaTopBarCircle(
+                DuaIconButton(
                     onClick = onClose,
                     contentDescription = stringResource(R.string.close),
                     modifier = Modifier.align(Alignment.CenterStart),

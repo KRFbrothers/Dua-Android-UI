@@ -154,7 +154,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.ui.DuaTopBarCircle
+import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -258,7 +258,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_title),
                 onBack = onBack,
                 action = {
-                    DuaTopBarCircle(
+                    DuaIconButton(
                         onClick = { searchFocus.requestFocus() },
                         contentDescription = stringResource(R.string.settings_search_action),
                         modifier = Modifier.align(Alignment.CenterEnd),
