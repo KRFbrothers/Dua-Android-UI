@@ -1341,22 +1341,37 @@ fun DuaAgentWorkspaceScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val shown = conversations.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
     Column(modifier.fillMaxSize().background(c.body)) {
-        AgentTop(c) { AgentAppBar(stringResource(R.string.agent_workspace_title), c, onBack, center = true) }
+        // Dua Warm: Back circle + centred title.
+        Box(Modifier.fillMaxWidth().background(c.topbar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            DuaTopBarCircle(onClick = onBack, contentDescription = stringResource(R.string.back), modifier = Modifier.align(Alignment.CenterStart)) {
+                AgentIcon("back", 24.dp, c.ink)
+            }
+            Text(
+                stringResource(R.string.agent_workspace_title),
+                style = t(18, 24, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+            )
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp)).background(c.body)) {
-                DuaMark(size = 36.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(14.dp, 9.dp))
-                Text(agentName, style = t(15, 20, true), color = c.ink, modifier = Modifier.offset(58.dp, 8.dp))
+            DuaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
                 Row(
-                    Modifier
-                        .offset(58.dp, 28.dp)
-                        .minTouchTarget()
-                        .clickable(role = Role.Button, onClick = onAgentHome),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.agent_workspace_home_link), style = t(12, 16), color = c.primaryInk)
-                    AgentIcon("arrow_up_right", 12.dp, c.primaryInk, Modifier.offset(y = 1.dp))
+                    DuaMark(size = 44.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
+                    Column {
+                        Text(agentName, style = t(16, 22, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(
+                            Modifier.minTouchTarget().clickable(role = Role.Button, onClick = onAgentHome),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.agent_workspace_home_link), style = t(13, 18, true), color = c.primaryInk)
+                            AgentIcon("arrow_up_right", 14.dp, c.primaryInk)
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -1376,21 +1391,19 @@ fun DuaAgentWorkspaceScreen(
                 for (rowTiles in tiles.chunked(3)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((icon, label, dest) in rowTiles) {
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .height(64.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(c.body)
-                                    .clickable { onOpen(dest) }
-                            ) {
-                                AgentIcon(icon, 18.dp, c.wellInk, Modifier.align(Alignment.TopCenter).offset(y = 10.dp))
-                                Text(
-                                    label, style = t(11, 15, true), color = c.ink, textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth().offset(y = 35.dp),
-                                )
+                            DuaCard(Modifier.weight(1f), onClick = { onOpen(dest) }) {
+                                Column(
+                                    Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                                ) {
+                                    AgentIcon(icon, 24.dp, c.primaryInk)
+                                    Text(label, style = t(12, 16, true), color = c.ink, textAlign = TextAlign.Center, maxLines = 2)
+                                }
                             }
                         }
+                        // Keep tile widths equal on a short last row.
+                        repeat(3 - rowTiles.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
