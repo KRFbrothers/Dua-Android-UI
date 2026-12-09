@@ -18,7 +18,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -318,6 +317,9 @@ fun DuaSegmentedControl(
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
+    // Dua Warm `dw-seg`: a `surface-muted` track, the selected cell on `surface-card`.
+    val palette = teamilyPalette()
+    val track = palette.navTabFill
     val iconOnly = segments.all { it.icon != null }
     Box(
         modifier = modifier.height(sizes.touchTarget),
@@ -328,8 +330,7 @@ fun DuaSegmentedControl(
                 .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
                 .height(sizes.pillButton)
                 .clip(TeamilyShapes.capsule)
-                .background(scheme.secondaryContainer)
-                .border(sizes.strokeThin, scheme.outline, TeamilyShapes.capsule)
+                .background(track)
                 .padding(horizontal = spacing.xs)
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
@@ -348,7 +349,7 @@ fun DuaSegmentedControl(
                             .size(sizes.segmentPill)
                             .activePill(active)
                             .clip(CircleShape)
-                            .background(if (active) scheme.surface else scheme.secondaryContainer),
+                            .background(if (active) palette.bgSurface else track),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -372,7 +373,7 @@ fun DuaSegmentedControl(
                                 .height(sizes.segmentPill)
                                 .activePill(active)
                                 .clip(TeamilyShapes.capsule)
-                                .background(if (active) scheme.surface else scheme.secondaryContainer)
+                                .background(if (active) palette.bgSurface else track)
                                 .padding(horizontal = spacing.smd),
                             contentAlignment = Alignment.Center,
                         ) {
