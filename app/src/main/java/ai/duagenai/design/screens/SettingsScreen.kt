@@ -143,7 +143,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
@@ -2300,7 +2300,7 @@ internal fun ProfilePictureSheet(
 
 /**
  * The Profile / Settings avatar: the locally saved photo when one exists,
- * otherwise the panda mark.
+ * otherwise the default mark.
  */
 @Composable
 internal fun ProfileOrCubeAvatar(
@@ -2338,7 +2338,7 @@ internal fun ProfileOrCubeAvatar(
                 modifier = modifier,
             )
         } else {
-            PandaMark(
+            DuaMark(
                 size = size,
                 contentDescription = contentDescription,
                 modifier = modifier,

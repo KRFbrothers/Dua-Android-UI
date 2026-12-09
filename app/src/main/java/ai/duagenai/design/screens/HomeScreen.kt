@@ -45,7 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.designsystem.DemoBadge
-import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.duaavatar.DuaMark
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -351,7 +351,7 @@ fun HomeScreen(
      */
     hasUnreadSpace: Boolean = false,
     /**
-     * The Me tab's avatar photo. Null draws the panda mark, exactly like the
+     * The Me tab's avatar photo. Null draws the default mark, exactly like the
      * Profile screen's own avatar.
      */
     userPhotoPath: String? = null,
@@ -912,7 +912,7 @@ internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agen
 
 /**
  * Agent home's header, as the Stitch "Chats" screen: a menu circle that opens
- * the drawer, the panda badge + "Dua Gen AI" centred, and the green "+"
+ * the drawer, the default badge + "Dua Gen AI" centred, and the green "+"
  * circle that opens the Create agent / New group menu. No Dua | Agent toggle
  * here; the way back to Dua is the drawer's "Dua" row. The drawer still also
  * opens with a swipe from the left edge (`gesturesEnabled` in
@@ -948,7 +948,7 @@ private fun AgentHomeTopBar(
                 .align(Alignment.Center)
                 .padding(horizontal = spacing.huge),
         ) {
-            PandaMark(size = 24.dp)
+            DuaMark(size = 24.dp)
             Spacer(Modifier.width(spacing.sm))
             Text(
                 text = stringResource(R.string.app_name),
@@ -1294,7 +1294,7 @@ private fun HomeNoMatch(
  *
  * As the Stitch "Chats" screen: a flat `cardHeroColor` tint with the 20dp
  * card corners, no shadow and no border, and the 0.97 press scale. A fixed
- * 75dp tall, 8dp from each screen edge. The 40dp avatar is the panda mark
+ * 75dp tall, 8dp from each screen edge. The 40dp avatar is the default mark
  * with the verified badge.
  */
 @Composable
@@ -1346,7 +1346,7 @@ internal fun DuaAiHeroCard(
                 size = sizes.avatarList,
                 mini = { VerifiedCheck() },
             ) {
-                PandaMark(size = sizes.avatarList)
+                DuaMark(size = sizes.avatarList)
             }
             Spacer(Modifier.width(spacing.smd))
             Column(Modifier.weight(1f)) {
@@ -1392,7 +1392,7 @@ private fun ChatAvatar(
     // The default badge is resolved HERE, not in the parameter list: a default
     // argument cannot read a composition local, so `sizes` is not in scope
     // there. Null means "use the standard badge".
-    val badge: @Composable () -> Unit = mini ?: { PandaMark(size = sizes.avatarBadge) }
+    val badge: @Composable () -> Unit = mini ?: { DuaMark(size = sizes.avatarBadge) }
     val badgeSize = if (size > sizes.controlButton) sizes.avatarBadgeLg else sizes.avatarBadgeSm
     Box(Modifier.size(size + spacing.xs)) {
         Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
@@ -1792,7 +1792,7 @@ private fun AgentHomeList(
                                 miniBadge = false,
                                 size = sizes.avatarList,
                             ) {
-                                PandaMark(
+                                DuaMark(
                                     size = sizes.avatarList,
                                     contentDescription = item.title,
                                 )
@@ -1851,7 +1851,7 @@ private fun AgentHomeHeaderBlock(
                             miniBadge = false,
                             size = sizes.avatarList,
                         ) {
-                            PandaMark(
+                            DuaMark(
                                 size = sizes.avatarList,
                                 contentDescription = item.title,
                             )
@@ -1908,7 +1908,7 @@ internal fun HomeBottomNav(
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
     hasUnreadSpace: Boolean = false,
-    /** The Me tab's avatar photo. Null draws the panda mark. */
+    /** The Me tab's avatar photo. Null draws the default mark. */
     userPhotoPath: String? = null,
 ) {
     val sizes = LocalDuaGenAISizes.current
@@ -2044,7 +2044,7 @@ internal fun HomeBottomNav(
  * `material-icons-core` only). The preview page draws the same five shapes.
  *
  * The Me tab is the exception: it draws the user's own avatar photo in a
- * circle, falling back to the panda mark when no photo is saved.
+ * circle, falling back to the default mark when no photo is saved.
  */
 @Composable
 private fun TabGlyph(
@@ -2054,15 +2054,15 @@ private fun TabGlyph(
     userPhotoPath: String? = null,
 ) {
     val sizes = LocalDuaGenAISizes.current
-    // The chat list keeps Chats selected. That tab's glyph is the panda
+    // The chat list keeps Chats selected. That tab's glyph is the default mark
     // mark, drawn untinted at 28dp.
     if (tab == HomeTab.Chats) {
-        PandaMark(size = sizes.iconXxl)
+        DuaMark(size = sizes.iconXxl)
         return
     }
     // Me is the user's face, not a drawn glyph: the same avatar the Profile
     // screen shows, at the dock's icon size. The tab label is the accessible
-    // name, so the photo stays decorative, same as the Chats panda mark.
+    // name, so the photo stays decorative, same as the Chats default mark.
     if (tab == HomeTab.Me) {
         ProfileOrCubeAvatar(
             photoPath = userPhotoPath,
@@ -2079,7 +2079,7 @@ private fun TabGlyph(
         val stroke = Stroke(width = width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         when (tab) {
-            // Drawn above as the panda mark. This branch is only for exhaustiveness.
+            // Drawn above as the default mark. This branch is only for exhaustiveness.
             HomeTab.Chats -> Unit
 
             // A robot: antenna, rounded head, two eyes, side ears.

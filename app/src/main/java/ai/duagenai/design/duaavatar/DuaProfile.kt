@@ -601,6 +601,22 @@ fun DuaProfileAvatar(
     )
 }
 
+/**
+ * The app's default mark: the default shape filled with the default colour.
+ * Decorative unless [contentDescription] is set.
+ */
+@Composable
+fun DuaMark(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) = DuaProfileAvatar(
+    look = profileLookKey(AgentSilhouette.DEFAULT, AgentSwatch.DEFAULT),
+    size = size,
+    contentDescription = contentDescription,
+    modifier = modifier,
+)
+
 /** The 15 shapes the profile picker offers, in grid order. */
 enum class AgentSilhouette(val label: String) {
     Circle("Circle"),
