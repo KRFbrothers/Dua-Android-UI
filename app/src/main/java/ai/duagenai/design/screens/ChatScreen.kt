@@ -140,7 +140,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -195,8 +194,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.AgentModeOption
-import ai.duagenai.design.core.ui.DuaBarDestination
-import ai.duagenai.design.core.ui.DuaFloatingBottomBar
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.ComposerAgentModeSheet
 import ai.duagenai.design.core.ui.ComposerChatInfoSheet
@@ -1133,7 +1130,6 @@ fun ChatScreen(
         // The composer card. The page's own glow sits behind it, so the bar
         // draws no gradient of its own.
         bottomBar = {
-            val showDuaBar = isOfficialAgent && WindowInsets.ime.getBottom(LocalDensity.current) == 0
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1183,17 +1179,9 @@ fun ChatScreen(
                     warm = isOfficialAgent,
                     modifier = Modifier.padding(
                         top = spacing.xs,
-                        bottom = if (showDuaBar) spacing.xs else spacing.smd,
+                        bottom = spacing.smd,
                     ),
                 )
-                // Dua AI's thread is its home: the same 3 + 1 bar as Dua home. It
-                // steps aside while the keyboard is up.
-                if (showDuaBar) {
-                    DuaFloatingBottomBar(
-                        selected = DuaBarDestination.Chat,
-                        onSelect = { if (it != DuaBarDestination.Chat) showComingSoon() },
-                    )
-                }
             }
         },
     ) { inner ->
