@@ -1428,12 +1428,16 @@ class DuaGenAINavHostTest {
         openCreateAgent()
 
         compose.onNode(hasTestTag("create_agent_name")).performTextInput("  Research Buddy ")
+        // The avatar is picked in the shared editor and kept with Done.
+        compose.onNodeWithTag("create_agent_avatar").performClick()
+        compose.waitForIdle()
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").performClick()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").assertIsSelected()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").assertIsSelected()
-        assertVisibleDescCount("Agent preview: Star, Pink", 1)
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
 
         createButton().performClick()
         compose.waitForIdle()
