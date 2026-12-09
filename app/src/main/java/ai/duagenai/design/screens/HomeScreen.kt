@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import ai.duagenai.design.feature.chat.ChatAttachment
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.designsystem.DemoBadge
@@ -2165,10 +2166,10 @@ internal fun ListScreenHeader(
 }
 
 /**
- * The underline tab switcher used by the Agents and Discover headers. The
- * active label is bold with a `tabIndicator` bar as wide as the label; the
- * inactive ones stay `onSurfaceVariant` with a transparent bar so the row
- * never shifts.
+ * The tab switcher of the Agents and Discover headers. Dua Warm filter tabs:
+ * the selected label sits on a `surface-muted` 10dp highlight, the rest stay
+ * `onSurfaceVariant`. With [fillWidth] (the Me profile's tabs, not yet on the
+ * canvas) it keeps the equal-column underline style.
  */
 @Composable
 internal fun UnderlineTabs(
@@ -2191,9 +2192,42 @@ internal fun UnderlineTabs(
     ) {
         labels.forEachIndexed { index, label ->
             val active = index == selectedIndex
+            if (!fillWidth) {
+                // Dua Warm filter tab: the selected one sits on a `surface-muted`
+                // 10dp highlight; the rest are plain `text-secondary`.
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = sizes.touchTarget)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button, onClick = { onSelect(index) })
+                        .semantics {
+                            contentDescription = label
+                            this.selected = active
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (active) {
+                            MaterialTheme.colorScheme.onBackground
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        modifier = Modifier
+                            .background(
+                                if (active) palette.navTabFill else Color.Transparent,
+                                RoundedCornerShape(10.dp),
+                            )
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+                return@forEachIndexed
+            }
             Column(
                 modifier = Modifier
-                    .then(if (fillWidth) Modifier.weight(1f) else Modifier.width(IntrinsicSize.Max))
+                    .weight(1f)
                     .heightIn(min = sizes.touchTarget)
                     .clickable(role = Role.Button, onClick = { onSelect(index) })
                     .semantics {
@@ -2229,7 +2263,7 @@ internal fun UnderlineTabs(
 }
 
 /**
- * The filled capsule search field (`searchFill`) used by the Agents and
+ * The capsule search field (`surface-card` with a hairline) used by the Agents and
  * Discover headers, plus an optional round sliders button ([showFilter]). The field is a real input: it live-filters
  * the list below.
  */
