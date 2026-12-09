@@ -2117,23 +2117,31 @@ private fun TabGlyph(
                 drawPath(p, color = tint, style = stroke)
             }
 
-            // Stacked layers: three rounded squares, each offset up and right
-            // of the one below, so the stack reads as depth. This is the
-            // reference's Space glyph.
+            // Stacked layers, centred in the 22dp box: a diamond on top of two
+            // chevrons, so the stack reads as depth and sits level with the
+            // other tab icons.
             HomeTab.Space -> {
-                val side = w * 0.50f
-                val radius = w * 0.11f
-                // Back to front: the lowest square is drawn first so the
-                // nearer ones overlap it.
-                for (i in 2 downTo 0) {
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(w * 0.10f + w * 0.07f * i, h * 0.10f + h * 0.11f * i),
-                        size = androidx.compose.ui.geometry.Size(side, side),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-                        style = stroke,
-                    )
+                val cx = w * 0.5f
+                val top = Path().apply {
+                    moveTo(cx, h * 0.14f)
+                    lineTo(w * 0.88f, h * 0.34f)
+                    lineTo(cx, h * 0.54f)
+                    lineTo(w * 0.12f, h * 0.34f)
+                    close()
                 }
+                drawPath(top, color = tint, style = stroke)
+                val mid = Path().apply {
+                    moveTo(w * 0.12f, h * 0.52f)
+                    lineTo(cx, h * 0.72f)
+                    lineTo(w * 0.88f, h * 0.52f)
+                }
+                drawPath(mid, color = tint, style = stroke)
+                val low = Path().apply {
+                    moveTo(w * 0.12f, h * 0.70f)
+                    lineTo(cx, h * 0.90f)
+                    lineTo(w * 0.88f, h * 0.70f)
+                }
+                drawPath(low, color = tint, style = stroke)
             }
 
             // Drawn above as the avatar. This branch is only for exhaustiveness.
