@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryReorganizeResult
@@ -1050,7 +1051,7 @@ private fun MemoryContextMenu(
                 .semantics { contentDescription = scopeCd },
         )
         // The destructive action is separated from the safe one, per M3.
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        DuaDivider()
         DropdownMenuItem(
             text = {
                 Text(

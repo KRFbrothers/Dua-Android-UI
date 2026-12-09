@@ -1,5 +1,6 @@
 package ai.duagenai.design.duaavatar
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -329,7 +330,7 @@ private fun ColumnScope.DuaShapeColorControls(
             )
         }
     }
-    HorizontalDivider(color = DuaGenAITheme.colors.hairline)
+    DuaDivider()
     TextButton(
         onClick = {
             onSilhouetteChange(AgentSilhouette.DEFAULT)

@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.data.AgentInstructionItem
 import ai.duagenai.design.data.AgentTriggerItem
@@ -1734,7 +1735,7 @@ fun DuaAgentArtifactsScreen(
                 else -> DuaCard(Modifier.fillMaxWidth()) {
                     Column {
                         shown.forEachIndexed { index, artifact ->
-                            if (index > 0) HorizontalDivider(color = scheme.outline)
+                            if (index > 0) DuaDivider()
                             AgentArtifactRow(artifact, onClick = { onOpen(artifact) })
                         }
                     }

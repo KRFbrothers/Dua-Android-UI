@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -215,7 +216,7 @@ fun NotificationsInboxScreen(
                                 DuaCard(Modifier.fillMaxWidth()) {
                                     Column {
                                         rows.forEachIndexed { index, item ->
-                                            if (index > 0) HorizontalDivider(color = scheme.outline)
+                                            if (index > 0) DuaDivider()
                                             NotificationRow(
                                                 item = item,
                                                 time = if (item.isFrom(today)) formatIsoTime(item.createdAt) else item.createdAt.take(10),

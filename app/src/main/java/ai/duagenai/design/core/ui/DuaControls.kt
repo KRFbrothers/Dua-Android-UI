@@ -56,6 +56,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -838,5 +839,18 @@ fun DuaEmptyIcon(imageVector: ImageVector) {
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(28.dp),
+    )
+}
+
+/**
+ * Dua Warm `hairline-border` rule: 1dp in the same `hairline` colour as every card and pill edge. The one
+ * divider for list rows, sheet sections and chat rules, so no screen picks its own colour or thickness.
+ */
+@Composable
+fun DuaDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        thickness = LocalDuaGenAISizes.current.strokeThin,
+        color = teamilyPalette().listCardEdge,
     )
 }

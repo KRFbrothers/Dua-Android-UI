@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
@@ -1446,7 +1447,7 @@ fun AppearanceScreen(
                 ) {
                     Column(Modifier.selectableGroup()) {
                         ThemeMode.values().forEachIndexed { index, mode ->
-                            if (index > 0) HorizontalDivider(color = colors.hairline)
+                            if (index > 0) DuaDivider()
                             ThemeRow(
                                 mode = mode,
                                 selected = mode == selected,
@@ -1599,7 +1600,7 @@ fun NotificationsScreen(
                     val haptics = rememberDuaHaptics()
                     Column {
                         NotificationSetting.values().forEachIndexed { index, setting ->
-                            if (index > 0) HorizontalDivider(color = colors.hairline)
+                            if (index > 0) DuaDivider()
                             DuaSwitchRow(
                                 title = setting.label,
                                 checked = enabled[setting] == true,

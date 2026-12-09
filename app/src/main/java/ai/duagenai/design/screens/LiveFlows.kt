@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
@@ -703,16 +704,12 @@ internal fun PublicProfileScreen(
             }
             Spacer(Modifier.height(spacing.smd))
             FilterTabs(labels = tabs, selectedIndex = tab, onSelect = { tab = it }, fillWidth = true)
-            HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
+            DuaDivider()
             PublicEmptyCard(
                 text = empty,
                 modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.lg + spacing.smd),
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = spacing.lg),
-                thickness = sizes.strokeThin,
-                color = palette.listDivider,
-            )
+            DuaDivider(modifier = Modifier.padding(horizontal = spacing.lg))
             Text(
                 text = stringResource(R.string.public_profile_agents_heading),
                 modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd),
@@ -933,7 +930,7 @@ internal fun SettingsDirectory(
             Column {
             groupRows.forEachIndexed { index, row ->
             if (index > 0) {
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
+                DuaDivider()
             }
             if (row.checked != null) {
                 DuaSwitchRow(

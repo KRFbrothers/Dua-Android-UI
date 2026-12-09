@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -194,7 +195,7 @@ fun MeetingNotesScreen(
 
             SectionCard(stringResource(R.string.meeting_notes_highlights)) {
                 note.highlights.forEachIndexed { index, highlight ->
-                    if (index > 0) HorizontalDivider(color = scheme.outline)
+                    if (index > 0) DuaDivider()
                     Column(
                         Modifier.padding(vertical = space.md),
                         verticalArrangement = Arrangement.spacedBy(space.xs),
