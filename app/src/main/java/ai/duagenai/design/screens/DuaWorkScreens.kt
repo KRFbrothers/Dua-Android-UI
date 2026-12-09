@@ -55,7 +55,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import ai.duagenai.design.core.ui.AgentLookSheet
+import ai.duagenai.design.duaavatar.AvatarEditorScreen
+import ai.duagenai.design.duaavatar.AvatarEditorTab
 import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -64,6 +65,7 @@ import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.core.ui.DuaBadgedAvatar
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.DuaChip
@@ -134,6 +136,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyLightPalette
@@ -2069,19 +2073,6 @@ fun DuaAgentMailScreen(
 // 13  New Group
 // ---------------------------------------------------------------------------
 
-@Composable
-private fun ColoredAgentAvatar(fill: Color, ring: Color) {
-    Box(Modifier.size(32.dp)) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
-            AgentIcon("glyph", 17.6.dp, TeamilyLightPalette.tileInk, strokeWidth = 1.5f)
-        }
-        Box(Modifier.offset(17.32.dp, 17.32.dp).size(17.2.dp).clip(CircleShape).background(ring))
-        Box(Modifier.offset(18.92.dp, 18.92.dp).size(14.dp).clip(CircleShape).background(TeamilyLightPalette.logoMint), contentAlignment = Alignment.Center) {
-            AgentIcon("glyph", 9.dp, TeamilyLightPalette.tileInk, strokeWidth = 1.2f)
-        }
-    }
-}
-
 private val GROUP_AGENTS = listOf(
     TeamilyLightPalette.tileYellow to "Finance Assistant",
     TeamilyMarks.assistantSlides to "Slides Assistant",
@@ -2197,15 +2188,21 @@ fun DuaAgentSettingsScreen(
             }
         }
         if (lookSheet) {
-            AgentLookSheet(
-                agentName = agentName,
-                initial = AgentLook.parse(look) ?: AgentLook.fromSeed(agentId),
-                onSave = { picked ->
-                    lookSheet = false
-                    look = picked.encode()
-                },
-                onDismiss = { lookSheet = false },
-            )
+            Dialog(
+                onDismissRequest = { lookSheet = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            ) {
+                AvatarEditorScreen(
+                    tabs = listOf(AvatarEditorTab.Bot),
+                    initial = look,
+                    botSeed = agentId,
+                    onSave = { picked ->
+                        lookSheet = false
+                        look = picked
+                    },
+                    onCancel = { lookSheet = false },
+                )
+            }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
     }
@@ -2302,7 +2299,15 @@ fun DuaAgentNewGroupScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Box(Modifier.size(20.dp).border(1.5.dp, scheme.onSurfaceVariant, CircleShape))
-                                ColoredAgentAvatar(fill, scheme.surface)
+                                DuaBadgedAvatar(ring = scheme.surface, miniBadge = true, size = 32.dp, mini = {
+                                    Box(Modifier.fillMaxSize().clip(CircleShape).background(TeamilyLightPalette.logoMint), contentAlignment = Alignment.Center) {
+                                        AgentIcon("glyph", 9.dp, TeamilyLightPalette.tileInk, strokeWidth = 1.2f)
+                                    }
+                                }) {
+                                    Box(Modifier.fillMaxSize().background(fill), contentAlignment = Alignment.Center) {
+                                        AgentIcon("glyph", 17.6.dp, TeamilyLightPalette.tileInk, strokeWidth = 1.5f)
+                                    }
+                                }
                                 Text(name, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
                             }
                         }

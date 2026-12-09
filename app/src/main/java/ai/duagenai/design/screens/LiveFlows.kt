@@ -609,7 +609,7 @@ internal fun PublicProfileScreen(
                     val initial = displayName.trim().firstOrNull()?.uppercaseChar()
                     if (photoPath != null || LocalProfileLook.current != null) {
                         // The photo, or the avatar look chosen in Profile: the same face the dock shows.
-                        ProfileOrCubeAvatar(
+                        DuaAvatar(
                             photoPath = photoPath,
                             size = sizes.listCardMin,
                             contentDescription = editCd,
