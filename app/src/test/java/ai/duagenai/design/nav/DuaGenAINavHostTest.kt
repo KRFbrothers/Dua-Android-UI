@@ -130,7 +130,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.ui.ChatBar
-import ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG
 
 /* ============================================================================
  *  The chat route, driven through the REAL navigation graph.
@@ -393,8 +392,8 @@ private val NOTIFICATION_SWITCHES =
 private const val CLEAR_CACHE = "Clear cache"
 private const val CLEAR_CACHE_CONFIRM = "Clear"
 
-/** The drawer's footer avatar: "Profile, Not signed in" / "Profile, Signed in". */
-private const val DRAWER_PROFILE = "Profile, "
+/** The drawer's footer settings circle: "Settings, Not signed in" / "Settings, Signed in". */
+private const val DRAWER_PROFILE = "Settings, "
 /** M3's scrim label: the drawer has no X, the scrim (and Back) close it. */
 private const val CLOSE_DRAWER = "Close navigation menu"
 
@@ -1015,7 +1014,7 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Opens Profile the way a user does: drawer avatar → Settings → Edit profile.
+     * Opens Profile the way a user does: drawer settings circle → Settings → Edit profile.
      */
     private fun openProfileFromDrawer() {
         openSettingsFromDrawer()
@@ -3460,14 +3459,14 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Footer: green "Chat" pill + round avatar only. No name, no plan, no gear. */
+    /** Footer: settings circle, Search pill and new-chat circle. No name, no plan. */
     @Test
-    fun theDrawerFooterIsTheChatPillAndTheAvatarOnly() {
+    fun theDrawerFooterIsSettingsSearchAndNewChat() {
         TokenStore.token = null
         launch()
         openDrawer()
-        assertVisible("Chat")
-        assertVisibleDescCount("Profile, Not signed in", 1)
+        assertVisibleDescCount("Settings, Not signed in", 1)
+        assertVisibleDescCount("Start a new chat", 1)
         assertNotVisible("Not signed in")
         assertNotVisible("FREE")
         assertNotVisible("PRO")
@@ -3475,8 +3474,8 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Header: "Dua Gen AI" (app_name) on ONE line beside the round search
-     * button, inside a drawer no wider than 300dp (Penpot Sidebar board).
+     * Header: "Dua Gen AI" (app_name) on ONE line, inside a drawer no wider
+     * than 300dp (Dua Warm SidebarDrawer card).
      */
     @Test
     fun theDrawerTitleIsTheAppNameOnOneLineWithin300dp() {
@@ -3488,16 +3487,13 @@ class DuaGenAINavHostTest {
         assertVisible(APP_NAME_TEXT)
 
         val title = compose.onAllNodesWithText(APP_NAME_TEXT).fetchSemanticsNodes().first { isOnScreen(it) }
-        val search = compose.onAllNodes(hasContentDescription("Search") and hasClickAction() and isEnabled())
-            .fetchSemanticsNodes().first { isOnScreen(it) }
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         assertEquals("title must not wrap", 1, layouts.first().lineCount)
-        assertTrue("title must end before the search button", title.boundsInRoot.right <= search.boundsInRoot.left)
         val density = compose.activity.resources.displayMetrics.density
         assertTrue(
-            "drawer (search button edge) must sit inside 300dp",
-            search.boundsInRoot.right <= 300f * density + 0.5f,
+            "drawer (title edge) must sit inside 300dp",
+            title.boundsInRoot.right <= 300f * density + 0.5f,
         )
     }
 
@@ -3526,19 +3522,19 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** The round search button replaces the field and opens the Search screen. */
+    /** The footer Search pill opens the Search screen. */
     @Test
     fun theDrawerSearchButtonOpensSearch() {
         launch()
         openDrawer()
-        // Home's own Search pill is disabled; the drawer's round button is the
+        // Home's own Search pill is disabled; the drawer's footer pill is the
         // one enabled, tappable "Search".
         compose.onNode(hasContentDescription("Search") and hasClickAction() and isEnabled()).performClick()
         compose.waitForIdle()
         assertVisible("Quick Commands")
     }
 
-    /** The green "Chat" pill is the old New chat: back to the home list. */
+    /** The new-chat circle is the old New chat: back to the home list. */
     @Test
     fun theDrawerChatPillStartsANewChat() {
         launch()
@@ -3546,7 +3542,7 @@ class DuaGenAINavHostTest {
         assertVisible("HISTORY")
         compose.onNodeWithContentDescription("Start a new chat").performClick()
         compose.waitForIdle()
-        // The drawer closed and launch home (Dua) is showing. The Chat pill
+        // The drawer closed and launch home (Dua) is showing. The new-chat circle
         // does not change mode.
         assertNotVisible("HISTORY")
         assertEquals(DuaNavKey.Home, currentKey())
@@ -3558,37 +3554,29 @@ class DuaGenAINavHostTest {
         if (visibleDescCount(CLOSE_DRAWER) == 0) openDrawer()
     }
 
-    @Test
-    fun theDrawerFooterShowsTheSavedCube() {
-        launch()
-        openDrawer()
-
-        compose.onNodeWithTag(ai.duagenai.design.core.ui.DRAWER_AVATAR_TAG).assertExists()
-    }
-
-    // ------------------------------------------------- drawer avatar -> Settings
+    // ------------------------------------------------- drawer settings circle -> Settings
 
     /**
-     * The drawer footer's avatar opens SETTINGS, not Profile.
+     * The drawer footer's settings circle opens SETTINGS.
      *
-     * The avatar is found by its content description ("Profile, Not signed in"
+     * The circle is found by its content description ("Settings, Not signed in"
      * while signed out). That label is also what keeps this test honest: if the
-     * avatar ever went back to a no-op, the click would leave the route on HOME
+     * circle ever went back to a no-op, the click would leave the route on HOME
      * and the assertion would fail.
      */
     @Test
-    fun theDrawerAvatarOpensTheSettingsScreen() {
+    fun theDrawerSettingsCircleOpensTheSettingsScreen() {
         launch()
         openDrawer()
 
         // The avatar is in the drawer footer, on screen while the sheet is open.
-        assertVisibleDescCount("Profile, Not signed in", 1)
+        assertVisibleDescCount("Settings, Not signed in", 1)
 
         compose.onNodeWithContentDescription(DRAWER_PROFILE, substring = true).performClick()
         compose.waitForIdle()
 
         assertEquals(
-            "the drawer avatar must open Settings, not Profile",
+            "the drawer settings circle must open Settings",
             DuaNavKey.Settings,
             currentKey(),
         )
@@ -3604,7 +3592,7 @@ class DuaGenAINavHostTest {
      * Settings → Edit profile still opens Profile.
      *
      * Profile is reached only this way (or from other Settings entry points),
-     * never from the drawer footer avatar.
+     * never from the drawer footer settings circle.
      */
     @Test
     fun settingsEditProfileOpensTheProfileScreen() {
@@ -3626,7 +3614,7 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Back from Settings (opened from the drawer avatar) returns to the screen
+     * Back from Settings (opened from the drawer settings circle) returns to the screen
      * the drawer was opened from.
      *
      * The avatar closes the drawer and pushes SETTINGS, so the back stack is
