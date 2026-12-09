@@ -35,6 +35,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ai.duagenai.design.feature.chat.ChatAttachment
@@ -175,6 +176,8 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaBarDestination
+import ai.duagenai.design.core.ui.DuaFloatingBottomBar
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaTopBarCircle
 import ai.duagenai.design.core.ui.DuaTitlePill
@@ -465,6 +468,7 @@ fun HomeScreen(
                     ),
                 ) {
                     Column {
+                        val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                         // Attach / Voice taps explain themselves here.
                         SnackbarHost(snackbarHostState)
                         var sheet by rememberSaveable { mutableStateOf(ComposerSheet.None) }
@@ -595,8 +599,17 @@ fun HomeScreen(
                             onDismissChip = { label ->
                                 duaAttachments = duaAttachments.filterNot { it.chipLabel == label }
                             },
-                            modifier = Modifier.padding(bottom = spacing.lg),
+                            modifier = Modifier.padding(bottom = if (imeOpen) spacing.lg else spacing.xs),
                         )
+                        // The 3 + 1 bar (Dua AI only): this screen is Chat; Tasks,
+                        // Make and Computers have no screen yet and answer with the
+                        // coming-soon message. It steps aside while the keyboard is up.
+                        if (!imeOpen) {
+                            DuaFloatingBottomBar(
+                                selected = DuaBarDestination.Chat,
+                                onSelect = { if (it != DuaBarDestination.Chat) showComingSoon() },
+                            )
+                        }
                         if (sheet == ComposerSheet.Plus) {
                             ComposerPlusSheet(
                                 onOpenSkills = {
