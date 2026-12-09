@@ -1,0 +1,301 @@
+package ai.duagenai.design.screens
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.DuaSegment
+import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.core.ui.DuaTopBarCircle
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.util.Calendar
+import kotlinx.coroutines.launch
+
+/** What a task is doing. */
+enum class DuaTaskState { Queued, Running, Completed, Failed, Stopped, TimedOut }
+
+/** One row of the Tasks screen. The screen has no backend yet: tasks live in memory only. */
+data class DuaTask(
+    val id: String,
+    val title: String,
+    val state: DuaTaskState,
+    val createdAtMs: Long,
+    val error: String? = null,
+)
+
+/** The two list filters of the Tasks screen. */
+enum class TasksFilter { Today, All }
+
+/** What the list below the filter shows. */
+sealed interface TasksLoad {
+    data object Loading : TasksLoad
+    data class Loaded(val tasks: List<DuaTask>) : TasksLoad
+    data class Failed(val message: String) : TasksLoad
+}
+
+/** Tasks that were created today (the device's calendar day) for the Today filter. */
+internal fun List<DuaTask>.createdToday(nowMs: Long): List<DuaTask> {
+    val start = Calendar.getInstance().apply {
+        timeInMillis = nowMs
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    return filter { it.createdAtMs >= start }
+}
+
+/**
+ * Dua Warm TasksScreen: Back circle and title, a Today / All filter, one row per task (status icon,
+ * title, age, status line), and a quick-add bar above the keyboard. Stateless; [DuaTasksRoute] feeds it.
+ */
+@Composable
+fun DuaTasksScreen(
+    load: TasksLoad,
+    filter: TasksFilter,
+    onFilterChange: (TasksFilter) -> Unit,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onAdd: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    nowMs: Long = System.currentTimeMillis(),
+    adding: Boolean = false,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    val scheme = MaterialTheme.colorScheme
+    var draft by rememberSaveable { mutableStateOf("") }
+    fun submit() {
+        val text = draft.trim()
+        if (text.isNotEmpty() && !adding) {
+            onAdd(text)
+            draft = ""
+        }
+    }
+    Box(modifier.fillMaxSize().background(scheme.background)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                DuaTopBarCircle(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.back),
+                    modifier = Modifier.align(Alignment.CenterStart),
+                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = scheme.onSurface) }
+                Text(
+                    stringResource(R.string.tasks_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onBackground,
+                )
+            }
+            DuaSegmentedControl(
+                segments = listOf(
+                    DuaSegment(stringResource(R.string.tasks_filter_today)),
+                    DuaSegment(stringResource(R.string.tasks_filter_all)),
+                ),
+                selectedIndex = filter.ordinal,
+                onSelect = { onFilterChange(TasksFilter.entries[it]) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (load) {
+                    TasksLoad.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    is TasksLoad.Failed -> Column(
+                        Modifier.align(Alignment.Center).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(load.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        TextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+                            Text(stringResource(R.string.tasks_retry), color = scheme.primary)
+                        }
+                    }
+                    is TasksLoad.Loaded -> {
+                        val shown = if (filter == TasksFilter.Today) load.tasks.createdToday(nowMs) else load.tasks
+                        if (shown.isEmpty()) {
+                            Text(
+                                stringResource(R.string.tasks_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                            )
+                        } else {
+                            LazyColumn(
+                                Modifier.fillMaxSize().testTag("tasks_list"),
+                                verticalArrangement = Arrangement.spacedBy(20.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                            ) {
+                                items(shown, key = { it.id }) { task -> TaskRow(task, nowMs) }
+                            }
+                        }
+                    }
+                }
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                shape = CircleShape,
+                color = scheme.surface,
+                border = BorderStroke(1.dp, scheme.outline),
+            ) {
+                Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = { draft = it.take(TASK_PROMPT_MAX) },
+                        modifier = Modifier.weight(1f).testTag("tasks_add_field"),
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                        cursorBrush = SolidColor(scheme.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { submit() }),
+                        decorationBox = { inner ->
+                            Box(Modifier.sizeIn(minHeight = 48.dp), contentAlignment = Alignment.CenterStart) {
+                                if (draft.isEmpty()) {
+                                    Text(stringResource(R.string.tasks_add_hint), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
+                                }
+                                inner()
+                            }
+                        },
+                    )
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clickable(role = Role.Button, enabled = draft.isNotBlank() && !adding, onClick = ::submit)
+                            .testTag("tasks_add_send"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Send,
+                            contentDescription = stringResource(R.string.tasks_add_send_cd),
+                            tint = if (draft.isNotBlank() && !adding) scheme.primary else scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+    }
+}
+
+private const val TASK_PROMPT_MAX = 4000
+
+@Composable
+private fun TaskRow(task: DuaTask, nowMs: Long) {
+    val scheme = MaterialTheme.colorScheme
+    val (icon, label) = when (task.state) {
+        DuaTaskState.Queued -> Icons.Outlined.RadioButtonUnchecked to stringResource(R.string.tasks_status_queued)
+        DuaTaskState.Running -> Icons.Outlined.Sync to stringResource(R.string.tasks_status_running)
+        DuaTaskState.Completed -> Icons.Outlined.CheckCircle to stringResource(R.string.tasks_status_done)
+        DuaTaskState.Failed -> Icons.Outlined.ErrorOutline to stringResource(R.string.tasks_status_failed)
+        DuaTaskState.Stopped -> Icons.Outlined.Block to stringResource(R.string.tasks_status_stopped)
+        DuaTaskState.TimedOut -> Icons.Outlined.ErrorOutline to stringResource(R.string.tasks_status_timed_out)
+    }
+    Row(
+        Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(icon, contentDescription = label, tint = scheme.primary, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(taskAge(task.createdAtMs, nowMs), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            Text(
+                text = listOfNotNull(label, task.error).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** "now", "5m", "4h" or "2d": how long ago the task was created. */
+@Composable
+private fun taskAge(createdAtMs: Long, nowMs: Long): String {
+    val minutes = ((nowMs - createdAtMs) / 60_000L).coerceAtLeast(0)
+    return when {
+        minutes < 1 -> stringResource(R.string.tasks_age_now)
+        minutes < 60 -> stringResource(R.string.tasks_age_minutes, minutes.toInt())
+        minutes < 60 * 24 -> stringResource(R.string.tasks_age_hours, (minutes / 60).toInt())
+        else -> stringResource(R.string.tasks_age_days, (minutes / (60 * 24)).toInt())
+    }
+}
+
+/**
+ * The Tasks screen with no backend yet: the list starts empty and quick-add keeps new tasks in memory
+ * (queued) for as long as the screen is open.
+ */
+@Composable
+fun DuaTasksRoute(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var tasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
+    var filter by rememberSaveable { mutableStateOf(TasksFilter.Today) }
+    DuaTasksScreen(
+        load = TasksLoad.Loaded(tasks),
+        filter = filter,
+        onFilterChange = { filter = it },
+        onBack = onBack,
+        onRetry = {},
+        onAdd = { prompt ->
+            tasks = listOf(DuaTask(id = "local-${tasks.size}-${System.nanoTime()}", title = prompt, state = DuaTaskState.Queued, createdAtMs = System.currentTimeMillis())) + tasks
+        },
+        modifier = modifier,
+    )
+}
