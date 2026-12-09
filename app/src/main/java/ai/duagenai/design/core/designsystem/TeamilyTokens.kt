@@ -490,6 +490,10 @@ object TeamilyShapes {
     val userBubble = DuagenAIShapeTokens.chatBubbleMe
     /** Bottom sheets and the side drawer. */
     val sheet = RoundedCornerShape(24.dp)
+    /** Dua Warm `radius-sheet` 28dp: the Dialog panel. */
+    val dialog = RoundedCornerShape(28.dp)
+    /** Dua Warm `radius-sheet` 28dp on the top corners only: the modal bottom Sheet. */
+    val sheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     /** Composer field. Kept at 32dp so the dock and chat bar keep their height. */
     val composer = RoundedCornerShape(32.dp)
     /** `--nv-radius-3xl` 32px. */
