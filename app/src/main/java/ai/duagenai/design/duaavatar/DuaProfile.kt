@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
@@ -602,7 +603,7 @@ fun DuaProfileAvatar(
 }
 
 /**
- * The app's default mark: a round black dot (white in dark mode, the Dua Warm
+ * The app's default mark: a round black dot with eyes (white in dark mode, the Dua Warm
  * action colour). Decorative unless [contentDescription] is set.
  */
 @Composable
@@ -616,7 +617,7 @@ fun DuaMark(
     size = size,
     shape = RectangleShape,
     contentDescription = contentDescription,
-    showEyes = false,
+    showEyes = true,
     animateMorph = false,
     modifier = modifier,
 )
@@ -879,28 +880,34 @@ private fun SilhouetteAvatar(
     }
 }
 
-/** Two upright capsule eyes around the centre, squashed by [blink]. */
+/**
+ * Two capsule eyes, tilted and looking up and to the right, squashed by
+ * [blink]. The pair leans 20 degrees and sits a little above and right of
+ * the centre so the silhouette seems to glance away.
+ */
 private fun DrawScope.drawEyes(color: Color, blink: Float) {
     val d = this.size.minDimension
-    val eyeW = d * 0.085f
-    val eyeH = d * 0.2f * blink
+    val eyeW = d * 0.09f
+    val eyeH = d * 0.21f * blink
     val gap = d * 0.1f
-    val top = this.size.height / 2f - eyeH / 2f
-    val cx = this.size.width / 2f
+    val cx = this.size.width / 2f + d * 0.07f
+    val cy = this.size.height / 2f - d * 0.07f
     val eyeSize = Size(eyeW, eyeH)
     val radius = CornerRadius(eyeW / 2f)
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(cx - gap - eyeW / 2f, top),
-        size = eyeSize,
-        cornerRadius = radius,
-    )
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(cx + gap - eyeW / 2f, top),
-        size = eyeSize,
-        cornerRadius = radius,
-    )
+    rotate(degrees = -20f, pivot = Offset(cx, cy)) {
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(cx - gap - eyeW / 2f, cy - eyeH / 2f),
+            size = eyeSize,
+            cornerRadius = radius,
+        )
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(cx + gap - eyeW / 2f, cy - eyeH / 2f),
+            size = eyeSize,
+            cornerRadius = radius,
+        )
+    }
 }
 
 @Preview(name = "Dua Profile — light", showBackground = true, widthDp = 390, heightDp = 844)
