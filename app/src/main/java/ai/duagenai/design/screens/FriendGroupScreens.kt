@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.data.ARTIFACT_COMMENT_MAX
 import ai.duagenai.design.data.ApiError
@@ -50,7 +51,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -209,7 +209,7 @@ fun FriendGroupsScreen(
             title = { Text(stringResource(R.string.friend_groups_new)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    OutlinedTextField(
+                    DuaTextField(
                         value = name,
                         onValueChange = {
                             name = it.take(200)
@@ -428,7 +428,7 @@ fun FriendGroupScreen(
                 modifier = Modifier.fillMaxWidth().padding(spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
+                DuaTextField(
                     value = draft,
                     onValueChange = { draft = it.take(4000) },
                     modifier = Modifier.weight(1f).testTag("friend_group_composer"),
@@ -908,7 +908,7 @@ internal fun ArtifactCommentsSection(
         }
         error?.let { Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
+            DuaTextField(
                 value = draft,
                 onValueChange = { draft = it.take(ARTIFACT_COMMENT_MAX) },
                 modifier = Modifier.weight(1f).testTag("artifact_comment_composer"),

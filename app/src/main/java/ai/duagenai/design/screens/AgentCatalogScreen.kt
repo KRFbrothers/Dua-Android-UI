@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -10,7 +11,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSwitchRow
-import ai.duagenai.design.core.ui.duaFieldColors
 import ai.duagenai.design.duaavatar.AgentSilhouette
 import ai.duagenai.design.duaavatar.AgentSwatch
 import ai.duagenai.design.duaavatar.DuaAvatarPicker
@@ -70,7 +70,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -430,7 +429,7 @@ fun AgentCatalogScreen(
                 TeamTemplatesList(repository = repository, onCreate = { createFor = it })
                 return@Column
             }
-            OutlinedTextField(
+            DuaTextField(
                 value = state.query,
                 onValueChange = state::onQueryChange,
                 modifier = Modifier
@@ -892,7 +891,7 @@ internal fun TeamCreatePane(
                 .padding(horizontal = spacing.gutter, vertical = spacing.sm),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            OutlinedTextField(
+            DuaTextField(
                 value = title,
                 onValueChange = { title = it.take(TEAM_TITLE_MAX) },
                 singleLine = true,
@@ -1327,13 +1326,11 @@ fun CreateAgentScreen(
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                OutlinedTextField(
+                DuaTextField(
                     value = name,
                     onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
                     modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
                     singleLine = true,
-                    shape = TeamilyShapes.card,
-                    colors = duaFieldColors(),
                     placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
@@ -1343,7 +1340,7 @@ fun CreateAgentScreen(
 
                 if (onGeneratePrompt != null) {
                     Spacer(Modifier.height(spacing.md))
-                    OutlinedTextField(
+                    DuaTextField(
                         value = description,
                         onValueChange = {
                             description = it.take(500)
@@ -1351,8 +1348,6 @@ fun CreateAgentScreen(
                         },
                         modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
                         minLines = 2,
-                        shape = TeamilyShapes.card,
-                        colors = duaFieldColors(),
                         placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
                     )
                     Spacer(Modifier.height(spacing.xs))
@@ -1391,13 +1386,11 @@ fun CreateAgentScreen(
                     }
                     if (prompt.isNotEmpty()) {
                         Spacer(Modifier.height(spacing.xs))
-                        OutlinedTextField(
+                        DuaTextField(
                             value = prompt,
                             onValueChange = { prompt = it.take(8000) },
                             modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
                             minLines = 4,
-                            shape = TeamilyShapes.card,
-                            colors = duaFieldColors(),
                             label = { Text(stringResource(R.string.create_agent_prompt_label)) },
                         )
                     }

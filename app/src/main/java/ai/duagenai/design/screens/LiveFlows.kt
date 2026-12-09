@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.ApiError
@@ -82,7 +83,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -892,7 +892,7 @@ internal fun SettingsDirectory(
     }
 
     val settingsSearch = stringResource(R.string.settings_search)
-    OutlinedTextField(
+    DuaTextField(
         value = query,
         onValueChange = { query = it },
         modifier = Modifier
@@ -1165,7 +1165,7 @@ internal fun AddConnectorScreen(
                 .padding(bottom = spacing.xxl),
         ) {
             Note(stringResource(R.string.connectors_add_pick_note))
-            OutlinedTextField(
+            DuaTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier
@@ -1713,7 +1713,7 @@ internal fun SkillConfigScreen(
 
             // Search Bar
             val skillsSearchCd = stringResource(R.string.skills_search_cd)
-            OutlinedTextField(
+            DuaTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier
@@ -2113,14 +2113,14 @@ internal fun SkillConfigScreen(
             title = { Text(stringResource(R.string.mcp_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    OutlinedTextField(
+                    DuaTextField(
                         value = serverName,
                         onValueChange = { serverName = it },
                         label = { Text(stringResource(R.string.mcp_dialog_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedTextField(
+                    DuaTextField(
                         value = serverCommand,
                         onValueChange = { serverCommand = it },
                         label = { Text(stringResource(R.string.mcp_dialog_command_label)) },
@@ -2191,7 +2191,7 @@ internal fun CreateKindScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             Text(text = tile.subtitle, style = DuaGenAITextStyles.rowTitle, color = ink)
-            OutlinedTextField(
+            DuaTextField(
                 value = draft,
                 onValueChange = { draft = it },
                 modifier = Modifier
@@ -2316,7 +2316,7 @@ private fun BuildStudioPanel(
         return
     }
     val repoCd = stringResource(R.string.build_repo_cd)
-    OutlinedTextField(
+    DuaTextField(
         value = repository,
         onValueChange = { repository = it.trim() },
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = repoCd },

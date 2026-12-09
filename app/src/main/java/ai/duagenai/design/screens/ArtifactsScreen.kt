@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -80,7 +81,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -1942,13 +1942,12 @@ internal fun ArtifactRevisionSheet(
             }
 
             Spacer(modifier = Modifier.height(spacing.lg))
-            OutlinedTextField(
+            DuaTextField(
                 value = instructionText,
                 onValueChange = { instructionText = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = false,
                 maxLines = 3,
-                shape = DuaGenAITheme.shapes.card,
                 placeholder = {
                     Text(
                         text = stringResource(R.string.artifacts_revise_hint),
@@ -2031,7 +2030,7 @@ private fun ArtifactRenameDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.artifacts_rename_title)) },
         text = {
-            OutlinedTextField(
+            DuaTextField(
                 value = title,
                 onValueChange = { title = it.take(200) },
                 singleLine = true,

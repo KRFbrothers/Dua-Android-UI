@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -56,7 +57,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -79,7 +79,6 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.duaFieldColors
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -177,13 +176,11 @@ fun AgentAutomationsScreen(
                             modifier = Modifier.padding(spacing.lg),
                             verticalArrangement = Arrangement.spacedBy(spacing.md),
                         ) {
-                            OutlinedTextField(
+                            DuaTextField(
                                 value = prompt,
                                 onValueChange = { prompt = it.take(2000) },
                                 minLines = 3,
                                 label = { Text(stringResource(R.string.automation_prompt_label)) },
-                                shape = TeamilyShapes.card,
-                                colors = duaFieldColors(),
                                 modifier = Modifier.fillMaxWidth().testTag("automation_prompt"),
                             )
                             Text(
@@ -204,14 +201,12 @@ fun AgentAutomationsScreen(
                                     )
                                 }
                             }
-                            OutlinedTextField(
+                            DuaTextField(
                                 value = cron,
                                 onValueChange = { cron = it.take(100) },
                                 singleLine = true,
                                 isError = cron.isNotBlank() && !isValidCronShape(cron),
                                 label = { Text(stringResource(R.string.automation_cron_label)) },
-                                shape = TeamilyShapes.card,
-                                colors = duaFieldColors(),
                                 supportingText = { Text(stringResource(R.string.automation_cron_hint)) },
                                 modifier = Modifier.fillMaxWidth().testTag("automation_cron"),
                             )

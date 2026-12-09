@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.data.ApiError
@@ -91,7 +92,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
@@ -600,7 +600,7 @@ fun LoginScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
-                    OutlinedTextField(
+                    DuaTextField(
                         value = tokenInput,
                         onValueChange = {
                             tokenInput = it
@@ -1025,7 +1025,7 @@ private fun SignInDialog(
         title = { Text(stringResource(if (joining) R.string.join_title else R.string.sign_in_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                OutlinedTextField(
+                DuaTextField(
                     value = email,
                     onValueChange = {
                         email = it
@@ -1038,7 +1038,7 @@ private fun SignInDialog(
                     label = { Text(stringResource(R.string.sign_in_email_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
-                OutlinedTextField(
+                DuaTextField(
                     value = password,
                     onValueChange = {
                         password = it
@@ -1053,7 +1053,7 @@ private fun SignInDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
                 if (joining) {
-                    OutlinedTextField(
+                    DuaTextField(
                         value = inviteCode,
                         onValueChange = {
                             inviteCode = it.uppercase()
@@ -2143,7 +2143,7 @@ private fun ProfileFieldDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
+            DuaTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
