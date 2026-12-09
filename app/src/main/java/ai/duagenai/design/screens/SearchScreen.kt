@@ -5,13 +5,12 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
-import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.duaFieldColors
+import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaTopBarCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,12 +29,10 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -114,21 +110,17 @@ fun SearchScreen(
             Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+            DuaTopBarCircle(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(24.dp))
             }
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.search_placeholder)) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                shape = CircleShape,
-                colors = duaFieldColors(),
+            DuaSearchField(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(R.string.search_placeholder),
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = space.md)
-                    .testTag("search_field"),
+                    .padding(start = space.sm),
+                inputTestTag = "search_field",
             )
         }
 
@@ -247,18 +239,12 @@ private fun SearchRow(
             .padding(horizontal = space.md, vertical = space.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .background(if (accent) scheme.primaryContainer else scheme.surfaceVariant, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (accent) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-            )
-        }
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (accent) scheme.primary else scheme.onSurface,
+            modifier = Modifier.size(20.dp),
+        )
         Column(Modifier.weight(1f).padding(horizontal = space.md)) {
             Text(
                 title,
