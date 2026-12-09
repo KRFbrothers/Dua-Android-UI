@@ -1,5 +1,7 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
@@ -1020,7 +1022,7 @@ private fun SignInDialog(
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var infoMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    AlertDialog(
+    DuaAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(if (joining) R.string.join_title else R.string.sign_in_title)) },
         text = {
@@ -1225,7 +1227,7 @@ internal fun FriendCircleDialog(
 
     LaunchedEffect(reload) { launchCall { circle = invitesDataSource.load() } }
 
-    AlertDialog(
+    DuaAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.friend_circle_title)) },
         text = {
@@ -1356,7 +1358,7 @@ internal fun FriendCircleDialog(
 
     val removing = pendingRemove
     if (removing != null) {
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { pendingRemove = null },
             title = { Text(stringResource(R.string.friend_circle_remove_title)) },
             text = { Text(stringResource(R.string.friend_circle_remove_body)) },
@@ -1772,7 +1774,7 @@ fun StorageScreen(
     }
 
     if (confirming) {
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.settings_clear_cache_title)) },
             text = {
@@ -2139,7 +2141,7 @@ private fun ProfileFieldDialog(
     onSave: (String) -> Unit,
 ) {
     var text by rememberSaveable(initial) { mutableStateOf(initial) }
-    AlertDialog(
+    DuaAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -2175,7 +2177,7 @@ internal fun ProfilePictureSheet(
     onDelete: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
