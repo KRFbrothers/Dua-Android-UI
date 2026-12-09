@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -63,7 +64,7 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithTag("create_agent_name").performTextReplacement("Scout")
         compose.onNodeWithTag("create_agent_describe").performTextReplacement("find cheap flights")
         compose.onNodeWithTag("create_agent_generate").assertIsEnabled()
-        compose.onNodeWithTag("create_agent_generate").performClick()
+        compose.onNodeWithTag("create_agent_generate").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("create_agent_prompt")).fetchSemanticsNodes().isNotEmpty()
         }
@@ -81,7 +82,7 @@ class AgentCreateAndAutomationsUiTest {
             }
         }
         compose.onNodeWithTag("create_agent_describe").performTextReplacement("find cheap flights")
-        compose.onNodeWithTag("create_agent_generate").performClick()
+        compose.onNodeWithTag("create_agent_generate").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("create_agent_generate_failed")).fetchSemanticsNodes().isNotEmpty()
         }
