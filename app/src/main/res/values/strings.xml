@@ -824,6 +824,7 @@
     <string name="memory_overview_hint">Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati.</string>
     <!-- Create Agent TalkBack -->
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
+    <string name="create_agent_avatar_cd">Choose avatar</string>
     <string name="create_agent_shape_cd">Shape: %1$s</string>
     <string name="create_agent_color_cd">Color: %1$s</string>
     <!-- Connectors, add-connector catalog, and skills search (LiveFlows) -->

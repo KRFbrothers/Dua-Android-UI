@@ -12,6 +12,7 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.data.AgentLook
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.duaavatar.DuaProfileAvatar
+import ai.duagenai.design.duaavatar.agentShapeKey
 import ai.duagenai.design.duaavatar.LocalProfileLook
 import android.graphics.Bitmap
 import androidx.compose.runtime.produceState
@@ -533,6 +534,7 @@ fun DuaAvatar(
     contentDescription: String? = null,
 ) {
     val look = remember(avatar) { AgentLook.parse(avatar) }
+    val shapeKey = remember(avatar) { agentShapeKey(avatar) }
     val picture = remember(avatar) { if (AgentLook.isPicture(avatar)) decodeAvatarPicture(avatar) else null }
     // Decoded off the main thread and downsampled, keyed on path AND version so a new photo always reloads.
     val photo by produceState<Bitmap?>(initialValue = null, photoPath, photoVersion) {
@@ -555,6 +557,8 @@ fun DuaAvatar(
             DuaProfileAvatar(look = profileLook, size = size, contentDescription = contentDescription, modifier = modifier)
         seed == null ->
             DuaMark(size = size, contentDescription = contentDescription, modifier = modifier)
+        shapeKey != null ->
+            DuaProfileAvatar(look = shapeKey, size = size, contentDescription = contentDescription, modifier = modifier)
         else -> Box(
             modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
             contentAlignment = Alignment.Center,

@@ -56,7 +56,7 @@ class AgentCreateAndAutomationsUiTest {
             DuaGenAITheme(darkTheme = false) {
                 CreateAgentScreen(
                     onGeneratePrompt = { description, name -> "You are $name. $description" },
-                    onCreate = { name, _, _, description, prompt -> created = listOf(name, description, prompt) },
+                    onCreate = { name, _, description, prompt -> created = listOf(name, description, prompt) },
                 )
             }
         }

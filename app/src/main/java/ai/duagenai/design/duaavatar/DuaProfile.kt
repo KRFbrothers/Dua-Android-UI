@@ -241,49 +241,6 @@ private fun avatarTabLabel(tab: AvatarEditorTab): Int = when (tab) {
     AvatarEditorTab.Bot -> R.string.avatar_tab_bot
 }
 
-/**
- * The avatar picker: a big preview, then one card with the shapes, the
- * colours and a Reset button. Shared by the Avatar screen and Create Agent.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun DuaAvatarPicker(
-    silhouette: AgentSilhouette,
-    swatch: AgentSwatch,
-    onSilhouetteChange: (AgentSilhouette) -> Unit,
-    onSwatchChange: (AgentSwatch) -> Unit,
-    modifier: Modifier = Modifier,
-    @StringRes previewDescriptionRes: Int = R.string.avatar_preview_cd,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    val swatchColor = swatch.color(palette)
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SilhouetteAvatar(
-            silhouette = silhouette,
-            fill = swatchColor,
-            size = 148.dp,
-            shape = RectangleShape,
-            contentDescription = stringResource(previewDescriptionRes, silhouette.label, swatch.label),
-            showEyes = true,
-            animateMorph = true,
-            modifier = Modifier.testTag("profile_avatar_preview"),
-        )
-        Spacer(Modifier.height(spacing.lg))
-        DuaProfileCard {
-            DuaShapeColorControls(
-                silhouette = silhouette,
-                swatch = swatch,
-                onSilhouetteChange = onSilhouetteChange,
-                onSwatchChange = onSwatchChange,
-            )
-        }
-    }
-}
-
 /** The shapes, colours and Reset of the Avatar card, as the rows of a [DuaProfileCard]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -448,6 +405,17 @@ val LocalProfileLook = compositionLocalOf<String?> { null }
 /** Stored form of a chosen avatar. */
 fun profileLookKey(silhouette: AgentSilhouette, swatch: AgentSwatch): String =
     "${silhouette.name}.${swatch.name}"
+
+/** Prefix of a shape and colour avatar on an agent (`shape:Pebble.Mint`); the backend stores it as is. */
+const val AGENT_SHAPE_PREFIX = "shape:"
+
+/** What an agent stores for the editor's [picked] value: a `look:` Dua Bot as is, a shape and colour key with [AGENT_SHAPE_PREFIX]. */
+fun toAgentAvatar(picked: String): String =
+    if (picked.startsWith("look:")) picked else AGENT_SHAPE_PREFIX + picked
+
+/** The shape and colour key inside a stored agent avatar, or null when it is not a shape avatar. */
+fun agentShapeKey(avatar: String?): String? =
+    avatar?.takeIf { it.startsWith(AGENT_SHAPE_PREFIX) }?.removePrefix(AGENT_SHAPE_PREFIX)
 
 /** Splits a stored avatar back into its shape and colour. */
 fun parseProfileLook(look: String?): Pair<AgentSilhouette, AgentSwatch> {

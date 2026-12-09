@@ -1,5 +1,8 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.duaavatar.toAgentAvatar
+import ai.duagenai.design.duaavatar.agentShapeKey
+import ai.duagenai.design.duaavatar.AvatarEditorScreen
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler
@@ -11,9 +14,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSwitchRow
-import ai.duagenai.design.duaavatar.AgentSilhouette
-import ai.duagenai.design.duaavatar.AgentSwatch
-import ai.duagenai.design.duaavatar.DuaAvatarPicker
 import ai.duagenai.design.duaavatar.DuaProfileCard
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
@@ -1220,13 +1220,13 @@ fun AgentCatalogDetailsSheet(
 
 internal const val CreateAgentNameMaxChars = 80
 
-/** Create Agent — the avatar look comes from the shared [DuaAvatarPicker]. */
+/** Create Agent — the avatar is picked in the shared [AvatarEditorScreen] (Shapes or Dua Bot). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateAgentScreen(
     modifier: Modifier = Modifier,
-    onCreate: (name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String) -> Unit =
-        { _, _, _, _, _ -> },
+    onCreate: (name: String, avatar: String?, description: String, prompt: String) -> Unit =
+        { _, _, _, _ -> },
     onCancel: () -> Unit = {},
     /** Non-null shows "describe it in one line" and writes the agent's prompt with [name] and the description. */
     onGeneratePrompt: (suspend (description: String, name: String) -> String)? = null,
@@ -1234,12 +1234,12 @@ fun CreateAgentScreen(
      * Non-null shows the "Team agent" switch (only the Dua AI owner may make
      * one). With the switch on, Create calls this instead of [onCreate].
      */
-    onCreateTeam: ((name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String) -> Unit)? = null,
+    onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var name by rememberSaveable { mutableStateOf("") }
-    var silhouette by rememberSaveable { mutableStateOf(AgentSilhouette.DEFAULT) }
-    var swatch by rememberSaveable { mutableStateOf(AgentSwatch.DEFAULT) }
+    var avatar by rememberSaveable { mutableStateOf<String?>(null) }
+    var avatarEditor by rememberSaveable { mutableStateOf(false) }
     var description by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
     var team by rememberSaveable { mutableStateOf(false) }
@@ -1288,7 +1288,7 @@ fun CreateAgentScreen(
                     DuaButton(
                         onClick = {
                             val create = onCreateTeam?.takeIf { team } ?: onCreate
-                            create(name.trim(), silhouette, swatch, description.trim(), prompt.trim())
+                            create(name.trim(), avatar, description.trim(), prompt.trim())
                         },
                         enabled = canCreate,
                         modifier = Modifier
@@ -1311,13 +1311,22 @@ fun CreateAgentScreen(
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            DuaAvatarPicker(
-                silhouette = silhouette,
-                swatch = swatch,
-                onSilhouetteChange = { silhouette = it },
-                onSwatchChange = { swatch = it },
-                previewDescriptionRes = R.string.create_agent_preview_cd,
+            DuaAvatar(
+                size = 96.dp,
+                seed = name.trim().ifEmpty { "new-agent" },
+                avatar = avatar,
+                contentDescription = stringResource(R.string.create_agent_avatar_cd),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { avatarEditor = true }
+                    .testTag("create_agent_avatar"),
             )
+            TextButton(
+                onClick = { avatarEditor = true },
+                modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.create_agent_avatar_cd))
+            }
             Spacer(Modifier.height(spacing.md))
 
             DuaProfileCard {
@@ -1410,6 +1419,23 @@ fun CreateAgentScreen(
                     )
                 }
             }
+        }
+    }
+
+    if (avatarEditor) {
+        Dialog(
+            onDismissRequest = { avatarEditor = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            AvatarEditorScreen(
+                initial = agentShapeKey(avatar) ?: avatar,
+                botSeed = name.trim().ifEmpty { "new-agent" },
+                onSave = { picked ->
+                    avatarEditor = false
+                    avatar = toAgentAvatar(picked)
+                },
+                onCancel = { avatarEditor = false },
+            )
         }
     }
 }
