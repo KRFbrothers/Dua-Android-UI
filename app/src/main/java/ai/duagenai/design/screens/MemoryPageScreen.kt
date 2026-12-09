@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -54,7 +54,6 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.duaFieldColors
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -213,25 +212,21 @@ fun MemoryPageScreen(
                         modifier = Modifier.padding(spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
-                    OutlinedTextField(
+                    DuaTextField(
                         value = topic,
                         onValueChange = { topic = it.take(MemoryPageRules.TOPIC_MAX) },
                         singleLine = true,
                         label = { Text(stringResource(R.string.memory_page_topic_label)) },
-                        shape = TeamilyShapes.card,
-                        colors = duaFieldColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("memory_page_topic"),
                     )
-                    OutlinedTextField(
+                    DuaTextField(
                         value = tagsText,
                         onValueChange = { tagsText = it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2)) },
                         singleLine = true,
                         isError = parsedTags == null,
                         label = { Text(stringResource(R.string.memory_page_tags_label)) },
-                        shape = TeamilyShapes.card,
-                        colors = duaFieldColors(),
                         supportingText = {
                             if (parsedTags == null) Text(stringResource(R.string.memory_page_tags_error))
                         },
@@ -257,13 +252,11 @@ fun MemoryPageScreen(
                             }
                         }
                     }
-                    OutlinedTextField(
+                    DuaTextField(
                         value = body,
                         onValueChange = { body = it.take(MemoryPageRules.BODY_MAX) },
                         minLines = 10,
                         label = { Text(stringResource(R.string.memory_page_body_label)) },
-                        shape = TeamilyShapes.card,
-                        colors = duaFieldColors(),
                         supportingText = {
                             Text(stringResource(R.string.memory_page_body_count, body.length, MemoryPageRules.BODY_MAX))
                         },

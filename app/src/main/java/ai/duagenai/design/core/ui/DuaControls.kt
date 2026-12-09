@@ -61,6 +61,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.Shape
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -607,17 +612,62 @@ fun DuaCard(
 }
 
 /**
- * Stitch form field colours for an [androidx.compose.material3.OutlinedTextField]:
- * filled with surfaceContainerHigh, a 1dp outline border, primary when focused.
- * Pair it with `shape = TeamilyShapes.card`.
+ * The one text box (Dua Warm `TextField`): a `canvas-bg` fill, a hairline outline that becomes a 2dp brand ring on
+ * focus, a brand cursor, `radius-code` corners, and a 2dp error outline with its message in [supportingText].
+ * Every screen uses this instead of a raw `OutlinedTextField`; the colours are not parameters.
  */
 @Composable
-fun duaFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-)
+fun DuaTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    label: @Composable (() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    singleLine: Boolean = false,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    minLines: Int = 1,
+    /** Only for a pill composer or search; a form field keeps the default `radius-code`. */
+    shape: Shape = TeamilyShapes.md,
+) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        label = label,
+        placeholder = placeholder,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        supportingText = supportingText,
+        isError = isError,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        minLines = minLines,
+        shape = shape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = scheme.background,
+            unfocusedContainerColor = scheme.background,
+            disabledContainerColor = scheme.background,
+            errorContainerColor = scheme.background,
+            focusedBorderColor = scheme.primary,
+            unfocusedBorderColor = DuaGenAITheme.colors.hairline,
+            errorBorderColor = scheme.error,
+            cursorColor = scheme.primary,
+        ),
+    )
+}
 
 /**
  * The one round icon button from the Stitch component library: a 44dp circle,

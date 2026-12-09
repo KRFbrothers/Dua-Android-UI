@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.data.AgentInstructionItem
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.ConversationItem
@@ -150,9 +151,7 @@ import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.duaFieldColors
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.material3.OutlinedTextField
 
 /* ============================================================================
  *  Dua AI — profile & workspace (approved SVG set 01 … 13)
@@ -2167,23 +2166,19 @@ fun DuaAgentSettingsScreen(
                     color = scheme.onSurfaceVariant,
                 )
                 Text(stringResource(R.string.agent_settings_nickname), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                OutlinedTextField(
+                DuaTextField(
                     value = name,
                     onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
                     modifier = Modifier.fillMaxWidth().testTag("agent_settings_name"),
                     singleLine = true,
-                    shape = TeamilyShapes.card,
-                    colors = duaFieldColors(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                 )
                 Text(stringResource(R.string.agent_settings_description), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                OutlinedTextField(
+                DuaTextField(
                     value = about,
                     onValueChange = { about = it.take(500) },
                     modifier = Modifier.fillMaxWidth().testTag("agent_settings_description"),
                     minLines = 4,
-                    shape = TeamilyShapes.card,
-                    colors = duaFieldColors(),
                 )
             }
         }
@@ -2264,13 +2259,11 @@ fun DuaAgentNewGroupScreen(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.agent_new_group_name_label), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                    OutlinedTextField(
+                    DuaTextField(
                         value = groupName,
                         onValueChange = { groupName = it },
                         modifier = Modifier.weight(1f).testTag("new_group_name"),
                         singleLine = true,
-                        shape = TeamilyShapes.card,
-                        colors = duaFieldColors(),
                         placeholder = { Text(stringResource(R.string.agent_new_group_name_hint)) },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { onCreate(groupName.trim()) }),

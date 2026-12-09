@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -63,7 +64,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -1081,7 +1081,7 @@ private fun CreateTab(
             .padding(horizontal = spacing.gutter, vertical = spacing.sm),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        OutlinedTextField(
+        DuaTextField(
             value = title,
             onValueChange = { title = it.take(100) },
             enabled = !readOnly,
@@ -1089,7 +1089,7 @@ private fun CreateTab(
             placeholder = { Text(stringResource(R.string.skill_library_create_title_hint)) },
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        DuaTextField(
             value = prompt,
             onValueChange = { prompt = it.take(2000) },
             enabled = !readOnly,
