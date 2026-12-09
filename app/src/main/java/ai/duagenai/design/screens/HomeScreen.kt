@@ -1981,7 +1981,7 @@ internal fun HomeBottomNav(
                         Box(
                             Modifier
                                 .matchParentSize()
-                                .padding(horizontal = spacing.xs, vertical = spacing.sm)
+                                .padding(horizontal = spacing.xs, vertical = spacing.xs)
                                 .clip(TeamilyShapes.capsule)
                                 .background(if (active) palette.navTabFill else Color.Transparent)
                                 .then(
@@ -1995,7 +1995,7 @@ internal fun HomeBottomNav(
                         Column(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .padding(horizontal = spacing.xs, vertical = spacing.sm),
+                                .padding(horizontal = spacing.xs, vertical = spacing.xs),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -2055,9 +2055,9 @@ private fun TabGlyph(
 ) {
     val sizes = LocalDuaGenAISizes.current
     // The chat list keeps Chats selected. That tab's glyph is the default mark
-    // mark, drawn untinted at 28dp.
+    // mark, drawn untinted at 24dp like every other tab icon, so the selected block holds icon + label.
     if (tab == HomeTab.Chats) {
-        DuaMark(size = sizes.iconXxl)
+        DuaMark(size = 24.dp)
         return
     }
     // Me is the user's face, not a drawn glyph: the same avatar the Profile
@@ -2117,23 +2117,30 @@ private fun TabGlyph(
                 drawPath(p, color = tint, style = stroke)
             }
 
-            // Stacked layers: three rounded squares, each offset up and right
-            // of the one below, so the stack reads as depth. This is the
-            // reference's Space glyph.
+            // Three stacked layers, same geometry as the Dua Warm LabeledBottomBar
+            // Space glyph (24 grid): a diamond over two chevrons.
             HomeTab.Space -> {
-                val side = w * 0.50f
-                val radius = w * 0.11f
-                // Back to front: the lowest square is drawn first so the
-                // nearer ones overlap it.
-                for (i in 2 downTo 0) {
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(w * 0.10f + w * 0.07f * i, h * 0.10f + h * 0.11f * i),
-                        size = androidx.compose.ui.geometry.Size(side, side),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-                        style = stroke,
-                    )
+                val u = w / 24f
+                val top = Path().apply {
+                    moveTo(12f * u, 3f * u)
+                    lineTo(21f * u, 8f * u)
+                    lineTo(12f * u, 13f * u)
+                    lineTo(3f * u, 8f * u)
+                    close()
                 }
+                drawPath(top, color = tint, style = stroke)
+                val mid = Path().apply {
+                    moveTo(3f * u, 12.5f * u)
+                    lineTo(12f * u, 17.5f * u)
+                    lineTo(21f * u, 12.5f * u)
+                }
+                drawPath(mid, color = tint, style = stroke)
+                val low = Path().apply {
+                    moveTo(3f * u, 16.5f * u)
+                    lineTo(12f * u, 21.5f * u)
+                    lineTo(21f * u, 16.5f * u)
+                }
+                drawPath(low, color = tint, style = stroke)
             }
 
             // Drawn above as the avatar. This branch is only for exhaustiveness.
