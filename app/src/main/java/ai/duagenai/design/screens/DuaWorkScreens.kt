@@ -60,6 +60,8 @@ import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.core.ui.DuaTopBarCircle
 import ai.duagenai.design.data.AgentLook
@@ -2210,226 +2212,122 @@ fun DuaAgentSettingsScreen(
     }
 }
 
-/** SVG 13 — New Group (Custom Group selected, Agents tab, Members Pay). */
+/**
+ * Dua Warm AgentNewGroupScreen: Close circle, centred title and Create; the shared segmented control
+ * (Custom Group / AI Agent Team); an optional group name; "Selected 1"; and a picker card with search,
+ * Agents / Friends tabs and one row per agent.
+ */
 @Composable
 fun DuaAgentNewGroupScreen(
     modifier: Modifier = Modifier,
     onClose: () -> Unit = {},
     /**
-     * Called with the name the user typed, trimmed.
-     *
-     * WHY IT TAKES THE NAME: the field used to be a `Text` painted to look like
-     * an input, so there was nothing to pass and the caller hardcoded
-     * `title = "Agent Team"`. A group the user named "Q4 Planning" was created
-     * as "Agent Team" and the name they typed was thrown away.
+     * Called with the name the user typed, trimmed. The field is a real input so a group named
+     * "Q4 Planning" is created as "Q4 Planning", not a hardcoded title.
      */
     onCreate: (String) -> Unit = {},
     /** The agent the group starts with ("Selected 1"). */
     agentId: String = AGENT_CHAT_ID,
     agentName: String = DUA_AI_TITLE,
 ) {
-    val c = rememberAgentColors()
+    val scheme = MaterialTheme.colorScheme
     var query by rememberSaveable { mutableStateOf("") }
-    val selectedInk = if (c.isDark) c.ink else c.navSelectedInk
     // Survives rotation and process death, like every other field on this screen.
     var groupName by rememberSaveable { mutableStateOf("") }
     var isAiTeam by rememberSaveable { mutableStateOf(false) }
-    var ownerPays by rememberSaveable { mutableStateOf(false) }
-    Box(modifier.fillMaxSize().agentAtmosphere(c.body, c)) {
-        Column(Modifier.fillMaxSize()) {
-            AgentTop(c, hairline = false) {
-                AgentAppBar(stringResource(R.string.agent_new_group_title), c, onClose, close = true) {
-                    Box(
-                        Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)
-                            .tap48({ onCreate(groupName.trim()) }, Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(c.plusFill))
-                            .padding(horizontal = 18.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(stringResource(R.string.agent_new_group_create), style = t(16, 22, true), color = c.plusIcon) }
-                }
+    Box(modifier.fillMaxSize().background(scheme.background)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                DuaTopBarCircle(
+                    onClick = onClose,
+                    contentDescription = stringResource(R.string.close),
+                    modifier = Modifier.align(Alignment.CenterStart),
+                ) { AgentIcon("close", 24.dp, scheme.onSurface) }
+                Text(
+                    stringResource(R.string.agent_new_group_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onBackground,
+                )
+                DuaButton(
+                    onClick = { onCreate(groupName.trim()) },
+                    modifier = Modifier.align(Alignment.CenterEnd).sizeIn(minHeight = 48.dp),
+                ) { Text(stringResource(R.string.agent_new_group_create)) }
             }
             Column(
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 112.dp),
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Spacer(Modifier.height(16.dp))
-                Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(c.chrome)) {
-                    Row(Modifier.fillMaxSize().padding(2.dp)) {
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(18.dp))
-                                .then(if (!isAiTeam) Modifier.background(c.navSelected) else Modifier)
-                                .clickable(role = Role.Tab) { isAiTeam = false },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                stringResource(R.string.agent_new_group_custom),
-                                style = t(13, 22, !isAiTeam),
-                                color = if (!isAiTeam) selectedInk else c.ink2,
-                            )
-                        }
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(18.dp))
-                                .then(if (isAiTeam) Modifier.background(c.navSelected) else Modifier)
-                                .clickable(role = Role.Tab) { isAiTeam = true },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                stringResource(R.string.agent_new_group_ai_team),
-                                style = t(13, 22, isAiTeam),
-                                color = if (isAiTeam) selectedInk else c.ink2,
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(Modifier.padding(horizontal = 16.dp).height(36.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.agent_new_group_name_label), style = t(13, 18, true), color = c.ink, modifier = Modifier.padding(top = 8.dp))
-                    // A REAL input, not a Text painted to look like one.
-                    //
-                    // The old version was a bordered Box holding the placeholder
-                    // string: it could not be focused, typed into, or cleared, and
-                    // the name the user thought they were entering never existed.
-                    // BasicTextField is used rather than OutlinedTextField so the
-                    // 1.25dp border and 10dp radius stay exactly as the SVG has them
-                    // instead of being redrawn by Material's own container.
-                    BasicTextField(
+                DuaSegmentedControl(
+                    segments = listOf(
+                        DuaSegment(stringResource(R.string.agent_new_group_custom)),
+                        DuaSegment(stringResource(R.string.agent_new_group_ai_team)),
+                    ),
+                    selectedIndex = if (isAiTeam) 1 else 0,
+                    onSelect = { isAiTeam = it == 1 },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.agent_new_group_name_label), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                    OutlinedTextField(
                         value = groupName,
                         onValueChange = { groupName = it },
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .border(1.25.dp, c.border, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp),
+                        modifier = Modifier.weight(1f).testTag("new_group_name"),
                         singleLine = true,
-                        textStyle = t(13, 18).copy(color = c.ink),
-                        cursorBrush = SolidColor(c.focusRing),
+                        shape = TeamilyShapes.card,
+                        colors = duaFieldColors(),
+                        placeholder = { Text(stringResource(R.string.agent_new_group_name_hint)) },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { onCreate(groupName.trim()) }),
-                        decorationBox = { inner ->
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                                if (groupName.isEmpty()) {
-                                    Text(stringResource(R.string.agent_new_group_name_hint), style = t(13, 18), color = c.ink2)
-                                }
-                                inner()
-                            }
-                        },
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                Hairline(c)
-                // "Selected 1" text top sits 11dp under the hairline; the 28dp avatar is
-                // centred on it (6dp above the text top), so the row starts 6dp earlier.
-                Spacer(Modifier.height(5.dp))
-                Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(stringResource(R.string.agent_new_group_selected_one), style = t(13, 18), color = c.ink2, modifier = Modifier.padding(top = 6.dp))
-                    Box(Modifier.size(30.dp)) {
-                        DuaMark(size = 28.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
-                        AgentBadgeDot(9.dp, c, c.body, Modifier.align(Alignment.BottomEnd))
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.agent_new_group_selected_one), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    DuaMark(size = 36.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
                 }
-                Spacer(Modifier.height(18.dp))
-                DuaSearchField(
-                    query = query,
-                    onQueryChange = { query = it },
-                    placeholder = stringResource(R.string.home_search_placeholder),
-                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(26.dp)
-                        .padding(horizontal = 48.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    UnderlinedTab({
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(stringResource(R.string.agent_new_group_tab_agents), style = t(14, 20, true), color = c.ink)
-                            Text(GROUP_AGENTS.size.toString(), style = t(13, 20), color = c.ink2)
+                DuaCard(Modifier.fillMaxWidth()) {
+                    Column {
+                        DuaSearchField(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = stringResource(R.string.home_search_placeholder),
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).fillMaxWidth(),
+                        )
+                        Row(Modifier.fillMaxWidth()) {
+                            GroupPickerTab(stringResource(R.string.agent_new_group_tab_agents), GROUP_AGENTS.size.toString(), selected = true, Modifier.weight(1f))
+                            GroupPickerTab(stringResource(R.string.agent_new_group_tab_friends), stringResource(R.string.agent_new_group_friends_count), selected = false, Modifier.weight(1f))
                         }
-                    }, c, on = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.agent_new_group_tab_friends), style = t(14, 20), color = c.ink2)
-                        Text(stringResource(R.string.agent_new_group_friends_count), style = t(13, 20), color = c.ink2)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                for ((fill, name) in GROUP_AGENTS.filter { it.second != agentName && (query.isBlank() || it.second.contains(query.trim(), ignoreCase = true)) }) {
-                    Box(Modifier.fillMaxWidth().height(52.dp)) {
-                        Box(Modifier.offset(23.dp, 10.dp).size(20.dp).border(1.5.dp, c.ink2, CircleShape))
-                        Box(Modifier.offset(48.dp, 4.dp)) { ColoredAgentAvatar(fill, c.body) }
-                        Text(name, style = t(15, 22, true), color = c.ink, modifier = Modifier.offset(86.dp, 8.dp))
+                        for ((fill, name) in GROUP_AGENTS.filter { it.second != agentName && (query.isBlank() || it.second.contains(query.trim(), ignoreCase = true)) }) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Box(Modifier.size(20.dp).border(1.5.dp, scheme.onSurfaceVariant, CircleShape))
+                                ColoredAgentAvatar(fill, scheme.surface)
+                                Text(name, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                            }
+                        }
                     }
                 }
             }
         }
-        // Payment mode, pinned to the bottom (SVG frame y 748 → 844).
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(c.body)
-                .navigationBarsPadding()
-                .imePadding()
-                .height(96.dp),
-        ) {
-            Row(Modifier.offset(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.agent_new_group_payment_mode), style = t(13, 18, true), color = c.ink)
-                Row(Modifier.offset(y = (-4).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(
-                        Modifier
-                            .minTouchTarget()
-                            .height(28.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .then(
-                                if (!ownerPays) Modifier.background(c.navSelected)
-                                else Modifier.border(1.dp, c.border, RoundedCornerShape(14.dp)),
-                            )
-                            .clickable(role = Role.RadioButton) { ownerPays = false }
-                            .padding(horizontal = 11.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(R.string.agent_new_group_members_pay),
-                            style = t(12, 16, !ownerPays),
-                            color = if (!ownerPays) selectedInk else c.ink2,
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .minTouchTarget()
-                            .height(28.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .then(
-                                if (ownerPays) Modifier.background(c.navSelected)
-                                else Modifier.border(1.dp, c.border, RoundedCornerShape(14.dp)),
-                            )
-                            .clickable(role = Role.RadioButton) { ownerPays = true }
-                            .padding(horizontal = 11.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(R.string.agent_new_group_owner_pays),
-                            style = t(12, 16, ownerPays),
-                            color = if (ownerPays) selectedInk else c.ink2,
-                        )
-                    }
-                }
-            }
+    }
+}
+
+/** One tab of the New Group picker: label and count, a 2dp brand underline when selected. */
+@Composable
+private fun GroupPickerTab(label: String, count: String, selected: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier.heightIn(min = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(if (ownerPays) R.string.agent_new_group_owner_hint else R.string.agent_new_group_payment_hint),
-                style = t(12, 16),
-                color = c.ink2,
-                modifier = Modifier.offset(16.dp, 44.dp),
+                label,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
             )
+            Text(count, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(if (selected) scheme.primary else Color.Transparent))
     }
 }
 

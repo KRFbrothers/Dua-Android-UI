@@ -743,11 +743,6 @@
     <string name="agent_new_group_selected_one">Selected 1</string>
     <string name="agent_new_group_tab_agents">Agents</string>
     <string name="agent_new_group_tab_friends">Friends</string>
-    <string name="agent_new_group_payment_mode">Payment Mode</string>
-    <string name="agent_new_group_members_pay">Members Pay</string>
-    <string name="agent_new_group_owner_pays">Owner Pays</string>
-    <string name="agent_new_group_payment_hint">Each member uses their own credits</string>
-    <string name="agent_new_group_owner_hint">Group owner covers all member credits</string>
     <string name="action_retry">Retry</string>
     <string name="action_sign_in">Sign in</string>
     <string name="conversations_loading_cd">Loading conversations</string>
