@@ -92,6 +92,7 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val remoteAgents = agentsState.agents
         val remoteSkills = agentsState.skills
+        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val enabledSkills = enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
         val mcpEnabled = mcpEnabledState.value == "1"
         val friendGroup = (conversationsState as? ConversationsUiState.Loaded)
@@ -133,7 +134,8 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                 } else {
                     null
                 },
-                onInvite = { navigator.navigate(DuaNavKey.AgentNewGroup(chatId, shownTitle)) },
+                onOpenWorkspace = { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) },
+                replyLanguage = settingsState.replyLanguage,
                 onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
                 onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
                 onOpenAutomations = {
@@ -234,6 +236,8 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             pinned = id in settingsState.pinnedAgents,
             onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
             skillsList = remoteSkills.orEmpty(),
+            replyLanguage = settingsState.replyLanguage,
+            onReplyLanguageChange = if (isOfficialAgentId(id)) settingsViewModel::setReplyLanguage else null,
             onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
             onClearHistory = { transcriptStore.clear(id) },
             canDelete = isUserMadeAgent(id) && remoteAgents.firstOrNull { it.id == id }?.editable != false,

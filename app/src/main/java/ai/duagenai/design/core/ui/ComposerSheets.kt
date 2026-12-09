@@ -80,6 +80,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
+import ai.duagenai.design.feature.chat.ChatReplyLanguages
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -144,7 +145,7 @@ val ADK_BUILT_IN_TOOLS: List<String> = listOf(
 )
 
 /** Which composer sheet is open. Stored by name so `rememberSaveable` can keep it. */
-enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills, AgentMode, ChatInfo }
+enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills, AgentMode }
 
 /**
  * The Quick Action sheet (`QuickActionSheet`). Matches the 5-section layout:
@@ -1016,6 +1017,12 @@ private fun AgentModeOptionRows(
         }
     }
 }
+
+/** The reply-language choices: Auto (follow the user's language, empty id) then the engine's fixed list. */
+@Composable
+fun replyLanguageOptions(): List<AgentModeOption> = listOf(
+    AgentModeOption("", stringResource(R.string.chat_reply_language_auto), stringResource(R.string.chat_reply_language_auto_summary)),
+) + ChatReplyLanguages.all.map { AgentModeOption(it, it, "") }
 
 /**
  * The chat info drawer (Dua AI thread): a bottom sheet with the "Reply language" choice. The first row,
