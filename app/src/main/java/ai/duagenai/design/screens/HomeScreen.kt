@@ -2117,29 +2117,28 @@ private fun TabGlyph(
                 drawPath(p, color = tint, style = stroke)
             }
 
-            // Stacked layers, centred in the 22dp box: a diamond on top of two
-            // chevrons, so the stack reads as depth and sits level with the
-            // other tab icons.
+            // Three stacked layers, same geometry as the Dua Warm LabeledBottomBar
+            // Space glyph (24 grid): a diamond over two chevrons.
             HomeTab.Space -> {
-                val cx = w * 0.5f
+                val u = w / 24f
                 val top = Path().apply {
-                    moveTo(cx, h * 0.14f)
-                    lineTo(w * 0.88f, h * 0.34f)
-                    lineTo(cx, h * 0.54f)
-                    lineTo(w * 0.12f, h * 0.34f)
+                    moveTo(12f * u, 3f * u)
+                    lineTo(21f * u, 8f * u)
+                    lineTo(12f * u, 13f * u)
+                    lineTo(3f * u, 8f * u)
                     close()
                 }
                 drawPath(top, color = tint, style = stroke)
                 val mid = Path().apply {
-                    moveTo(w * 0.12f, h * 0.52f)
-                    lineTo(cx, h * 0.72f)
-                    lineTo(w * 0.88f, h * 0.52f)
+                    moveTo(3f * u, 12.5f * u)
+                    lineTo(12f * u, 17.5f * u)
+                    lineTo(21f * u, 12.5f * u)
                 }
                 drawPath(mid, color = tint, style = stroke)
                 val low = Path().apply {
-                    moveTo(w * 0.12f, h * 0.70f)
-                    lineTo(cx, h * 0.90f)
-                    lineTo(w * 0.88f, h * 0.70f)
+                    moveTo(3f * u, 16.5f * u)
+                    lineTo(12f * u, 21.5f * u)
+                    lineTo(21f * u, 16.5f * u)
                 }
                 drawPath(low, color = tint, style = stroke)
             }
