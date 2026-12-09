@@ -943,6 +943,7 @@ internal fun AccountSignInDialog(
     val confirmEmailText = stringResource(R.string.join_confirm_email)
     val googleFailedText = stringResource(R.string.sign_in_google_failed)
     val googleNotConfiguredText = stringResource(R.string.sign_in_google_not_configured)
+    val googleNoAccountText = stringResource(R.string.sign_in_google_no_account)
     SignInDialog(
         onDismiss = onDismiss,
         onGoogle = { inviteCode, onResult ->
@@ -956,6 +957,8 @@ internal fun AccountSignInDialog(
                     throw e
                 } catch (e: GoogleSignInException.Cancelled) {
                     onResult(null)
+                } catch (e: GoogleSignInException.NoAccount) {
+                    onResult(googleNoAccountText)
                 } catch (e: GoogleSignInException.NotConfigured) {
                     onResult(googleNotConfiguredText)
                 } catch (e: GoogleSignInException) {

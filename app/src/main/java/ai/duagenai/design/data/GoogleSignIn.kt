@@ -7,6 +7,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.security.MessageDigest
@@ -20,6 +21,8 @@ class GoogleIdTokenResult(val idToken: String, val rawNonce: String)
 /** Why Google sign-in stopped. [Cancelled] is the user closing the sheet, not an error. */
 sealed class GoogleSignInException(message: String) : Exception(message) {
     class Cancelled : GoogleSignInException("Google sign-in cancelled")
+    /** The phone has no Google account to offer. */
+    class NoAccount : GoogleSignInException("No Google account on this device")
     class NotConfigured : GoogleSignInException("Google sign-in is not configured for this build")
     class Failed(cause: Throwable? = null) : GoogleSignInException("Google sign-in failed") {
         init {
@@ -78,6 +81,8 @@ object GoogleSignIn {
             throw GoogleSignInException.Failed()
         } catch (e: GetCredentialCancellationException) {
             throw GoogleSignInException.Cancelled()
+        } catch (e: NoCredentialException) {
+            throw GoogleSignInException.NoAccount()
         } catch (e: GetCredentialException) {
             throw GoogleSignInException.Failed(e)
         } catch (e: CancellationException) {
