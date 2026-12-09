@@ -946,8 +946,8 @@ fun DuaAgentProfileScreen(
                     // shown dimmed and disabled instead of answering a tap.
                     val enabled = i != 2 || canDelete
                     val rowInk = if (enabled) ink else ink.copy(alpha = 0.38f)
-                    Box(
-                        Modifier.fillMaxWidth().height(56.dp).clickable(enabled = enabled, role = Role.Button) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button) {
                             if (!enabled) return@clickable
                             sheet = false
                             when (i) {
@@ -965,10 +965,13 @@ fun DuaAgentProfileScreen(
                                 1 -> confirm = "clear"
                                 else -> confirm = "delete"
                             }
-                        },
+                        }
+                            .padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        AgentIcon(icon, 22.dp, rowInk, Modifier.offset(24.dp, 16.dp))
-                        Text(label, style = t(16, 24), color = rowInk, modifier = Modifier.offset(60.dp, 15.dp))
+                        AgentIcon(icon, 24.dp, rowInk)
+                        Text(label, style = t(16, 24), color = rowInk)
                     }
                 }
             }
