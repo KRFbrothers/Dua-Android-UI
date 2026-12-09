@@ -1339,6 +1339,7 @@ fun CreateAgentScreen(
                 swatch = swatch,
                 onSilhouetteChange = { silhouette = it },
                 onSwatchChange = { swatch = it },
+                previewDescriptionRes = R.string.create_agent_preview_cd,
             )
             Spacer(Modifier.height(spacing.md))
 

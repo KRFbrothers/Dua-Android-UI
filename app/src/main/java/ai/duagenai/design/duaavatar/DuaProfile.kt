@@ -11,6 +11,7 @@ import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
@@ -191,6 +192,7 @@ fun DuaAvatarPicker(
     onSilhouetteChange: (AgentSilhouette) -> Unit,
     onSwatchChange: (AgentSwatch) -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes previewDescriptionRes: Int = R.string.avatar_preview_cd,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -204,7 +206,7 @@ fun DuaAvatarPicker(
             fill = swatchColor,
             size = 148.dp,
             shape = RectangleShape,
-            contentDescription = stringResource(R.string.avatar_preview_cd, silhouette.label, swatch.label),
+            contentDescription = stringResource(previewDescriptionRes, silhouette.label, swatch.label),
             showEyes = true,
             animateMorph = true,
             modifier = Modifier.testTag("profile_avatar_preview"),
