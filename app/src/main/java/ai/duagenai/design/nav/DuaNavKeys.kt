@@ -90,6 +90,8 @@ sealed interface DuaNavKey : NavKey {
     @Serializable data object VoiceLive : DuaNavKey
     @Serializable data object Search : DuaNavKey
     @Serializable data object Tasks : DuaNavKey
+    @Serializable data object Make : DuaNavKey
+    @Serializable data object Computers : DuaNavKey
     @Serializable data object Login : DuaNavKey
     @Serializable data object NotificationInbox : DuaNavKey
     @Serializable data object FriendGroups : DuaNavKey

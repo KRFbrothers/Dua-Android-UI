@@ -337,6 +337,9 @@ fun HomeScreen(
     onOpenVoiceLive: () -> Unit = {},
     /** Opens the Tasks screen from the Dua AI bar. */
     onOpenTasks: () -> Unit = {},
+    /** Opens the Make screen from the Dua AI bar. */
+    onOpenMake: () -> Unit = {},
+    onOpenComputers: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -607,8 +610,7 @@ fun HomeScreen(
                             modifier = Modifier.padding(bottom = if (imeOpen) spacing.lg else spacing.xs),
                         )
                         // The 3 + 1 bar (Dua AI only): this screen is Chat; Tasks,
-                        // Make and Computers have no screen yet and answer with the
-                        // coming-soon message. It steps aside while the keyboard is up.
+                        // Make and Computers open their screens. It steps aside while the keyboard is up.
                         if (!imeOpen) {
                             DuaFloatingBottomBar(
                                 selected = DuaBarDestination.Chat,
@@ -616,7 +618,8 @@ fun HomeScreen(
                                     when (it) {
                                         DuaBarDestination.Chat -> Unit
                                         DuaBarDestination.Tasks -> onOpenTasks()
-                                        else -> showComingSoon()
+                                        DuaBarDestination.Make -> onOpenMake()
+                                        DuaBarDestination.Computers -> onOpenComputers()
                                     }
                                 },
                             )

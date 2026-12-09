@@ -1182,7 +1182,7 @@
     <string name="tasks_title">Tasks</string>
     <string name="tasks_filter_today">Today</string>
     <string name="tasks_filter_all">All</string>
-    <string name="tasks_add_hint">Add a task...</string>
+    <string name="tasks_add_hint">Add a task…</string>
     <string name="tasks_add_send_cd">Add task</string>
     <string name="tasks_empty">No tasks yet. Add one below.</string>
     <string name="tasks_retry">Try again</string>
@@ -1196,4 +1196,34 @@
     <string name="tasks_age_minutes">%1$dm</string>
     <string name="tasks_age_hours">%1$dh</string>
     <string name="tasks_age_days">%1$dd</string>
+    <!-- Make screen -->
+    <string name="make_title">Make</string>
+    <string name="make_templates">Templates</string>
+    <string name="make_artifacts">Artifacts</string>
+    <string name="make_artifacts_empty">No artifacts yet. Tap + to make one.</string>
+    <string name="make_new_artifact_cd">New artifact</string>
+    <string name="make_template_use_cd">Use template: %1$s</string>
+    <string name="make_template_weekly_title">Weekly plan</string>
+    <string name="make_template_weekly_body">Turn your calendar and tasks into a plan for the week.</string>
+    <string name="make_template_weekly_prompt">Help me make a weekly plan from my calendar and tasks.</string>
+    <string name="make_template_meeting_title">Meeting brief</string>
+    <string name="make_template_meeting_body">One page on who, why and what to decide.</string>
+    <string name="make_template_meeting_prompt">Help me write a one-page meeting brief: who, why and what to decide.</string>
+    <string name="make_template_trip_title">Trip itinerary</string>
+    <string name="make_template_trip_body">Days, bookings and travel times in one place.</string>
+    <string name="make_template_trip_prompt">Help me make a trip itinerary with days, bookings and travel times.</string>
+    <string name="computers_yours">Your computers</string>
+    <string name="computers_empty">No computer linked yet.</string>
+    <string name="computers_on">On · %1$s</string>
+    <string name="computers_off">Off · %1$s</string>
+    <string name="computers_checked">Checked at %1$s · </string>
+    <string name="computers_check_again">Check again</string>
+    <string name="computers_cloud">In the cloud</string>
+    <string name="computers_cloud_name">Dua\'s own computer</string>
+    <string name="computers_cloud_status">Always on</string>
+    <string name="computers_add">Add a computer</string>
+    <plurals name="computers_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
 </resources>
