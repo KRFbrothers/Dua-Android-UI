@@ -127,6 +127,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.duaavatar.LocalProfileLook
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -605,7 +606,9 @@ internal fun PublicProfileScreen(
                         .clickable(role = Role.Button, onClickLabel = editCd, onClick = onEditProfile),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (photoPath != null) {
+                    val initial = displayName.trim().firstOrNull()?.uppercaseChar()
+                    if (photoPath != null || LocalProfileLook.current != null) {
+                        // The photo, or the avatar look chosen in Profile: the same face the dock shows.
                         ProfileOrCubeAvatar(
                             photoPath = photoPath,
                             size = sizes.listCardMin,
@@ -616,16 +619,25 @@ internal fun PublicProfileScreen(
                             modifier = Modifier
                                 .size(sizes.listCardMin)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .background(palette.primarySoft)
                                 .semantics { contentDescription = editCd },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                Icons.Outlined.Person,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(sizes.iconXxl),
-                            )
+                            if (initial != null) {
+                                Text(
+                                    text = initial.toString(),
+                                    style = DuaGenAITextStyles.screenTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.accentText,
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Outlined.Person,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(sizes.iconXxl),
+                                )
+                            }
                         }
                     }
                 }
