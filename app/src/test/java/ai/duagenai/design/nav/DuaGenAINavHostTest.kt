@@ -3667,12 +3667,13 @@ class DuaGenAINavHostTest {
     // ------------------------------------------- Profile picture sheet
 
     @Test
-    fun theProfilePictureSheetHasOnlyCameraAndGallery() {
+    fun theProfilePictureSheetHasOnlyCameraGalleryAndAvatar() {
         launch()
         openProfileFromDrawer()
         openProfilePictureSheet()
         assertVisible("Camera")
         assertVisible("Gallery")
+        assertVisible("Avatar")
         assertNotVisible("Choose cube")
         assertNotVisible("Import from Instagram")
         assertNotVisible("Import from Facebook")
