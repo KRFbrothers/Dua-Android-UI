@@ -206,7 +206,6 @@ fun DuaGenAINavHost(
     val mode = homeState.mode
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val themeMode = settingsState.themeMode
-    val profilePhotoPath = settingsState.profilePhotoPath
 
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
@@ -289,7 +288,6 @@ fun DuaGenAINavHost(
                     SidebarDrawer(
                         signedIn = sessionToken != null,
                         mode = mode,
-                        photoPath = profilePhotoPath,
                         history = remember(conversations) { conversations.map { ChatRow(it.id, it.title) } },
                         historyState = conversationsState,
                         onRetryHistory = homeViewModel::retry,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -62,12 +63,16 @@ fun DuaTopBarCircle(
     }
 }
 
-/** The name pill: 44dp tall inside a 48dp tap target (tappable only when [onClick] is set). */
+/**
+ * The name pill: 44dp tall inside a 48dp tap target (tappable only when [onClick] is set).
+ * [fillWidth] stretches it to its parent, for the sidebar's Search pill.
+ */
 @Composable
 fun DuaTitlePill(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    fillWidth: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val palette = teamilyPalette()
@@ -83,13 +88,13 @@ fun DuaTitlePill(
         contentAlignment = Alignment.CenterStart,
     ) {
         Surface(
-            modifier = Modifier.height(44.dp),
+            modifier = Modifier.height(44.dp).then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
             shape = CircleShape,
             color = palette.bgSurface,
             border = BorderStroke(1.dp, palette.chromeEdge),
         ) {
             Row(
-                modifier = Modifier.padding(start = 10.dp, end = 16.dp),
+                modifier = Modifier.padding(start = if (fillWidth) 16.dp else 10.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )
