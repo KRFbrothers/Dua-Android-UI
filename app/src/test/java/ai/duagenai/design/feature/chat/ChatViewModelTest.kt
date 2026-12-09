@@ -415,7 +415,7 @@ class ChatViewModelTest {
         val oldDuaAi = "11111111-1111-4111-8111-111111111111"
         val newUuid = "22222222-2222-4222-8222-222222222222"
         val conversations = InMemoryConversationsDataSource(
-            listOf(ConversationItem(id = oldDuaAi, title = "Dua Work", agentId = OFFICIAL_AGENT_ID)),
+            listOf(ConversationItem(id = oldDuaAi, title = "Older Dua AI chat", agentId = OFFICIAL_AGENT_ID)),
         )
         val source = ModeRecordingSource()
         val factory = viewModelFactory {
