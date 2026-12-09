@@ -1183,4 +1183,24 @@
     <string name="notifications_test_sent">Test notification &amp; Live Update sent</string>
     <string name="notifications_test_permission_needed">Allow notifications in system settings to test alerts.</string>
     <string name="notifications_test_disabled_hint">Turn on Push or Task updates above to receive notifications.</string>
+    <!-- Tasks screen (Dua AI tasks) -->
+    <string name="tasks_title">Tasks</string>
+    <string name="tasks_filter_today">Today</string>
+    <string name="tasks_filter_all">All</string>
+    <string name="tasks_add_hint">Add a task...</string>
+    <string name="tasks_add_send_cd">Add task</string>
+    <string name="tasks_empty">No tasks yet. Add one below.</string>
+    <string name="tasks_load_failed">Could not load tasks.</string>
+    <string name="tasks_add_failed">Could not add the task. Try again.</string>
+    <string name="tasks_retry">Try again</string>
+    <string name="tasks_status_queued">Queued</string>
+    <string name="tasks_status_running">Running</string>
+    <string name="tasks_status_done">Done</string>
+    <string name="tasks_status_failed">Failed</string>
+    <string name="tasks_status_stopped">Stopped</string>
+    <string name="tasks_status_timed_out">Timed out</string>
+    <string name="tasks_age_now">now</string>
+    <string name="tasks_age_minutes">%1$dm</string>
+    <string name="tasks_age_hours">%1$dh</string>
+    <string name="tasks_age_days">%1$dd</string>
 </resources>

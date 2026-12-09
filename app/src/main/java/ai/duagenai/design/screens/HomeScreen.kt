@@ -335,6 +335,8 @@ fun HomeScreen(
     onOpenCreate: (String) -> Unit = {},
     /** Opens full-screen Gemini Live voice session. */
     onOpenVoiceLive: () -> Unit = {},
+    /** Opens the Tasks screen from the Dua AI bar. */
+    onOpenTasks: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -610,7 +612,13 @@ fun HomeScreen(
                         if (!imeOpen) {
                             DuaFloatingBottomBar(
                                 selected = DuaBarDestination.Chat,
-                                onSelect = { if (it != DuaBarDestination.Chat) showComingSoon() },
+                                onSelect = {
+                                    when (it) {
+                                        DuaBarDestination.Chat -> Unit
+                                        DuaBarDestination.Tasks -> onOpenTasks()
+                                        else -> showComingSoon()
+                                    }
+                                },
                             )
                         }
                         if (sheet == ComposerSheet.Plus) {

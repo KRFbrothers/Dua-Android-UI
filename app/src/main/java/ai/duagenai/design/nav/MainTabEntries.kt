@@ -20,6 +20,7 @@ import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.screens.DuaTasksRoute
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.CreateKindScreen
@@ -75,6 +76,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             },
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
+            onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             onNewChat = { navigator.popToHome() },
             onSelectTab = navigator::navigateToTab,
@@ -185,6 +187,10 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
             build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
         )
+    }
+
+    entry<DuaNavKey.Tasks> {
+        DuaTasksRoute(onBack = navigator::popBack)
     }
 
     entry<DuaNavKey.Search> {
