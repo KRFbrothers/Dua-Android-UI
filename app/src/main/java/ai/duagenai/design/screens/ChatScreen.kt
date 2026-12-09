@@ -1108,95 +1108,24 @@ fun ChatScreen(
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (onOpenAgentProfile != null) {
-                // Every agent's thread: back · avatar + badge · name · Invite.
-                // The band is opaque so the list cannot show through the pill.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(canvas),
-                ) {
-                    AgentChatHeaderPill(
-                        agentId = chatId,
-                        name = chatTitle,
-                        onBack = onBack,
-                        onOpenProfile = onOpenAgentProfile,
-                        onInvite = onInvite,
-                        onOpenInfo = if (isOfficialAgent) ({ sheet = ComposerSheet.ChatInfo }) else null,
-                    )
-                }
-            } else TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // The official agent carries its SignalBotBadge in front of the title.
-                        if (isOfficialAgent) {
-                            PandaMark(size = 32.dp)
-                            Spacer(Modifier.width(spacing.sm))
-                        }
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = chatTitle,
-                                    style = DuaGenAITextStyles.rowTitle,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                )
-                                if (isOfficialAgent) {
-                                    Spacer(Modifier.width(4.dp))
-                                    VerifiedCheck()
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                // The green dot means "this agent is always on".
-                                // A group has no agent, so it draws no dot.
-                                if (!isGroup && isOfficialAgent) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.logoMint),
-                                    )
-                                    Spacer(Modifier.width(spacing.xs))
-                                }
-                                Text(
-                                    text = stringResource(
-                                        when {
-                                            isGroup -> R.string.chat_group_members
-                                            isOfficialAgent -> R.string.chat_agent_always_on
-                                            else -> R.string.chat_personal_subtitle
-                                        },
-                                    ),
-                                    style = DuaGenAITextStyles.meta,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    when {
-                        // Official agent: its badge is already in the title.
-                        isOfficialAgent -> Unit
-                        else -> {
-                            PandaMark(
-                                size = 32.dp,
-                                contentDescription = stringResource(R.string.cd_avatar, chatTitle),
-                                modifier = Modifier.padding(end = spacing.gutter),
-                            )
-                        }
-                    }
-                },
-                expandedHeight = 80.dp,
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = canvas,
-                    scrolledContainerColor = canvas,
-                ),
-            )
+            // Every thread (Dua AI, agents, people, groups) uses the same
+            // ChatTopBar: Back, name pill, More. Only the name changes. The
+            // band is opaque so the list cannot show through the pill.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(canvas),
+            ) {
+                AgentChatHeaderPill(
+                    agentId = chatId,
+                    name = chatTitle,
+                    onBack = onBack,
+                    onOpenProfile = onOpenAgentProfile,
+                    onInvite = if (onOpenAgentProfile != null) onInvite else null,
+                    onOpenInfo = if (isOfficialAgent) ({ sheet = ComposerSheet.ChatInfo }) else null,
+                    verified = onOpenAgentProfile != null && isOfficialAgentThread(chatId),
+                )
+            }
         },
         // The composer card. The page's own glow sits behind it, so the bar
         // draws no gradient of its own.
