@@ -141,6 +141,9 @@ data class TeamilyPalette(
     val navSelectedContent: Color,
     /** Dua Warm `surface-muted`: fill of the selected tab in the 5-tab dock. */
     val navTabFill: Color,
+    /** Dua Warm `action-black` / `on-action`: the Dua AI composer's voice and send circle. */
+    val actionBlack: Color,
+    val onAction: Color,
     val accent: Color,
     val accentHover: Color,
     val accentPressed: Color,
@@ -303,6 +306,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Selected tab label is a pale green on the real Teamily AI app (4 Dec 2026), not white.
     navSelectedContent = Color(0xFFC1F0CE),
     navTabFill = DuagenAISurfaceDarkHighest,
+    actionBlack = DuagenAIActionBlackDark,
+    onAction = DuagenAIActionBlack,
     accent = DuagenAIGreen,
     // Dark --nv-green-600 / -800 / -50 (same ramp steps as the light values).
     accentHover = Color(0xFF91D9A8),
@@ -436,6 +441,8 @@ val TeamilyLightPalette = TeamilyPalette(
     navSelected = DuagenAIGreenSoft,
     navSelectedContent = DuagenAIGreenInk,
     navTabFill = DuagenAICanvas,
+    actionBlack = DuagenAIActionBlack,
+    onAction = DuagenAIOnActionLight,
     accent = DuagenAIGreen,
     accentHover = Color(0xFF118A51),
     accentPressed = DuagenAIGreenInk,

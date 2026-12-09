@@ -66,6 +66,10 @@ val DuagenAISurface        = Color(0xFFFFFFFF)
 val DuagenAISurfaceLow     = Color(0xFFF6F8F5)
 
 // Ink (text)
+/** Dua Warm `action-black`: the voice and send circles. Light near-black, dark pale green. */
+val DuagenAIActionBlack     = Color(0xFF17201B)
+val DuagenAIActionBlackDark = Color(0xFFCBE7D2)
+val DuagenAIOnActionLight   = Color(0xFFFFFFFF)
 val DuagenAIInk            = Color(0xFF182B23)
 // Stitch DESIGN.md light on-surface-variant (6 Dec 2026).
 val DuagenAIInk2           = Color(0xFF59625D)

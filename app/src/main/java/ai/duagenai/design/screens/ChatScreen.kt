@@ -1175,6 +1175,8 @@ fun ChatScreen(
                     agentModeLabel = agentModeOptions
                         .firstOrNull { it.id == uiState.selectedMode }?.label,
                     onEmojiClick = showComingSoon,
+                    // Dua Warm composer is for Dua AI only.
+                    warm = isOfficialAgent,
                     modifier = Modifier.padding(
                         top = spacing.xs,
                         bottom = spacing.smd,

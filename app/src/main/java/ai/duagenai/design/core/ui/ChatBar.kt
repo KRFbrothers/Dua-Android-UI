@@ -143,6 +143,12 @@ fun ChatBar(
     onEmojiClick: (() -> Unit)? = null,
     /** The agent-mode chip's text (Auto, Instant, Agentic); null shows "Auto". */
     agentModeLabel: String? = null,
+    /**
+     * Dua Warm look (Dua AI only): one 56dp pill row with `+`, the field, a plain
+     * mic and a black action circle. Skills and Emoji are not shown; Skills stay
+     * in the `+` sheet.
+     */
+    warm: Boolean = false,
 ) {
     val palette = teamilyPalette()
     val focusManager = LocalFocusManager.current
@@ -225,13 +231,185 @@ fun ChatBar(
         lineHeight = 22.sp,
     )
 
+    val fieldContent: @Composable (Modifier) -> Unit = { fieldModifier ->
+            BasicTextField(
+                state = state,
+                modifier = fieldModifier
+                    .onFocusChanged { isFocused = it.isFocused },
+                enabled = enabled,
+                scrollState = scrollState,
+                textStyle = bodyStyle.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeightStyle = LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Center,
+                        trim = LineHeightStyle.Trim.None,
+                        mode = LineHeightStyle.Mode.PerLine,
+                    ),
+                ),
+                lineLimits = TextFieldLineLimits.MultiLine(
+                    minHeightInLines = 1,
+                    maxHeightInLines = 7,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = if (isMultiLine) ImeAction.Default else ImeAction.Send,
+                ),
+                onKeyboardAction = { handleSend() },
+                onTextLayout = { getResult ->
+                    getResult()?.let { lineCount = it.lineCount }
+                },
+                decorator = { innerTextField ->
+                    // A 48dp-tall box, so a tap anywhere on the first row
+                    // lands in the field and places the cursor.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (state.text.isEmpty()) {
+                            Text(
+                                text = resolvedPlaceholder,
+                                style = bodyStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
+                    }
+                },
+            )
+
+    }
+
+    val modeChip: @Composable () -> Unit = chip@{
+        val onModeClick = onAgentModeClick ?: return@chip
+                        Box(
+                            modifier = Modifier
+                                .height(48.dp)
+                                .clip(CircleShape)
+                                .clickable(enabled = enabled, role = Role.Button, onClick = onModeClick)
+                                .semantics { contentDescription = agentModeCd }
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .height(32.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.composerChip)
+                                    .padding(start = 10.dp, end = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = modeLabel,
+                                    style = bodyStyle.copy(fontSize = 15.sp),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+
+    }
+
+    val trailingControl: @Composable () -> Unit = {
+                    val actionSource = remember { MutableInteractionSource() }
+                    val trailing = when {
+                        showStop -> TrailingAction.Stop
+                        hasSendableContent -> TrailingAction.Send
+                        else -> TrailingAction.Voice
+                    }
+                    AnimatedContent(
+                        targetState = trailing,
+                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                        label = "PrimaryActionTransition",
+                    ) { target ->
+                        val (cd, clickEnabled, onClick) = when (target) {
+                            TrailingAction.Stop -> Triple(
+                                stopCd,
+                                true,
+                                {
+                                    haptics.reject()
+                                    onStop?.invoke()
+                                    Unit
+                                },
+                            )
+                            TrailingAction.Send -> Triple(sendCd, canSend, { handleSend() })
+                            TrailingAction.Voice -> Triple(
+                                voiceCd,
+                                enabled,
+                                {
+                                    haptics.virtualKey()
+                                    onVoiceMessageClick()
+                                },
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    enabled = clickEnabled,
+                                    interactionSource = actionSource,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onClick,
+                                )
+                                .semantics { contentDescription = cd },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val (fill, ink, glyph) = when (target) {
+                                TrailingAction.Stop -> Triple(
+                                    MaterialTheme.colorScheme.errorContainer,
+                                    MaterialTheme.colorScheme.onErrorContainer,
+                                    Icons.Filled.Stop,
+                                )
+                                TrailingAction.Send -> Triple(
+                                    if (warm) palette.actionBlack else palette.sendButton,
+                                    if (warm) palette.onAction else palette.sendButtonIcon,
+                                    Icons.Rounded.ArrowUpward,
+                                )
+                                TrailingAction.Voice -> Triple(
+                                    if (warm) palette.actionBlack else palette.primarySoft,
+                                    if (warm) palette.onAction else palette.primaryInk,
+                                    Icons.Rounded.GraphicEq,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(if (warm) 40.dp else 44.dp)
+                                    .clip(if (target == TrailingAction.Stop) morphShape else CircleShape)
+                                    .background(fill)
+                                    .indication(actionSource, LocalIndication.current),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = glyph,
+                                    contentDescription = null,
+                                    tint = ink,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                    }
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
         shape = containerShape,
-        color = palette.composerBg,
+        color = if (warm) palette.bgSurface else palette.composerBg,
         border = BorderStroke(1.dp, palette.chromeEdge),
+        shadowElevation = if (warm) 4.dp else 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -306,61 +484,56 @@ fun ChatBar(
                 }
             }
 
-            // Row 1 — the text field.
-            BasicTextField(
-                state = state,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 188.dp)
-                    .padding(start = 16.dp, end = 16.dp, top = 4.dp)
-                    .onFocusChanged { isFocused = it.isFocused },
-                enabled = enabled,
-                scrollState = scrollState,
-                textStyle = bodyStyle.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    lineHeightStyle = LineHeightStyle(
-                        alignment = LineHeightStyle.Alignment.Center,
-                        trim = LineHeightStyle.Trim.None,
-                        mode = LineHeightStyle.Mode.PerLine,
-                    ),
-                ),
-                lineLimits = TextFieldLineLimits.MultiLine(
-                    minHeightInLines = 1,
-                    maxHeightInLines = 7,
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(
-                    imeAction = if (isMultiLine) ImeAction.Default else ImeAction.Send,
-                ),
-                onKeyboardAction = { handleSend() },
-                onTextLayout = { getResult ->
-                    getResult()?.let { lineCount = it.lineCount }
-                },
-                decorator = { innerTextField ->
-                    // A 48dp-tall box, so a tap anywhere on the first row
-                    // lands in the field and places the cursor.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (state.text.isEmpty()) {
-                            Text(
-                                text = resolvedPlaceholder,
-                                style = bodyStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
-            )
+            if (!warm) {
+                fieldContent(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 188.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                )
+            }
 
-            // Row 2 — the toolbar.
+            // Dua Warm composer: one 56dp pill row, `+` · field · mic · action circle.
+            if (warm) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .padding(start = 4.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ComposerIconButton(
+                        icon = Icons.Outlined.Add,
+                        contentDescription = attachCd,
+                        enabled = enabled,
+                        onClick = {
+                            haptics.virtualKey()
+                            onAttachClick()
+                        },
+                    )
+                    if (onAgentModeClick != null) modeChip()
+                    fieldContent(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(max = 188.dp)
+                            .padding(horizontal = 4.dp),
+                    )
+                    if (!sending) {
+                        ComposerIconButton(
+                            icon = Icons.Outlined.Mic,
+                            contentDescription = dictateCd,
+                            enabled = enabled,
+                            onClick = {
+                                haptics.virtualKey()
+                                onDictateClick()
+                            },
+                        )
+                    }
+                    trailingControl()
+                }
+            }
+
+            if (!warm) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -390,37 +563,7 @@ fun ChatBar(
                         },
                     )
                     if (showAgentMode && onAgentModeClick != null) {
-                        Box(
-                            modifier = Modifier
-                                .height(touch)
-                                .clip(CircleShape)
-                                .clickable(enabled = enabled, role = Role.Button, onClick = onAgentModeClick)
-                                .semantics { contentDescription = agentModeCd }
-                                .padding(horizontal = 4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.composerChip)
-                                    .padding(start = 10.dp, end = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = modeLabel,
-                                    style = bodyStyle.copy(fontSize = 15.sp),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
+                        modeChip()
                         ComposerDivider()
                     }
                     if (onSkillsClick != null) {
@@ -455,86 +598,9 @@ fun ChatBar(
                         )
                     }
 
-                    val actionSource = remember { MutableInteractionSource() }
-                    val trailing = when {
-                        showStop -> TrailingAction.Stop
-                        hasSendableContent -> TrailingAction.Send
-                        else -> TrailingAction.Voice
-                    }
-                    AnimatedContent(
-                        targetState = trailing,
-                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
-                        label = "PrimaryActionTransition",
-                    ) { target ->
-                        val (cd, clickEnabled, onClick) = when (target) {
-                            TrailingAction.Stop -> Triple(
-                                stopCd,
-                                true,
-                                {
-                                    haptics.reject()
-                                    onStop?.invoke()
-                                    Unit
-                                },
-                            )
-                            TrailingAction.Send -> Triple(sendCd, canSend, { handleSend() })
-                            TrailingAction.Voice -> Triple(
-                                voiceCd,
-                                enabled,
-                                {
-                                    haptics.virtualKey()
-                                    onVoiceMessageClick()
-                                },
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .clickable(
-                                    enabled = clickEnabled,
-                                    interactionSource = actionSource,
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onClick,
-                                )
-                                .semantics { contentDescription = cd },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val (fill, ink, glyph) = when (target) {
-                                TrailingAction.Stop -> Triple(
-                                    MaterialTheme.colorScheme.errorContainer,
-                                    MaterialTheme.colorScheme.onErrorContainer,
-                                    Icons.Filled.Stop,
-                                )
-                                TrailingAction.Send -> Triple(
-                                    palette.sendButton,
-                                    palette.sendButtonIcon,
-                                    Icons.Rounded.ArrowUpward,
-                                )
-                                TrailingAction.Voice -> Triple(
-                                    palette.primarySoft,
-                                    palette.primaryInk,
-                                    Icons.Rounded.GraphicEq,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(if (target == TrailingAction.Stop) morphShape else CircleShape)
-                                    .background(fill)
-                                    .indication(actionSource, LocalIndication.current),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = glyph,
-                                    contentDescription = null,
-                                    tint = ink,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        }
-                    }
+                    trailingControl()
                 }
+            }
             }
         }
     }
