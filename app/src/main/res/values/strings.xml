@@ -66,6 +66,7 @@
     <string name="profile_picture_delete">Delete profile picture</string>
     <string name="profile_picture_camera">Camera</string>
     <string name="profile_picture_gallery">Gallery</string>
+    <string name="profile_picture_avatar">Avatar</string>
     <string name="profile_save">Save</string>
     <string name="profile_cancel">Cancel</string>
     <string name="back">Back</string>
