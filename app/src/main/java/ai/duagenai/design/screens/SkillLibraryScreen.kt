@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -352,7 +353,7 @@ fun QuickSkillsSheet(
 ) {
     val state = rememberSkillCatalogState(repository)
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -1313,7 +1314,7 @@ fun SkillDetailsSheet(
             error = (e as? ApiError)?.userMessage ?: loadFailed
         }
     }
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,

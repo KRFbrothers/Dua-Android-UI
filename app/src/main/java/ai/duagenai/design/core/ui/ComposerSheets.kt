@@ -174,7 +174,7 @@ fun QuickActionSheet(
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
 ) {
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -811,7 +811,7 @@ fun ComposerSkillsSheet(
     skills: List<SkillItem>? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -859,7 +859,7 @@ fun ComposerMcpSheet(
     onDismiss: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -933,7 +933,7 @@ fun ComposerAgentModeSheet(
     onSelectThinkingLevel: (String?) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -1037,7 +1037,7 @@ fun ComposerChatInfoSheet(
     onSelectLanguage: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,

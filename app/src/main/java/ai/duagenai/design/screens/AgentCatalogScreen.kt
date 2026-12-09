@@ -3,6 +3,7 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.duaavatar.toAgentAvatar
 import ai.duagenai.design.duaavatar.agentShapeKey
 import ai.duagenai.design.duaavatar.AvatarEditorScreen
+import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler
@@ -1108,7 +1109,7 @@ fun AgentCatalogDetailsSheet(
             error = (e as? ApiError)?.userMessage ?: loadFailed
         }
     }
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,

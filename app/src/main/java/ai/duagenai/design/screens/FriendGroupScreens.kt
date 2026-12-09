@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.data.ARTIFACT_COMMENT_MAX
@@ -204,7 +205,7 @@ fun FriendGroupsScreen(
     }
 
     if (creating) {
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { if (!busy) creating = false },
             title = { Text(stringResource(R.string.friend_groups_new)) },
             text = {
@@ -525,7 +526,7 @@ internal fun GroupMembersDialog(
         }
     }
 
-    AlertDialog(
+    DuaAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.friend_group_members)) },
         text = {

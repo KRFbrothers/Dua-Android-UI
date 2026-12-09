@@ -1,5 +1,7 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -589,7 +591,7 @@ fun ArtifactsScreen(
     // The filter sheet. Applying is immediate (a chip tap updates `filter`,
     // which recomputes the visible list) and Clear resets it.
     if (sheetOpen) {
-        ModalBottomSheet(
+        DuaSheet(
             onDismissRequest = { sheetOpen = false },
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surface,
@@ -615,7 +617,7 @@ fun ArtifactsScreen(
     val deletedMessage = stringResource(R.string.artifacts_deleted)
     val undoFailedMessage = stringResource(R.string.artifacts_undo_failed)
     pendingDelete?.let { artifact ->
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { pendingDeleteId = null },
             title = { Text(stringResource(R.string.artifacts_delete_title)) },
             text = { Text(stringResource(R.string.artifacts_delete_body, artifact.title)) },
@@ -1763,7 +1765,7 @@ internal fun ArtifactRevisionSheet(
         isLoading = false
     }
 
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
@@ -1997,7 +1999,7 @@ private fun ArtifactRenameDialog(
 ) {
     var title by rememberSaveable(artifact.id) { mutableStateOf(artifact.title) }
     val next = artifactRenameTitle(title, artifact.title)
-    AlertDialog(
+    DuaAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.artifacts_rename_title)) },
         text = {
