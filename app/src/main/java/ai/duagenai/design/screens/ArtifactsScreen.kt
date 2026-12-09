@@ -2,6 +2,7 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -756,7 +757,7 @@ internal fun SpaceHeader(
                 )
             }
         }
-        HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
+        DuaDivider()
     }
 }
 
@@ -1436,7 +1437,7 @@ private fun ArtifactContextMenu(
                 },
         )
         // The destructive action is separated from the safe ones, per M3.
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        DuaDivider()
         DropdownMenuItem(
             text = {
                 Text(

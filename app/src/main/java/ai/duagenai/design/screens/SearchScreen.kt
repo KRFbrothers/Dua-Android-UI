@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -148,7 +149,7 @@ fun SearchScreen(
             if (query.isBlank()) {
                 SearchSection(stringResource(R.string.search_quick_commands)) {
                     SearchCommand.entries.forEachIndexed { index, command ->
-                        if (index > 0) HorizontalDivider(color = scheme.outline)
+                        if (index > 0) DuaDivider()
                         val (icon, label, shortcut) = when (command) {
                             SearchCommand.NewChat -> Triple(Icons.Outlined.ChatBubbleOutline, R.string.search_cmd_new_chat, "/chat")
                             SearchCommand.VoiceLive -> Triple(Icons.Outlined.Mic, R.string.search_cmd_voice, "/voice")
@@ -178,7 +179,7 @@ fun SearchScreen(
                     )
                 }
                 shown.forEachIndexed { index, result ->
-                    if (index > 0) HorizontalDivider(color = scheme.outline)
+                    if (index > 0) DuaDivider()
                     SearchRow(
                         icon = when (result.kind) {
                             SearchKind.Chat -> Icons.Outlined.ChatBubbleOutline

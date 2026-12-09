@@ -16,6 +16,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaDivider
 import java.util.TimeZone
 import java.util.Locale
 import java.util.Date
@@ -1796,7 +1797,7 @@ private fun AgentHomeHeaderBlock(
             // header's glyph starts on the gutter, so:
             //   gutter (16) + icon (13) + xs (4) = 33dp
             val dividerInset = spacing.homeGutter + sizes.iconSection + spacing.xs
-            HorizontalDivider(
+            DuaDivider(
                 modifier = Modifier
                     .padding(
                         start = dividerInset,
@@ -1805,8 +1806,6 @@ private fun AgentHomeHeaderBlock(
                         bottom = spacing.xxs,
                     )
                     .testTag("home_section_divider"),
-                thickness = sizes.strokeHairline,
-                color = palette.border,
             )
         }
         SectionHeader(

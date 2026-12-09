@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -187,7 +188,7 @@ fun NextActionsScreen(
                         DuaCard(Modifier.fillMaxWidth()) {
                             Column {
                                 rows.forEachIndexed { index, action ->
-                                    if (index > 0) HorizontalDivider(color = scheme.outline)
+                                    if (index > 0) DuaDivider()
                                     ActionRow(
                                         action = action,
                                         checked = done[action.id] == true,

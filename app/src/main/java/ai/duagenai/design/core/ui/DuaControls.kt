@@ -65,6 +65,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.border
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -909,5 +910,18 @@ fun DuaSheet(
         containerColor = containerColor,
         dragHandle = dragHandle,
         content = content,
+    )
+}
+
+/**
+ * Dua Warm `hairline-border` rule: 1dp in the same `hairline` colour as every card and pill edge. The one
+ * divider for list rows, sheet sections and chat rules, so no screen picks its own colour or thickness.
+ */
+@Composable
+fun DuaDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        thickness = LocalDuaGenAISizes.current.strokeThin,
+        color = teamilyPalette().listCardEdge,
     )
 }

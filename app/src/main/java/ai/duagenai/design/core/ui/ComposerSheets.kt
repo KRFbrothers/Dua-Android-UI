@@ -358,10 +358,7 @@ fun QuickActionSheetContent(
                     )
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 2. Frequently used (2-column grid, 5 items)
                 Text(
@@ -419,10 +416,7 @@ fun QuickActionSheetContent(
                     Spacer(Modifier.weight(1f))
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 3. Create (Header left "Create", header right "Explore more >")
                 Row(
@@ -570,10 +564,7 @@ fun QuickActionSheetContent(
                     Spacer(Modifier.weight(3f))
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 4. Automate (Header left "Automate", header right "All automations >")
                 Row(
@@ -654,10 +645,7 @@ fun QuickActionSheetContent(
                     )
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 5. Context (2-column row, 2 items)
                 Text(

@@ -1,6 +1,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler
@@ -1268,7 +1269,7 @@ fun CreateAgentScreen(
                     .navigationBarsPadding()
                     .imePadding(),
             ) {
-                HorizontalDivider(color = DuaGenAITheme.colors.hairline)
+                DuaDivider()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
