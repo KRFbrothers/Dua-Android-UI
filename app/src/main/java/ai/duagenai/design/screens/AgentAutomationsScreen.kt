@@ -61,8 +61,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -145,26 +144,10 @@ fun AgentAutomationsScreen(
         modifier = modifier.testTag("agent_automations"),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.automation_title, state.agent.name),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    DuaIconButton(
-                        onClick = if (editing.isNotEmpty()) ({ editing = "" }) else onBack,
-                        contentDescription = stringResource(R.string.automation_back_cd),
-                        modifier = Modifier.padding(start = spacing.xs),
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            DuaSubScreenTopBar(
+                title = stringResource(R.string.automation_title, state.agent.name),
+                onBack = if (editing.isNotEmpty()) ({ editing = "" }) else onBack,
+                backContentDescription = stringResource(R.string.automation_back_cd),
             )
         },
     ) { inner ->

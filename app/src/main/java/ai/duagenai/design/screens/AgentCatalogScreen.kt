@@ -76,8 +76,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,6 +114,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 
@@ -1254,26 +1253,11 @@ fun CreateAgentScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    DuaIconButton(
-                        onClick = onCancel,
-                        contentDescription = stringResource(R.string.close),
-                        modifier = Modifier.padding(start = spacing.xs),
-                    ) {
-                        Icon(Icons.Outlined.Close, contentDescription = null)
-                    }
-                },
-                title = {
-                    Text(
-                        text = stringResource(R.string.create_agent_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
+            DuaSubScreenTopBar(
+                title = stringResource(R.string.create_agent_title),
+                onBack = onCancel,
+                backContentDescription = stringResource(R.string.close),
+                backIcon = Icons.Outlined.Close,
             )
         },
         bottomBar = {

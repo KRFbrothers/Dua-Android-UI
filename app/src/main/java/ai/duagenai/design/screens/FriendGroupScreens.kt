@@ -55,7 +55,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -115,16 +116,17 @@ fun FriendGroupsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.friend_groups_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.friend_groups_back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { creating = true }, modifier = Modifier.testTag("friend_groups_new")) {
-                        Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.friend_groups_new))
+            DuaSubScreenTopBar(
+                title = stringResource(R.string.friend_groups_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.friend_groups_back),
+                action = {
+                    DuaIconButton(
+                        onClick = { creating = true },
+                        contentDescription = stringResource(R.string.friend_groups_new),
+                        modifier = Modifier.align(Alignment.CenterEnd).testTag("friend_groups_new"),
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null)
                     }
                 },
             )
@@ -328,19 +330,29 @@ fun FriendGroupScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1) },
-                navigationIcon = {
-                    IconButton(onClick = ::back) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.friend_groups_back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showShared = true }, modifier = Modifier.testTag("friend_group_shared")) {
-                        Icon(Icons.Outlined.Folder, contentDescription = stringResource(R.string.friend_group_shared_artifacts))
-                    }
-                    IconButton(onClick = { showMembers = true }, modifier = Modifier.testTag("friend_group_members")) {
-                        Icon(Icons.Outlined.Group, contentDescription = stringResource(R.string.friend_group_members))
+            DuaSubScreenTopBar(
+                title = title,
+                onBack = ::back,
+                backContentDescription = stringResource(R.string.friend_groups_back),
+                action = {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DuaIconButton(
+                            onClick = { showShared = true },
+                            contentDescription = stringResource(R.string.friend_group_shared_artifacts),
+                            modifier = Modifier.testTag("friend_group_shared"),
+                        ) {
+                            Icon(Icons.Outlined.Folder, contentDescription = null)
+                        }
+                        DuaIconButton(
+                            onClick = { showMembers = true },
+                            contentDescription = stringResource(R.string.friend_group_members),
+                            modifier = Modifier.testTag("friend_group_members"),
+                        ) {
+                            Icon(Icons.Outlined.Group, contentDescription = null)
+                        }
                     }
                 },
             )
