@@ -168,7 +168,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         PublicProfileScreen(
-            onBack = navigator::popBack,
+            bottomBar = tabDock,
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             displayName = settingsState.profileName,
             username = settingsState.profileUsername,

@@ -532,16 +532,16 @@ internal fun ProfileListScreen(
 }
 
 /**
- * The Me tab: the signed-in user's public profile, laid out as the Stitch
- * "Me" screen on the plain background. A pushed screen with a back
- * arrow, so it carries no dock. Followers, likes and posts have no backend
+ * The Me tab: the signed-in user's public profile (Dua Warm MeScreen). A tab
+ * screen: no back arrow, the 5-tab dock ([bottomBar]) sits under it with Me
+ * selected. Followers, likes and posts have no backend
  * source yet, so the counts read 0 and the tabs show their empty card.
  */
 @Composable
 internal fun PublicProfileScreen(
-    onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    bottomBar: @Composable () -> Unit = {},
     displayName: String = "",
     username: String = "",
     agents: List<String> = emptyList(),
@@ -573,8 +573,7 @@ internal fun PublicProfileScreen(
         modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .statusBarsPadding(),
     ) {
         Row(
             modifier = Modifier
@@ -582,9 +581,6 @@ internal fun PublicProfileScreen(
                 .padding(horizontal = spacing.xs, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.settings_title))
@@ -592,7 +588,8 @@ internal fun PublicProfileScreen(
         }
         Column(
             Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(
@@ -724,6 +721,7 @@ internal fun PublicProfileScreen(
             }
             Spacer(Modifier.height(spacing.lg))
         }
+        bottomBar()
     }
 }
 
@@ -2577,13 +2575,13 @@ private fun ProfileListDark() = DuaGenAITheme(darkTheme = true) {
 @Preview(name = "Public profile — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun PublicProfileLight() = DuaGenAITheme(darkTheme = false) {
-    PublicProfileScreen(onBack = {}, onOpenSettings = {})
+    PublicProfileScreen(onOpenSettings = {})
 }
 
 @Preview(name = "Public profile — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun PublicProfileDark() = DuaGenAITheme(darkTheme = true) {
-    PublicProfileScreen(onBack = {}, onOpenSettings = {})
+    PublicProfileScreen(onOpenSettings = {})
 }
 
 @Preview(name = "Connectors — light", showBackground = true, widthDp = 390, heightDp = 844)
