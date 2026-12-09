@@ -18,15 +18,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,11 +39,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -79,7 +71,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -99,12 +90,9 @@ import androidx.graphics.shapes.circle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
 import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 
 /* ============================================================================
  *  Dua Profile — standalone Shape & Colour avatar picker.
@@ -119,14 +107,11 @@ private val AvatarInk = TeamilyLightPalette.tileInk
 /** Shapes per row in the shape grid (15 shapes = 3 rows). */
 private const val ProfileShapeColumns = 5
 
-/** Look-builder rounded-square preview card corner radius. */
-private val PreviewCardShape = RoundedCornerShape(28.dp)
-
 /**
  * The Avatar screen: a big preview, then one card with the shapes, the colours
  * and a Reset button. Done saves; Back discards.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuaProfileScreen(
     modifier: Modifier = Modifier,
@@ -136,10 +121,8 @@ fun DuaProfileScreen(
     onCancel: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
     var silhouette by rememberSaveable { mutableStateOf(initialSilhouette) }
     var swatch by rememberSaveable { mutableStateOf(initialSwatch) }
-    val swatchColor = swatch.color(palette)
 
     Scaffold(
         modifier = modifier,
@@ -186,65 +169,94 @@ fun DuaProfileScreen(
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SilhouetteAvatar(
+            DuaAvatarPicker(
                 silhouette = silhouette,
-                fill = swatchColor,
-                size = 148.dp,
-                shape = RectangleShape,
-                contentDescription = stringResource(R.string.avatar_preview_cd, silhouette.label, swatch.label),
-                showEyes = true,
-                animateMorph = true,
-                modifier = Modifier.testTag("profile_avatar_preview"),
+                swatch = swatch,
+                onSilhouetteChange = { silhouette = it },
+                onSwatchChange = { swatch = it },
             )
-            Spacer(Modifier.height(spacing.lg))
-            DuaProfileCard {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    maxItemsInEachRow = ProfileShapeColumns,
-                ) {
-                    AgentSilhouette.entries.forEach { s ->
-                        ProfileShapeCell(
-                            silhouette = s,
-                            fill = swatchColor,
-                            selected = s == silhouette,
-                            onClick = { silhouette = s },
-                        )
-                    }
-                }
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                ) {
-                    AgentSwatch.entries.filter { it != AgentSwatch.Ink }.forEach { entry ->
-                        AgentSwatchDot(
-                            swatch = entry,
-                            color = entry.color(palette),
-                            selected = entry == swatch,
-                            onClick = { swatch = entry },
-                        )
-                    }
-                }
-                HorizontalDivider(color = DuaGenAITheme.colors.hairline)
-                TextButton(
-                    onClick = {
-                        silhouette = AgentSilhouette.DEFAULT
-                        swatch = AgentSwatch.DEFAULT
-                    },
-                    modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
-                ) {
-                    Text(
-                        text = stringResource(R.string.avatar_reset),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+        }
+    }
+}
+
+/**
+ * The avatar picker: a big preview, then one card with the shapes, the
+ * colours and a Reset button. Shared by the Avatar screen and Create Agent.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DuaAvatarPicker(
+    silhouette: AgentSilhouette,
+    swatch: AgentSwatch,
+    onSilhouetteChange: (AgentSilhouette) -> Unit,
+    onSwatchChange: (AgentSwatch) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    val swatchColor = swatch.color(palette)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SilhouetteAvatar(
+            silhouette = silhouette,
+            fill = swatchColor,
+            size = 148.dp,
+            shape = RectangleShape,
+            contentDescription = stringResource(R.string.avatar_preview_cd, silhouette.label, swatch.label),
+            showEyes = true,
+            animateMorph = true,
+            modifier = Modifier.testTag("profile_avatar_preview"),
+        )
+        Spacer(Modifier.height(spacing.lg))
+        DuaProfileCard {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                maxItemsInEachRow = ProfileShapeColumns,
+            ) {
+                AgentSilhouette.entries.forEach { s ->
+                    ProfileShapeCell(
+                        silhouette = s,
+                        fill = swatchColor,
+                        selected = s == silhouette,
+                        onClick = { onSilhouetteChange(s) },
                     )
                 }
+            }
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                AgentSwatch.entries.filter { it != AgentSwatch.Ink }.forEach { entry ->
+                    AgentSwatchDot(
+                        swatch = entry,
+                        color = entry.color(palette),
+                        selected = entry == swatch,
+                        onClick = { onSwatchChange(entry) },
+                    )
+                }
+            }
+            HorizontalDivider(color = DuaGenAITheme.colors.hairline)
+            TextButton(
+                onClick = {
+                    onSilhouetteChange(AgentSilhouette.DEFAULT)
+                    onSwatchChange(AgentSwatch.DEFAULT)
+                },
+                modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.avatar_reset),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }
@@ -286,238 +298,6 @@ private fun ProfileShapeCell(
     }
 }
 
-/** Look-builder preview card with morphing silhouette, Remix pill, and Clear reset. */
-@Composable
-fun DuaProfilePreview(
-    silhouette: AgentSilhouette,
-    swatch: AgentSwatch,
-    onSilhouetteChange: (AgentSilhouette) -> Unit,
-    onSwatchChange: (AgentSwatch) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    val avatarInteraction = remember { MutableInteractionSource() }
-    val isHovered by avatarInteraction.collectIsHoveredAsState()
-    val isPressed by avatarInteraction.collectIsPressedAsState()
-    val activeFeedback = isHovered || isPressed
-    val avatarScale by animateFloatAsState(
-        targetValue = when {
-            isPressed -> 0.96f
-            isHovered -> 1.04f
-            else -> 1f
-        },
-        animationSpec = TeamilyMotion.standardSpring(),
-        label = "duaProfileAvatarScale",
-    )
-    val badgeAlpha by animateFloatAsState(
-        targetValue = if (activeFeedback) 1f else 0.92f,
-        animationSpec = tween(TeamilyMotion.durationSmall),
-        label = "duaProfileEditBadgeAlpha",
-    )
-    val ringAlpha by animateFloatAsState(
-        targetValue = if (activeFeedback) 0.45f else 0f,
-        animationSpec = tween(TeamilyMotion.durationSmall),
-        label = "duaProfileRingAlpha",
-    )
-    val swatchColor = swatch.color(palette)
-    val previewTint by animateColorAsState(
-        targetValue = swatchColor.copy(alpha = 0.16f),
-        animationSpec = tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
-        label = "duaProfilePreviewTint",
-    )
-    val allSilhouettes = remember { AgentSilhouette.entries }
-    val cycleSilhouette: () -> Unit = {
-        val nextIndex = (allSilhouettes.indexOf(silhouette) + 1) % allSilhouettes.size
-        onSilhouetteChange(allSilhouettes[nextIndex])
-    }
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(148.dp)
-                .graphicsLayer {
-                    scaleX = avatarScale
-                    scaleY = avatarScale
-                }
-                .clip(PreviewCardShape)
-                .background(MaterialTheme.colorScheme.surface)
-                .background(previewTint)
-                .border(
-                    width = if (activeFeedback) 2.dp else 1.dp,
-                    color = if (activeFeedback) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = ringAlpha)
-                    } else {
-                        MaterialTheme.colorScheme.outline
-                    },
-                    shape = PreviewCardShape,
-                )
-                .hoverable(interactionSource = avatarInteraction)
-                .clickable(
-                    interactionSource = avatarInteraction,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.create_agent_preview_click_label),
-                    onClick = cycleSilhouette,
-                )
-                .testTag("create_agent_avatar_preview"),
-            contentAlignment = Alignment.Center,
-        ) {
-            SilhouetteAvatar(
-                silhouette = silhouette,
-                fill = swatchColor,
-                size = 112.dp,
-                shape = RectangleShape,
-                contentDescription = stringResource(R.string.create_agent_preview_cd, silhouette.label, swatch.label),
-                showEyes = true,
-                animateMorph = true,
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp)
-                    .size(30.dp)
-                    .graphicsLayer { alpha = badgeAlpha }
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(
-                        width = 1.dp,
-                        color = DuaGenAITheme.colors.hairline,
-                        shape = CircleShape,
-                    )
-                    .testTag("create_agent_avatar_edit_badge"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-
-        Spacer(Modifier.height(spacing.md))
-
-        val isDefaultLook = silhouette == AgentSilhouette.DEFAULT && swatch == AgentSwatch.DEFAULT
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DuaButton(
-                variant = DuaButtonVariant.Tonal,
-                onClick = {
-                    onSilhouetteChange(allSilhouettes.filter { it != silhouette }.random(Random))
-                    onSwatchChange(AgentSwatch.entries.filter { it != swatch }.random(Random))
-                },
-                modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
-            ) {
-                Text(
-                    text = stringResource(R.string.look_remix),
-                    style = DuaGenAITextStyles.button,
-                )
-            }
-            TextButton(
-                onClick = {
-                    onSilhouetteChange(AgentSilhouette.DEFAULT)
-                    onSwatchChange(AgentSwatch.DEFAULT)
-                },
-                enabled = !isDefaultLook,
-                modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
-            ) {
-                Text(
-                    text = stringResource(R.string.look_clear),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
-    }
-}
-
-/** Card displaying the 9 profile colour swatches. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun DuaProfileColorCard(
-    swatch: AgentSwatch,
-    onSwatchChange: (AgentSwatch) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    DuaProfileSection(
-        titleRes = R.string.create_agent_color_label,
-        modifier = modifier,
-    ) {
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            AgentSwatch.entries.forEach { entry ->
-                AgentSwatchDot(
-                    swatch = entry,
-                    color = entry.color(palette),
-                    selected = entry == swatch,
-                    onClick = { onSwatchChange(entry) },
-                )
-            }
-        }
-    }
-}
-
-/** Card displaying the 15 profile shape tiles (5 per row). */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun DuaProfileShapeCard(
-    silhouette: AgentSilhouette,
-    onSilhouetteChange: (AgentSilhouette) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    DuaProfileSection(
-        titleRes = R.string.create_agent_shape_label,
-        modifier = modifier,
-    ) {
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-            maxItemsInEachRow = ProfileShapeColumns,
-        ) {
-            AgentSilhouette.entries.forEach { s ->
-                AgentShapeCell(
-                    silhouette = s,
-                    selected = s == silhouette,
-                    onClick = { onSilhouetteChange(s) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DuaProfileSection(
-    titleRes: Int,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    DuaProfileCard(modifier = modifier) {
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        content()
-    }
-}
-
 /** A padded Stitch [DuaCard] section container. */
 @Composable
 fun DuaProfileCard(
@@ -530,43 +310,6 @@ fun DuaProfileCard(
             modifier = Modifier.padding(spacing.lg),
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
             content = content,
-        )
-    }
-}
-
-/** One shape in the profile grid: a 56dp bordered look-builder tile. */
-@Composable
-private fun AgentShapeCell(
-    silhouette: AgentSilhouette,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val shapeCd = stringResource(R.string.create_agent_shape_cd, silhouette.label)
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(TeamilyShapes.lg)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerLow,
-            )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                shape = TeamilyShapes.lg,
-            )
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = shapeCd },
-        contentAlignment = Alignment.Center,
-    ) {
-        SilhouetteAvatar(
-            silhouette = silhouette,
-            fill = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
-            size = 38.dp,
-            shape = RectangleShape,
-            contentDescription = null,
-            showEyes = false,
-            animateMorph = false,
         )
     }
 }

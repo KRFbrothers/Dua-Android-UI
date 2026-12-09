@@ -13,10 +13,8 @@ import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.duaFieldColors
 import ai.duagenai.design.duaavatar.AgentSilhouette
 import ai.duagenai.design.duaavatar.AgentSwatch
+import ai.duagenai.design.duaavatar.DuaAvatarPicker
 import ai.duagenai.design.duaavatar.DuaProfileCard
-import ai.duagenai.design.duaavatar.DuaProfileColorCard
-import ai.duagenai.design.duaavatar.DuaProfilePreview
-import ai.duagenai.design.duaavatar.DuaProfileShapeCard
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
@@ -103,7 +101,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -1231,7 +1228,7 @@ fun AgentCatalogDetailsSheet(
 
 private const val CreateAgentNameMaxChars = 80
 
-/** Create Agent — uses [DuaProfilePreview], [DuaProfileColorCard], and [DuaProfileShapeCard] for avatar look. */
+/** Create Agent — the avatar look comes from the shared [DuaAvatarPicker]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateAgentScreen(
@@ -1337,24 +1334,10 @@ fun CreateAgentScreen(
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.create_agent_look_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(spacing.md))
-
-            DuaProfilePreview(
+            DuaAvatarPicker(
                 silhouette = silhouette,
                 swatch = swatch,
                 onSilhouetteChange = { silhouette = it },
-                onSwatchChange = { swatch = it },
-            )
-            Spacer(Modifier.height(spacing.md))
-
-            DuaProfileColorCard(
-                swatch = swatch,
                 onSwatchChange = { swatch = it },
             )
             Spacer(Modifier.height(spacing.md))
@@ -1455,12 +1438,6 @@ fun CreateAgentScreen(
                     )
                 }
             }
-
-            Spacer(Modifier.height(spacing.md))
-            DuaProfileShapeCard(
-                silhouette = silhouette,
-                onSilhouetteChange = { silhouette = it },
-            )
         }
     }
 }
