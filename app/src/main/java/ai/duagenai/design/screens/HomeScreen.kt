@@ -1877,8 +1877,8 @@ private fun AgentHomeHeaderBlock(
 /**
  * The floating bottom dock: a detached capsule (16dp side margin) on
  * `surfaceContainerLow` with a 1dp `outline` rim and no shadow, as in the
- * Stitch component library. Five tabs; the active one sits in a `navSelected`
- * pill, idle tabs use `onSurfaceVariant`.
+ * Dua Warm LabeledBottomBar. Five tabs; the active one sits in a `navTabFill`
+ * block with a 1dp outline, every tab uses `onSurface`.
  *
  * Internal so the nav host can hand the SAME dock to the four tab screens
  * (Agents, Discover, Memory, Artifacts) through their `bottomBar` slot.
@@ -1909,9 +1909,9 @@ internal fun HomeBottomNav(
             // sat the capsule about 12dp above the Teamily reference.
             .navigationBarsPadding()
             .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xs),
-        // Stitch component library: surface-container-low with a 1dp outline, no shadow.
+        // Dua Warm LabeledBottomBar: `surface-card` capsule, hairline border.
         shape = TeamilyShapes.capsule,
-        color = scheme.surfaceContainerLow,
+        color = palette.bgSurface,
         border = BorderStroke(sizes.strokeThin, scheme.outline),
     ) {
         val haptics = rememberDuaHaptics()
@@ -1929,8 +1929,9 @@ internal fun HomeBottomNav(
                 } else {
                     tabLabel
                 }
-                val tint = if (active) palette.navSelectedContent
-                else scheme.onSurfaceVariant
+                // Dua Warm: no colour swap, every tab is `text-primary`; the
+                // selected one gets a muted block, an outline and a bold label.
+                val tint = scheme.onSurface
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center,
@@ -1968,7 +1969,13 @@ internal fun HomeBottomNav(
                                 .matchParentSize()
                                 .padding(horizontal = spacing.xs, vertical = spacing.sm)
                                 .clip(TeamilyShapes.capsule)
-                                .background(if (active) palette.navSelected else Color.Transparent)
+                                .background(if (active) palette.navTabFill else Color.Transparent)
+                                .then(
+                                    if (active) {
+                                        // `active-border-tab`: text-primary at 55%.
+                                        Modifier.border(sizes.strokeThin, scheme.onSurface.copy(alpha = 0.55f), TeamilyShapes.capsule)
+                                    } else Modifier,
+                                )
                                 .indication(interaction, LocalIndication.current),
                         )
                         Column(
