@@ -1,6 +1,7 @@
 package ai.duagenai.design.nav
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -5242,8 +5243,8 @@ class DuaGenAINavHostTest {
 
         assertVisible("Q4 Planning")
         assertNotVisible("Webpage Developer")
-        // The group's own subtitle, not the agent claim.
-        assertVisible("Group · members")
+        // A group has no agent menu: the shared ChatTopBar shows no More button.
+        compose.onNodeWithContentDescription("More").assertDoesNotExist()
         assertNotVisible(CHAT_MARKER)
     }
 
@@ -5264,16 +5265,18 @@ class DuaGenAINavHostTest {
 
         assertNotVisible(CHAT_MARKER)
         assertNotVisible("Invite")
-        assertVisible("Group · members")
+        assertVisible("Q4 Planning")
+        compose.onNodeWithContentDescription("More").assertDoesNotExist()
     }
 
-    /** A person's or group's thread keeps the plain header: no pill, no Invite. */
+    /** A person's thread uses the shared ChatTopBar with no agent menu: no Invite, no More. */
     @Test
     fun aPersonsThreadHasNoAgentPill() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_david_park" })
-        assertVisible("Personal chat")
+        assertVisible("David Park")
         assertNotVisible("Invite")
+        compose.onNodeWithContentDescription("More").assertDoesNotExist()
     }
 
     /** Invite in the header's More menu opens New Group with that agent selected. */
