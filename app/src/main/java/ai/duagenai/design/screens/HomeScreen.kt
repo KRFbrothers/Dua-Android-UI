@@ -170,8 +170,6 @@ import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaSearchField
-import ai.duagenai.design.core.ui.DuaSegment
-import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
@@ -180,6 +178,7 @@ import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaBarDestination
 import ai.duagenai.design.core.ui.DuaFloatingBottomBar
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaModeToggle
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
@@ -844,9 +843,13 @@ private fun HomeTopBar(
             Icon(Icons.Filled.Menu, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
 
-        ModeToggle(
+        DuaModeToggle(
             mode = mode,
             onModeChange = onModeChange,
+            label = { it.label },
+            // Each cell keeps its own "<mode> mode" description: the visible "Dua" /
+            // "Agent" text also appears in the drawer, so this tells them apart.
+            contentDescription = { stringResource(R.string.home_mode_cd, it.label) },
             modifier = Modifier.weight(1f),
         )
 
@@ -870,31 +873,6 @@ private fun HomeTopBar(
     }
 }
 
-/**
- * The Dua | Agent segmented control.
- *
- * A two-cell pill: `surfaceVariant` track, `surface` selected cell, brand ink for
- * the active label. The reference's track is a light grey and the selected cell
- * is white — which is exactly what these two M3 slots resolve to in both themes.
- */
-@Composable
-private fun ModeToggle(
-    mode: HomeMode,
-    onModeChange: (HomeMode) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // Each cell keeps its own "<mode> mode" description: the visible "Dua" /
-    // "Agent" text also appears in the drawer, so this is what tells them apart.
-    val segments = HomeMode.entries.map { entry ->
-        DuaSegment(label = entry.label, contentDescription = stringResource(R.string.home_mode_cd, entry.label))
-    }
-    DuaSegmentedControl(
-        segments = segments,
-        selectedIndex = HomeMode.entries.indexOf(mode),
-        onSelect = { onModeChange(HomeMode.entries[it]) },
-        modifier = modifier,
-    )
-}
 
 
 

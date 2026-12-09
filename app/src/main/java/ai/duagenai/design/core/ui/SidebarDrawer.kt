@@ -404,24 +404,15 @@ private fun DrawerModeToggle(
     onModeChange: (HomeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val segments = HomeMode.entries.map { entry ->
-        DuaSegment(
-            label = stringResource(
-                if (entry == HomeMode.Dua) R.string.drawer_switch_to_dua else R.string.drawer_switch_to_agent,
-            ),
-            contentDescription = stringResource(
-                if (entry == HomeMode.Dua) {
-                    R.string.drawer_switch_to_dua_talkback
-                } else {
-                    R.string.drawer_switch_to_agent_talkback
-                },
-            ),
-        )
-    }
-    DuaSegmentedControl(
-        segments = segments,
-        selectedIndex = HomeMode.entries.indexOf(mode),
-        onSelect = { onModeChange(HomeMode.entries[it]) },
+    DuaModeToggle(
+        mode = mode,
+        onModeChange = onModeChange,
+        label = { stringResource(if (it == HomeMode.Dua) R.string.drawer_switch_to_dua else R.string.drawer_switch_to_agent) },
+        contentDescription = {
+            stringResource(
+                if (it == HomeMode.Dua) R.string.drawer_switch_to_dua_talkback else R.string.drawer_switch_to_agent_talkback,
+            )
+        },
         modifier = modifier,
     )
 }
