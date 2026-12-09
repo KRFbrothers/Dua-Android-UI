@@ -5136,7 +5136,8 @@ class DuaGenAINavHostTest {
     fun duaAgentThreadHeaderWorkspaceOpensTheWorkspace() {
         openAgentThread()
         assertVisibleDescCount("Verified", 1)
-        assertVisible("Invite")
+        // Invite now lives in the More menu of the header (Dua Warm ChatTopBar).
+        assertVisibleDescCount("More", 1)
         clickVisibleText(DUA_AI_TITLE)
         assertEquals(DuaNavKey.AgentProfile(AGENT_CHAT_ID, DUA_AI_TITLE), currentKey())
         compose.onNodeWithContentDescription("Open agent workspace").performClick()
@@ -5172,7 +5173,7 @@ class DuaGenAINavHostTest {
     fun aRegularAgentsHeaderOpensItsOwnProfile() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
-        assertVisible("Invite")
+        assertVisibleDescCount("More", 1)
         assertVisible(AGENT_COMPOSER_HINT)
         clickVisibleText("Webpage Developer")
 
@@ -5275,11 +5276,12 @@ class DuaGenAINavHostTest {
         assertNotVisible("Invite")
     }
 
-    /** Invite in the pill opens New Group with that agent selected. */
+    /** Invite in the header's More menu opens New Group with that agent selected. */
     @Test
     fun theHeaderInviteOpensThatAgentsNewGroup() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
+        compose.onNodeWithContentDescription("More").performClick()
         compose.onNodeWithText("Invite").performClick()
         compose.waitForIdle()
         val newGroupKey = currentKey() as DuaNavKey.AgentNewGroup
