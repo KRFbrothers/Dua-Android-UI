@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-      Adaptive-icon background. Solid dark sampled from the panda photo
-      wallpaper (average of the near-black floral, #0F1010). Chosen over
-      the previous Teamily bgCanvas (#1D2220) and Dua green (#087C45) so
-      the floral around the ears blends into the tile instead of leaving
-      a halo.
-    -->
-    <color name="ic_launcher_background">#0F1010</color>
+    <!-- Adaptive-icon background: the Dua Warm light canvas, so the ink dot reads as black on white. -->
+    <color name="ic_launcher_background">#F6F8F5</color>
+    <!-- The dot on the launcher icon: Dua Warm action-black (light). -->
+    <color name="ic_launcher_ink">#17201B</color>
 </resources>
