@@ -587,6 +587,7 @@ fun HomeScreen(
                             },
                             onVoiceMessageClick = onOpenVoiceLive,
                             voiceContentDescription = voiceInputCd,
+                            warm = true,
                             contextChips = duaAttachments.map { it.chipLabel },
                             onDismissChip = { label ->
                                 duaAttachments = duaAttachments.filterNot { it.chipLabel == label }
