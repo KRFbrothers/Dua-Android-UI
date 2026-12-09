@@ -411,8 +411,8 @@ fun AgentChatHeaderPill(
     agentId: String,
     name: String,
     onBack: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onInvite: () -> Unit,
+    onOpenProfile: (() -> Unit)?,
+    onInvite: (() -> Unit)?,
     modifier: Modifier = Modifier,
     verified: Boolean = isOfficialAgentThread(agentId),
     /** Opens the chat info drawer; null (every thread but Dua AI) shows no info button. */
@@ -461,7 +461,11 @@ fun AgentChatHeaderPill(
                 .weight(1f, fill = false)
                 .heightIn(min = 48.dp)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = profileLabel, onClick = onOpenProfile),
+                .then(
+                    if (onOpenProfile != null) {
+                        Modifier.clickable(role = Role.Button, onClickLabel = profileLabel, onClick = onOpenProfile)
+                    } else Modifier,
+                ),
             contentAlignment = Alignment.CenterStart,
         ) {
             Surface(
@@ -493,8 +497,9 @@ fun AgentChatHeaderPill(
         }
         Spacer(Modifier.weight(1f))
         // More: Invite, and Chat info on the Dua AI thread. No other action
-        // is listed because no other action exists yet.
-        Box {
+        // is listed because no other action exists yet. A person or group
+        // thread has neither, so it shows no More button.
+        if (onInvite != null || onOpenInfo != null) Box {
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -516,10 +521,12 @@ fun AgentChatHeaderPill(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
             ) {
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(inviteLabel) },
-                    onClick = { menuOpen = false; onInvite() },
-                )
+                if (onInvite != null) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(inviteLabel) },
+                        onClick = { menuOpen = false; onInvite() },
+                    )
+                }
                 if (onOpenInfo != null) {
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text(infoLabel) },
