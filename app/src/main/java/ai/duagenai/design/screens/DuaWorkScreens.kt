@@ -423,103 +423,109 @@ fun AgentChatHeaderPill(
     val inviteLabel = stringResource(R.string.agent_invite)
     val profileLabel = stringResource(R.string.agent_open_profile, name)
     val infoLabel = stringResource(R.string.chat_info_cd)
-    val pillShape = RoundedCornerShape(28.dp)
+    val moreLabel = stringResource(R.string.chat_more_cd)
     val ink = MaterialTheme.colorScheme.onSurface
+    var menuOpen by remember { mutableStateOf(false) }
 
-    Surface(
+    // Dua Warm ChatTopBar: Back circle, name pill with the mascot, More circle.
+    // The `surface-card` pieces carry a hairline; the 44dp visuals sit in 48dp
+    // tap targets.
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(56.dp),
-        shape = pillShape,
-        color = palette.composerBg,
-        border = BorderStroke(1.dp, palette.chromeEdge),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onBack)
+                .semantics { contentDescription = backLabel },
+            contentAlignment = Alignment.Center,
         ) {
-            // Back: a bare 24dp chevron in a 48dp target, no circle of its own.
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = CircleShape,
+                color = palette.bgSurface,
+                border = BorderStroke(1.dp, palette.chromeEdge),
+            ) {
+                Box(contentAlignment = Alignment.Center) { AgentIcon("back", 24.dp, ink) }
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        // Name pill: one tap target that opens the agent's profile.
+        Box(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .heightIn(min = 48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = profileLabel, onClick = onOpenProfile),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Surface(
+                modifier = Modifier.height(44.dp),
+                shape = CircleShape,
+                color = palette.bgSurface,
+                border = BorderStroke(1.dp, palette.chromeEdge),
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 10.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PandaMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (verified) {
+                        Spacer(Modifier.width(4.dp))
+                        VerifiedCheck()
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        // More: Invite, and Chat info on the Dua AI thread. No other action
+        // is listed because no other action exists yet.
+        Box {
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onBack)
-                    .semantics { contentDescription = backLabel },
+                    .clickable(role = Role.Button) { menuOpen = true }
+                    .semantics { contentDescription = moreLabel },
                 contentAlignment = Alignment.Center,
             ) {
-                AgentIcon("back", 24.dp, ink)
-            }
-
-            // Avatar + name: one tap target that opens the agent's profile.
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = profileLabel,
-                        onClick = onOpenProfile,
-                    )
-                    .padding(end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PandaMark(size = 32.dp, contentDescription = stringResource(R.string.cd_avatar, name))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                    ),
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (verified) {
-                    Spacer(Modifier.width(4.dp))
-                    VerifiedCheck()
-                }
-            }
-
-            // Chat info (Dua AI thread only): the drawer with the reply language.
-            if (onOpenInfo != null) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onOpenInfo)
-                        .semantics { contentDescription = infoLabel },
-                    contentAlignment = Alignment.Center,
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = CircleShape,
+                    color = palette.bgSurface,
+                    border = BorderStroke(1.dp, palette.chromeEdge),
                 ) {
-                    AgentIcon("more", 24.dp, ink)
+                    Box(contentAlignment = Alignment.Center) { AgentIcon("more", 24.dp, ink) }
                 }
             }
-
-            // Invite: plain bold text, as in Teamily, in a 48dp target.
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .widthIn(min = 48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .clickable(role = Role.Button, onClick = onInvite)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
+            androidx.compose.material3.DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
             ) {
-                Text(
-                    text = inviteLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                    ),
-                    color = ink,
-                    maxLines = 1,
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(inviteLabel) },
+                    onClick = { menuOpen = false; onInvite() },
                 )
+                if (onOpenInfo != null) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(infoLabel) },
+                        onClick = { menuOpen = false; onOpenInfo() },
+                    )
+                }
             }
         }
     }

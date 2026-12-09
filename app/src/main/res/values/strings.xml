@@ -87,6 +87,7 @@
     <string name="chat_agent_mode_cd">Agent mode</string>
     <string name="chat_thinking_level_cd">Thinking level</string>
     <string name="chat_info_cd">Chat info</string>
+    <string name="chat_more_cd">More</string>
     <string name="chat_mention_tag">@%1$s</string>
     <string name="chat_info_title">Chat info</string>
     <string name="chat_reply_language">Reply language</string>
