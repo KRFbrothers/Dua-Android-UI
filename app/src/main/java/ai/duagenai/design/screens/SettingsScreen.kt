@@ -1363,7 +1363,7 @@ internal fun FriendCircleDialog(
             title = { Text(stringResource(R.string.friend_circle_remove_title)) },
             text = { Text(stringResource(R.string.friend_circle_remove_body)) },
             confirmButton = {
-                TextButton(onClick = {
+                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
                     pendingRemove = null
                     launchCall {
                         invitesDataSource.removeMember(removing)
@@ -1372,7 +1372,7 @@ internal fun FriendCircleDialog(
                 }) { Text(stringResource(R.string.friend_circle_remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRemove = null }) { Text(stringResource(R.string.action_cancel)) }
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingRemove = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }

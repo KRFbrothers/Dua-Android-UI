@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
@@ -1122,7 +1123,7 @@ internal fun ConnectorsScreen(
             confirmButton = {
                 val snackbarMessage = stringResource(R.string.connectors_disconnected_snackbar)
                 val undoLabel = stringResource(R.string.undo)
-                TextButton(onClick = {
+                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
                     confirm = false
                     val snapshot = rows
                     onChange(rows.map { it.copy(connected = false) })
@@ -1137,7 +1138,7 @@ internal fun ConnectorsScreen(
                 }) { Text(stringResource(R.string.connectors_disconnect_all)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

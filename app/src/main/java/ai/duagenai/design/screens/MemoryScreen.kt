@@ -667,7 +667,7 @@ fun MemoryScreen(
             title = { Text(stringResource(R.string.memory_delete_title)) },
             text = { Text(stringResource(R.string.memory_delete_body, memory.title)) },
             confirmButton = {
-                TextButton(
+                DuaButton(variant = DuaButtonVariant.Destructive,
                     onClick = {
                         pendingDeleteId = null
                         // The ONE delete + undo + failure flow, shared with
@@ -680,7 +680,7 @@ fun MemoryScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteId = null }) {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingDeleteId = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

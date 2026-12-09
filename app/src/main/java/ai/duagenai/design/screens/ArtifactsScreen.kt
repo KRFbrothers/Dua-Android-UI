@@ -622,7 +622,7 @@ fun ArtifactsScreen(
             title = { Text(stringResource(R.string.artifacts_delete_title)) },
             text = { Text(stringResource(R.string.artifacts_delete_body, artifact.title)) },
             confirmButton = {
-                TextButton(
+                DuaButton(variant = DuaButtonVariant.Destructive,
                     onClick = {
                         // The ONE delete path: the context menu's Delete and the
                         // swipe both land here, so there is no duplicate logic to
@@ -639,7 +639,7 @@ fun ArtifactsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteId = null }) {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingDeleteId = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
