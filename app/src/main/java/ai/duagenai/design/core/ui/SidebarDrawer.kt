@@ -94,7 +94,7 @@ import ai.duagenai.design.screens.ListLoadingState
  *    settings circle · Search pill · new-chat circle
  *
  *  Reused instead of re-implemented: [ChatRow] for history (the same list Home
- *  renders) and the shared [DuaTopBarCircle] / [DuaTitlePill]. A `surface-card`
+ *  renders) and the shared [DuaIconButton] / [DuaTitlePill]. A `surface-card`
  *  sheet with a hairline edge; there is no close X (scrim, swipe and system
  *  Back close it).
  * ==========================================================================*/
@@ -332,7 +332,7 @@ fun SidebarDrawer(
                     val settingsLabel = stringResource(
                         if (signedIn) R.string.drawer_settings_signed_in_cd else R.string.drawer_settings_signed_out_cd,
                     )
-                    DuaTopBarCircle(onClick = onOpenProfile, contentDescription = settingsLabel) {
+                    DuaIconButton(onClick = onOpenProfile, contentDescription = settingsLabel) {
                         Icon(
                             Icons.Outlined.Settings,
                             contentDescription = null,

@@ -24,56 +24,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.R
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
  * Dua Warm top-bar pieces shared by the chat header and the Agent home bar:
- * a 44dp `surface-card` circle with a hairline (green when [filled]) inside a
- * 48dp tap target, and the name pill.
+ * the name pill. Circle buttons are [DuaIconButton] (44dp `surface-card` circle with a
+ * hairline inside a 48dp tap target, green when `primary`).
  */
-@Composable
-fun DuaTopBarCircle(
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    filled: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val palette = teamilyPalette()
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            modifier = Modifier.size(44.dp),
-            shape = CircleShape,
-            color = if (filled) scheme.primary else palette.bgSurface,
-            border = if (filled) null else BorderStroke(1.dp, palette.chromeEdge),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(
-                    LocalContentColor provides if (filled) scheme.onPrimary else scheme.onSurface,
-                ) { content() }
-            }
-        }
-    }
-}
 
 /**
  * The name pill: 44dp tall inside a 48dp tap target (tappable only when [onClick] is set).
@@ -134,7 +98,7 @@ fun DuaSubScreenTopBar(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        DuaTopBarCircle(
+        DuaIconButton(
             onClick = onBack,
             contentDescription = stringResource(R.string.back),
             modifier = Modifier

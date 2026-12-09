@@ -2,7 +2,7 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaTopBarCircle
+import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +74,7 @@ fun DuaComputersScreen(
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                DuaTopBarCircle(
+                DuaIconButton(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
                     modifier = Modifier.align(Alignment.CenterStart),
