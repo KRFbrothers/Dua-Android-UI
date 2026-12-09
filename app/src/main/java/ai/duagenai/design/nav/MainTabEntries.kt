@@ -20,7 +20,9 @@ import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.screens.DuaMakeScreen
 import ai.duagenai.design.screens.DuaTasksRoute
+import ai.duagenai.design.screens.MakeTemplates
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.CreateKindScreen
@@ -77,6 +79,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
+            onOpenMake = { navigator.navigate(DuaNavKey.Make) },
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             onNewChat = { navigator.popToHome() },
             onSelectTab = navigator::navigateToTab,
@@ -186,6 +189,26 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onSignIn = { navigator.navigate(DuaNavKey.Settings) },
             imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
             build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
+        )
+    }
+
+    entry<DuaNavKey.Make> {
+        val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val artifacts = (artifactsState.loadState as? ArtifactsUiState.Loaded)?.artifacts.orEmpty()
+        val urlOpener = rememberUrlOpener()
+        val newArtifactPrompt = stringResource(R.string.agent_artifacts_new_prompt)
+        val templatePrompts = MakeTemplates.associate { it.id to stringResource(it.promptRes) }
+        DuaMakeScreen(
+            artifacts = artifacts,
+            onBack = navigator::popBack,
+            onTemplate = { template -> navigator.openNewDuaChat(initialMessage = templatePrompts[template.id]) },
+            onArtifact = { artifact ->
+                val chatId = artifact.conversationId
+                if (!urlOpener.open(artifact.url) && chatId != null) {
+                    navigator.openChat(chatId, artifact.title)
+                }
+            },
+            onNewArtifact = { navigator.openNewDuaChat(initialMessage = newArtifactPrompt) },
         )
     }
 

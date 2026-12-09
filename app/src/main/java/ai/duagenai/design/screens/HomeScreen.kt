@@ -337,6 +337,8 @@ fun HomeScreen(
     onOpenVoiceLive: () -> Unit = {},
     /** Opens the Tasks screen from the Dua AI bar. */
     onOpenTasks: () -> Unit = {},
+    /** Opens the Make screen from the Dua AI bar. */
+    onOpenMake: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -616,6 +618,7 @@ fun HomeScreen(
                                     when (it) {
                                         DuaBarDestination.Chat -> Unit
                                         DuaBarDestination.Tasks -> onOpenTasks()
+                                        DuaBarDestination.Make -> onOpenMake()
                                         else -> showComingSoon()
                                     }
                                 },

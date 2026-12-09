@@ -1201,4 +1201,20 @@
     <string name="tasks_age_minutes">%1$dm</string>
     <string name="tasks_age_hours">%1$dh</string>
     <string name="tasks_age_days">%1$dd</string>
+    <!-- Make screen -->
+    <string name="make_title">Make</string>
+    <string name="make_templates">Templates</string>
+    <string name="make_artifacts">Artifacts</string>
+    <string name="make_artifacts_empty">No artifacts yet. Tap + to make one.</string>
+    <string name="make_new_artifact_cd">New artifact</string>
+    <string name="make_template_use_cd">Use template: %1$s</string>
+    <string name="make_template_weekly_title">Weekly plan</string>
+    <string name="make_template_weekly_body">Turn your calendar and tasks into a plan for the week.</string>
+    <string name="make_template_weekly_prompt">Help me make a weekly plan from my calendar and tasks.</string>
+    <string name="make_template_meeting_title">Meeting brief</string>
+    <string name="make_template_meeting_body">One page on who, why and what to decide.</string>
+    <string name="make_template_meeting_prompt">Help me write a one-page meeting brief: who, why and what to decide.</string>
+    <string name="make_template_trip_title">Trip itinerary</string>
+    <string name="make_template_trip_body">Days, bookings and travel times in one place.</string>
+    <string name="make_template_trip_prompt">Help me make a trip itinerary with days, bookings and travel times.</string>
 </resources>
