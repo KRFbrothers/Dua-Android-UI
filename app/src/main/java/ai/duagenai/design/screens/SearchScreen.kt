@@ -6,7 +6,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaSearchField
-import ai.duagenai.design.core.ui.DuaTopBarCircle
+import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -110,7 +110,7 @@ fun SearchScreen(
             Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DuaTopBarCircle(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(24.dp))
             }
             DuaSearchField(
