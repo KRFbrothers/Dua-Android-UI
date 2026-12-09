@@ -25,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 /** The four destinations of the Dua AI floating bar: three in the capsule, [Computers] detached. */
 enum class DuaBarDestination(@StringRes val labelRes: Int, val icon: ImageVector) {
     Chat(R.string.dua_bar_chat, Icons.AutoMirrored.Outlined.Chat),
-    Tasks(R.string.dua_bar_tasks, Icons.Outlined.TaskAlt),
+    Tasks(R.string.dua_bar_tasks, Icons.Outlined.Checklist),
     Make(R.string.dua_bar_make, Icons.Outlined.EditNote),
     Computers(R.string.dua_bar_computers, Icons.Outlined.Computer),
 }
