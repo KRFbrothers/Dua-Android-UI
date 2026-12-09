@@ -1,6 +1,8 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
+import androidx.compose.ui.graphics.Color
+import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -674,4 +676,41 @@ fun DuaModeToggle(
         onSelect = { onModeChange(HomeMode.entries[it]) },
         modifier = modifier,
     )
+}
+
+/**
+ * A circular avatar with an optional green mini-badge at its bottom-end.
+ * The badge is ringed in [ring] (the surface behind it) so it reads as a badge.
+ */
+@Composable
+fun DuaBadgedAvatar(
+    ring: Color,
+    miniBadge: Boolean,
+    size: Dp,
+    mini: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    // The default badge is resolved HERE, not in the parameter list: a default
+    // argument cannot read a composition local, so `sizes` is not in scope
+    // there. Null means "use the standard badge".
+    val badge: @Composable () -> Unit = mini ?: { DuaMark(size = sizes.avatarBadge) }
+    val badgeSize = if (size > sizes.controlButton) sizes.avatarBadgeLg else sizes.avatarBadgeSm
+    Box(Modifier.size(size + spacing.xs)) {
+        Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
+        if (miniBadge) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(badgeSize)
+                    .clip(CircleShape)
+                    .background(ring)
+                    .padding(spacing.xxxs),
+                contentAlignment = Alignment.Center,
+            ) {
+                badge()
+            }
+        }
+    }
 }

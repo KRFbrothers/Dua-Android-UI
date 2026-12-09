@@ -177,6 +177,7 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaBarDestination
 import ai.duagenai.design.core.ui.DuaFloatingBottomBar
+import ai.duagenai.design.core.ui.DuaBadgedAvatar
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaModeToggle
 import ai.duagenai.design.core.ui.DuaTitlePill
@@ -1331,7 +1332,7 @@ internal fun DuaAiHeroCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The verified check sits next to the name (Fareed, 9 Dec), not on the avatar.
-            ChatAvatar(
+            DuaBadgedAvatar(
                 ring = palette.cardHeroColor,
                 miniBadge = false,
                 size = sizes.avatarList,
@@ -1365,43 +1366,6 @@ internal fun DuaAiHeroCard(
             // No timestamp: the card has no real last-message time yet, and a
             // fixed sample time ("0:02") would show fake data. Add it back on
             // the title line once the backend sends Dua AI's last message.
-        }
-    }
-}
-
-/**
- * A circular avatar with an optional green mini-badge at its bottom-end.
- * The badge is ringed in [ring] (the surface behind it) so it reads as a badge.
- */
-@Composable
-private fun ChatAvatar(
-    ring: Color,
-    miniBadge: Boolean,
-    size: Dp,
-    mini: (@Composable () -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-    // The default badge is resolved HERE, not in the parameter list: a default
-    // argument cannot read a composition local, so `sizes` is not in scope
-    // there. Null means "use the standard badge".
-    val badge: @Composable () -> Unit = mini ?: { DuaMark(size = sizes.avatarBadge) }
-    val badgeSize = if (size > sizes.controlButton) sizes.avatarBadgeLg else sizes.avatarBadgeSm
-    Box(Modifier.size(size + spacing.xs)) {
-        Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
-        if (miniBadge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(badgeSize)
-                    .clip(CircleShape)
-                    .background(ring)
-                    .padding(spacing.xxxs),
-                contentAlignment = Alignment.Center,
-            ) {
-                badge()
-            }
         }
     }
 }
@@ -1781,7 +1745,7 @@ private fun AgentHomeList(
                             time = formatChatTime(item.lastMessageAt),
                             onClick = { onOpenListedChat(item.id, item.title) },
                         ) {
-                            ChatAvatar(
+                            DuaBadgedAvatar(
                                 ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
                                 miniBadge = false,
                                 size = sizes.avatarList,
@@ -1840,7 +1804,7 @@ private fun AgentHomeHeaderBlock(
                         time = formatChatTime(item.lastMessageAt),
                         onClick = { onOpenListedChat(item.id, item.title) },
                     ) {
-                        ChatAvatar(
+                        DuaBadgedAvatar(
                             ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
                             miniBadge = false,
                             size = sizes.avatarList,
