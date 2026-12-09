@@ -2043,7 +2043,7 @@ private fun TabGlyph(
             }
             return
         }
-        ProfileOrCubeAvatar(
+        DuaAvatar(
             photoPath = userPhotoPath,
             size = sizes.iconLg,
             contentDescription = null,

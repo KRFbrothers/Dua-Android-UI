@@ -10,6 +10,15 @@ import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.duaavatar.DuaProfileAvatar
+import ai.duagenai.design.duaavatar.LocalProfileLook
+import android.graphics.Bitmap
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -74,7 +83,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
@@ -501,59 +509,56 @@ fun DuaChip(
 }
 
 /**
- * The one agent avatar from the Stitch component library: a circle in one of
- * the palette's soft tints, picked from [seed] so the same agent always gets
- * the same colour, holding the robot glyph. With [initials] it is the pale
- * green monogram circle ("FR") instead. With [avatar] (an agent's `look:` value or a small
- * `data:image/` picture from the backend) it is that character or picture instead; an empty or
- * unreadable [avatar] changes nothing. [modifier] is applied last so a ring (`border`) draws over the fill.
+ * The one avatar in the app, in two kinds. For an agent, pass its [seed]: its `look:` value (the Dua Bot) or a
+ * small `data:image/` picture from [avatar] shows, and with neither the Dua Bot of that seed shows, so the same
+ * agent always looks the same. For the user, leave [seed] out: the saved photo at [photoPath] shows, else the
+ * silhouette chosen in Profile, else the default mark. [modifier] is applied last so a ring (`border`) draws over it.
  */
 @Composable
 fun DuaAvatar(
-    seed: String,
     size: Dp,
     modifier: Modifier = Modifier,
-    initials: String? = null,
+    seed: String? = null,
     avatar: String? = null,
+    photoPath: String? = null,
+    /** Bumped on every photo save/clear, so a replaced file always reloads. */
+    photoVersion: Long = 0L,
+    contentDescription: String? = null,
 ) {
     val look = remember(avatar) { AgentLook.parse(avatar) }
     val picture = remember(avatar) { if (AgentLook.isPicture(avatar)) decodeAvatarPicture(avatar) else null }
-    val palette = teamilyPalette()
-    val scheme = MaterialTheme.colorScheme
-    val tints = palette.avatarTints
-    val fill = if (initials != null) scheme.primaryContainer else tints[Math.floorMod(seed.hashCode(), tints.size)]
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(fill)
-            .then(modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (look != null) {
-            DuaBotAvatar(look = look, size = size)
-        } else if (picture != null) {
-            Image(
-                bitmap = picture,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(size),
-            )
-        } else if (initials != null) {
-            Text(
-                text = initials,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onPrimaryContainer,
-                maxLines = 1,
-            )
-        } else {
-            Icon(
-                Icons.Outlined.SmartToy,
-                contentDescription = null,
-                tint = palette.tileInk,
-                modifier = Modifier.size(size * 0.5f),
-            )
+    // Decoded off the main thread and downsampled, keyed on path AND version so a new photo always reloads.
+    val photo by produceState<Bitmap?>(initialValue = null, photoPath, photoVersion) {
+        value = photoPath?.let { path -> withContext(Dispatchers.IO) { SettingsStore.decodeSampledFile(path) } }
+    }
+    val described = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
+    val bitmap = photo
+    val profileLook = LocalProfileLook.current
+    when {
+        bitmap != null -> Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
+        )
+        seed == null && profileLook != null ->
+            DuaProfileAvatar(look = profileLook, size = size, contentDescription = contentDescription, modifier = modifier)
+        seed == null ->
+            DuaMark(size = size, contentDescription = contentDescription, modifier = modifier)
+        else -> Box(
+            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picture != null) {
+                Image(
+                    bitmap = picture,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(size),
+                )
+            } else {
+                DuaBotAvatar(look = look ?: AgentLook.fromSeed(seed), size = size)
+            }
         }
     }
 }

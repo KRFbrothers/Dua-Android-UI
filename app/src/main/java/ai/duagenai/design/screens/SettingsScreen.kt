@@ -149,6 +149,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
@@ -302,7 +303,7 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(spacing.lg),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                ProfileOrCubeAvatar(
+                                DuaAvatar(
                                     photoPath = photoPath,
                                     photoVersion = photoVersion,
                                     size = 48.dp,
@@ -1964,7 +1965,7 @@ fun ProfileScreen(
                         .size(148.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    ProfileOrCubeAvatar(
+                    DuaAvatar(
                         photoPath = photoPath,
                         photoVersion = photoVersion,
                         size = 120.dp,
@@ -2242,55 +2243,6 @@ internal fun ProfilePictureSheet(
                     position = SegmentedItemPosition.Last,
                 )
             }
-        }
-    }
-}
-
-/**
- * The Profile / Settings avatar: the locally saved photo when one exists,
- * otherwise the default mark.
- */
-@Composable
-internal fun ProfileOrCubeAvatar(
-    photoPath: String?,
-    size: Dp,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-    /** Bumped on every photo save/clear, so a replaced file always reloads. */
-    photoVersion: Long = 0L,
-) {
-    // Decoded off the main thread and downsampled (never full size in
-    // composition). Keyed on path AND version: a new photo always reloads.
-    val photo by produceState<Bitmap?>(initialValue = null, photoPath, photoVersion) {
-        value = photoPath?.let { path ->
-            withContext(Dispatchers.IO) { SettingsStore.decodeSampledFile(path) }
-        }
-    }
-    val bitmap = photo
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = contentDescription,
-            modifier = modifier
-                .size(size)
-                .clip(CircleShape),
-            contentScale = ContentScale.Crop,
-        )
-    } else {
-        val look = LocalProfileLook.current
-        if (look != null) {
-            DuaProfileAvatar(
-                look = look,
-                size = size,
-                contentDescription = contentDescription,
-                modifier = modifier,
-            )
-        } else {
-            DuaMark(
-                size = size,
-                contentDescription = contentDescription,
-                modifier = modifier,
-            )
         }
     }
 }

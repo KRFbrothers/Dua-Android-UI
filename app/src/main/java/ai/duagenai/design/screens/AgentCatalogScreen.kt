@@ -909,7 +909,7 @@ internal fun TeamCreatePane(
             )
             template.agents.forEach { agent ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    DuaAvatar(seed = agent.name, size = 40.dp, initials = agentInitials(agent.name))
+                    DuaAvatar(seed = agent.name, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Text(agent.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
@@ -976,7 +976,7 @@ private fun AgentCatalogCard(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DuaAvatar(seed = agent.name, size = 40.dp, initials = agentInitials(agent.name))
+            DuaAvatar(seed = agent.name, size = 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -1037,12 +1037,6 @@ private fun AgentChatButton(
         content()
     }
 }
-
-/** Up to two initials from an agent name ("Code Reviewer" -> "CR"). */
-internal fun agentInitials(name: String): String =
-    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
-        .joinToString("") { it.first().uppercase() }
-        .ifEmpty { "?" }
 
 @Composable
 private fun AgentCatalogLoadingRow() {
@@ -1150,7 +1144,7 @@ fun AgentCatalogDetailsSheet(
                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            DuaAvatar(seed = agent.name, size = 48.dp, initials = agentInitials(agent.name))
+                            DuaAvatar(seed = agent.name, size = 48.dp)
                             Spacer(Modifier.width(spacing.md))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
                                 Text(
