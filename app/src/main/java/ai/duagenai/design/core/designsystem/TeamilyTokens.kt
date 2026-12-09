@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
  *            borderGradient (--nv-edge) 145deg #FFF 0% / #E8EDE9 35% / #CFD9D2 100%
  *    dark    measured on the real Teamily AI app, 4 Dec 2026 (rulebook v0.6):
  *            canvas #1D2120 (#242B27 glow at 8% 92%, transparent at 48%)
- *            bgSurface #1A231E · bottomnavBg #1F2521 · composerBg #1F2521 · cardHero #1E3A2B
+ *            bgSurface #282E2C · bottomnavBg #1F2521 · composerBg #1F2521 · cardHero #1E3A2B
  *            border / rim #D1DAD3 @ 0x38 · borderGradient (--nv-edge) #AEBBB1 @ 0x5C -> #4B5750
  *            primary fill = brandGradient #0B8249 -> #087C45, white glyph, subtle glow
  *
@@ -214,10 +214,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     bgCanvasGradient = Brush.verticalGradient(
         listOf(Color(0xFF1D2120), Color(0xFF1D2120), Color(0xFF1D2120)),
     ),
-    // Dark card surface, Stitch DESIGN.md dark `surface` #1A231E (owner choice,
-    // 6 Dec 2026). Cards are told apart from the #1D2120 canvas by their
-    // hairline border, as in the Stitch screens.
-    bgSurface = Color(0xFF1A231E),
+    // Dark card surface, Dua Warm `surface-card` #282E2C (owner decision 8 Dec
+    // 2026; replaces the old Stitch #1A231E). Same colour as `listCard` below.
+    // Cards are told apart from the #1D2120 canvas by their hairline border.
+    bgSurface = DuagenAISurfaceDarkCard,
     // --nv-glass-2-surface dark
     surfaceGradient = Brush.verticalGradient(
         0f to Color(0xBD2F3932),
@@ -257,7 +257,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     listHeader = Color(0xFF1F2521),
     listCanvas = Color(0xFF171C18),
     listDivider = Color(0xFF404642),
-    listCard = Color(0xFF282E2C),
+    listCard = DuagenAISurfaceDarkCard,
     listCardEdge = Color(0xFF465048),
     searchFill = Color(0xFF1A1F1B),
     pillFill = Color(0xFF1D2120),
@@ -350,14 +350,14 @@ val TeamilyDarkPalette = TeamilyPalette(
 )
 
 val TeamilyLightPalette = TeamilyPalette(
-    // HTML phone `--canvas` (#EEF2EF). Cards stay white (`bgSurface`).
-    // The real Teamily AI app paints its light screens pure white (measured
-    // 4 Dec 2026, rulebook v0.6), not the old #EEF2EF canvas.
-    bgCanvas = Color(0xFFFFFFFF),
-    bgCanvasTop = Color(0xFFFFFFFF),
-    bgCanvasBottom = Color(0xFFFFFFFF),
+    // Dua Warm `canvas-bg` #F6F8F5 is the light screen background; cards stay
+    // white (`bgSurface`). Replaces the pure white of 4 Dec 2026 (owner decision
+    // 8 Dec 2026, AGENTS.md 6.19).
+    bgCanvas = DuagenAISurfaceLow,
+    bgCanvasTop = DuagenAISurfaceLow,
+    bgCanvasBottom = DuagenAISurfaceLow,
     bgCanvasGradient = Brush.verticalGradient(
-        listOf(Color(0xFFFFFFFF), Color(0xFFFFFFFF)),
+        listOf(DuagenAISurfaceLow, DuagenAISurfaceLow),
     ),
     bgSurface = DuagenAISurface,
     surfaceGradient = Brush.verticalGradient(

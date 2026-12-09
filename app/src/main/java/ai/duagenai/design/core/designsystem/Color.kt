@@ -104,6 +104,8 @@ val DuagenAITealDarkOn     = Color(0xFF00363A)
 val DuagenAITealDarkSoft   = Color(0xFF004F53)
 val DuagenAITealDarkInk    = Color(0xFF9BF0F4)
 
+// Dark card surface, Dua Warm `surface-card` (owner decision 8 Dec 2026).
+val DuagenAISurfaceDarkCard = Color(0xFF282E2C)
 val DuagenAISurfaceDarkHigh = Color(0xFF272E2B)
 val DuagenAISurfaceDarkHighest = Color(0xFF323B36)
 
