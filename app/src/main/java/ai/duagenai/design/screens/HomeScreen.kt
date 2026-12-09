@@ -1342,27 +1342,29 @@ internal fun DuaAiHeroCard(
             modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // The verified check sits next to the name (Fareed, 9 Dec), not on the avatar.
             ChatAvatar(
                 ring = palette.cardHeroColor,
-                // The reference puts a verified badge on the hero avatar's
-                // bottom-end rim, so the official agent reads as verified.
-                miniBadge = true,
+                miniBadge = false,
                 size = sizes.avatarList,
-                mini = { VerifiedCheck() },
             ) {
                 DuaMark(size = sizes.avatarList)
             }
             Spacer(Modifier.width(spacing.smd))
             Column(Modifier.weight(1f)) {
-                // The card carries the title only — no trailing label.
-                Text(
-                    text = heroTitle,
-                    style = DuaGenAITextStyles.heroTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("home_hero_title"),
-                )
+                // The card carries the title and the verified check only.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = heroTitle,
+                        style = DuaGenAITextStyles.heroTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).testTag("home_hero_title"),
+                    )
+                    Spacer(Modifier.width(spacing.xs))
+                    VerifiedCheck()
+                }
                 Spacer(Modifier.height(spacing.xs))
                 Text(
                     text = heroSubtitle,
