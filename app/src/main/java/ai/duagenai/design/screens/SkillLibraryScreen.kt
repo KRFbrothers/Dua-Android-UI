@@ -2,6 +2,8 @@ package ai.duagenai.design.screens
 
 import androidx.compose.ui.text.style.TextAlign
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
+import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -354,7 +356,7 @@ fun QuickSkillsSheet(
 ) {
     val state = rememberSkillCatalogState(repository)
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -555,7 +557,7 @@ fun SkillLibraryScreen(
         },
         bottomBar = {
             Column(Modifier.navigationBarsPadding()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DuaDivider()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1040,7 +1042,7 @@ private fun SkillPreviewCard(title: String, summary: String, body: String) {
             if (summary.isNotBlank()) {
                 Text(text = summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DuaDivider()
             Text(
                 text = formatChatMarkdown(body),
                 style = MaterialTheme.typography.bodyMedium,
@@ -1306,7 +1308,7 @@ fun SkillDetailsSheet(
             error = (e as? ApiError)?.userMessage ?: loadFailed
         }
     }
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -1354,10 +1356,7 @@ fun SkillDetailsSheet(
                     Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.skill_details_close_cd))
                 }
             }
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(vertical = spacing.sm),
-            )
+            DuaDivider(modifier = Modifier.padding(vertical = spacing.sm))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

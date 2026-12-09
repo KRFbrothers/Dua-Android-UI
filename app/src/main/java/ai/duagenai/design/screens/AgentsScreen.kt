@@ -5,6 +5,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.feature.agents.AgentsSort
@@ -267,7 +268,7 @@ fun AgentsScreen(
                     }
                 }
             }
-            HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
+            DuaDivider()
 
             PullToRefreshBox(
                 isRefreshing = isRefreshing,

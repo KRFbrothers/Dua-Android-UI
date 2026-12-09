@@ -174,7 +174,7 @@ fun QuickActionSheet(
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
 ) {
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -358,10 +358,7 @@ fun QuickActionSheetContent(
                     )
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 2. Frequently used (2-column grid, 5 items)
                 Text(
@@ -419,10 +416,7 @@ fun QuickActionSheetContent(
                     Spacer(Modifier.weight(1f))
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 3. Create (Header left "Create", header right "Explore more >")
                 Row(
@@ -570,10 +564,7 @@ fun QuickActionSheetContent(
                     Spacer(Modifier.weight(3f))
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 4. Automate (Header left "Automate", header right "All automations >")
                 Row(
@@ -654,10 +645,7 @@ fun QuickActionSheetContent(
                     )
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                 // 5. Context (2-column row, 2 items)
                 Text(
@@ -811,7 +799,7 @@ fun ComposerSkillsSheet(
     skills: List<SkillItem>? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -859,7 +847,7 @@ fun ComposerMcpSheet(
     onDismiss: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -933,7 +921,7 @@ fun ComposerAgentModeSheet(
     onSelectThinkingLevel: (String?) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -1037,7 +1025,7 @@ fun ComposerChatInfoSheet(
     onSelectLanguage: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,

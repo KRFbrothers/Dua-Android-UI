@@ -1,5 +1,7 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.data.AgentInstructionItem
 import ai.duagenai.design.data.AgentTriggerItem
@@ -992,7 +994,7 @@ fun DuaAgentProfileScreen(
     }
 
     when (confirm) {
-        "clear" -> AlertDialog(
+        "clear" -> DuaAlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text(stringResource(R.string.agent_clear_confirm_title)) },
             text = { Text(stringResource(R.string.agent_clear_confirm_body, agentName)) },
@@ -1007,7 +1009,7 @@ fun DuaAgentProfileScreen(
                 TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
             },
         )
-        "delete" -> AlertDialog(
+        "delete" -> DuaAlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text(stringResource(R.string.agent_delete_confirm_title, agentName)) },
             text = { Text(stringResource(R.string.agent_delete_confirm_body)) },
@@ -1734,7 +1736,7 @@ fun DuaAgentArtifactsScreen(
                 else -> DuaCard(Modifier.fillMaxWidth()) {
                     Column {
                         shown.forEachIndexed { index, artifact ->
-                            if (index > 0) HorizontalDivider(color = scheme.outline)
+                            if (index > 0) DuaDivider()
                             AgentArtifactRow(artifact, onClick = { onOpen(artifact) })
                         }
                     }

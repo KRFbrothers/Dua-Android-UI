@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaDivider
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.interaction.DragInteraction
@@ -617,13 +618,10 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                                 )
                             }
                         }
-                        HorizontalDivider(
-                            modifier = Modifier.width(132.dp * cells.size),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                        DuaDivider(modifier = Modifier.width(132.dp * cells.size))
                     }
                 }
-                ChatBlock.Rule -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ChatBlock.Rule -> DuaDivider()
             }
         }
     }

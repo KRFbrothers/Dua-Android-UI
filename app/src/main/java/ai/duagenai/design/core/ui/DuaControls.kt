@@ -56,6 +56,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.border
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -838,5 +848,80 @@ fun DuaEmptyIcon(imageVector: ImageVector) {
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(28.dp),
+    )
+}
+
+/**
+ * Dua Warm `Dialog`: a 28dp `surface-card` panel for one question that needs an answer, with a
+ * `titleLarge` [title] and `bodyMedium` `text-secondary` [text]. The one dialog for the whole app, so
+ * every confirm, rename and sign-in box looks the same.
+ */
+@Composable
+fun DuaAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        modifier = modifier,
+        dismissButton = dismissButton,
+        title = title?.let { t ->
+            { ProvideTextStyle(MaterialTheme.typography.titleLarge) { t() } }
+        },
+        text = text?.let { body ->
+            { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { body() } }
+        },
+        shape = TeamilyShapes.dialog,
+        containerColor = scheme.surface,
+        tonalElevation = 0.dp,
+        titleContentColor = scheme.onSurface,
+        textContentColor = scheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * Dua Warm `Sheet`: a modal bottom sheet on `surface-card`, 28dp on the top corners, a hairline edge and
+ * a `surface-muted` grabber. [containerColor] is only for the settings sheet, which sits on `canvas-bg`.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DuaSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(),
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    dragHandle: (@Composable () -> Unit)? = {
+        BottomSheetDefaults.DragHandle(color = teamilyPalette().navTabFill)
+    },
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, MaterialTheme.colorScheme.outline)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier.border(border, TeamilyShapes.sheetTop),
+        sheetState = sheetState,
+        shape = TeamilyShapes.sheetTop,
+        containerColor = containerColor,
+        dragHandle = dragHandle,
+        content = content,
+    )
+}
+
+/**
+ * Dua Warm `hairline-border` rule: 1dp in the same `hairline` colour as every card and pill edge. The one
+ * divider for list rows, sheet sections and chat rules, so no screen picks its own colour or thickness.
+ */
+@Composable
+fun DuaDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        thickness = LocalDuaGenAISizes.current.strokeThin,
+        color = teamilyPalette().listCardEdge,
     )
 }
