@@ -74,6 +74,9 @@ interface SettingsRepository {
 
     /** Dua AI's reply language (one of the engine's fixed list); null follows the language the user writes in. */
     val replyLanguage: Flow<String?> get() = flowOf(null)
+
+    /** The Google picture URL the profile photo follows; null when the photo is not synced from Google. */
+    val googlePhotoUrl: Flow<String?> get() = flowOf(null)
     val profilePhotoVersion: Flow<Long>
     val profileName: Flow<String>
     val profileAbout: Flow<String>
@@ -99,6 +102,9 @@ interface SettingsRepository {
     /** Saves a shape and colour avatar (replaces any photo). */
     suspend fun setProfileLook(value: String) {}
 
+    /** Marks the current profile photo as synced from [url]; null stops syncing. Set after the photo is saved. */
+    suspend fun setGooglePhotoUrl(url: String?) {}
+
     /** Saves Dua AI's reply language; null goes back to following the user's language. */
     suspend fun setReplyLanguage(value: String?) {}
     suspend fun setAgentMuted(agentId: String, on: Boolean)
@@ -121,6 +127,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     private val photoVersionKey = longPreferencesKey("profile_photo_version")
     private val lookKey = stringPreferencesKey("profile_look")
     private val replyLanguageKey = stringPreferencesKey("reply_language")
+    private val googlePhotoUrlKey = stringPreferencesKey("google_photo_url")
     private val mutedAgentsKey = stringSetPreferencesKey("agent_muted_ids")
     private val pinnedAgentsKey = stringSetPreferencesKey("agent_pinned_ids")
 
@@ -213,6 +220,16 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         prefs[lookKey]?.takeIf { it.isNotBlank() }
     }
 
+    override val googlePhotoUrl: Flow<String?> = context.settingsDataStore.data.map { prefs ->
+        prefs[googlePhotoUrlKey]?.takeIf { it.isNotBlank() }
+    }
+
+    override suspend fun setGooglePhotoUrl(url: String?) {
+        context.settingsDataStore.edit { prefs ->
+            if (url.isNullOrBlank()) prefs.remove(googlePhotoUrlKey) else prefs[googlePhotoUrlKey] = url
+        }
+    }
+
     override val replyLanguage: Flow<String?> = context.settingsDataStore.data.map { prefs ->
         prefs[replyLanguageKey]?.takeIf { it.isNotBlank() }
     }
@@ -277,6 +294,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         context.settingsDataStore.edit { prefs ->
             prefs[photoPathKey] = path
             prefs.remove(lookKey)
+            prefs.remove(googlePhotoUrlKey)
             prefs[photoVersionKey] = version
         }
         deleteOldPhotos(keep = file)
@@ -302,6 +320,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
             context.settingsDataStore.edit { prefs ->
                 prefs.remove(photoPathKey)
                 prefs.remove(lookKey)
+                prefs.remove(googlePhotoUrlKey)
                 prefs[photoVersionKey] = nextPhotoVersion()
             }
         }
@@ -313,6 +332,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
             deleteOldPhotos(keep = null)
             context.settingsDataStore.edit { prefs ->
                 prefs.remove(photoPathKey)
+                prefs.remove(googlePhotoUrlKey)
                 prefs[lookKey] = value
                 prefs[photoVersionKey] = nextPhotoVersion()
             }
