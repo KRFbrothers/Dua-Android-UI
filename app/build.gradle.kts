@@ -46,6 +46,20 @@ fun apiBaseUrlFor(buildTypeSuffix: String): String {
 }
 
 /**
+ * The Google OAuth Web client ID for native Google sign-in. It is a public
+ * identifier, not a secret. Same precedence as [apiBaseUrlFor] without the
+ * build-type suffix: the `duaGoogleWebClientId` property, then the
+ * `GOOGLE_CLIENT_ID` environment variable. Blank disables the button.
+ */
+fun googleWebClientId(): String {
+    val candidates = listOf(
+        providers.gradleProperty("duaGoogleWebClientId").orNull,
+        providers.environmentVariable("GOOGLE_CLIENT_ID").orNull,
+    )
+    return candidates.firstOrNull { !it.isNullOrBlank() }?.trim().orEmpty()
+}
+
+/**
  * Resolves the engine URL for one build type.
  *
  * Same precedence as [apiBaseUrlFor]: a per-build-type property, then the
@@ -205,6 +219,7 @@ android {
             // at a local emulator host (http://10.0.2.2:8080) instead.
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Debug")}\"")
             buildConfigField("String", "ENGINE_BASE_URL", "\"${engineBaseUrlFor("Debug")}\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${googleWebClientId()}\"")
         }
         release {
             // R8 shrinks and obfuscates the release build, and drops unused
@@ -224,6 +239,7 @@ android {
             )
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Release")}\"")
             buildConfigField("String", "ENGINE_BASE_URL", "\"${engineBaseUrlFor("Release")}\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${googleWebClientId()}\"")
         }
         create("perf") {
             initWith(getByName("release"))
@@ -318,6 +334,11 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+    // Native Google sign-in (Credential Manager). The ID token goes to
+    // POST /api/account/google-token; the app never talks to Google's servers itself.
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
