@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -144,6 +145,9 @@ import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.duaFieldColors
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.material3.OutlinedTextField
 
 /* ============================================================================
  *  Dua AI — profile & workspace (approved SVG set 01 … 13)
@@ -705,11 +709,10 @@ fun DuaAgentProfileScreen(
     avatar: String? = null,
     /** True when this account may change the agent's look (an agent it owns, or Dua AI for its owner). */
     canEditLook: Boolean = false,
-    /** Called with the finished `look:` value when "Save look" is tapped; true when it was stored. */
-    onSaveLook: suspend (String) -> Boolean = { true },
+    /** Opens Agent settings (nickname, description, photo) from the avatar's edit badge. */
+    onOpenSettings: () -> Unit = {},
 ) {
     val c = rememberAgentColors()
-    var lookSheet by rememberSaveable { mutableStateOf(false) }
     var chatInfoSheet by rememberSaveable { mutableStateOf(false) }
     var skills by rememberSaveable { mutableStateOf(initialSkillsExpanded) }
     var connectors by rememberSaveable { mutableStateOf(initialConnectorsExpanded) }
@@ -788,7 +791,7 @@ fun DuaAgentProfileScreen(
                         }
                         if (canEditLook) {
                             DuaTopBarCircle(
-                                onClick = { lookSheet = true },
+                                onClick = onOpenSettings,
                                 contentDescription = stringResource(R.string.look_customize),
                                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
                             ) {
@@ -979,19 +982,6 @@ fun DuaAgentProfileScreen(
                     onReplyLanguageChange(language)
                 },
                 onDismiss = { chatInfoSheet = false },
-            )
-        }
-        if (lookSheet && canEditLook) {
-            val savedMsg = stringResource(R.string.look_saved)
-            val saveFailedMsg = stringResource(R.string.look_save_failed)
-            AgentLookSheet(
-                agentName = agentName,
-                initial = AgentLook.parse(avatar) ?: AgentLook.fromSeed(agentId),
-                onSave = { look ->
-                    lookSheet = false
-                    scope.launch { toast(if (onSaveLook(look.encode())) savedMsg else saveFailedMsg) }
-                },
-                onDismiss = { lookSheet = false },
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
@@ -2098,6 +2088,127 @@ private val GROUP_AGENTS = listOf(
     TeamilyMarks.assistantTravel to "Travel Planner",
     TeamilyLightPalette.tileMint to "Health Assistant",
 )
+
+/**
+ * Dua Warm AgentSettingsScreen: edit an agent's photo, nickname and description. Save stays disabled
+ * until something changes; [onSave] returns true when it was stored (the caller then goes back).
+ */
+@Composable
+fun DuaAgentSettingsScreen(
+    agentId: String,
+    agentName: String,
+    description: String,
+    avatar: String?,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    onSave: suspend (name: String, description: String, avatar: String) -> Boolean = { _, _, _ -> true },
+) {
+    val scheme = MaterialTheme.colorScheme
+    val initialLook = avatar ?: AgentLook.fromSeed(agentId).encode()
+    var name by rememberSaveable { mutableStateOf(agentName) }
+    var about by rememberSaveable { mutableStateOf(description) }
+    var look by rememberSaveable { mutableStateOf(initialLook) }
+    var lookSheet by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val failedMsg = stringResource(R.string.agent_settings_save_failed)
+    val changed = name.trim() != agentName || about.trim() != description || look != initialLook
+    val canSave = changed && name.trim().isNotEmpty() && !saving
+    Box(modifier.fillMaxSize().background(scheme.background)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                DuaTopBarCircle(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.back),
+                    modifier = Modifier.align(Alignment.CenterStart),
+                ) { AgentIcon("back", 24.dp, scheme.onSurface) }
+                Text(
+                    stringResource(R.string.agent_settings_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onBackground,
+                )
+                DuaButton(
+                    onClick = {
+                        saving = true
+                        scope.launch {
+                            val ok = try {
+                                onSave(name.trim(), about.trim(), look)
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                false
+                            }
+                            saving = false
+                            if (ok) onBack() else snackbar.showSnackbar(failedMsg)
+                        }
+                    },
+                    enabled = canSave,
+                    modifier = Modifier.align(Alignment.CenterEnd).sizeIn(minHeight = 48.dp).testTag("agent_settings_save"),
+                ) { Text(stringResource(R.string.agent_settings_save)) }
+            }
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val avatarCd = stringResource(R.string.cd_avatar, agentName)
+                    Box {
+                        if (agentId == AGENT_CHAT_ID && look == initialLook && avatar == null) {
+                            DuaMark(size = 96.dp, contentDescription = avatarCd)
+                        } else {
+                            DuaAvatar(seed = agentId, avatar = look, size = 96.dp, modifier = Modifier.semantics { contentDescription = avatarCd })
+                        }
+                        DuaTopBarCircle(
+                            onClick = { lookSheet = true },
+                            contentDescription = stringResource(R.string.agent_settings_change_photo),
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
+                        ) { Icon(Icons.Filled.Edit, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp)) }
+                    }
+                    TextButton(onClick = { lookSheet = true }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+                        Text(stringResource(R.string.agent_settings_change_photo), color = scheme.primary)
+                    }
+                }
+                Text(
+                    stringResource(R.string.agent_settings_basic_info).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+                Text(stringResource(R.string.agent_settings_nickname), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
+                    modifier = Modifier.fillMaxWidth().testTag("agent_settings_name"),
+                    singleLine = true,
+                    shape = TeamilyShapes.card,
+                    colors = duaFieldColors(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                )
+                Text(stringResource(R.string.agent_settings_description), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                OutlinedTextField(
+                    value = about,
+                    onValueChange = { about = it.take(500) },
+                    modifier = Modifier.fillMaxWidth().testTag("agent_settings_description"),
+                    minLines = 4,
+                    shape = TeamilyShapes.card,
+                    colors = duaFieldColors(),
+                )
+            }
+        }
+        if (lookSheet) {
+            AgentLookSheet(
+                agentName = agentName,
+                initial = AgentLook.parse(look) ?: AgentLook.fromSeed(agentId),
+                onSave = { picked ->
+                    lookSheet = false
+                    look = picked.encode()
+                },
+                onDismiss = { lookSheet = false },
+            )
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
+    }
+}
 
 /** SVG 13 — New Group (Custom Group selected, Agents tab, Members Pay). */
 @Composable

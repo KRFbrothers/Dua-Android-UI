@@ -1125,8 +1125,13 @@
     <string name="look_save">Save look</string>
     <string name="look_cancel">Cancel</string>
     <string name="look_customize">Customize look</string>
-    <string name="look_saved">Look saved</string>
-    <string name="look_save_failed">Could not save the look. Try again.</string>
+    <string name="agent_settings_title">Agent settings</string>
+    <string name="agent_settings_save">Save</string>
+    <string name="agent_settings_save_failed">Could not save. Try again.</string>
+    <string name="agent_settings_change_photo">Change photo</string>
+    <string name="agent_settings_basic_info">Basic info</string>
+    <string name="agent_settings_nickname">Nickname</string>
+    <string name="agent_settings_description">Description</string>
     <string name="look_tab_presets">Presets</string>
     <string name="look_tab_mood">Mood</string>
     <string name="look_tab_background">Background</string>
