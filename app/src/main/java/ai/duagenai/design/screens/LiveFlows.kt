@@ -694,7 +694,7 @@ internal fun PublicProfileScreen(
                 PublicStat("0", stringResource(R.string.public_profile_likes_saves), Modifier.weight(1f))
             }
             Spacer(Modifier.height(spacing.smd))
-            UnderlineTabs(labels = tabs, selectedIndex = tab, onSelect = { tab = it }, fillWidth = true)
+            FilterTabs(labels = tabs, selectedIndex = tab, onSelect = { tab = it }, fillWidth = true)
             HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
             PublicEmptyCard(
                 text = empty,

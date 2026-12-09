@@ -232,7 +232,7 @@ fun AgentsScreen(
                         addCd = stringResource(R.string.agents_new_cd),
                         onAdd = onCreateAgent,
                     )
-                    UnderlineTabs(
+                    FilterTabs(
                         labels = listOf(
                             stringResource(R.string.agents_tab_agents),
                             stringResource(R.string.agents_tab_teams),
