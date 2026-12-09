@@ -271,9 +271,8 @@
     <string name="drawer_history_label">HISTORY</string>
     <string name="drawer_see_all">See all</string>
     <string name="drawer_soon_tag">Jaldi</string>
-    <string name="drawer_profile_signed_in_cd">Profile, Signed in</string>
-    <string name="drawer_profile_signed_out_cd">Profile, Not signed in</string>
-    <string name="drawer_new_chat">Chat</string>
+    <string name="drawer_settings_signed_in_cd">Settings, Signed in</string>
+    <string name="drawer_settings_signed_out_cd">Settings, Not signed in</string>
     <string name="home_search_placeholder">Search</string>
     <string name="home_search_clear_cd">Clear search</string>
     <string name="home_filter_title">Filter chats</string>

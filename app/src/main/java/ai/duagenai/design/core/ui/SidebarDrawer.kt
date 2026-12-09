@@ -19,6 +19,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +42,8 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +58,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,11 +74,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.screens.ProfileOrCubeAvatar
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.SmartDisplay
-import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.RectangleShape
 import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.HomeMode
@@ -84,17 +85,17 @@ import ai.duagenai.design.screens.ListLoadingState
 /* ============================================================================
  *  Dua Gen AI — Sidebar drawer
  *
- *  Laid out like the approved Penpot "Sidebar" board (Teamily style):
+ *  Laid out like the Dua Warm "SidebarDrawer" canvas card:
  *
- *    mint logo · "Dua Gen AI" · search
+ *    mint logo · "Dua Gen AI"
  *    [ Dua | Work ] full-width segmented toggle
- *    Friend groups, then Library / Images / Computer / Videos ("Jaldi" tag)
+ *    Friend groups, then Library / Images / Computer / Videos ("Jaldi" chip)
  *    divider · HISTORY · plain chat titles · "See all"
- *    divider · avatar (Settings / Profile) ············ green "Chat" pill
+ *    settings circle · Search pill · new-chat circle
  *
  *  Reused instead of re-implemented: [ChatRow] for history (the same list Home
- *  renders) and [ProfileOrCubeAvatar] for the user's photo. Colours come from
- *  the palette's drawer tokens; there is no close X (scrim, swipe and system
+ *  renders) and the shared [DuaTopBarCircle] / [DuaTitlePill]. A `surface-card`
+ *  sheet with a hairline edge; there is no close X (scrim, swipe and system
  *  Back close it).
  * ==========================================================================*/
 
@@ -106,7 +107,7 @@ import ai.duagenai.design.screens.ListLoadingState
  * shared "Jaldi aa raha hai" snackbar, the drawer stays open, and `onSelect`
  * is NOT called.
  *
- * [NewChat] is not a row: it is the green "Chat" pill in the footer, which
+ * [NewChat] is not a row: it is the new-chat circle in the footer, which
  * fires the same `onSelect`.
  */
 enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boolean = false) {
@@ -121,24 +122,20 @@ enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boole
 /** The drawer's width cap (Penpot board: 300dp, home strip visible beside it). */
 val DRAWER_MAX_WIDTH = 300.dp
 
-/** Test tag on the footer avatar. */
-const val DRAWER_AVATAR_TAG = "drawerAvatar"
-
 /**
  * The drawer sheet. Rendered inside
  * [androidx.compose.material3.ModalNavigationDrawer], which supplies the scrim
  * and the open/close animation.
  *
- * @param signedIn whether a session exists; read out on the avatar
- *   ("Profile, Signed in" / "Profile, Not signed in").
+ * @param signedIn whether a session exists; read out on the settings circle
+ *   ("Settings, Signed in" / "Settings, Not signed in").
  * @param mode the current Home mode, shown as the active toggle segment.
  * @param history the same [ChatRow] list Home renders, so the two cannot drift.
- * @param onSelect fired by the Chat pill and the Friend groups row.
+ * @param onSelect fired by the new-chat circle and the Friend groups row.
  *   Coming-soon rows never reach it.
  * @param onModeChange fired by a toggle segment with THAT segment's mode.
  * @param onOpenChat fired by a history row, with that row's own id and title.
- * @param onOpenProfile fired by the footer avatar.
- * @param photoPath the user's own photo; null draws the person glyph.
+ * @param onOpenProfile fired by the footer settings circle (opens Settings).
  */
 @Composable
 fun SidebarDrawer(
@@ -160,13 +157,13 @@ fun SidebarDrawer(
     onRetryHistory: () -> Unit = {},
     /** Sign-in path for a non-retryable (401/403) conversations failure. */
     onSignIn: () -> Unit = {},
-    photoPath: String? = null,
-    /** The header's search icon. Null keeps the coming-soon snackbar. */
+    /** The footer's Search pill. Null keeps the coming-soon snackbar. */
     onOpenSearch: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
+    val edgeColor = palette.chromeEdge
     // Coming-soon taps answer inside the drawer itself: a snackbar in the app
     // Scaffold would sit behind the drawer's scrim and never be seen.
     val snackbarHostState = remember { SnackbarHostState() }
@@ -185,19 +182,23 @@ fun SidebarDrawer(
         // still uses the whole window.
         modifier = modifier
             .widthIn(max = DRAWER_MAX_WIDTH)
-            .fillMaxWidth(),
-        drawerContainerColor = palette.listHeader,
+            .fillMaxWidth()
+            .drawBehind {
+                val x = size.width - 0.5.dp.toPx()
+                drawLine(edgeColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+            },
+        drawerContainerColor = palette.bgSurface,
         drawerShape = RectangleShape,
     ) {
         Box(Modifier.fillMaxHeight()) {
             Column(Modifier.fillMaxHeight().navigationBarsPadding()) {
 
-                /* ---------- logo + title + search ---------- */
+                /* ---------- logo + title ---------- */
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(start = spacing.lg, end = spacing.xs, top = spacing.lg),
+                        .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -216,15 +217,6 @@ fun SidebarDrawer(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    // Opens the Search screen; without a handler it answers
-                    // with the coming-soon snackbar.
-                    IconButton(onClick = onOpenSearch ?: showComingSoon) {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = stringResource(R.string.drawer_search_cd),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
                 }
 
                 /* ---------- Dua | Work toggle ---------- */
@@ -328,74 +320,57 @@ fun SidebarDrawer(
                     }
                 }
 
-                /* ---------- footer: avatar · Chat pill ---------- */
-                HorizontalDivider(thickness = sizes.strokeThin, color = palette.drawerDivider)
+                /* ---------- footer: settings · Search · new chat ---------- */
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.lg, vertical = spacing.lg),
+                        .padding(horizontal = spacing.lg, vertical = spacing.smd),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // One TalkBack label, e.g. "Profile, Not signed in".
-                    val profileLabel = stringResource(
-                        if (signedIn) R.string.drawer_profile_signed_in_cd else R.string.drawer_profile_signed_out_cd,
+                    // One TalkBack label, e.g. "Settings, Not signed in".
+                    val settingsLabel = stringResource(
+                        if (signedIn) R.string.drawer_settings_signed_in_cd else R.string.drawer_settings_signed_out_cd,
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(sizes.touchTarget)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onOpenProfile)
-                            .semantics { contentDescription = profileLabel }
-                            .testTag(DRAWER_AVATAR_TAG),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (photoPath != null) {
-                            ProfileOrCubeAvatar(
-                                photoPath = photoPath,
-                                size = sizes.avatarList,
-                                contentDescription = profileLabel,
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(sizes.avatarList)
-                                    .clip(CircleShape)
-                                    .background(palette.drawerAvatar),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Person,
-                                    contentDescription = null,
-                                    tint = palette.drawerAvatarInk,
-                                    modifier = Modifier.size(sizes.iconXl),
-                                )
-                            }
-                        }
+                    DuaTopBarCircle(onClick = onOpenProfile, contentDescription = settingsLabel) {
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(sizes.iconLg),
+                        )
                     }
-                    Spacer(Modifier.weight(1f))
+                    // Opens the Search screen; without a handler it answers
+                    // with the coming-soon snackbar.
+                    val searchCd = stringResource(R.string.drawer_search_cd)
+                    DuaTitlePill(
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = searchCd },
+                        onClick = onOpenSearch ?: showComingSoon,
+                        fillWidth = true,
+                    ) {
+                        Text(
+                            text = searchCd,
+                            style = DuaGenAITextStyles.tabLabel,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
                     val newChatCd = stringResource(R.string.drawer_new_chat_cd)
                     Surface(
                         onClick = { onSelect(DrawerDestination.NewChat) },
                         shape = CircleShape,
-                        color = palette.drawerPill,
-                        contentColor = palette.drawerPillInk,
+                        color = palette.actionBlack,
+                        contentColor = palette.onAction,
                         modifier = Modifier
-                            .sizeIn(minHeight = sizes.touchTarget)
+                            .size(sizes.touchTarget)
                             .semantics { contentDescription = newChatCd },
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = spacing.s20, vertical = spacing.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.AutoMirrored.Outlined.Chat,
+                                Icons.Outlined.EditNote,
                                 contentDescription = null,
                                 modifier = Modifier.size(sizes.iconLg),
-                            )
-                            Spacer(Modifier.width(spacing.smd))
-                            Text(
-                                text = stringResource(R.string.drawer_new_chat),
-                                style = DuaGenAITextStyles.cardTitle.copy(fontWeight = FontWeight.Bold),
                             )
                         }
                     }
@@ -416,15 +391,11 @@ fun SidebarDrawer(
 private val DrawerLogoSize = 30.dp
 
 /** Keeps the coming-soon snackbar above the footer row. */
-private val DrawerFooterClearance = 88.dp
+private val DrawerFooterClearance = 72.dp
 
 /**
- * The Dua | Work segmented control under the drawer title: a full-width
- * track (palette searchFill, hairline edge in dark) with two equal
- * cells; the active cell is filled with palette drawerPill.
- *
- * The drawn track is 40dp tall inside a 48dp touch row, so each cell keeps a
- * full 48dp tap area. TalkBack hears "Switch to Dua/Work mode, Tab,
+ * The Dua | Work segmented control under the drawer title: the shared
+ * [DuaSegmentedControl], full width, two equal cells. TalkBack hears "Switch to Dua/Work mode, Tab,
  * selected/not selected"; a tap reports THAT cell's mode.
  */
 @Composable
@@ -469,7 +440,7 @@ private fun DrawerNavItem(
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .sizeIn(minHeight = DrawerNavRowHeight)
-            .padding(start = spacing.s20, end = DrawerTagEndPadding),
+            .padding(start = spacing.s20, end = spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val icon = when (destination) {
@@ -493,20 +464,20 @@ private fun DrawerNavItem(
             modifier = Modifier.weight(1f),
         )
         if (destination.comingSoon) {
-            Text(
-                text = stringResource(R.string.drawer_soon_tag),
-                style = DuaGenAITextStyles.meta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Surface(shape = CircleShape, color = teamilyPalette().navTabFill) {
+                Text(
+                    text = stringResource(R.string.drawer_soon_tag),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xs),
+                )
+            }
         }
     }
 }
 
 /** Nav row height on the Penpot board (52dp between rows). */
 private val DrawerNavRowHeight = 52.dp
-
-/** The "Jaldi" tag sits this far in from the sheet's right edge. */
-private val DrawerTagEndPadding = 52.dp
 
 /** A history entry: the plain chat title, no avatar. */
 @Composable
