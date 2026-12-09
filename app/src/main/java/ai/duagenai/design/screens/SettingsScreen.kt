@@ -151,7 +151,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaSwitchRow
@@ -945,7 +944,6 @@ internal fun AccountSignInDialog(
     val googleFailedText = stringResource(R.string.sign_in_google_failed)
     val googleNotConfiguredText = stringResource(R.string.sign_in_google_not_configured)
     val googleNoAccountText = stringResource(R.string.sign_in_google_no_account)
-    val profileLook = LocalProfileLook.current
     SignInDialog(
         onDismiss = onDismiss,
         onGoogle = { inviteCode, onResult ->
@@ -954,13 +952,14 @@ internal fun AccountSignInDialog(
                     val google = GoogleSignIn.requestIdToken(context)
                     val token = accountDataSource.googleSignIn(google.idToken, google.rawNonce, inviteCode)
                     TokenStore.saveEncryptedToken(context, token)
-                    // First sign-in on this phone: use the Google picture as the
-                    // profile photo, unless a photo or an avatar look is already set.
+                    // Google sign-in: the Google picture becomes the profile photo and keeps
+                    // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
                     val photoUrl = google.photoUrl
-                    if (photoUrl != null && profileLook == null) {
+                    if (photoUrl != null) {
                         val store = SettingsStore(context.applicationContext)
-                        if (store.profilePhotoPath.first() == null) {
-                            GoogleSignIn.downloadPhoto(photoUrl)?.let { store.saveProfilePhoto(it) }
+                        GoogleSignIn.downloadPhoto(photoUrl)?.let {
+                            store.saveProfilePhoto(it)
+                            store.setGooglePhotoUrl(photoUrl)
                         }
                     }
                     onDismiss()

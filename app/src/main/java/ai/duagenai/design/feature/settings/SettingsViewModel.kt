@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.settings
 
 import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.data.GoogleSignIn
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SettingsRepository
 import ai.duagenai.design.data.SettingsStore
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -106,6 +108,26 @@ class SettingsViewModel(
             launch { store.profileLinks.collect { v -> _uiState.update { it.copy(profileLinks = v) } } }
             launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
             launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
+            launch { refreshGooglePhoto(store) }
+        }
+    }
+
+    /**
+     * Google sync: when the profile photo came from the Google account, fetch the picture again on
+     * each app start while signed in, so a changed Google photo shows up here. Any failure keeps the
+     * photo already saved. Choosing a photo or look in Profile stops the sync (the store forgets the URL).
+     */
+    private suspend fun refreshGooglePhoto(store: SettingsRepository) {
+        try {
+            val url = store.googlePhotoUrl.first() ?: return
+            if (!isSignedIn()) return
+            val bitmap = GoogleSignIn.downloadPhoto(url) ?: return
+            store.saveProfilePhoto(bitmap)
+            store.setGooglePhotoUrl(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // keep the saved photo
         }
     }
 
