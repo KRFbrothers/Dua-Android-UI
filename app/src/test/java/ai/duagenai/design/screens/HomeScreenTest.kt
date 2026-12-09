@@ -213,6 +213,7 @@ class HomeScreenTest {
             ConversationItem(
                 id = "c1",
                 title = "Sprint planning",
+                agentId = "writer-agent",
                 lastMessagePreview = "Backlog review",
             ),
         )

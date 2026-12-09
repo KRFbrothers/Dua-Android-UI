@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.home
 
 import ai.duagenai.design.R
 import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.screens.HomeMode
 import androidx.annotation.StringRes
@@ -25,7 +26,9 @@ internal fun visibleHomeConversations(
     filter: HomeFilter,
 ): List<ConversationItem> {
     val needle = query.trim()
+    // Dua AI's chats live on its own screen, never in the Chats list.
     return conversations.filter { item ->
+        if (isOfficialAgentId(item.agentId)) return@filter false
         val matchesFilter = when (filter) {
             HomeFilter.All -> true
             HomeFilter.Agents -> !item.isFriendGroup
