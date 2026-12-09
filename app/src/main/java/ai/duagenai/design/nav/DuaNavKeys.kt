@@ -111,6 +111,12 @@ sealed interface DuaNavKey : NavKey {
     ) : DuaNavKey
 
     @Serializable
+    data class AgentSettings(
+        val agentId: String = AGENT_CHAT_ID,
+        val name: String = DUA_AI_TITLE,
+    ) : DuaNavKey
+
+    @Serializable
     data class AgentNewGroup(
         val agentId: String = AGENT_CHAT_ID,
         val name: String = DUA_AI_TITLE,

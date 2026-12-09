@@ -1226,7 +1226,7 @@ fun AgentCatalogDetailsSheet(
     }
 }
 
-private const val CreateAgentNameMaxChars = 80
+internal const val CreateAgentNameMaxChars = 80
 
 /** Create Agent — the avatar look comes from the shared [DuaAvatarPicker]. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -32,6 +32,7 @@ import ai.duagenai.design.screens.AgentCatalogScreen
 import ai.duagenai.design.screens.AgentWorkspaceDestination
 import ai.duagenai.design.screens.DuaAgentConnectAppScreen
 import ai.duagenai.design.screens.DuaAgentNewGroupScreen
+import ai.duagenai.design.screens.DuaAgentSettingsScreen
 import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
 import ai.duagenai.design.screens.FriendGroupScreen
@@ -243,10 +244,7 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             canDelete = isUserMadeAgent(id) && remoteAgents.firstOrNull { it.id == id }?.editable != false,
             avatar = remoteAgents.firstOrNull { it.id == id }?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
             canEditLook = remoteAgents.firstOrNull { it.id == id }?.editable == true,
-            onSaveLook = { look ->
-                val agent = remoteAgents.firstOrNull { it.id == id }
-                agent != null && agentsRepository.update(agent.copy(avatar = look)) is WriteResult.Success
-            },
+            onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
             onDelete = {
                 scope.launch { agentsRepository.delete(id) }
                 madeAgentsState.value = withoutMadeAgent(madeAgentsState.value, id)
@@ -312,6 +310,22 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                     AgentWorkspaceDestination.NextActions ->
                         navigator.navigate(DuaNavKey.NextActions(id, name))
                 }
+            },
+        )
+    }
+
+    entry<DuaNavKey.AgentSettings> { key ->
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val agent = agentsState.agents.firstOrNull { it.id == key.agentId }
+        DuaAgentSettingsScreen(
+            agentId = key.agentId,
+            agentName = agent?.name ?: key.name,
+            description = agent?.description.orEmpty(),
+            avatar = agent?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
+            onBack = navigator::popBack,
+            onSave = { name, description, look ->
+                agent != null &&
+                    agentsRepository.update(agent.copy(name = name, description = description, avatar = look)) is WriteResult.Success
             },
         )
     }
