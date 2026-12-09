@@ -2166,13 +2166,12 @@ internal fun ListScreenHeader(
 }
 
 /**
- * The tab switcher of the Agents and Discover headers. Dua Warm filter tabs:
+ * The filter tabs of the Agents, Discover and Me headers (Dua Warm `dw-filters`):
  * the selected label sits on a `surface-muted` 10dp highlight, the rest stay
- * `onSurfaceVariant`. With [fillWidth] (the Me profile's tabs, not yet on the
- * canvas) it keeps the equal-column underline style.
+ * `onSurfaceVariant`. With [fillWidth] the tabs split the row into equal columns.
  */
 @Composable
-internal fun UnderlineTabs(
+internal fun FilterTabs(
     labels: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
@@ -2192,70 +2191,33 @@ internal fun UnderlineTabs(
     ) {
         labels.forEachIndexed { index, label ->
             val active = index == selectedIndex
-            if (!fillWidth) {
-                // Dua Warm filter tab: the selected one sits on a `surface-muted`
-                // 10dp highlight; the rest are plain `text-secondary`.
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = sizes.touchTarget)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button, onClick = { onSelect(index) })
-                        .semantics {
-                            contentDescription = label
-                            this.selected = active
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (active) {
-                            MaterialTheme.colorScheme.onBackground
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        modifier = Modifier
-                            .background(
-                                if (active) palette.navTabFill else Color.Transparent,
-                                RoundedCornerShape(10.dp),
-                            )
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-                return@forEachIndexed
-            }
-            Column(
+            Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .then(if (fillWidth) Modifier.weight(1f) else Modifier)
                     .heightIn(min = sizes.touchTarget)
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(role = Role.Button, onClick = { onSelect(index) })
                     .semantics {
                         contentDescription = label
                         this.selected = active
                     },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label,
-                    style = DuaGenAITextStyles.tabLabel.copy(
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    ),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = if (active) {
                         MaterialTheme.colorScheme.onBackground
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     maxLines = 1,
-                )
-                Spacer(Modifier.height(spacing.xs))
-                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(sizes.strokeBarThick)
-                        .clip(CircleShape)
-                        .background(if (active) palette.tabIndicator else Color.Transparent),
+                        .background(
+                            if (active) palette.navTabFill else Color.Transparent,
+                            RoundedCornerShape(10.dp),
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
         }

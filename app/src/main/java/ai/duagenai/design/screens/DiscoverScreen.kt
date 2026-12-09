@@ -141,7 +141,7 @@ fun DiscoverScreen(
                         addCd = stringResource(R.string.discover_new_cd),
                         onAdd = onNewChat,
                     )
-                    UnderlineTabs(
+                    FilterTabs(
                         labels = listOf(
                             stringResource(R.string.discover_tab_following),
                             stringResource(R.string.discover_tab_feeds),
