@@ -71,7 +71,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.MinTouchTarget
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
 import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaEmptyIcon
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -311,7 +315,7 @@ fun AgentsScreen(
                                     AgentCatalogEntryRow(onClick = onBrowseCatalog)
                                 }
                                 if (visible.isEmpty()) {
-                                    AgentsEmptyState(
+                                    DuaEmptyState(
                                         modifier = Modifier.weight(1f),
                                         title = stringResource(
                                             if (agents.isEmpty()) R.string.public_profile_no_agents
@@ -327,6 +331,7 @@ fun AgentsScreen(
                                             null
                                         },
                                         onAction = onCreateAgent,
+                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
                                     )
                                 } else {
                                     LazyColumn(
@@ -345,12 +350,13 @@ fun AgentsScreen(
                                 }
                             }
 
-                            AgentsTab.Teams -> AgentsEmptyState(
+                            AgentsTab.Teams -> DuaEmptyState(
                                 modifier = Modifier.weight(1f),
                                 title = stringResource(R.string.agents_teams_empty_title),
                                 body = stringResource(R.string.agents_teams_empty_body),
                                 actionLabel = stringResource(R.string.agents_teams_action),
                                 onAction = onCreateAgent,
+                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
                             )
 
                             AgentsTab.Automations -> if (onOpenAutomations != null && myAutomations != null && agents.isNotEmpty()) {
@@ -366,12 +372,13 @@ fun AgentsScreen(
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
                                 )
                             } else {
-                                AgentsEmptyState(
+                                DuaEmptyState(
                                     modifier = Modifier.weight(1f),
                                     title = stringResource(R.string.agents_automations_empty_title),
                                     body = stringResource(R.string.agents_automations_empty_body),
                                     actionLabel = stringResource(R.string.agents_automations_action),
                                     onAction = onCreateAgent,
+                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
                                 )
                             }
                         }
@@ -522,73 +529,25 @@ private fun AgentCard(
     }
 }
 
-/**
- * A centred empty state: a title, one supporting line and an optional quick
- * action. Used by the empty agent list and by the Teams / Automations tabs.
- */
-@Composable
-private fun AgentsEmptyState(
-    title: String,
-    body: String,
-    actionLabel: String?,
-    onAction: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.xxxl, vertical = spacing.huge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = title,
-            style = DuaGenAITextStyles.cardTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(spacing.sm))
-        Text(
-            text = body,
-            style = DuaGenAITextStyles.cardBody,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        if (actionLabel != null) {
-            Spacer(Modifier.height(spacing.lg))
-            DuaButton(
-                onClick = onAction,
-                variant = DuaButtonVariant.Tonal,
-            ) {
-                Text(
-                    text = actionLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun ColumnScope.AgentsSecondaryTab(selectedTab: AgentsTab, onCreateAgent: () -> Unit) {
     when (selectedTab) {
         AgentsTab.Agents -> Unit
-        AgentsTab.Teams -> AgentsEmptyState(
+        AgentsTab.Teams -> DuaEmptyState(
             modifier = Modifier.weight(1f),
             title = stringResource(R.string.agents_teams_empty_title),
             body = stringResource(R.string.agents_teams_empty_body),
             actionLabel = stringResource(R.string.agents_teams_action),
             onAction = onCreateAgent,
+                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
         )
-        AgentsTab.Automations -> AgentsEmptyState(
+        AgentsTab.Automations -> DuaEmptyState(
             modifier = Modifier.weight(1f),
             title = stringResource(R.string.agents_automations_empty_title),
             body = stringResource(R.string.agents_automations_empty_body),
             actionLabel = stringResource(R.string.agents_automations_action),
             onAction = onCreateAgent,
+                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
         )
     }
 }

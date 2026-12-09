@@ -146,6 +146,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
 
 /* ============================================================================
@@ -458,8 +459,16 @@ fun ArtifactsScreen(
                             when {
                                 // A fresh account: the reference's empty state.
                                 s.artifacts.isEmpty() -> ScrollableCentered {
-                                    ArtifactsEmptyState(
+                                    DuaEmptyState(
+                                        title = stringResource(R.string.artifacts_empty_title),
+                                        body = stringResource(R.string.artifacts_empty_body),
                                         modifier = Modifier.padding(horizontal = spacing.gutter),
+                                        icon = {
+                                            ArtifactsGlyph(
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(28.dp),
+                                            )
+                                        },
                                     )
                                 }
 
@@ -1585,44 +1594,6 @@ private fun ArtifactsNoMatch(
                     style = DuaGenAITextStyles.button,
                 )
             }
-        }
-    }
-}
-
-/**
- * The empty state — the reference's own body, kept verbatim.
- *
- * The glyph, the headline and the two-line body, centred in the content area.
- * This is what a fresh account sees, and it is the honest answer: there are no
- * artifacts yet, and this is where they will appear.
- */
-@Composable
-private fun ArtifactsEmptyState(modifier: Modifier = Modifier) {
-    val spacing = LocalDuaGenAISpacing.current
-
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            ArtifactsGlyph(
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(Modifier.height(spacing.lg))
-            Text(
-                text = stringResource(R.string.artifacts_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(spacing.sm))
-            Text(
-                text = stringResource(R.string.artifacts_empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }

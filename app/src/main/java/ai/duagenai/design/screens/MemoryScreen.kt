@@ -123,6 +123,7 @@ import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.layout.widthIn
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -508,8 +509,16 @@ fun MemoryScreen(
                         when {
                             // A fresh account: the original empty state, verbatim.
                             s.memories.isEmpty() -> ScrollableCentered {
-                                MemoryEmptyState(
+                                DuaEmptyState(
+                                    title = stringResource(R.string.memory_empty_title),
+                                    body = stringResource(R.string.memory_empty_body),
                                     modifier = Modifier.padding(horizontal = spacing.gutter),
+                                    icon = {
+                                        MemoryGlyph(
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                    },
                                 )
                             }
 
@@ -1635,38 +1644,6 @@ private fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
             ) {
                 Text(stringResource(R.string.memory_clear_filters), style = DuaGenAITextStyles.button)
             }
-        }
-    }
-}
-
-/** The empty state — the screen's original body, kept as the fallback. */
-@Composable
-private fun MemoryEmptyState(modifier: Modifier = Modifier) {
-    val spacing = LocalDuaGenAISpacing.current
-
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            MemoryGlyph(
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(Modifier.height(spacing.lg))
-            Text(
-                text = stringResource(R.string.memory_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(spacing.sm))
-            Text(
-                text = stringResource(R.string.memory_empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
