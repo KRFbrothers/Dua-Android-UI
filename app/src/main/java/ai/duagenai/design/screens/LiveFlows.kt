@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
@@ -958,7 +959,7 @@ internal fun SettingsDirectory(
     }
 
     if (confirmSignOut) {
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { confirmSignOut = false },
             title = { Text(stringResource(R.string.settings_sign_out_title)) },
             text = {
@@ -1107,7 +1108,7 @@ internal fun ConnectorsScreen(
         }
     }
     if (confirm) {
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.connectors_disconnect_all_title)) },
             text = {
@@ -2105,7 +2106,7 @@ internal fun SkillConfigScreen(
         var serverCommand by rememberSaveable { mutableStateOf("") }
         var serverTransport by rememberSaveable { mutableStateOf("stdio") }
 
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { showAddMcpDialog = false },
             title = { Text(stringResource(R.string.mcp_dialog_title)) },
             text = {

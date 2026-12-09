@@ -2,6 +2,8 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.MemoryItem
@@ -647,7 +649,7 @@ fun MemoryScreen(
     // The filter sheet: the category chips and, when memories have topics, the
     // topic chips. A chip applies at once.
     if (filterOpen) {
-        ModalBottomSheet(onDismissRequest = { filterOpen = false }) {
+        DuaSheet(onDismissRequest = { filterOpen = false }) {
             MemoryFilterSheet(
                 uiState = uiState,
                 onCategoryChange = onCategoryChange,
@@ -661,7 +663,7 @@ fun MemoryScreen(
     // only way in, and it lands here.
     val pendingDelete = all.firstOrNull { it.id == pendingDeleteId }
     pendingDelete?.let { memory ->
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { pendingDeleteId = null },
             title = { Text(stringResource(R.string.memory_delete_title)) },
             text = { Text(stringResource(R.string.memory_delete_body, memory.title)) },
@@ -691,7 +693,7 @@ fun MemoryScreen(
     // (title, full summary, category, timestamp) so "Open" always reveals
     // something rather than doing nothing. Every colour is a theme token.
     detailFor?.let { memory ->
-        AlertDialog(
+        DuaAlertDialog(
             onDismissRequest = { detailFor = null },
             title = { Text(memory.title) },
             text = {

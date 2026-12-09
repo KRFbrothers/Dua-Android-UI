@@ -5,12 +5,10 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -125,6 +123,22 @@ fun SearchScreen(
             )
         }
 
+        // Dua Warm `dw-filters`: the same pill tabs as Agents and Discover, one per search scope.
+        FilterTabs(
+            labels = SearchScope.entries.map { option ->
+                stringResource(
+                    when (option) {
+                        SearchScope.All -> R.string.search_scope_all
+                        SearchScope.Chats -> R.string.search_scope_chats
+                        SearchScope.Agents -> R.string.search_scope_agents
+                        SearchScope.Space -> R.string.search_scope_space
+                    },
+                )
+            },
+            selectedIndex = scope.ordinal,
+            onSelect = { scope = SearchScope.entries[it] },
+        )
+
         Column(
             Modifier
                 .fillMaxSize()
@@ -132,27 +146,6 @@ fun SearchScreen(
                 .padding(horizontal = space.lg, vertical = space.xs),
             verticalArrangement = Arrangement.spacedBy(space.lg),
         ) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(space.smd),
-            ) {
-                SearchScope.entries.forEach { option ->
-                    DuaChip(
-                        label = stringResource(
-                            when (option) {
-                                SearchScope.All -> R.string.search_scope_all
-                                SearchScope.Chats -> R.string.search_scope_chats
-                                SearchScope.Agents -> R.string.search_scope_agents
-                                SearchScope.Space -> R.string.search_scope_space
-                            },
-                        ),
-                        selected = scope == option,
-                        onClick = { scope = option },
-                        role = Role.RadioButton,
-                    )
-                }
-            }
-
             if (query.isBlank()) {
                 SearchSection(stringResource(R.string.search_quick_commands)) {
                     SearchCommand.entries.forEachIndexed { index, command ->

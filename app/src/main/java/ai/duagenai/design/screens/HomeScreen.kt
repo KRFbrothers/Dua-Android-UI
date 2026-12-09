@@ -15,6 +15,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaDivider
 import java.util.TimeZone
 import java.util.Locale
@@ -786,7 +787,7 @@ fun HomeScreen(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             )
-            ModalBottomSheet(
+            DuaSheet(
                 onDismissRequest = { filterSheetOpen = false },
                 sheetState = sheetState,
                 containerColor = MaterialTheme.colorScheme.surface,
