@@ -1190,8 +1190,6 @@
     <string name="tasks_add_hint">Add a task...</string>
     <string name="tasks_add_send_cd">Add task</string>
     <string name="tasks_empty">No tasks yet. Add one below.</string>
-    <string name="tasks_load_failed">Could not load tasks.</string>
-    <string name="tasks_add_failed">Could not add the task. Try again.</string>
     <string name="tasks_retry">Try again</string>
     <string name="tasks_status_queued">Queued</string>
     <string name="tasks_status_running">Running</string>

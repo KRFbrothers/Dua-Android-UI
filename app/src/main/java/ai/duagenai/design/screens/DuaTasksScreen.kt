@@ -4,11 +4,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaTopBarCircle
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.DuaTask
-import ai.duagenai.design.data.DuaTaskState
-import ai.duagenai.design.data.RemoteTasksApi
-import ai.duagenai.design.data.TasksApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,7 +42,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,9 +59,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
-import java.util.UUID
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+/** What a task is doing. */
+enum class DuaTaskState { Queued, Running, Completed, Failed, Stopped, TimedOut }
+
+/** One row of the Tasks screen. The screen has no backend yet: tasks live in memory only. */
+data class DuaTask(
+    val id: String,
+    val title: String,
+    val state: DuaTaskState,
+    val createdAtMs: Long,
+    val error: String? = null,
+)
 
 /** The two list filters of the Tasks screen. */
 enum class TasksFilter { Today, All }
@@ -272,61 +276,26 @@ private fun taskAge(createdAtMs: Long, nowMs: Long): String {
     }
 }
 
-/** Loads Dua AI's tasks, adds new ones (create, then start) and keeps the list fresh. */
+/**
+ * The Tasks screen with no backend yet: the list starts empty and quick-add keeps new tasks in memory
+ * (queued) for as long as the screen is open.
+ */
 @Composable
 fun DuaTasksRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    api: TasksApi = remember { RemoteTasksApi() },
 ) {
-    var load by remember { mutableStateOf<TasksLoad>(TasksLoad.Loading) }
+    var tasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
     var filter by rememberSaveable { mutableStateOf(TasksFilter.Today) }
-    var adding by remember { mutableStateOf(false) }
-    var reload by remember { mutableStateOf(0) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val loadFailed = stringResource(R.string.tasks_load_failed)
-    val addFailed = stringResource(R.string.tasks_add_failed)
-    LaunchedEffect(reload) {
-        if (load !is TasksLoad.Loaded) load = TasksLoad.Loading
-        load = try {
-            TasksLoad.Loaded(api.list().sortedByDescending { it.createdAtMs })
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            TasksLoad.Failed((e as? ApiError)?.userMessage ?: loadFailed)
-        }
-    }
     DuaTasksScreen(
-        load = load,
+        load = TasksLoad.Loaded(tasks),
         filter = filter,
         onFilterChange = { filter = it },
         onBack = onBack,
-        onRetry = { reload++ },
-        adding = adding,
-        snackbar = snackbar,
-        modifier = modifier,
+        onRetry = {},
         onAdd = { prompt ->
-            adding = true
-            scope.launch {
-                try {
-                    val created = api.create(prompt, UUID.randomUUID().toString())
-                    // One task runs at a time: a refused start leaves it queued, which the list shows.
-                    try {
-                        api.start(created.id)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                    }
-                    reload++
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    snackbar.showSnackbar((e as? ApiError)?.userMessage ?: addFailed)
-                } finally {
-                    adding = false
-                }
-            }
+            tasks = listOf(DuaTask(id = "local-${tasks.size}-${System.nanoTime()}", title = prompt, state = DuaTaskState.Queued, createdAtMs = System.currentTimeMillis())) + tasks
         },
+        modifier = modifier,
     )
 }
