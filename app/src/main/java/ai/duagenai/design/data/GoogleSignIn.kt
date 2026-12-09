@@ -2,6 +2,10 @@ package ai.duagenai.design.data
 
 import ai.duagenai.design.BuildConfig
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -16,7 +20,12 @@ import android.util.Base64
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A Google ID token plus the raw nonce the backend needs to verify it. */
-class GoogleIdTokenResult(val idToken: String, val rawNonce: String)
+class GoogleIdTokenResult(
+    val idToken: String,
+    val rawNonce: String,
+    /** The account's Google profile picture, if it has one. */
+    val photoUrl: String? = null,
+)
 
 /** Why Google sign-in stopped. [Cancelled] is the user closing the sheet, not an error. */
 sealed class GoogleSignInException(message: String) : Exception(message) {
@@ -58,6 +67,33 @@ object GoogleSignIn {
             .joinToString("") { "%02x".format(it) }
 
     /**
+     * Downloads the Google profile picture at [url] (256 px). Only https links
+     * to googleusercontent.com are fetched. Returns null on any failure, so a
+     * missing picture never blocks sign-in.
+     */
+    suspend fun downloadPhoto(url: String): Bitmap? = withContext(Dispatchers.IO) {
+        runCatching {
+            val sized = url.replace(Regex("=s\\d+(-c)?$"), "=s256-c")
+            val uri = java.net.URI(sized)
+            val host = uri.host.orEmpty()
+            if (uri.scheme != "https" || !(host == "googleusercontent.com" || host.endsWith(".googleusercontent.com"))) {
+                return@runCatching null
+            }
+            val connection = (java.net.URL(sized).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 8_000
+                readTimeout = 8_000
+                instanceFollowRedirects = false
+            }
+            try {
+                if (connection.responseCode != 200) null
+                else connection.inputStream.use { BitmapFactory.decodeStream(it) }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull()
+    }
+
+    /**
      * Shows Google's account sheet. [context] must be an Activity context so
      * the sheet can open. Throws [GoogleSignInException].
      */
@@ -75,8 +111,8 @@ object GoogleSignIn {
             if (credential is CustomCredential &&
                 credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
             ) {
-                val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                return GoogleIdTokenResult(token, rawNonce)
+                val google = GoogleIdTokenCredential.createFrom(credential.data)
+                return GoogleIdTokenResult(google.idToken, rawNonce, google.profilePictureUri?.toString())
             }
             throw GoogleSignInException.Failed()
         } catch (e: GetCredentialCancellationException) {
