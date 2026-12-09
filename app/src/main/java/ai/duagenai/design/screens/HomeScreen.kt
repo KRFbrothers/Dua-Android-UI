@@ -1981,7 +1981,7 @@ internal fun HomeBottomNav(
                         Box(
                             Modifier
                                 .matchParentSize()
-                                .padding(horizontal = spacing.xs, vertical = spacing.sm)
+                                .padding(horizontal = spacing.xs, vertical = spacing.xs)
                                 .clip(TeamilyShapes.capsule)
                                 .background(if (active) palette.navTabFill else Color.Transparent)
                                 .then(
@@ -1995,7 +1995,7 @@ internal fun HomeBottomNav(
                         Column(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .padding(horizontal = spacing.xs, vertical = spacing.sm),
+                                .padding(horizontal = spacing.xs, vertical = spacing.xs),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -2055,9 +2055,9 @@ private fun TabGlyph(
 ) {
     val sizes = LocalDuaGenAISizes.current
     // The chat list keeps Chats selected. That tab's glyph is the default mark
-    // mark, drawn untinted at 28dp.
+    // mark, drawn untinted at 24dp like every other tab icon, so the selected block holds icon + label.
     if (tab == HomeTab.Chats) {
-        DuaMark(size = sizes.iconXxl)
+        DuaMark(size = 24.dp)
         return
     }
     // Me is the user's face, not a drawn glyph: the same avatar the Profile
