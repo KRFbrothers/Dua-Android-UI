@@ -175,6 +175,8 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaTopBarCircle
+import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.outlined.Code
@@ -911,12 +913,13 @@ private fun AgentHomeTopBar(
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
 
+    // Dua Warm home top bar: menu circle, name pill with the mascot, green +.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.smd, bottom = spacing.sm),
+            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.sm, bottom = spacing.sm),
     ) {
-        DuaIconButton(
+        DuaTopBarCircle(
             onClick = onOpenDrawer,
             contentDescription = stringResource(R.string.home_open_menu_cd),
             modifier = Modifier.align(Alignment.CenterStart),
@@ -924,35 +927,31 @@ private fun AgentHomeTopBar(
             Icon(Icons.Filled.Menu, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
 
-        // CENTER — badge + app name. The row keeps 48dp clear on both sides,
-        // so the title stays centred and a large font stops before the two
-        // circles.
-        Row(
+        // CENTER: the pill keeps 56dp clear on both sides, so a large font
+        // stops before the two circles.
+        DuaTitlePill(
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth()
                 .padding(horizontal = spacing.huge),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            PandaMark(size = sizes.iconXxl)
-            Spacer(Modifier.width(spacing.smd))
+            PandaMark(size = 24.dp)
+            Spacer(Modifier.width(spacing.sm))
             Text(
                 text = stringResource(R.string.app_name),
-                style = DuaGenAITextStyles.appTitle,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
 
-        // RIGHT — the green "+" circle. Opens the real-action menu.
+        // RIGHT: the green "+" circle. Opens the real-action menu.
         var menuOpen by remember { mutableStateOf(false) }
         Box(Modifier.align(Alignment.CenterEnd)) {
-            DuaIconButton(
+            DuaTopBarCircle(
                 onClick = { menuOpen = true },
                 contentDescription = stringResource(R.string.home_new_chat_cd),
-                primary = true,
+                filled = true,
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }

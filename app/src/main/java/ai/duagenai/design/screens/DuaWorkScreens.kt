@@ -56,6 +56,8 @@ import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.ui.AgentLookSheet
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaTitlePill
+import ai.duagenai.design.core.ui.DuaTopBarCircle
 import ai.duagenai.design.data.AgentLook
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
@@ -437,62 +439,29 @@ fun AgentChatHeaderPill(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBack)
-                .semantics { contentDescription = backLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = CircleShape,
-                color = palette.bgSurface,
-                border = BorderStroke(1.dp, palette.chromeEdge),
-            ) {
-                Box(contentAlignment = Alignment.Center) { AgentIcon("back", 24.dp, ink) }
-            }
+        DuaTopBarCircle(onClick = onBack, contentDescription = backLabel) {
+            AgentIcon("back", 24.dp, ink)
         }
         Spacer(Modifier.width(8.dp))
         // Name pill: one tap target that opens the agent's profile.
-        Box(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .heightIn(min = 48.dp)
-                .clip(CircleShape)
-                .then(
-                    if (onOpenProfile != null) {
-                        Modifier.clickable(role = Role.Button, onClickLabel = profileLabel, onClick = onOpenProfile)
-                    } else Modifier,
-                ),
-            contentAlignment = Alignment.CenterStart,
+        DuaTitlePill(
+            modifier = Modifier.weight(1f, fill = false),
+            onClick = onOpenProfile,
+            onClickLabel = profileLabel,
         ) {
-            Surface(
-                modifier = Modifier.height(44.dp),
-                shape = CircleShape,
-                color = palette.bgSurface,
-                border = BorderStroke(1.dp, palette.chromeEdge),
-            ) {
-                Row(
-                    modifier = Modifier.padding(start = 10.dp, end = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PandaMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (verified) {
-                        Spacer(Modifier.width(4.dp))
-                        VerifiedCheck()
-                    }
-                }
+            PandaMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (verified) {
+                Spacer(Modifier.width(4.dp))
+                VerifiedCheck()
             }
         }
         Spacer(Modifier.weight(1f))
@@ -500,22 +469,8 @@ fun AgentChatHeaderPill(
         // is listed because no other action exists yet. A person or group
         // thread has neither, so it shows no More button.
         if (onInvite != null || onOpenInfo != null) Box {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { menuOpen = true }
-                    .semantics { contentDescription = moreLabel },
-                contentAlignment = Alignment.Center,
-            ) {
-                Surface(
-                    modifier = Modifier.size(44.dp),
-                    shape = CircleShape,
-                    color = palette.bgSurface,
-                    border = BorderStroke(1.dp, palette.chromeEdge),
-                ) {
-                    Box(contentAlignment = Alignment.Center) { AgentIcon("more", 24.dp, ink) }
-                }
+            DuaTopBarCircle(onClick = { menuOpen = true }, contentDescription = moreLabel) {
+                AgentIcon("more", 24.dp, ink)
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
