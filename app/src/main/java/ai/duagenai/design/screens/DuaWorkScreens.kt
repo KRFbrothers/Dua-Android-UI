@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -748,62 +749,87 @@ fun DuaAgentProfileScreen(
 
     Box(modifier.fillMaxSize().background(c.body)) {
         Column(Modifier.fillMaxSize()) {
-            AgentTop(c) { AgentAppBar(agentName, c, onBack, titleColor = titleInk) }
+            // Dua Warm top bar: Back circle + name pill (same pieces as the chat header).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.topbar)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuaTopBarCircle(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                    AgentIcon("back", 24.dp, titleInk)
+                }
+                Spacer(Modifier.width(8.dp))
+                DuaTitlePill(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        text = agentName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = titleInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
-                // Stitch "Agent Detail": a hero card (avatar, name, AI badge) and a
-                // row of round action buttons, on the plain page background.
+                // Dua Warm AgentProfileScreen header: centred avatar (edit badge when the
+                // look can change), name + AI chip, and a muted capsule of four round actions.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(c.body)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    DuaCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (avatar == null && agentId == AGENT_CHAT_ID) {
-                                DuaMark(size = 56.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
-                            } else {
-                                val avatarCd = stringResource(R.string.cd_avatar, agentName)
-                                DuaAvatar(
-                                    seed = agentId,
-                                    avatar = avatar ?: AgentLook.fromSeed(agentId).encode(),
-                                    size = 64.dp,
-                                    modifier = Modifier
-                                        .semantics { contentDescription = avatarCd }
-                                        .then(if (canEditLook) Modifier.clickable { lookSheet = true } else Modifier),
-                                )
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    agentName,
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = titleInk,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    stringResource(R.string.agent_ai_badge),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
-                                if (canEditLook) {
-                                    TextButton(onClick = { lookSheet = true }) { Text(stringResource(R.string.look_customize)) }
-                                }
+                    Box {
+                        val avatarCd = stringResource(R.string.cd_avatar, agentName)
+                        if (avatar == null && agentId == AGENT_CHAT_ID) {
+                            DuaMark(size = 96.dp, contentDescription = avatarCd)
+                        } else {
+                            DuaAvatar(
+                                seed = agentId,
+                                avatar = avatar ?: AgentLook.fromSeed(agentId).encode(),
+                                size = 96.dp,
+                                modifier = Modifier.semantics { contentDescription = avatarCd },
+                            )
+                        }
+                        if (canEditLook) {
+                            DuaTopBarCircle(
+                                onClick = { lookSheet = true },
+                                contentDescription = stringResource(R.string.look_customize),
+                                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
+                            ) {
+                                Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            agentName,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = titleInk,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text(
+                            stringResource(R.string.agent_ai_badge),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(c.recessed)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         val actions = listOf<Triple<String, String, () -> Unit>>(
                             Triple("robot", stringResource(R.string.agent_action_workspace), onOpenWorkspace),
@@ -812,9 +838,11 @@ fun DuaAgentProfileScreen(
                             Triple("more", stringResource(R.string.agent_action_more), { sheet = true }),
                         )
                         for ((icon, label, action) in actions) {
-                            DuaIconButton(onClick = action, contentDescription = label) {
-                                AgentIcon(icon, 20.dp, LocalContentColor.current)
-                            }
+                            Box(
+                                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = action)
+                                    .semantics { contentDescription = label },
+                                contentAlignment = Alignment.Center,
+                            ) { AgentIcon(icon, 24.dp, MaterialTheme.colorScheme.onSurface) }
                         }
                     }
                 }
@@ -824,10 +852,13 @@ fun DuaAgentProfileScreen(
                         .background(c.body)
                         .padding(top = 10.dp, bottom = 40.dp),
                 ) {
-                    Box(Modifier.fillMaxWidth().height(56.dp)) {
-                        AgentIcon("search", 16.dp, c.ink2, Modifier.offset(28.dp, 14.dp))
-                        Text(stringResource(R.string.agent_search_chat_history), style = t(14, 20), color = c.ink2, modifier = Modifier.offset(54.dp, 12.dp))
-                    }
+                    var historyQuery by rememberSaveable { mutableStateOf("") }
+                    DuaSearchField(
+                        query = historyQuery,
+                        onQueryChange = { historyQuery = it },
+                        placeholder = stringResource(R.string.agent_search_chat_history),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
                     ProfileRow(c, 73.dp, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight, onClick = onOpenVoiceCall)
                     ProfileRow(
                         c, 126.dp, "translate", stringResource(R.string.agent_auto_translation),
