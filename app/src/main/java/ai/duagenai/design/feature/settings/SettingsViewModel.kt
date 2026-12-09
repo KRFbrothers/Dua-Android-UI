@@ -96,6 +96,7 @@ class SettingsViewModel(
             launch { store.storageTotalGb.collect { v -> _uiState.update { it.copy(storageTotalGb = v) } } }
             launch { store.notifications.collect { v -> _uiState.update { it.copy(notifications = v) } } }
             launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
+            launch { store.profileLook.collect { v -> _uiState.update { it.copy(profileLook = v) } } }
             launch { store.profilePhotoVersion.collect { v -> _uiState.update { it.copy(profilePhotoVersion = v) } } }
             launch { store.profileName.collect { v -> _uiState.update { it.copy(profileName = v) } } }
             launch { store.profileAbout.collect { v -> _uiState.update { it.copy(profileAbout = v) } } }
@@ -155,6 +156,8 @@ class SettingsViewModel(
     }
 
     fun clearProfilePhoto() = launchWrite { it.clearProfilePhoto() }
+
+    fun saveProfileLook(look: String) = launchWrite { it.setProfileLook(look) }
 
     fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
     fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }

@@ -64,6 +64,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -565,6 +566,60 @@ private fun AgentSwatchDot(
  *  (0, 0); drawing re-centres it from its bounds, so a wide pill and a round
  *  circle both sit in the middle of the avatar.
  * ==========================================================================*/
+
+/** The saved shape and colour avatar (`Silhouette.Swatch`), or null for none. */
+val LocalProfileLook = compositionLocalOf<String?> { null }
+
+/** Stored form of a chosen avatar. */
+fun profileLookKey(silhouette: AgentSilhouette, swatch: AgentSwatch): String =
+    "${silhouette.name}.${swatch.name}"
+
+/** Splits a stored avatar back into its shape and colour. */
+fun parseProfileLook(look: String?): Pair<AgentSilhouette, AgentSwatch> {
+    val parts = look.orEmpty().split('.')
+    return AgentSilhouette.fromKey(parts.getOrNull(0)) to AgentSwatch.fromKey(parts.getOrNull(1))
+}
+
+/** The user's own avatar for [look]: the chosen shape filled with the chosen colour. */
+@Composable
+fun DuaProfileAvatar(
+    look: String,
+    size: Dp,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    val (silhouette, swatch) = parseProfileLook(look)
+    SilhouetteAvatar(
+        silhouette = silhouette,
+        fill = swatch.color(teamilyPalette()),
+        size = size,
+        shape = RectangleShape,
+        contentDescription = contentDescription,
+        showEyes = true,
+        animateMorph = false,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The app's default mark: a round black dot (white in dark mode, the Dua Warm
+ * action colour). Decorative unless [contentDescription] is set.
+ */
+@Composable
+fun DuaMark(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) = SilhouetteAvatar(
+    silhouette = AgentSilhouette.Circle,
+    fill = teamilyPalette().actionBlack,
+    size = size,
+    shape = RectangleShape,
+    contentDescription = contentDescription,
+    showEyes = false,
+    animateMorph = false,
+    modifier = modifier,
+)
 
 /** The 15 shapes the profile picker offers, in grid order. */
 enum class AgentSilhouette(val label: String) {

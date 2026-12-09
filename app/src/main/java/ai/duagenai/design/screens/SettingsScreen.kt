@@ -20,6 +20,8 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
 import ai.duagenai.design.R
+import ai.duagenai.design.duaavatar.DuaProfileAvatar
+import ai.duagenai.design.duaavatar.LocalProfileLook
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -66,6 +68,7 @@ import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
@@ -140,7 +143,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
@@ -1880,6 +1883,8 @@ fun ProfileScreen(
      */
     onPhotoUriChosen: suspend (Uri) -> Boolean = { true },
     onClearPhoto: () -> Unit = {},
+    hasLook: Boolean = false,
+    onOpenAvatarPicker: () -> Unit = {},
     onSaveName: (String) -> Unit = {},
     onSaveAbout: (String) -> Unit = {},
     onSaveUsername: (String) -> Unit = {},
@@ -2113,8 +2118,12 @@ fun ProfileScreen(
 
     if (showPictureSheet) {
         ProfilePictureSheet(
-            hasPhoto = photoPath != null,
+            hasPhoto = photoPath != null || hasLook,
             onDismiss = { showPictureSheet = false },
+            onAvatar = {
+                showPictureSheet = false
+                onOpenAvatarPicker()
+            },
             onCamera = { launchCamera() },
             onGallery = {
                 galleryLauncher.launch(
@@ -2211,6 +2220,7 @@ private fun ProfileFieldDialog(
 internal fun ProfilePictureSheet(
     hasPhoto: Boolean,
     onDismiss: () -> Unit,
+    onAvatar: () -> Unit,
     onCamera: () -> Unit,
     onGallery: () -> Unit,
     onDelete: () -> Unit,
@@ -2274,6 +2284,13 @@ internal fun ProfilePictureSheet(
                     subtitle = " ",
                     icon = Icons.Outlined.Image,
                     onClick = onGallery,
+                    position = SegmentedItemPosition.Middle,
+                )
+                SettingsRow(
+                    title = stringResource(R.string.profile_picture_avatar),
+                    subtitle = " ",
+                    icon = Icons.Outlined.Face,
+                    onClick = onAvatar,
                     position = SegmentedItemPosition.Last,
                 )
             }
@@ -2283,7 +2300,7 @@ internal fun ProfilePictureSheet(
 
 /**
  * The Profile / Settings avatar: the locally saved photo when one exists,
- * otherwise the panda mark.
+ * otherwise the default mark.
  */
 @Composable
 internal fun ProfileOrCubeAvatar(
@@ -2312,11 +2329,21 @@ internal fun ProfileOrCubeAvatar(
             contentScale = ContentScale.Crop,
         )
     } else {
-        PandaMark(
-            size = size,
-            contentDescription = contentDescription,
-            modifier = modifier,
-        )
+        val look = LocalProfileLook.current
+        if (look != null) {
+            DuaProfileAvatar(
+                look = look,
+                size = size,
+                contentDescription = contentDescription,
+                modifier = modifier,
+            )
+        } else {
+            DuaMark(
+                size = size,
+                contentDescription = contentDescription,
+                modifier = modifier,
+            )
+        }
     }
 }
 

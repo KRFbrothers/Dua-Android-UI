@@ -41,6 +41,7 @@ import ai.duagenai.design.screens.DEFAULT_CONNECTOR_STATE
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeBottomNav
 import ai.duagenai.design.screens.HomeMode
+import ai.duagenai.design.duaavatar.LocalProfileLook
 import ai.duagenai.design.screens.LocalFailedChatIds
 import ai.duagenai.design.screens.ThemeMode
 import ai.duagenai.design.screens.demoArtifacts
@@ -278,7 +279,10 @@ fun DuaGenAINavHost(
 
     DuaGenAITheme(darkTheme = isDark) {
         val layoutDirection = if (languageIdState.value == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
-        CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides layoutDirection,
+            LocalProfileLook provides settingsState.profileLook,
+        ) {
             ModalNavigationDrawer(
                 modifier = modifier,
                 drawerState = drawerState,

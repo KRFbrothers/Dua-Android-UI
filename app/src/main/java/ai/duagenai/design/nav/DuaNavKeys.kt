@@ -86,6 +86,7 @@ sealed interface DuaNavKey : NavKey {
     // Focused destinations
     @Serializable data object Settings : DuaNavKey
     @Serializable data object Profile : DuaNavKey
+    @Serializable data object AvatarPicker : DuaNavKey
     @Serializable data object VoiceLive : DuaNavKey
     @Serializable data object Search : DuaNavKey
     @Serializable data object Login : DuaNavKey

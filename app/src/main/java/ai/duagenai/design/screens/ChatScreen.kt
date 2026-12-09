@@ -16,7 +16,7 @@ import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.isOfficialAgentId
 
-import ai.duagenai.design.core.designsystem.PandaMark
+import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
 import android.app.Activity
@@ -1688,7 +1688,7 @@ private fun TypingBubble(
         stringResource(R.string.chat_progress_cd, activeStatus)
     }
     Row(verticalAlignment = Alignment.Top) {
-        PandaMark(
+        DuaMark(
             size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
@@ -1887,7 +1887,7 @@ private fun AgentApprovalCard(
     }
 
     Row(verticalAlignment = Alignment.Top) {
-        PandaMark(
+        DuaMark(
             size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
@@ -2051,7 +2051,7 @@ private fun ChatErrorBubble(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Row(verticalAlignment = Alignment.Top) {
-        PandaMark(
+        DuaMark(
             size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
@@ -2108,7 +2108,7 @@ private fun AgentBubble(
     val effectiveTitle = msg.agentName?.takeIf { it.isNotBlank() } ?: chatTitle
     Row(verticalAlignment = Alignment.Top) {
         if (showHeader) {
-            PandaMark(
+            DuaMark(
                 size = AGENT_AVATAR_SIZE,
                 contentDescription = stringResource(R.string.chat_bubble_cd, effectiveTitle),
             )

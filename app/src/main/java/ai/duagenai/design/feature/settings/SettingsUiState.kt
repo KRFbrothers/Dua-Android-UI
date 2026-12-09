@@ -20,6 +20,7 @@ data class SettingsUiState(
     val notifications: Map<NotificationSetting, Boolean> = defaultNotificationState,
     val profilePhotoPath: String? = null,
     val profilePhotoVersion: Long = 0L,
+    val profileLook: String? = null,
     val profileName: String = "",
     val profileAbout: String = "",
     val profileUsername: String = "",

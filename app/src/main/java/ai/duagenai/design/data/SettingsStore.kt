@@ -21,6 +21,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -67,6 +68,9 @@ interface SettingsRepository {
     val storageTotalGb: Flow<Double>
     val notifications: Flow<Map<NotificationSetting, Boolean>>
     val profilePhotoPath: Flow<String?>
+
+    /** Chosen shape and colour avatar as `Silhouette.Swatch`; null when none. */
+    val profileLook: Flow<String?> get() = flowOf(null)
     val profilePhotoVersion: Flow<Long>
     val profileName: Flow<String>
     val profileAbout: Flow<String>
@@ -88,6 +92,9 @@ interface SettingsRepository {
     suspend fun saveProfilePhoto(bitmap: Bitmap): String
     suspend fun saveProfilePhotoFromUri(uri: Uri): String?
     suspend fun clearProfilePhoto()
+
+    /** Saves a shape and colour avatar (replaces any photo). */
+    suspend fun setProfileLook(value: String) {}
     suspend fun setAgentMuted(agentId: String, on: Boolean)
     suspend fun setAgentPinned(agentId: String, on: Boolean)
     suspend fun forgetAgent(agentId: String)
@@ -106,6 +113,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     private val phoneKey = stringPreferencesKey("profile_phone")
     private val linksKey = stringPreferencesKey("profile_links")
     private val photoVersionKey = longPreferencesKey("profile_photo_version")
+    private val lookKey = stringPreferencesKey("profile_look")
     private val mutedAgentsKey = stringSetPreferencesKey("agent_muted_ids")
     private val pinnedAgentsKey = stringSetPreferencesKey("agent_pinned_ids")
 
@@ -194,6 +202,10 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         prefs[photoPathKey]?.takeIf { it.isNotBlank() && File(it).isFile }
     }
 
+    override val profileLook: Flow<String?> = context.settingsDataStore.data.map { prefs ->
+        prefs[lookKey]?.takeIf { it.isNotBlank() }
+    }
+
     /** User-entered profile name. Empty when it has never been set. */
     override val profileName: Flow<String> = context.settingsDataStore.data.map { prefs ->
         prefs[nameKey].orEmpty()
@@ -247,6 +259,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         val path = file.absolutePath
         context.settingsDataStore.edit { prefs ->
             prefs[photoPathKey] = path
+            prefs.remove(lookKey)
             prefs[photoVersionKey] = version
         }
         deleteOldPhotos(keep = file)
@@ -271,6 +284,19 @@ class SettingsStore(private val context: Context) : SettingsRepository {
             deleteOldPhotos(keep = null)
             context.settingsDataStore.edit { prefs ->
                 prefs.remove(photoPathKey)
+                prefs.remove(lookKey)
+                prefs[photoVersionKey] = nextPhotoVersion()
+            }
+        }
+    }
+
+    /** Saves a shape and colour avatar; it replaces any photo. */
+    override suspend fun setProfileLook(value: String) {
+        withContext(Dispatchers.IO) {
+            deleteOldPhotos(keep = null)
+            context.settingsDataStore.edit { prefs ->
+                prefs.remove(photoPathKey)
+                prefs[lookKey] = value
                 prefs[photoVersionKey] = nextPhotoVersion()
             }
         }
