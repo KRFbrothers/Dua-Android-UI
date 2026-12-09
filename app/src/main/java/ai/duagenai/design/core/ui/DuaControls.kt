@@ -108,8 +108,8 @@ fun DuaSearchField(
     Surface(
         modifier = modifier.heightIn(min = sizes.touchTarget),
         shape = TeamilyShapes.capsule,
-        color = scheme.secondaryContainer,
-        border = BorderStroke(sizes.strokeThin, scheme.outline),
+        color = teamilyPalette().bgSurface,
+        border = BorderStroke(sizes.strokeThin, teamilyPalette().chromeEdge),
     ) {
         Row(
             modifier = Modifier
@@ -629,7 +629,7 @@ fun DuaIconButton(
     val (fill, ink) = when {
         primary -> scheme.primary to scheme.onPrimary
         selected -> scheme.primaryContainer to scheme.onPrimaryContainer
-        else -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        else -> teamilyPalette().bgSurface to scheme.onSurface
     }
     Surface(
         onClick = onClick,
@@ -642,7 +642,7 @@ fun DuaIconButton(
             },
         shape = CircleShape,
         color = fill,
-        border = if (primary || selected) null else BorderStroke(sizes.strokeThin, scheme.outline),
+        border = if (primary || selected) null else BorderStroke(sizes.strokeThin, teamilyPalette().chromeEdge),
     ) {
         Box(contentAlignment = Alignment.Center) {
             CompositionLocalProvider(LocalContentColor provides ink) { content() }
