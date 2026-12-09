@@ -4,9 +4,7 @@ import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
-import ai.duagenai.design.duaavatar.DuaProfileScreen
-import ai.duagenai.design.duaavatar.parseProfileLook
-import ai.duagenai.design.duaavatar.profileLookKey
+import ai.duagenai.design.duaavatar.AvatarEditorScreen
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.AppearanceRoute
 import ai.duagenai.design.feature.settings.NotificationsRoute
@@ -109,12 +107,10 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
 
     entry<DuaNavKey.AvatarPicker> {
         val state by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        val (silhouette, swatch) = parseProfileLook(state.profileLook)
-        DuaProfileScreen(
-            initialSilhouette = silhouette,
-            initialSwatch = swatch,
-            onSave = { s, c ->
-                settingsViewModel.saveProfileLook(profileLookKey(s, c))
+        AvatarEditorScreen(
+            initial = state.profileLook,
+            onSave = { value ->
+                settingsViewModel.saveProfileLook(value)
                 navigator.popBack()
             },
             onCancel = navigator::popBack,

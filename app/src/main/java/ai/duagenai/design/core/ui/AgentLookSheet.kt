@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -50,122 +51,82 @@ private enum class LookTab { Presets, Mood, Background, Headwear, Eyewear, Item 
 private data class LookOption(val key: String, val result: AgentLook)
 
 /**
- * "Customize <agent>": the Dua Bot builder as a bottom sheet. A big preview, Remix (a random look) and Clear
- * (take every piece off), then six tabs (Presets, Mood, Background, Headwear, Eyewear, Handheld items) of cells
- * that each show the look they would give. Nothing is kept until Save look; Cancel and a swipe down drop it.
- * [onSave] gets the finished look, which the caller stores as the agent's `avatar`.
+ * The Dua Bot builder: Remix (a random look) and Clear (take every piece off), then six tabs (Presets, Mood,
+ * Background, Headwear, Eyewear, Handheld items) of cells that each show the look they would give. It draws no
+ * preview and no Save: the Avatar editor around it shows the preview and keeps the look until Done.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AgentLookSheet(
-    agentName: String,
-    initial: AgentLook,
-    onSave: (AgentLook) -> Unit,
-    onDismiss: () -> Unit,
+fun DuaBotLookEditor(
+    look: AgentLook,
+    onLookChange: (AgentLook) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    var encoded by rememberSaveable { mutableStateOf(initial.encode()) }
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
-    val draft = AgentLook.parse(encoded) ?: initial
     val tab = LookTab.entries[tabIndex.coerceIn(0, LookTab.entries.lastIndex)]
-    fun pick(look: AgentLook) { encoded = look.encode() }
 
     val options: List<LookOption> = when (tab) {
-        LookTab.Presets -> AgentLook.PRESETS.map { (key, look) -> LookOption(key, look) }
-        LookTab.Mood -> AgentLook.MOODS.map { LookOption(it, draft.copy(mood = it)) }
-        LookTab.Background -> AgentLook.BACKGROUNDS.map { LookOption(it, draft.copy(background = it)) }
-        LookTab.Headwear -> AgentLook.HEADWEAR.map { LookOption(it, draft.copy(headwear = it)) }
-        LookTab.Eyewear -> AgentLook.EYEWEAR.map { LookOption(it, draft.copy(eyewear = it)) }
-        LookTab.Item -> AgentLook.ITEMS.map { LookOption(it, draft.copy(item = it)) }
+        LookTab.Presets -> AgentLook.PRESETS.map { (key, preset) -> LookOption(key, preset) }
+        LookTab.Mood -> AgentLook.MOODS.map { LookOption(it, look.copy(mood = it)) }
+        LookTab.Background -> AgentLook.BACKGROUNDS.map { LookOption(it, look.copy(background = it)) }
+        LookTab.Headwear -> AgentLook.HEADWEAR.map { LookOption(it, look.copy(headwear = it)) }
+        LookTab.Eyewear -> AgentLook.EYEWEAR.map { LookOption(it, look.copy(eyewear = it)) }
+        LookTab.Item -> AgentLook.ITEMS.map { LookOption(it, look.copy(item = it)) }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
-        containerColor = scheme.surface,
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.look_title, agentName),
-                style = MaterialTheme.typography.titleLarge,
-                color = scheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.look_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            DuaBotAvatar(look = draft, size = 112.dp, modifier = Modifier.clip(RoundedCornerShape(28.dp)))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                DuaButton(
-                    onClick = {
-                        pick(
-                            AgentLook(
-                                mood = AgentLook.MOODS.random(Random),
-                                background = AgentLook.BACKGROUNDS.random(Random),
-                                headwear = AgentLook.HEADWEAR.random(Random),
-                                eyewear = AgentLook.EYEWEAR.random(Random),
-                                item = AgentLook.ITEMS.random(Random),
-                            ),
-                        )
-                    },
-                    variant = DuaButtonVariant.Tonal,
-                ) { Text(stringResource(R.string.look_remix)) }
-                TextButton(onClick = { pick(AgentLook(background = draft.background)) }) {
-                    Text(stringResource(R.string.look_clear))
-                }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LookTab.entries.forEachIndexed { index, t ->
-                    DuaChip(
-                        label = stringResource(lookTabLabel(t)),
-                        selected = index == tabIndex,
-                        onClick = { tabIndex = index },
-                        role = Role.Tab,
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            DuaButton(
+                onClick = {
+                    onLookChange(
+                        AgentLook(
+                            mood = AgentLook.MOODS.random(Random),
+                            background = AgentLook.BACKGROUNDS.random(Random),
+                            headwear = AgentLook.HEADWEAR.random(Random),
+                            eyewear = AgentLook.EYEWEAR.random(Random),
+                            item = AgentLook.ITEMS.random(Random),
+                        ),
                     )
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 280.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                },
+                variant = DuaButtonVariant.Tonal,
+            ) { Text(stringResource(R.string.look_remix)) }
+            TextButton(
+                onClick = { onLookChange(AgentLook(background = look.background)) },
+                modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
             ) {
-                for (row in options.chunked(3)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (option in row) {
-                            LookCell(
-                                option = option,
-                                selected = option.result == draft,
-                                onClick = { pick(option.result) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                Text(stringResource(R.string.look_clear))
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LookTab.entries.forEachIndexed { index, t ->
+                DuaChip(
+                    label = stringResource(lookTabLabel(t)),
+                    selected = index == tabIndex,
+                    onClick = { tabIndex = index },
+                    role = Role.Tab,
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (row in options.chunked(3)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (option in row) {
+                        LookCell(
+                            option = option,
+                            selected = option.result == look,
+                            onClick = { onLookChange(option.result) },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.look_cancel)) }
-                Spacer(Modifier.width(8.dp))
-                DuaButton(onClick = { onSave(draft) }) { Text(stringResource(R.string.look_save)) }
             }
         }
     }

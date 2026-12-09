@@ -64,6 +64,8 @@
     <string name="profile_picture_gallery">Gallery</string>
     <string name="profile_picture_avatar">Avatar</string>
     <string name="avatar_done">Done</string>
+    <string name="avatar_tab_shapes">Shapes</string>
+    <string name="avatar_tab_bot">Dua Bot</string>
     <string name="avatar_reset">Reset to default</string>
     <string name="avatar_preview_cd">Avatar preview: %1$s, %2$s</string>
     <string name="profile_save">Save</string>
@@ -1113,12 +1115,9 @@
     <string name="agent_kind_team">Team</string>
     <string name="next_actions_add_prompt">Help me add a new task to my next actions.</string>
     <!-- Agent look builder (Customize sheet) -->
-    <string name="look_title">Customize %1$s</string>
-    <string name="look_hint">Tap a piece to put it on. Nothing is kept until you save.</string>
+    <string name="look_cancel">Cancel</string>
     <string name="look_remix">Remix</string>
     <string name="look_clear">Clear</string>
-    <string name="look_save">Save look</string>
-    <string name="look_cancel">Cancel</string>
     <string name="look_customize">Customize look</string>
     <string name="agent_settings_title">Agent settings</string>
     <string name="agent_settings_save">Save</string>
