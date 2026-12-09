@@ -1182,7 +1182,7 @@
     <string name="tasks_title">Tasks</string>
     <string name="tasks_filter_today">Today</string>
     <string name="tasks_filter_all">All</string>
-    <string name="tasks_add_hint">Add a task...</string>
+    <string name="tasks_add_hint">Add a task…</string>
     <string name="tasks_add_send_cd">Add task</string>
     <string name="tasks_empty">No tasks yet. Add one below.</string>
     <string name="tasks_retry">Try again</string>
