@@ -1284,7 +1284,7 @@ class DuaGenAINavHostTest {
         launch()
         assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Agent mode", 1)
+        assertVisibleDescCount("Work mode", 1)
         assertVisibleDescCount("Settings", 1)
         assertVisible(DUA_GREETING)
         for (starter in DUA_STARTERS) assertVisible(starter)
@@ -1359,7 +1359,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount("New chat", 1)
         assertVisibleDescCount("Dua mode", 0)
-        assertVisibleDescCount("Agent mode", 0)
+        assertVisibleDescCount("Work mode", 0)
 
         // A swipe from the left edge opens the existing drawer.
         compose.onAllNodes(isRoot()).onFirst().performTouchInput {
@@ -1476,7 +1476,7 @@ class DuaGenAINavHostTest {
 
         assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Agent mode", 1)
+        assertVisibleDescCount("Work mode", 1)
         assertVisibleDescCount("Settings", 1)
         assertVisible(DUA_ASK_HINT)
     }
@@ -1489,7 +1489,7 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_GREETING)
         assertVisible(DUA_ASK_HINT)
         assertVisibleDescCount("Dua mode", 1)
-        compose.onNodeWithContentDescription("Agent mode").performClick()
+        compose.onNodeWithContentDescription("Work mode").performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
         // Agent home: menu, brand, +, search, Dua AI hero, Chats, dock.
@@ -1506,7 +1506,7 @@ class DuaGenAINavHostTest {
         for (tab in HomeTab.entries) assertVisible(tab.label)
         // Option D: no Dua | Agent pill on Agent home.
         assertVisibleDescCount("Dua mode", 0)
-        assertVisibleDescCount("Agent mode", 0)
+        assertVisibleDescCount("Work mode", 0)
         assertNotVisible(DUA_ASK_HINT)
         assertNotVisible(DUA_GREETING)
 
@@ -1522,7 +1522,7 @@ class DuaGenAINavHostTest {
         for (starter in DUA_STARTERS) assertVisible(starter)
         assertVisible(DUA_ASK_HINT)
         assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Agent mode", 1)
+        assertVisibleDescCount("Work mode", 1)
         assertNotVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
     }
@@ -3414,7 +3414,7 @@ class DuaGenAINavHostTest {
         assertVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisibleDescCount("Dua mode", 0)
-        assertVisibleDescCount("Agent mode", 0)
+        assertVisibleDescCount("Work mode", 0)
         assertNotVisible(DUA_ASK_HINT)
 
         // Back in the drawer the Agent segment is selected; Dua returns home.
@@ -3429,7 +3429,7 @@ class DuaGenAINavHostTest {
         for (starter in DUA_STARTERS) assertVisible(starter)
         assertVisible(DUA_ASK_HINT)
         assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Agent mode", 1)
+        assertVisibleDescCount("Work mode", 1)
         assertNotVisible(CHATS_HEADER)
 
         // Tapping the ACTIVE segment keeps the mode and still closes the drawer.
