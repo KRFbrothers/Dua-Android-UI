@@ -1316,7 +1316,7 @@ class DuaGenAINavHostTest {
             compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         compose.onNodeWithTag("home_hero_card").assertExists()
-        // The hero avatar carries the reference's verified badge.
+        // The hero card carries the verified badge next to the name.
         assertVisibleDescCount("Verified", 1)
         assertVisible(CHATS_HEADER)
         compose.onNodeWithTag("home_pull_to_refresh").assertExists()
