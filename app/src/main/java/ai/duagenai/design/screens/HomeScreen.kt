@@ -2132,13 +2132,14 @@ private fun TabGlyph(
 /**
  * A list screen's header row: the [title] on the left, optional [actions]
  * (the Space bell), and the green `+` [DuaIconButton], the same button as the
- * Chats header (Stitch "Agents" / "Space"). Used by Agents and Space.
+ * Chats header (Stitch "Agents" / "Space"). Used by Agents and Space. Without
+ * [onAdd] the `+` is left out (Discover keeps it in its search row).
  */
 @Composable
 internal fun ListScreenHeader(
     title: String,
-    addCd: String,
-    onAdd: () -> Unit,
+    addCd: String? = null,
+    onAdd: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -2159,8 +2160,10 @@ internal fun ListScreenHeader(
                 .semantics { heading() },
         )
         actions()
-        DuaIconButton(onClick = onAdd, contentDescription = addCd, primary = true) {
-            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+        if (onAdd != null && addCd != null) {
+            DuaIconButton(onClick = onAdd, contentDescription = addCd, primary = true) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+            }
         }
     }
 }

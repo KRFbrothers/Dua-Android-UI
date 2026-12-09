@@ -30,7 +30,10 @@ import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -65,6 +68,7 @@ import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIconButton
 
 /** The two Discover sub-tabs (Penpot Discover board). */
 enum class DiscoverTab { Following, Feeds }
@@ -105,6 +109,7 @@ fun DiscoverScreen(
     var tab by rememberSaveable { mutableStateOf(DiscoverTab.Feeds) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ArtifactFilter.All) }
+    var categoriesOpen by rememberSaveable { mutableStateOf(false) }
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
     val urlOpener = rememberUrlOpener()
     val catalog = catalogRepository?.let { rememberAgentCatalogState(it) }
@@ -134,13 +139,9 @@ fun DiscoverScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                    // Stitch "Discover": the title and the green "+" (a new
-                    // chat, where artifacts are made), as on Agents and Space.
-                    ListScreenHeader(
-                        title = stringResource(R.string.discover_screen_title),
-                        addCd = stringResource(R.string.discover_new_cd),
-                        onAdd = onNewChat,
-                    )
+                    // Dua Warm "Discover": the title alone; the green "+" (a new
+                    // chat, where artifacts are made) sits in the search row.
+                    ListScreenHeader(title = stringResource(R.string.discover_screen_title))
                     FilterTabs(
                         labels = listOf(
                             stringResource(R.string.discover_tab_following),
@@ -153,11 +154,23 @@ fun DiscoverScreen(
                         query = query,
                         onQueryChange = { query = it },
                         placeholder = stringResource(R.string.discover_search_hint),
-                        showFilter = false,
-                        filterOpen = false,
-                        onToggleFilter = {},
+                        showFilter = true,
+                        filterOpen = categoriesOpen || filter != ArtifactFilter.All,
+                        onToggleFilter = { categoriesOpen = !categoriesOpen },
+                        filterCd = stringResource(R.string.discover_filter_cd),
+                        trailing = {
+                            DuaIconButton(
+                                onClick = onNewChat,
+                                contentDescription = stringResource(R.string.discover_new_cd),
+                                primary = true,
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+                            }
+                        },
                     )
-                    DiscoverCategoryChips(selected = filter, onSelect = { filter = it })
+                    if (categoriesOpen) {
+                        DiscoverCategoryChips(selected = filter, onSelect = { filter = it })
+                    }
                 }
             }
             HorizontalDivider(thickness = sizes.strokeThin, color = palette.listDivider)
@@ -398,7 +411,7 @@ private fun DiscoverEmpty(title: String, body: String) {
 }
 
 /**
- * The Stitch "Discover" category chips under the search field: one radio
+ * The Discover category chips, shown under the search row while the filter circle is open: one radio
  * [DuaChip] per artifact type, in a row that scrolls sideways.
  */
 @Composable
