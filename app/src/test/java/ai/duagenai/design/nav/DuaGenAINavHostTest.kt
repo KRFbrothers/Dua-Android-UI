@@ -1888,7 +1888,7 @@ class DuaGenAINavHostTest {
                 HomeScreen(
                     mode = HomeMode.Agent,
                     conversations = listOf(
-                        ConversationItem(id = "chat_pin_1", title = "Launch Checklist", pinned = true),
+                        ConversationItem(id = "chat_pin_1", title = "Launch Checklist", agentId = "writer-agent", pinned = true),
                     ),
                 )
             }
@@ -5741,9 +5741,9 @@ class DuaGenAINavHostTest {
         var duaAiClicks = 0
         val listedClicks = mutableListOf<Pair<String, String>>()
         val items = listOf(
-            ConversationItem(id = "chat_pin_1", title = "Launch Checklist", pinned = true),
-            ConversationItem(id = "chat_reg_1", title = "Research Notes", pinned = false),
-            ConversationItem(id = "chat_reg_2", title = "Design Review", pinned = false),
+            ConversationItem(id = "chat_pin_1", title = "Launch Checklist", agentId = "writer-agent", pinned = true),
+            ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
+            ConversationItem(id = "chat_reg_2", title = "Design Review", agentId = "writer-agent", pinned = false),
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -5986,7 +5986,7 @@ class DuaGenAINavHostTest {
     @Test
     fun homeKeepsLoadedConversationsVisibleWhileRefreshing() {
         val items = listOf(
-            ConversationItem(id = "chat_reg_1", title = "Research Notes", pinned = false),
+            ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -6009,7 +6009,7 @@ class DuaGenAINavHostTest {
     @Test
     fun homeSearchAndFilterFilterConversationsAndOfferClear() {
         val items = listOf(
-            ConversationItem(id = "chat_pin_1", title = "Sprint planning", pinned = true),
+            ConversationItem(id = "chat_pin_1", title = "Sprint planning", agentId = "writer-agent", pinned = true),
             ConversationItem(
                 id = "chat_grp_1",
                 title = "Family group",

@@ -91,7 +91,7 @@ class CoreTabViewModelsTest {
     fun `home loads conversations, refresh stays loaded, and mode changes`() = runTest(dispatcher) {
         val repo = ConversationsRepository(
             dataSource = InMemoryConversationsDataSource(
-                listOf(ConversationItem(id = "c1", title = "Sprint planning")),
+                listOf(ConversationItem(id = "c1", title = "Sprint planning", agentId = "writer-agent")),
             ),
         )
         val vm = remember { HomeViewModel(initialRepository = repo) }
@@ -116,11 +116,11 @@ class CoreTabViewModelsTest {
     @Test
     fun `home search and filter narrow visibleConversations and merge remote query hits`() = runTest(dispatcher) {
         val initial = listOf(
-            ConversationItem(id = "c1", title = "Sprint planning", pinned = true),
+            ConversationItem(id = "c1", title = "Sprint planning", agentId = "writer-agent", pinned = true),
             ConversationItem(id = "c2", title = "Design sync", agentId = FRIEND_GROUP_AGENT_ID),
-            ConversationItem(id = "c3", title = "Release checklist", lastMessagePreview = "Deploy build"),
+            ConversationItem(id = "c3", title = "Release checklist", agentId = "writer-agent", lastMessagePreview = "Deploy build"),
         )
-        val extraServerMatch = ConversationItem(id = "c4", title = "Old sprint retro")
+        val extraServerMatch = ConversationItem(id = "c4", title = "Old sprint retro", agentId = "writer-agent")
         val delegate = InMemoryConversationsDataSource(initial)
         val source = object : ConversationsDataSource by delegate {
             override suspend fun fetch(query: String?): List<ConversationItem> =
