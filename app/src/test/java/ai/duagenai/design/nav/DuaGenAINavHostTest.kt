@@ -1393,6 +1393,9 @@ class DuaGenAINavHostTest {
         assertVisible(CREATE_AGENT_TITLE)
         assertVisible(CREATE_AGENT_NAME_HINT)
         assertNotVisible("New Agent 1")
+        // The avatar is picked in the shared editor, opened from the avatar on this screen.
+        compose.onNodeWithTag("create_agent_avatar").performClick()
+        compose.waitForIdle()
         // 15 shapes and the swatches (Ink is not offered), with the defaults preselected.
         assertEquals(15, AgentSilhouette.values().size)
         AgentSilhouette.values().forEach { assertVisibleDescCount("Shape: ${it.label}", 1) }
