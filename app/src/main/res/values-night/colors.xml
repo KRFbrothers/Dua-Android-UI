@@ -2,4 +2,5 @@
 <resources>
     <!-- Matches TeamilyDarkPalette.bgCanvas (#1D2120). -->
     <color name="splash_background">#1D2120</color>
+    <color name="dua_mark_fill">#CBE7D2</color>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launcher icon foreground: the Dua mark, a round dot with two tilted eyes cut out (the background shows through). Drawn inside the 66dp safe zone of the 108dp canvas.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_ink"
+        android:fillType="evenOdd"
+        android:pathData="M28.00,54.00 a26.00,26.00 0 1,0 52.00,0 a26.00,26.00 0 1,0 -52.00,0 Z M49.49,50.01 A2.34,2.34 0 0 1 53.89,48.41 L56.02,54.27 A2.34,2.34 0 0 1 51.62,55.87 Z M59.26,46.45 A2.34,2.34 0 0 1 63.66,44.85 L65.79,50.71 A2.34,2.34 0 0 1 61.39,52.31 Z" />
+</vector>
