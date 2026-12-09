@@ -87,6 +87,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
@@ -171,6 +172,8 @@ import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaEmptyIcon
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -1444,49 +1447,6 @@ private fun CanvasChatRow(
     }
 }
 
-@Composable
-private fun EmptyChatsMessage(
-    onStartChat: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    // Tagged because the drawer renders the same "No conversations yet"
-    // string while closed, so a text lookup matches two nodes.
-    Column(
-        modifier
-            .fillMaxWidth()
-            .testTag("home_empty_chats_state"),
-    ) {
-        Text(
-            text = stringResource(R.string.agent_no_conversations),
-            style = DuaGenAITextStyles.emptyTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(spacing.xs))
-        Text(
-            text = stringResource(R.string.home_empty_chats_body),
-            style = DuaGenAITextStyles.emptyBody,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        // The empty state used to be a dead end: it said "Chats you start will
-        // appear here" and gave no way to start one. This is the same action
-        // the header's "+" already runs (`onNewChat`), so there is one new-chat
-        // path in the app, not two.
-        Spacer(Modifier.height(spacing.lg))
-        DuaButton(
-            onClick = onStartChat,
-            variant = DuaButtonVariant.Tonal,
-        ) {
-            Text(
-                text = stringResource(R.string.home_empty_chats_action),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 /** The dark emerald green verified check with white tick next to "Dua AI", matching Teamily AI. */
 @Composable
 internal fun VerifiedCheck() {
@@ -1697,9 +1657,13 @@ private fun AgentHomeList(
                         modifier = emptyMod,
                     )
                 } else {
-                    EmptyChatsMessage(
-                        onStartChat = onStartChat,
-                        modifier = emptyMod,
+                    DuaEmptyState(
+                        title = stringResource(R.string.agent_no_conversations),
+                        body = stringResource(R.string.home_empty_chats_body),
+                        modifier = emptyMod.testTag("home_empty_chats_state"),
+                        icon = { DuaEmptyIcon(Icons.Rounded.Home) },
+                        actionLabel = stringResource(R.string.home_empty_chats_action),
+                        onAction = onStartChat,
                     )
                 }
             }
@@ -1733,7 +1697,14 @@ private fun AgentHomeList(
                                 .padding(horizontal = spacing.homeGutter, vertical = spacing.xxl),
                             contentAlignment = Alignment.Center,
                         ) {
-                            EmptyChatsMessage(onStartChat = onStartChat)
+                            DuaEmptyState(
+                        title = stringResource(R.string.agent_no_conversations),
+                        body = stringResource(R.string.home_empty_chats_body),
+                        modifier = Modifier.testTag("home_empty_chats_state"),
+                        icon = { DuaEmptyIcon(Icons.Rounded.Home) },
+                        actionLabel = stringResource(R.string.home_empty_chats_action),
+                        onAction = onStartChat,
+                    )
                         }
                     }
                 } else {

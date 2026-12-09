@@ -30,6 +30,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,6 +86,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -771,4 +773,70 @@ fun DuaBadgedAvatar(
             }
         }
     }
+}
+
+/**
+ * Dua Warm `EmptyState`: what a screen shows before there is anything in it. Centred and quiet: an
+ * optional 56dp `surface-muted` tile holding an [icon], a `titleMedium` [title], a `bodyMedium`
+ * `text-secondary` [body] and, when [actionLabel] is given, exactly one tonal button. The one empty
+ * state for every list screen; never show it while the list is still loading.
+ */
+@Composable
+fun DuaEmptyState(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    icon: (@Composable () -> Unit)? = null,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xxxl, vertical = spacing.huge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(TeamilyShapes.md)
+                    .background(teamilyPalette().navTabFill),
+                contentAlignment = Alignment.Center,
+            ) { icon() }
+            Spacer(Modifier.height(spacing.lg))
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(spacing.xs))
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (actionLabel != null) {
+            Spacer(Modifier.height(spacing.lg))
+            DuaButton(onClick = onAction, variant = DuaButtonVariant.Tonal) {
+                Text(text = actionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** The glyph slot of [DuaEmptyState] for a plain vector icon, tinted `text-secondary`. */
+@Composable
+fun DuaEmptyIcon(imageVector: ImageVector) {
+    Icon(
+        imageVector = imageVector,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(28.dp),
+    )
 }

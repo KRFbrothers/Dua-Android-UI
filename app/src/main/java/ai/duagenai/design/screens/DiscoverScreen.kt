@@ -31,6 +31,7 @@ import ai.duagenai.design.data.ArtifactVersionItem
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -66,6 +67,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaEmptyIcon
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
@@ -191,9 +194,10 @@ fun DiscoverScreen(
                     }
                     when {
                         tab == DiscoverTab.Following -> item(key = "following_empty") {
-                            DiscoverEmpty(
+                            DuaEmptyState(
                                 title = stringResource(R.string.discover_no_posts_title),
                                 body = stringResource(R.string.discover_no_posts_body),
+                                icon = { DuaEmptyIcon(Icons.Rounded.Search) },
                             )
                         }
                         artifactsError != null -> item(key = "error") {
@@ -214,12 +218,13 @@ fun DiscoverScreen(
                             )
                         }
                         feed.isEmpty() -> item(key = "feed_empty") {
-                            DiscoverEmpty(
+                            DuaEmptyState(
                                 title = stringResource(R.string.discover_no_posts_title),
                                 body = stringResource(
                                     if (artifacts.isNullOrEmpty()) R.string.discover_feed_empty_body
                                     else R.string.discover_no_posts_body,
                                 ),
+                                icon = { DuaEmptyIcon(Icons.Rounded.Search) },
                             )
                         }
                         else -> items(feed, key = { it.id }) { artifact ->
@@ -385,31 +390,6 @@ private fun discoverKindLabel(artifact: ArtifactItem): Int = when (artifact.kind
 }
 
 /** "No posts found" and one line under it, centred. */
-@Composable
-private fun DiscoverEmpty(title: String, body: String) {
-    val spacing = LocalDuaGenAISpacing.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.xxxl, vertical = spacing.huge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = title,
-            style = DuaGenAITextStyles.cardTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(spacing.xs))
-        Text(
-            text = body,
-            style = DuaGenAITextStyles.cardBody,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
 /**
  * The Discover category chips, shown under the search row while the filter circle is open: one radio
  * [DuaChip] per artifact type, in a row that scrolls sideways.
