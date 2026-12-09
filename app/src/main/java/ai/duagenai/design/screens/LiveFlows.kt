@@ -93,8 +93,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -996,7 +995,7 @@ internal fun ConnectorsScreen(
     val snackbar = remember { SnackbarHostState() }
     var confirm by rememberSaveable { mutableStateOf(false) }
     val connected = rows.count { it.connected }
-    FlowPage(title = stringResource(R.string.connectors_title), onBack = onBack, snackbar = snackbar, centerTitle = true) {
+    FlowPage(title = stringResource(R.string.connectors_title), onBack = onBack, snackbar = snackbar) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -1649,7 +1648,7 @@ internal fun SkillConfigScreen(
         }
     }
 
-    FlowPage(title = stringResource(R.string.skills_config_title), onBack = onBack, centerTitle = true) {
+    FlowPage(title = stringResource(R.string.skills_config_title), onBack = onBack) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -2487,37 +2486,13 @@ private fun FlowPage(
     title: String,
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
-    /**
-     * Centre the title over the whole bar instead of left-aligning it next to
-     * the back arrow. The App Connectors and MCP screens are drawn that way in
-     * the design; every other flow page keeps the left-aligned default.
-     */
-    centerTitle: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { if (snackbar != null) SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = if (centerTitle) TextAlign.Center else TextAlign.Start,
-                        modifier = if (centerTitle) Modifier.fillMaxWidth() else Modifier,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
+            DuaSubScreenTopBar(title = title, onBack = onBack)
         },
         content = { inner ->
             Box(Modifier.fillMaxSize().padding(inner)) { content() }

@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.R
@@ -89,6 +90,10 @@ fun DuaSubScreenTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     backTestTag: String? = null,
+    /** What TalkBack reads and a test finds on the Back circle. */
+    backContentDescription: String = stringResource(R.string.back),
+    /** The glyph in the left circle: Back by default, Close (X) for a screen that is dismissed. */
+    backIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack,
     action: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     Box(
@@ -100,12 +105,12 @@ fun DuaSubScreenTopBar(
     ) {
         DuaIconButton(
             onClick = onBack,
-            contentDescription = stringResource(R.string.back),
+            contentDescription = backContentDescription,
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .then(if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier),
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(24.dp))
+            Icon(backIcon, contentDescription = null, modifier = Modifier.size(24.dp))
         }
         Text(
             text = title,

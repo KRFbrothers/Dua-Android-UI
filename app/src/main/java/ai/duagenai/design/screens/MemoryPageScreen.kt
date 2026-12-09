@@ -35,8 +35,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -127,49 +126,36 @@ fun MemoryPageScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = memory.title,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    DuaIconButton(
-                        onClick = if (history.open) onCloseHistory else onBack,
-                        contentDescription = stringResource(if (history.open) R.string.memory_history_back_cd else R.string.memory_page_back_cd),
-                        modifier = Modifier.padding(start = spacing.xs),
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-                actions = {
+            DuaSubScreenTopBar(
+                title = memory.title,
+                onBack = if (history.open) onCloseHistory else onBack,
+                backContentDescription = stringResource(if (history.open) R.string.memory_history_back_cd else R.string.memory_page_back_cd),
+                action = {
                     if (!history.open) {
-                        TextButton(
-                            onClick = onOpenHistory,
-                            modifier = Modifier
-                                .minTouchTarget()
-                                .testTag("memory_page_history"),
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(stringResource(R.string.memory_page_history), style = DuaGenAITextStyles.button)
-                        }
-                        TextButton(
-                            onClick = { edit?.let(onSave) },
-                            enabled = edit != null && !saving,
-                            modifier = Modifier
-                                .minTouchTarget()
-                                .testTag("memory_page_save"),
-                        ) {
-                            Text(stringResource(R.string.memory_page_save), style = DuaGenAITextStyles.button)
+                            TextButton(
+                                onClick = onOpenHistory,
+                                modifier = Modifier
+                                    .minTouchTarget()
+                                    .testTag("memory_page_history"),
+                            ) {
+                                Text(stringResource(R.string.memory_page_history), style = DuaGenAITextStyles.button)
+                            }
+                            TextButton(
+                                onClick = { edit?.let(onSave) },
+                                enabled = edit != null && !saving,
+                                modifier = Modifier
+                                    .minTouchTarget()
+                                    .testTag("memory_page_save"),
+                            ) {
+                                Text(stringResource(R.string.memory_page_save), style = DuaGenAITextStyles.button)
+                            }
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
             )
         },
     ) { inner ->
