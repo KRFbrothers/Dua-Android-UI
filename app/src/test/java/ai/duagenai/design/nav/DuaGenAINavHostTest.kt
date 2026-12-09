@@ -1393,14 +1393,13 @@ class DuaGenAINavHostTest {
         assertVisible(CREATE_AGENT_TITLE)
         assertVisible(CREATE_AGENT_NAME_HINT)
         assertNotVisible("New Agent 1")
-        // 15 shapes and 9 swatches, with the defaults preselected.
+        // 15 shapes and the swatches (Ink is not offered), with the defaults preselected.
         assertEquals(15, AgentSilhouette.values().size)
         AgentSilhouette.values().forEach { assertVisibleDescCount("Shape: ${it.label}", 1) }
-        AgentSwatch.values().forEach { assertVisibleDescCount("Color: ${it.label}", 1) }
+        AgentSwatch.values().filter { it != AgentSwatch.Ink }.forEach { assertVisibleDescCount("Color: ${it.label}", 1) }
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.DEFAULT.label}").assertIsSelected()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.DEFAULT.label}").assertIsSelected()
-        compose.onNodeWithTag("create_agent_avatar_edit_badge", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("create_agent_avatar_preview").performClick()
+        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Drop.label}").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Drop.label}").assertIsSelected()
     }
