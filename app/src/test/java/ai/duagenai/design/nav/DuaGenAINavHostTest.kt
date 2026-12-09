@@ -5124,8 +5124,8 @@ class DuaGenAINavHostTest {
     fun duaAgentThreadHeaderWorkspaceOpensTheWorkspace() {
         openAgentThread()
         assertVisibleDescCount("Verified", 1)
-        // Invite now lives in the More menu of the header (Dua Warm ChatTopBar).
-        assertVisibleDescCount("More", 1)
+        // The header's 3-dot button (Dua Warm ChatTopBar) opens the agent workspace.
+        assertVisibleDescCount("Open agent workspace", 1)
         clickVisibleText(DUA_AI_TITLE)
         assertEquals(DuaNavKey.AgentProfile(AGENT_CHAT_ID, DUA_AI_TITLE), currentKey())
         compose.onNodeWithContentDescription("Open agent workspace").performClick()
@@ -5161,7 +5161,7 @@ class DuaGenAINavHostTest {
     fun aRegularAgentsHeaderOpensItsOwnProfile() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
-        assertVisibleDescCount("More", 1)
+        assertVisibleDescCount("Open agent workspace", 1)
         assertVisible(AGENT_COMPOSER_HINT)
         clickVisibleText("Webpage Developer")
 
@@ -5230,8 +5230,8 @@ class DuaGenAINavHostTest {
 
         assertVisible("Q4 Planning")
         assertNotVisible("Webpage Developer")
-        // A group has no agent menu: the shared ChatTopBar shows no More button.
-        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+        // A group has no agent workspace: the shared ChatTopBar shows no 3-dot button.
+        compose.onNodeWithContentDescription("Open agent workspace").assertDoesNotExist()
         assertNotVisible(CHAT_MARKER)
     }
 
@@ -5253,26 +5253,37 @@ class DuaGenAINavHostTest {
         assertNotVisible(CHAT_MARKER)
         assertNotVisible("Invite")
         assertVisible("Q4 Planning")
-        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Open agent workspace").assertDoesNotExist()
     }
 
-    /** A person's thread uses the shared ChatTopBar with no agent menu: no Invite, no More. */
+    /** A person's thread uses the shared ChatTopBar with no agent button: no Invite, no 3-dot workspace button. */
     @Test
     fun aPersonsThreadHasNoAgentPill() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_david_park" })
         assertVisible("David Park")
         assertNotVisible("Invite")
-        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Open agent workspace").assertDoesNotExist()
     }
 
-    /** Invite in the header's More menu opens New Group with that agent selected. */
+    /** The header's 3-dot button opens that agent's workspace. */
     @Test
-    fun theHeaderInviteOpensThatAgentsNewGroup() {
+    fun theHeaderThreeDotOpensThatAgentsWorkspace() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
-        compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Invite").performClick()
+        compose.onNodeWithContentDescription("Open agent workspace").performClick()
+        compose.waitForIdle()
+        assertEquals(
+            DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.HUB),
+            currentKey(),
+        )
+    }
+
+    /** Invite now lives on the profile: its New Group action opens New Group with that agent selected. */
+    @Test
+    fun theProfileNewGroupOpensThatAgentsNewGroup() {
+        openWebpageDeveloperProfile()
+        compose.onNodeWithContentDescription("Create New Group").performClick()
         compose.waitForIdle()
         val newGroupKey = currentKey() as DuaNavKey.AgentNewGroup
         assertEquals("chat_webpage_developer", newGroupKey.agentId)

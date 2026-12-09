@@ -66,7 +66,9 @@ fun ChatRoute(
     onOpenAutomations: () -> Unit = {},
     mentionAgents: List<AgentItem> = emptyList(),
     onOpenDiscover: () -> Unit = {},
-    onInvite: () -> Unit = {},
+    onOpenWorkspace: () -> Unit = {},
+    /** Dua AI's reply language from Settings (null follows the user's language); the profile's Chat info sets it. */
+    replyLanguage: String? = null,
     transcriptStore: ChatTranscriptStore = viewModel(),
     chatDataSource: ChatDataSource? = null,
     conversationsSource: ConversationsDataSource? = null,
@@ -159,6 +161,8 @@ fun ChatRoute(
         extras = extras,
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // The reply language is chosen on the agent's profile (Chat info) and kept in Settings.
+    LaunchedEffect(replyLanguage) { viewModel.selectReplyLanguage(replyLanguage) }
 
     // The composer's draft, keyed on chatId so drafts do not leak between
     // threads. ONE short string, so it belongs in the saved-instance Bundle.
@@ -223,7 +227,6 @@ fun ChatRoute(
         onShowSnackbar = viewModel::showSnackbar,
         onSelectMode = viewModel::selectMode,
         onSelectThinkingLevel = viewModel::selectThinkingLevel,
-        onSelectReplyLanguage = viewModel::selectReplyLanguage,
         onBack = onBack,
         enabledSkillIds = skills,
         onToggleSkill = toggleSkill,
@@ -236,7 +239,7 @@ fun ChatRoute(
         mentionAgents = mentionAgents,
         onLoadConnectors = viewModel::loadConnectors,
         onOpenDiscover = onOpenDiscover,
-        onInvite = onInvite,
+        onOpenWorkspace = onOpenWorkspace,
         dynamicSkills = dynamicSkills,
         skillsRepository = skillsRepository,
         onOpenSkillLibrary = onOpenSkillLibrary,

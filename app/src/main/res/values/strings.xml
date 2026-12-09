@@ -70,7 +70,6 @@
     <string name="profile_cancel">Cancel</string>
     <string name="back">Back</string>
     <!-- Agent thread header pill + composer (every agent's chat) -->
-    <string name="agent_invite">Invite</string>
     <string name="chat_dua_placeholder">Ask Dua ...</string>
     <string name="chat_placeholder_empty">Ask Dua...</string>
     <string name="chat_placeholder_empty_focused">Ask Dua</string>
@@ -86,8 +85,6 @@
     <string name="chat_agent_mode_agentic_summary">Plans and completes tasks autonomously</string>
     <string name="chat_agent_mode_cd">Agent mode</string>
     <string name="chat_thinking_level_cd">Thinking level</string>
-    <string name="chat_info_cd">Chat info</string>
-    <string name="chat_more_cd">More</string>
     <string name="chat_mention_tag">@%1$s</string>
     <string name="chat_info_title">Chat info</string>
     <string name="chat_reply_language">Reply language</string>

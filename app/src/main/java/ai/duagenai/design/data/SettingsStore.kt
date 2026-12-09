@@ -71,6 +71,9 @@ interface SettingsRepository {
 
     /** Chosen shape and colour avatar as `Silhouette.Swatch`; null when none. */
     val profileLook: Flow<String?> get() = flowOf(null)
+
+    /** Dua AI's reply language (one of the engine's fixed list); null follows the language the user writes in. */
+    val replyLanguage: Flow<String?> get() = flowOf(null)
     val profilePhotoVersion: Flow<Long>
     val profileName: Flow<String>
     val profileAbout: Flow<String>
@@ -95,6 +98,9 @@ interface SettingsRepository {
 
     /** Saves a shape and colour avatar (replaces any photo). */
     suspend fun setProfileLook(value: String) {}
+
+    /** Saves Dua AI's reply language; null goes back to following the user's language. */
+    suspend fun setReplyLanguage(value: String?) {}
     suspend fun setAgentMuted(agentId: String, on: Boolean)
     suspend fun setAgentPinned(agentId: String, on: Boolean)
     suspend fun forgetAgent(agentId: String)
@@ -114,6 +120,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     private val linksKey = stringPreferencesKey("profile_links")
     private val photoVersionKey = longPreferencesKey("profile_photo_version")
     private val lookKey = stringPreferencesKey("profile_look")
+    private val replyLanguageKey = stringPreferencesKey("reply_language")
     private val mutedAgentsKey = stringSetPreferencesKey("agent_muted_ids")
     private val pinnedAgentsKey = stringSetPreferencesKey("agent_pinned_ids")
 
@@ -204,6 +211,16 @@ class SettingsStore(private val context: Context) : SettingsRepository {
 
     override val profileLook: Flow<String?> = context.settingsDataStore.data.map { prefs ->
         prefs[lookKey]?.takeIf { it.isNotBlank() }
+    }
+
+    override val replyLanguage: Flow<String?> = context.settingsDataStore.data.map { prefs ->
+        prefs[replyLanguageKey]?.takeIf { it.isNotBlank() }
+    }
+
+    override suspend fun setReplyLanguage(value: String?) {
+        context.settingsDataStore.edit { prefs ->
+            if (value.isNullOrBlank()) prefs.remove(replyLanguageKey) else prefs[replyLanguageKey] = value
+        }
     }
 
     /** User-entered profile name. Empty when it has never been set. */

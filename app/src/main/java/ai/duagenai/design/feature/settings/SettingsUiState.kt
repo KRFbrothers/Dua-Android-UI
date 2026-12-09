@@ -21,6 +21,7 @@ data class SettingsUiState(
     val profilePhotoPath: String? = null,
     val profilePhotoVersion: Long = 0L,
     val profileLook: String? = null,
+    val replyLanguage: String? = null,
     val profileName: String = "",
     val profileAbout: String = "",
     val profileUsername: String = "",

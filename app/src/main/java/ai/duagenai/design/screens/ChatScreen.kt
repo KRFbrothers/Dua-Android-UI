@@ -168,7 +168,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.feature.chat.ChatAttachment
 import ai.duagenai.design.feature.chat.ChatModes
-import ai.duagenai.design.feature.chat.ChatReplyLanguages
 import ai.duagenai.design.feature.chat.ChatThinkingLevels
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
@@ -196,7 +195,6 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.AgentModeOption
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.ComposerAgentModeSheet
-import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
@@ -710,8 +708,8 @@ fun ChatScreen(
     /** Agents the "@" picker offers in the Dua AI thread (Dua AI itself excluded). */
     mentionAgents: List<AgentItem> = emptyList(),
     onOpenDiscover: () -> Unit = {},
-    /** The agent header pill's "Invite": this agent's New Group. */
-    onInvite: () -> Unit = {},
+    /** The agent header pill's 3-dot button: this agent's workspace. */
+    onOpenWorkspace: () -> Unit = {},
     // Where the transcript LIVES. A ViewModel, not `rememberSaveable`: see
     // ChatTranscriptStore for why a whole conversation must never go into the
     // saved-instance Bundle. Hoisted by the nav host so every thread shares one
@@ -776,7 +774,7 @@ fun ChatScreen(
         onOpenAutomations = onOpenAutomations,
         mentionAgents = mentionAgents,
         onOpenDiscover = onOpenDiscover,
-        onInvite = onInvite,
+        onOpenWorkspace = onOpenWorkspace,
         transcriptStore = transcriptStore,
         chatDataSource = chatDataSource,
         conversationsSource = conversationsSource,
@@ -820,8 +818,6 @@ fun ChatScreen(
     onSelectMode: (String) -> Unit = {},
     /** Picks a [ChatThinkingLevels] value, or null for Automatic. */
     onSelectThinkingLevel: (String?) -> Unit = {},
-    /** The chat info drawer's reply language (null = follow the user's language). */
-    onSelectReplyLanguage: (String?) -> Unit = {},
     onBack: () -> Unit = {},
     enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
     onToggleSkill: (String) -> Unit = {},
@@ -836,7 +832,7 @@ fun ChatScreen(
     onOpenDiscover: () -> Unit = {},
     /** The MCP sheet opened: load the configured server names. */
     onLoadConnectors: () -> Unit = {},
-    onInvite: () -> Unit = {},
+    onOpenWorkspace: () -> Unit = {},
     dynamicSkills: List<SkillItem>? = null,
     skillsRepository: SkillsRepository? = null,
     onOpenSkillLibrary: (() -> Unit)? = null,
@@ -891,9 +887,6 @@ fun ChatScreen(
             stringResource(R.string.chat_agent_mode_agentic_summary),
         ),
     )
-    val replyLanguageOptions = listOf(
-        AgentModeOption("", stringResource(R.string.chat_reply_language_auto), stringResource(R.string.chat_reply_language_auto_summary)),
-    ) + ChatReplyLanguages.all.map { AgentModeOption(it, it, "") }
     val thinkingLevelOptions = listOf(
         AgentModeOption(
             "",
@@ -1121,8 +1114,7 @@ fun ChatScreen(
                     name = chatTitle,
                     onBack = onBack,
                     onOpenProfile = onOpenAgentProfile,
-                    onInvite = if (onOpenAgentProfile != null) onInvite else null,
-                    onOpenInfo = if (isOfficialAgent) ({ sheet = ComposerSheet.ChatInfo }) else null,
+                    onOpenWorkspace = if (onOpenAgentProfile != null) onOpenWorkspace else null,
                     verified = onOpenAgentProfile != null && isOfficialAgentThread(chatId),
                 )
             }
@@ -1424,15 +1416,6 @@ fun ChatScreen(
             thinkingOptions = thinkingLevelOptions,
             selectedThinkingLevel = uiState.selectedThinkingLevel,
             onSelectThinkingLevel = onSelectThinkingLevel,
-        )
-        ComposerSheet.ChatInfo -> ComposerChatInfoSheet(
-            options = replyLanguageOptions,
-            selectedLanguage = uiState.replyLanguage,
-            onSelectLanguage = { language ->
-                sheet = ComposerSheet.None
-                onSelectReplyLanguage(language)
-            },
-            onDismiss = { sheet = ComposerSheet.None },
         )
         ComposerSheet.None -> Unit
     }

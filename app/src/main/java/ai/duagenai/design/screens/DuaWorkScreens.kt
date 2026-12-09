@@ -55,6 +55,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.ui.AgentLookSheet
+import ai.duagenai.design.core.ui.ComposerChatInfoSheet
+import ai.duagenai.design.core.ui.replyLanguageOptions
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaTitlePill
@@ -406,8 +408,8 @@ private fun AgentBadgeDot(size: Dp, c: AgentColors, ring: Color, modifier: Modif
  * An agent thread's header, 1:1 with the approved Penpot Chat board: ONE
  * 56dp pill, 16dp from the screen edges, `composerBg` fill with a 1dp
  * `chromeEdge` rim. Inside: back · 32dp avatar + bold name (+ verified) ·
- * "Invite" as text. Tapping the avatar or name opens that agent's profile;
- * Invite opens New Group with this agent. Every control keeps a 48dp target.
+ * the 3-dot button. Tapping the avatar or name opens that agent's profile;
+ * the 3-dot button opens its workspace. Every control keeps a 48dp target.
  */
 @Composable
 fun AgentChatHeaderPill(
@@ -415,20 +417,16 @@ fun AgentChatHeaderPill(
     name: String,
     onBack: () -> Unit,
     onOpenProfile: (() -> Unit)?,
-    onInvite: (() -> Unit)?,
+    /** The 3-dot button: this agent's workspace. Null (people, groups) shows no button. */
+    onOpenWorkspace: (() -> Unit)?,
     modifier: Modifier = Modifier,
     verified: Boolean = isOfficialAgentThread(agentId),
-    /** Opens the chat info drawer; null (every thread but Dua AI) shows no info button. */
-    onOpenInfo: (() -> Unit)? = null,
 ) {
     val palette = teamilyPalette()
     val backLabel = stringResource(R.string.back)
-    val inviteLabel = stringResource(R.string.agent_invite)
     val profileLabel = stringResource(R.string.agent_open_profile, name)
-    val infoLabel = stringResource(R.string.chat_info_cd)
-    val moreLabel = stringResource(R.string.chat_more_cd)
+    val workspaceLabel = stringResource(R.string.agent_action_workspace)
     val ink = MaterialTheme.colorScheme.onSurface
-    var menuOpen by remember { mutableStateOf(false) }
 
     // Dua Warm ChatTopBar: Back circle, name pill with the mascot, More circle.
     // The `surface-card` pieces carry a hairline; the 44dp visuals sit in 48dp
@@ -468,29 +466,11 @@ fun AgentChatHeaderPill(
         }
         }
         Spacer(Modifier.width(8.dp))
-        // More: Invite, and Chat info on the Dua AI thread. No other action
-        // is listed because no other action exists yet. A person or group
-        // thread has neither, so it shows no More button.
-        if (onInvite != null || onOpenInfo != null) Box {
-            DuaTopBarCircle(onClick = { menuOpen = true }, contentDescription = moreLabel) {
+        // The 3-dot button opens this agent's workspace. Invite (New Group) and
+        // Chat info (reply language) live on the agent's profile.
+        if (onOpenWorkspace != null) {
+            DuaTopBarCircle(onClick = onOpenWorkspace, contentDescription = workspaceLabel) {
                 AgentIcon("more", 24.dp, ink)
-            }
-            androidx.compose.material3.DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
-                if (onInvite != null) {
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text(inviteLabel) },
-                        onClick = { menuOpen = false; onInvite() },
-                    )
-                }
-                if (onOpenInfo != null) {
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text(infoLabel) },
-                        onClick = { menuOpen = false; onOpenInfo() },
-                    )
-                }
             }
         }
     }
@@ -699,6 +679,10 @@ fun DuaAgentProfileScreen(
     agentId: String = AGENT_CHAT_ID,
     onOpenOverview: () -> Unit = {},
     skillsList: List<SkillItem> = emptyList(),
+    /** Dua AI's reply language (null = follow the user's language). */
+    replyLanguage: String? = null,
+    /** Non-null only on Dua AI: shows the Chat info row (reply language) and saves the choice. */
+    onReplyLanguageChange: ((String?) -> Unit)? = null,
     instructionsList: List<AgentInstructionItem> = emptyList(),
     triggersList: List<AgentTriggerItem> = emptyList(),
     onAddSkill: () -> Unit = {},
@@ -726,6 +710,7 @@ fun DuaAgentProfileScreen(
 ) {
     val c = rememberAgentColors()
     var lookSheet by rememberSaveable { mutableStateOf(false) }
+    var chatInfoSheet by rememberSaveable { mutableStateOf(false) }
     var skills by rememberSaveable { mutableStateOf(initialSkillsExpanded) }
     var connectors by rememberSaveable { mutableStateOf(initialConnectorsExpanded) }
     var sheet by rememberSaveable { mutableStateOf(initialSheetOpen) }
@@ -917,6 +902,13 @@ fun DuaAgentProfileScreen(
                                     DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_mcp_server_button), maxLines = 1) }
                                 }
                             }
+                            if (onReplyLanguageChange != null) {
+                                ProfileRow(
+                                    c, "translate", stringResource(R.string.chat_info_title),
+                                    subtitle = stringResource(R.string.chat_reply_language) + ": " + (replyLanguage ?: stringResource(R.string.chat_reply_language_auto)),
+                                    trail = Trail.ChevRight, onClick = { chatInfoSheet = true },
+                                )
+                            }
                             ProfileRow(c, "bell", stringResource(R.string.agent_mute), trail = Trail.Toggle, checked = isMuted, onToggle = setMuted)
                             ProfileRow(c, "pin", stringResource(R.string.agent_pin), trail = Trail.Toggle, checked = isPinned, onToggle = setPinned)
                         }
@@ -977,6 +969,17 @@ fun DuaAgentProfileScreen(
                     }
                 }
             }
+        }
+        if (chatInfoSheet && onReplyLanguageChange != null) {
+            ComposerChatInfoSheet(
+                options = replyLanguageOptions(),
+                selectedLanguage = replyLanguage,
+                onSelectLanguage = { language ->
+                    chatInfoSheet = false
+                    onReplyLanguageChange(language)
+                },
+                onDismiss = { chatInfoSheet = false },
+            )
         }
         if (lookSheet && canEditLook) {
             val savedMsg = stringResource(R.string.look_saved)
@@ -2435,7 +2438,7 @@ private fun AgentChatHeaderPillShortLightPreview() = DuaGenAITheme(darkTheme = f
         name = "Dua",
         onBack = {},
         onOpenProfile = {},
-        onInvite = {},
+        onOpenWorkspace = {},
     )
 }
 
@@ -2447,7 +2450,7 @@ private fun AgentChatHeaderPillLongDarkPreview() = DuaGenAITheme(darkTheme = tru
         name = "Dua Gen AI Enterprise Assistant",
         onBack = {},
         onOpenProfile = {},
-        onInvite = {},
+        onOpenWorkspace = {},
     )
 }
 
