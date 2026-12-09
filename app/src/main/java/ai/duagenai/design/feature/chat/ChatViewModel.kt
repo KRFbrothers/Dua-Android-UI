@@ -21,6 +21,7 @@ import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.chatHistoryBefore
+import ai.duagenai.design.data.isNewDuaChatId
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.safeChatErrorMessage
 import ai.duagenai.design.data.serverConversationId
@@ -240,7 +241,9 @@ class ChatViewModel(
             viewModelScope.launch {
                 try {
                     val fetched = withContext(ioDispatcher) {
-                        fetchRemoteSkills(if (isOfficialAgentThread(chatId)) OFFICIAL_AGENT_ID else null)
+                        fetchRemoteSkills(
+                            if (isOfficialAgentThread(chatId) || isNewDuaChatId(chatId)) OFFICIAL_AGENT_ID else null,
+                        )
                     }
                     _uiState.update { it.copy(remoteSkills = fetched) }
                 } catch (e: CancellationException) {
@@ -635,7 +638,39 @@ class ChatViewModel(
             savedConversationId = it
             return it
         }
+        // A new Dua thread (`dua-<uuid>`) keeps its own conversation, never
+        // the oldest Dua AI one.
+        if (isNewDuaChatId(chatId)) return newDuaThreadConversation(create)
         return findOrCreateDuaAiConversation(create)
+    }
+
+    /**
+     * The server conversation of a new Dua thread, saved under the UUID in its
+     * `dua-<uuid>` id with agent `dua-ai`. Without [create] it only names that
+     * UUID, so History can load a row that may exist; the next send creates
+     * it (idempotent: the backend returns the existing row for a repeated id).
+     */
+    private suspend fun newDuaThreadConversation(create: Boolean): String? {
+        if (!create) return serverConversationId(chatId)
+        return try {
+            val stored = withContext(ioDispatcher) {
+                conversations().add(
+                    ConversationItem(
+                        id = chatId,
+                        title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
+                        agentId = OFFICIAL_AGENT_ID,
+                    ),
+                )
+            }
+            serverConversationId(stored.id)?.also {
+                savedConversationId = it
+                onConversationSaved?.invoke()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /**
