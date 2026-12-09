@@ -1957,6 +1957,27 @@ class RemoteAccountDataSource(
     }
 
     /**
+     * Signs in with a Google ID token (`POST /api/account/google-token`) and
+     * stores the session access token. [rawNonce] is the nonce whose SHA-256
+     * went into the token request. [inviteCode] is only for a first sign-in of
+     * a not-yet-joined account.
+     */
+    suspend fun googleSignIn(idToken: String, rawNonce: String, inviteCode: String? = null): String = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("idToken", idToken)
+            .put("nonce", rawNonce)
+            .apply { inviteCode?.trim()?.takeIf { it.isNotEmpty() }?.let { put("inviteCode", it) } }
+            .toString()
+        val body = client.requestOrThrow(
+            method = "POST",
+            url = ApiConfig.url("/api/account/google-token"),
+            body = payload,
+            label = "Google sign in",
+        )
+        storeSession(body, "Google sign in")
+    }
+
+    /**
      * Creates an account with a friend-circle invite code.
      *
      * The backend checks the code before it creates anything and makes the new

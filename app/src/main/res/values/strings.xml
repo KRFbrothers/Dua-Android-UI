@@ -551,6 +551,10 @@
     <string name="sign_in_password_label">Password</string>
     <string name="sign_in_forgot_password">Forgot password?</string>
     <string name="sign_in_busy">Signing in…</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_in_google_failed">Google sign-in failed. Try again.</string>
+    <string name="sign_in_google_no_account">No Google account on this phone. Add one in Settings, then try again.</string>
+    <string name="sign_in_google_not_configured">Google sign-in is not set up in this build.</string>
     <string name="sign_in_no_connection">Sign in: no connection.</string>
     <string name="sign_in_reset_sent">Password reset email sent.</string>
     <string name="sign_in_reset_failed">Password reset failed.</string>

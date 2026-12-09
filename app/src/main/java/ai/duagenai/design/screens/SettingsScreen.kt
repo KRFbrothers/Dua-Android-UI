@@ -4,6 +4,8 @@ import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.EncryptedTokenStore
+import ai.duagenai.design.data.GoogleSignIn
+import ai.duagenai.design.data.GoogleSignInException
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
@@ -86,6 +88,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -938,8 +941,35 @@ internal fun AccountSignInDialog(
     val resetSentText = stringResource(R.string.sign_in_reset_sent)
     val resetFailedText = stringResource(R.string.sign_in_reset_failed)
     val confirmEmailText = stringResource(R.string.join_confirm_email)
+    val googleFailedText = stringResource(R.string.sign_in_google_failed)
+    val googleNotConfiguredText = stringResource(R.string.sign_in_google_not_configured)
+    val googleNoAccountText = stringResource(R.string.sign_in_google_no_account)
     SignInDialog(
         onDismiss = onDismiss,
+        onGoogle = { inviteCode, onResult ->
+            scope.launch {
+                try {
+                    val google = GoogleSignIn.requestIdToken(context)
+                    val token = accountDataSource.googleSignIn(google.idToken, google.rawNonce, inviteCode)
+                    TokenStore.saveEncryptedToken(context, token)
+                    onDismiss()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: GoogleSignInException.Cancelled) {
+                    onResult(null)
+                } catch (e: GoogleSignInException.NoAccount) {
+                    onResult(googleNoAccountText)
+                } catch (e: GoogleSignInException.NotConfigured) {
+                    onResult(googleNotConfiguredText)
+                } catch (e: GoogleSignInException) {
+                    onResult(googleFailedText)
+                } catch (e: ApiError) {
+                    onResult(e.userMessage)
+                } catch (_: Exception) {
+                    onResult(noConnectionText)
+                }
+            }
+        },
         onJoin = { email, password, code, onResult ->
             scope.launch {
                 try {
@@ -1009,6 +1039,12 @@ private fun SignInDialog(
      * sign-in with the email kept.
      */
     onJoin: ((email: String, password: String, code: String, onResult: (error: String?, info: String?) -> Unit) -> Unit)? = null,
+    /**
+     * Google sign-in. Gets the invite code typed so far (blank when none) and
+     * reports a failure message, or null on success or when the user cancelled.
+     * Null hides the button.
+     */
+    onGoogle: ((inviteCode: String, onResult: (String?) -> Unit) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var email by rememberSaveable { mutableStateOf("") }
@@ -1083,6 +1119,23 @@ private fun SignInDialog(
                             stringResource(if (joining) R.string.join_switch_to_sign_in else R.string.join_switch_to_join),
                             style = DuaGenAITextStyles.meta,
                         )
+                    }
+                }
+                if (onGoogle != null) {
+                    OutlinedButton(
+                        onClick = {
+                            busy = true
+                            error = null
+                            infoMessage = null
+                            onGoogle(if (joining) inviteCode else "") { failure ->
+                                busy = false
+                                error = failure
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().testTag("sign_in_google"),
+                    ) {
+                        Text(stringResource(R.string.sign_in_google))
                     }
                 }
                 if (!joining && onResetPassword != null && email.isNotBlank()) {
