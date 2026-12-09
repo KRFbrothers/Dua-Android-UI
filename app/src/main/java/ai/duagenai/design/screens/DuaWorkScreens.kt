@@ -444,9 +444,10 @@ fun AgentChatHeaderPill(
             AgentIcon("back", 24.dp, ink)
         }
         Spacer(Modifier.width(8.dp))
-        // Name pill: one tap target that opens the agent's profile.
+        // Name pill: one tap target that opens the agent's profile. It grows with the
+        // name up to the space left of the More button, so a long name is not cut early.
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
         DuaTitlePill(
-            modifier = Modifier.weight(1f, fill = false),
             onClick = onOpenProfile,
             onClickLabel = profileLabel,
         ) {
@@ -465,7 +466,8 @@ fun AgentChatHeaderPill(
                 VerifiedCheck()
             }
         }
-        Spacer(Modifier.weight(1f))
+        }
+        Spacer(Modifier.width(8.dp))
         // More: Invite, and Chat info on the Dua AI thread. No other action
         // is listed because no other action exists yet. A person or group
         // thread has neither, so it shows no More button.
