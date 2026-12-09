@@ -20,6 +20,7 @@ import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.canCreateTeamAgents
+import ai.duagenai.design.data.isNewDuaChatId
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
@@ -114,7 +115,9 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                 chatId = chatId,
                 initialMessage = key.initialMessage?.ifBlank { null },
                 onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
-                isDuaAiConversation = isOfficialAgentId(
+                // A new Dua thread from Dua home or Discover is a Dua AI chat
+                // from its first message, before the list knows its agent.
+                isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(
                     (conversationsState as? ConversationsUiState.Loaded)
                         ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
                 ),

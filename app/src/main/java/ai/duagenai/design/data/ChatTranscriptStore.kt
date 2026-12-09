@@ -780,6 +780,19 @@ fun serverConversationId(chatId: String): String? {
     return null
 }
 
+/**
+ * True for a new Dua thread the app made from Dua home or Discover
+ * (`newDuaChatId()` in `nav/DuaNavKeys.kt`: `dua-` plus a full UUID). Such a
+ * thread talks to Dua AI from its first message, before the conversation list
+ * knows its agent. `dua-ai` (the agent id), `chat_…` and `dua-helper` are not.
+ */
+fun isNewDuaChatId(chatId: String): Boolean {
+    val id = chatId.trim()
+    return id.startsWith(NEW_DUA_CHAT_PREFIX) && CONVERSATION_UUID.matches(id.removePrefix(NEW_DUA_CHAT_PREFIX))
+}
+
+private const val NEW_DUA_CHAT_PREFIX = "dua-"
+
 internal fun chatConversationId(conversationId: String?, chatId: String): String? =
     listOfNotNull(conversationId?.trim(), chatId.trim())
         .firstOrNull { CONVERSATION_UUID.matches(it) }

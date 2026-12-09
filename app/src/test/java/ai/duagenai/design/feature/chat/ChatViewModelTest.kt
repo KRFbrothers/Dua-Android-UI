@@ -10,6 +10,9 @@ import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.InMemoryConversationsDataSource
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AGENT_REPLY
@@ -276,6 +279,8 @@ class ChatViewModelTest {
         val replyLanguages = mutableListOf<String?>()
         val sentFiles = mutableListOf<List<ChatFilePayload>>()
         val viaApiSends = mutableListOf<Boolean>()
+        val chatIds = mutableListOf<String>()
+        val conversationIds = mutableListOf<String?>()
         override suspend fun sendMessage(
             chatId: String,
             text: String,
@@ -303,6 +308,8 @@ class ChatViewModelTest {
             thinkingLevel: String?,
             replyLanguage: String?,
         ): String {
+            chatIds += chatId
+            conversationIds += conversationId
             modes += agentMode
             thinkingLevels += thinkingLevel
             replyLanguages += replyLanguage
@@ -396,6 +403,49 @@ class ChatViewModelTest {
         stopped.onStop()
         advanceUntilIdle()
         assertEquals("", stopped.uiState.value.liveThinking)
+    }
+
+    /**
+     * A new Dua thread from Dua home (`dua-<uuid>`) is a Dua AI chat: it goes
+     * to the engine route and is saved in its OWN conversation, never in the
+     * owner's oldest Dua AI one.
+     */
+    @Test
+    fun `a new Dua thread from home talks to Dua AI in its own conversation`() = runTest(dispatcher) {
+        val oldDuaAi = "11111111-1111-4111-8111-111111111111"
+        val newUuid = "22222222-2222-4222-8222-222222222222"
+        val conversations = InMemoryConversationsDataSource(
+            listOf(ConversationItem(id = oldDuaAi, title = "Older Dua AI chat", agentId = OFFICIAL_AGENT_ID)),
+        )
+        val source = ModeRecordingSource()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "dua-$newUuid", chatTitle = "Dua", isDuaAiConversation = true),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    chatDataSource = source,
+                    conversationsSource = conversations,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "signed-in" },
+                    fetchRemoteSkills = { emptyList() },
+                    saveMemory = { error("saveMemory not expected") },
+                    fetchConnectors = { error("connectors not expected") },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isOfficialAgent)
+        assertEquals(listOf(AGENT_CHAT_ID), source.chatIds)
+        assertEquals(listOf<String?>(newUuid), source.conversationIds)
+        val rows = conversations.fetch(null as String?)
+        assertEquals(OFFICIAL_AGENT_ID, rows.first { it.id == "dua-$newUuid" }.agentId)
+        assertEquals(2, rows.size)
     }
 
     @Test

@@ -1195,6 +1195,16 @@ class ChatTranscriptStoreTest {
         }
     }
 
+    /** Only a new Dua thread id (`dua-` plus a full UUID) counts as a Dua AI chat by its id. */
+    @Test
+    fun `a new Dua chat id is dua plus a full uuid and nothing else`() {
+        assertTrue(ai.duagenai.design.data.isNewDuaChatId(ai.duagenai.design.nav.newDuaChatId()))
+        assertTrue(ai.duagenai.design.data.isNewDuaChatId("dua-$conversationUuid"))
+        for (other in listOf("dua-ai", "chat_agent", "dua-helper", "dua-", conversationUuid, "group_$conversationUuid", AGENT_CHAT_ID)) {
+            assertFalse("not a new Dua chat: $other", ai.duagenai.design.data.isNewDuaChatId(other))
+        }
+    }
+
     /** Creating a group used to send `group_<uuid>` and get 400 "Invalid id.". */
     @Test
     fun `creating a local thread on the server sends only its uuid`() {
