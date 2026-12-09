@@ -621,34 +621,41 @@ private fun UnderlinedTab(content: @Composable () -> Unit, c: AgentColors, on: B
 
 private enum class Trail { None, ChevRight, ChevDown, ChevUp, Toggle }
 
-/** A settings row: 32dp well at x 35, title at x 81, trailing control 20dp from the edge. */
+/**
+ * A Dua Warm settings row: a 48dp `surface-muted` tile with the icon in the brand
+ * ink, the label (+ optional secondary line and link), and a chevron or switch.
+ * The whole row is one 48dp+ tap target when [onClick] is set; a row with a
+ * switch keeps the switch as its own control.
+ */
 @Composable
 private fun ProfileRow(
     c: AgentColors,
-    height: Dp,
     icon: String,
     title: String,
-    wellFill: Color = c.well,
-    wellInk: Color = c.wellInk,
     subtitle: String? = null,
     link: String? = null,
     trail: Trail = Trail.None,
     checked: Boolean = false,
     onToggle: (Boolean) -> Unit = {},
     onClick: (() -> Unit)? = null,
-    hairlineAt: Dp? = null,
 ) {
-    // A tappable row never contains the switch (no call site passes both), so
-    // the switch stays its own control; the row's tap box is ≥48dp (47dp rows).
-    Box(
-        if (onClick != null) Modifier.tap48(onClick, Modifier.fillMaxWidth().height(height))
-        else Modifier.fillMaxWidth().height(height),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Well(icon, wellFill, wellInk, Modifier.offset(35.dp, 0.dp))
-        val hasSub = subtitle != null || link != null
-        Text(title, style = t(16, 24, true), color = c.ink, modifier = Modifier.offset(81.dp, if (hasSub) 1.dp else 4.dp))
-        if (subtitle != null) Text(subtitle, style = t(12, 16), color = c.ink2, modifier = Modifier.offset(81.dp, 25.dp))
-        if (link != null) Text(link, style = t(13, 18, true), color = c.primaryInk, modifier = Modifier.offset(81.dp, 41.dp))
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(c.recessed), contentAlignment = Alignment.Center) {
+            AgentIcon(icon, 24.dp, c.primaryInk)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = t(16, 24, true), color = c.ink)
+            if (subtitle != null) Text(subtitle, style = t(12, 16), color = c.ink2)
+            if (link != null) Text(link, style = t(13, 18, true), color = c.primaryInk, modifier = Modifier.padding(top = 4.dp))
+        }
         when (trail) {
             Trail.ChevRight, Trail.ChevDown, Trail.ChevUp -> AgentIcon(
                 when (trail) {
@@ -656,13 +663,10 @@ private fun ProfileRow(
                     Trail.ChevUp -> "chev_up"
                     else -> "chev_down"
                 },
-                20.dp, c.ink2, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 6.dp),
+                20.dp, c.ink2,
             )
-            Trail.Toggle -> DuaSwitch(checked, onToggle, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 4.dp), contentDescription = title)
+            Trail.Toggle -> DuaSwitch(checked, onToggle, contentDescription = title)
             Trail.None -> Unit
-        }
-        if (hairlineAt != null) {
-            Box(Modifier.padding(start = 83.dp, top = hairlineAt, end = 20.dp).fillMaxWidth().height(1.dp).background(c.hairline))
         }
     }
 }
@@ -851,6 +855,7 @@ fun DuaAgentProfileScreen(
                         .fillMaxWidth()
                         .background(c.body)
                         .padding(top = 10.dp, bottom = 40.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     var historyQuery by rememberSaveable { mutableStateOf("") }
                     DuaSearchField(
@@ -859,70 +864,61 @@ fun DuaAgentProfileScreen(
                         placeholder = stringResource(R.string.agent_search_chat_history),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     )
-                    ProfileRow(c, 73.dp, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight, onClick = onOpenVoiceCall)
-                    ProfileRow(
-                        c, 126.dp, "translate", stringResource(R.string.agent_auto_translation),
-                        subtitle = stringResource(R.string.agent_auto_translation_subtitle), link = stringResource(R.string.agent_change_language),
-                        trail = Trail.Toggle, checked = on("translate"), onToggle = { toggles["translate"] = it },
-                    )
-                    ProfileRow(c, 87.dp, "channels", stringResource(R.string.agent_channels), subtitle = stringResource(R.string.agent_channels_zero_connected), trail = Trail.ChevDown)
-                    val skillCount = skillsList.size
-                    ProfileRow(
-                        c, if (skills) 47.dp else 95.dp, "puzzle", stringResource(R.string.agent_skills),
-                        subtitle = pluralStringResource(R.plurals.agent_skills_active, skillCount, skillCount),
-                        trail = if (skills) Trail.ChevUp else Trail.ChevDown, onClick = { skills = !skills },
-                    )
-                    if (skills) {
-                        if (skillsList.isNotEmpty()) {
-                            for (item in skillsList) {
-                                Box(Modifier.fillMaxWidth().height(48.dp)) {
-                                    Well("bolt", c.well, c.wellInk, Modifier.offset(37.dp, 0.dp), size = 28.dp, iconSize = 16.dp)
-                                    Text(item.name, style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(81.dp, (-1).dp))
-                                    Text(
-                                        item.description, style = t(12, 16), color = c.ink2, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(81.dp, 19.dp).padding(end = 40.dp),
-                                    )
+                    // One surface-card with hairline; every row is a muted tile + label (Dua Warm AgentProfileScreen).
+                    DuaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            ProfileRow(c, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight, onClick = onOpenVoiceCall)
+                            ProfileRow(
+                                c, "translate", stringResource(R.string.agent_auto_translation),
+                                subtitle = stringResource(R.string.agent_auto_translation_subtitle), link = stringResource(R.string.agent_change_language),
+                                trail = Trail.Toggle, checked = on("translate"), onToggle = { toggles["translate"] = it },
+                            )
+                            ProfileRow(c, "channels", stringResource(R.string.agent_channels), subtitle = stringResource(R.string.agent_channels_zero_connected), trail = Trail.ChevDown)
+                            val skillCount = skillsList.size
+                            ProfileRow(
+                                c, "puzzle", stringResource(R.string.agent_skills),
+                                subtitle = pluralStringResource(R.plurals.agent_skills_active, skillCount, skillCount),
+                                trail = if (skills) Trail.ChevUp else Trail.ChevDown, onClick = { skills = !skills },
+                            )
+                            if (skills) {
+                                Column(Modifier.fillMaxWidth().padding(start = 64.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (skillsList.isNotEmpty()) {
+                                        for (item in skillsList) {
+                                            Column {
+                                                Text(item.name, style = t(14, 20, true), color = c.ink)
+                                                Text(item.description, style = t(12, 16), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                        }
+                                    } else {
+                                        Column {
+                                            Text(stringResource(R.string.agent_skills_empty_title), style = t(14, 20, true), color = c.ink)
+                                            Text(stringResource(R.string.agent_skills_empty_body), style = t(12, 16), color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                    DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_skill), maxLines = 1) }
                                 }
                             }
-                        } else {
-                            Box(Modifier.fillMaxWidth().height(60.dp)) {
-                                Well("bolt", c.well, c.wellInk, Modifier.offset(37.dp, 0.dp), size = 28.dp, iconSize = 16.dp)
-                                Text(stringResource(R.string.agent_skills_empty_title), style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(81.dp, (-1).dp))
-                                Text(
-                                    stringResource(R.string.agent_skills_empty_body), style = t(12, 16), color = c.ink2, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(81.dp, 19.dp).padding(end = 24.dp),
-                                )
+                            ProfileRow(
+                                c, "link", stringResource(R.string.agent_connectors),
+                                subtitle = stringResource(R.string.agent_connectors_connected), trail = if (connectors) Trail.ChevUp else Trail.ChevDown,
+                                onClick = { connectors = !connectors },
+                            )
+                            if (connectors) {
+                                Column(Modifier.fillMaxWidth().padding(start = 64.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    for (name in listOf("GitHub", "Agent")) {
+                                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(name, style = t(16, 24), color = c.ink, modifier = Modifier.weight(1f))
+                                            DuaSwitch(on(name), { toggles[name] = it }, contentDescription = name)
+                                        }
+                                    }
+                                    DuaButton(onClick = onOpenConnectApp, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_connect_app_button), maxLines = 1) }
+                                    DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_mcp_server_button), maxLines = 1) }
+                                }
                             }
+                            ProfileRow(c, "bell", stringResource(R.string.agent_mute), trail = Trail.Toggle, checked = isMuted, onToggle = setMuted)
+                            ProfileRow(c, "pin", stringResource(R.string.agent_pin), trail = Trail.Toggle, checked = isPinned, onToggle = setPinned)
                         }
-                        Box(Modifier.padding(top = 8.dp, bottom = 12.dp)) { DuaButton(onClick = onAddSkill, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_skill), maxLines = 1) } }
-                        Spacer(Modifier.height(16.dp))
                     }
-                    ProfileRow(
-                        c, if (connectors) 48.dp else 77.dp, "link", stringResource(R.string.agent_connectors), c.wellConnectors, c.wellConnectorsInk,
-                        subtitle = stringResource(R.string.agent_connectors_connected), trail = if (connectors) Trail.ChevUp else Trail.ChevDown,
-                        onClick = { connectors = !connectors },
-                    )
-                    if (connectors) {
-                        for (name in listOf("GitHub", "Agent")) {
-                            Box(Modifier.fillMaxWidth().height(48.dp)) {
-                                Text(name, style = t(16, 24), color = c.ink, modifier = Modifier.offset(36.dp, 12.dp))
-                                DuaSwitch(on(name), { toggles[name] = it }, Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 10.dp), contentDescription = name)
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        DuaButton(onClick = onOpenConnectApp, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_connect_app_button), maxLines = 1) }
-                        Spacer(Modifier.height(10.dp))
-                        DuaButton(onClick = onAddSkill, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_mcp_server_button), maxLines = 1) }
-                        Spacer(Modifier.height(40.dp))
-                    }
-                    ProfileRow(
-                        c, 70.dp, "bell", stringResource(R.string.agent_mute), c.wellMute, c.wellMuteInk,
-                        trail = Trail.Toggle, checked = isMuted, onToggle = setMuted, hairlineAt = 52.dp,
-                    )
-                    ProfileRow(
-                        c, 103.dp, "pin", stringResource(R.string.agent_pin), c.wellPin, c.wellPinInk,
-                        trail = Trail.Toggle, checked = isPinned, onToggle = setPinned,
-                    )
                 }
             }
         }
