@@ -602,18 +602,22 @@ fun DuaProfileAvatar(
 }
 
 /**
- * The app's default mark: the default shape filled with the default colour.
- * Decorative unless [contentDescription] is set.
+ * The app's default mark: a round black dot (white in dark mode, the Dua Warm
+ * action colour). Decorative unless [contentDescription] is set.
  */
 @Composable
 fun DuaMark(
     size: Dp,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-) = DuaProfileAvatar(
-    look = profileLookKey(AgentSilhouette.DEFAULT, AgentSwatch.DEFAULT),
+) = SilhouetteAvatar(
+    silhouette = AgentSilhouette.Circle,
+    fill = teamilyPalette().actionBlack,
     size = size,
+    shape = RectangleShape,
     contentDescription = contentDescription,
+    showEyes = false,
+    animateMorph = false,
     modifier = modifier,
 )
 
