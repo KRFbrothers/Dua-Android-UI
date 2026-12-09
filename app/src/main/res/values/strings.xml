@@ -385,9 +385,6 @@
     <string name="mcp_servers_label">ADK_MCP_SERVERS</string>
     <string name="mcp_none_configured">None configured</string>
     <string name="mcp_builtin_tools">Built-in tools</string>
-    <string name="chat_agent_always_on">Agent · always on</string>
-    <string name="chat_personal_subtitle">Personal chat</string>
-    <string name="chat_group_members">Group · members</string>
     <string name="artifacts_filter_by_type">Filter by type</string>
     <string name="artifacts_open_in_new_tab">Open in new tab</string>
     <string name="artifacts_no_link">No link for this artifact</string>
