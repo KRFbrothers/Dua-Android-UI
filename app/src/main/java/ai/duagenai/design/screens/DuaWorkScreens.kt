@@ -1000,14 +1000,14 @@ fun DuaAgentProfileScreen(
             title = { Text(stringResource(R.string.agent_clear_confirm_title)) },
             text = { Text(stringResource(R.string.agent_clear_confirm_body, agentName)) },
             confirmButton = {
-                TextButton(onClick = {
+                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
                     confirm = null
                     onClearHistory()
                     toast(clearedMsg)
-                }) { Text(stringResource(R.string.agent_clear_confirm), color = c.dangerInk) }
+                }) { Text(stringResource(R.string.agent_clear_confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
             },
         )
         "delete" -> DuaAlertDialog(
@@ -1015,13 +1015,13 @@ fun DuaAgentProfileScreen(
             title = { Text(stringResource(R.string.agent_delete_confirm_title, agentName)) },
             text = { Text(stringResource(R.string.agent_delete_confirm_body)) },
             confirmButton = {
-                TextButton(onClick = {
+                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
                     confirm = null
                     onDelete()
-                }) { Text(stringResource(R.string.agent_delete_confirm), color = c.dangerInk) }
+                }) { Text(stringResource(R.string.agent_delete_confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
             },
         )
     }

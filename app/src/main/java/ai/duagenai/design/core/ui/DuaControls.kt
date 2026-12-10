@@ -428,13 +428,15 @@ private fun Modifier.activePill(active: Boolean): Modifier =
     if (active) shadow(1.dp, TeamilyShapes.capsule) else this
 
 /** The three Stitch button styles ("Create", "Chat", "Invite" in the component library). */
-enum class DuaButtonVariant { Primary, Tonal, Outline }
+enum class DuaButtonVariant { Primary, Tonal, Outline, Destructive }
 
 /**
  * The one text button: a capsule in the Stitch component library's styles.
  * [DuaButtonVariant.Primary] is the filled green call to action,
  * [DuaButtonVariant.Tonal] the pale green chip-like action, and
- * [DuaButtonVariant.Outline] the white button with green text. Disabled
+ * [DuaButtonVariant.Outline] the white button with green text, and
+ * [DuaButtonVariant.Destructive] the `status-error` fill with `on-error` text for
+ * the action of a dialog that deletes something. Disabled
  * colours stay the Material defaults. The touch target is at least 48dp
  * because Material's [Button] enforces it.
  */
@@ -452,6 +454,7 @@ fun DuaButton(
         DuaButtonVariant.Primary -> scheme.primary to scheme.onPrimary
         DuaButtonVariant.Tonal -> scheme.primaryContainer to scheme.onPrimaryContainer
         DuaButtonVariant.Outline -> scheme.surface to scheme.primary
+        DuaButtonVariant.Destructive -> scheme.error to scheme.onError
     }
     Button(
         onClick = onClick,
@@ -459,11 +462,12 @@ fun DuaButton(
         enabled = enabled,
         shape = TeamilyShapes.capsule,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
-        border = if (variant == DuaButtonVariant.Primary) null else BorderStroke(sizes.strokeThin, scheme.outline),
+        border = if (variant == DuaButtonVariant.Primary || variant == DuaButtonVariant.Destructive) null else BorderStroke(sizes.strokeThin, scheme.outline),
         contentPadding = when (variant) {
             DuaButtonVariant.Primary -> PaddingValues(horizontal = 24.dp, vertical = 10.dp)
             DuaButtonVariant.Tonal -> PaddingValues(horizontal = 20.dp, vertical = 8.dp)
             DuaButtonVariant.Outline -> PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+            DuaButtonVariant.Destructive -> PaddingValues(horizontal = 20.dp, vertical = 8.dp)
         },
         content = content,
     )
