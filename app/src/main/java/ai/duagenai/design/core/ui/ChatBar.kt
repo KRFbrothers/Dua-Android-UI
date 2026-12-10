@@ -105,7 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The chat composer, 1:1 with the approved Penpot Chat board (Teamily AI):
+ * The chat composer, following the approved Chat design (Teamily AI):
  * one 28dp-corner card, 8dp from the screen edges, `composerBg` fill with a
  * 1dp `chromeEdge` rim.
  *

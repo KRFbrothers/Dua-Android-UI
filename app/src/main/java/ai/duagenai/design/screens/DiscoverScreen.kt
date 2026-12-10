@@ -74,11 +74,11 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 
-/** The two Discover sub-tabs (Penpot Discover board). */
+/** The two Discover sub-tabs. */
 enum class DiscoverTab { Following, Feeds }
 
 /**
- * The Discover tab (Penpot Discover board): a header band with the title, the
+ * The Discover tab: a header band with the title, the
  * Following / Feeds tabs and a search row with filter and `+`; under it a row
  * of ready-made agents from the agent catalog, then the feed.
  *
@@ -306,7 +306,7 @@ private fun DiscoverAgentsRow(agents: List<AgentCatalogItem>, onOpen: (AgentCata
 }
 
 /**
- * One feed card, as the Stitch "Discover" community cards: a [DuaCard] with a
+ * One feed card, as the Discover community cards: a [DuaCard] with a
  * 40dp avatar, the title and a "Kind · source" line, the image or the preview,
  * then the type and date as small static chips. The whole card opens the
  * artifact.

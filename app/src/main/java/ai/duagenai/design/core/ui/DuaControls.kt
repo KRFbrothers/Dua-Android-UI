@@ -108,15 +108,15 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.semantics.selected
 
 // ===========================================================================
-//  Shared controls from the Stitch "Dua Gen AI — Component Library":
+//  Shared controls (the Dua Warm component library):
 //  search pill (`input-field-icon`), switch and switch row (`toggle-*`), and
 //  the segmented control (`tabs-segmented`). Screens use these instead of
 //  drawing their own copy. Colours come from MaterialTheme roles only, which
-//  carry the Stitch DESIGN.md values in both themes.
+//  carry the Dua Warm values in both themes.
 // ===========================================================================
 
 /**
- * The Stitch search pill: `secondaryContainer` fill, 1dp `outline` hairline,
+ * The search pill: `secondaryContainer` fill, 1dp `outline` hairline,
  * 20dp search glyph, body-md text, and a clear button once there is a query.
  * At least 48dp tall.
  */
@@ -273,7 +273,7 @@ private val SwitchThumbSize = 24.dp
 private val SwitchThumbTravel = SwitchTrackWidth - SwitchThumbSize - SwitchTrackInset * 2
 
 /**
- * A settings row with a switch (Stitch `toggle-label` / `toggle-description`):
+ * A settings row with a switch (`toggle-label` / `toggle-description`):
  * title, optional summary under it, [DuaSwitch] at the end. The whole row is
  * the toggle (role Switch, [title] as its label), at least 48dp tall.
  */
@@ -330,7 +330,7 @@ data class DuaSegment(
 )
 
 /**
- * The Stitch segmented control (`tabs-segmented`): a 40dp pill track on
+ * The segmented control (`tabs-segmented`): a 40dp pill track on
  * `secondaryContainer` with a 1dp `outline`, and the selected cell a raised
  * `surface` pill. Text segments share the width; icon segments are 32dp
  * circles. The control is 48dp tall so every cell keeps a 48dp target.
@@ -426,15 +426,15 @@ fun DuaSegmentedControl(
     }
 }
 
-/** Stitch `shadow-sm` under the selected cell only. */
+/** `shadow-sm` under the selected cell only. */
 private fun Modifier.activePill(active: Boolean): Modifier =
     if (active) shadow(1.dp, TeamilyShapes.capsule) else this
 
-/** The three Stitch button styles ("Create", "Chat", "Invite" in the component library). */
+/** The three Dua Warm button styles ("Create", "Chat", "Invite" in the component library). */
 enum class DuaButtonVariant { Primary, Tonal, Outline, Destructive }
 
 /**
- * The one text button: a capsule in the Stitch component library's styles.
+ * The one text button: a capsule in the Dua Warm component library's styles.
  * [DuaButtonVariant.Primary] is the filled green call to action,
  * [DuaButtonVariant.Tonal] the pale green chip-like action, and
  * [DuaButtonVariant.Outline] the white button with green text, and
@@ -477,7 +477,7 @@ fun DuaButton(
 }
 
 /**
- * The one chip, in the Stitch component library's two looks: a selected chip
+ * The one chip, in the Dua Warm component library's two looks: a selected chip
  * is a pale green capsule ("My Automations"); an unselected chip or a plain
  * tag is a grey capsule with a 1dp outline ("engineering-ai"). An [icon] is
  * drawn 16dp in the brand green before the label ("Web Page").
@@ -601,7 +601,7 @@ private fun decodeAvatarPicture(value: String?): ImageBitmap? = runCatching {
 }.getOrNull()
 
 /**
- * The one list card container from the Stitch component library: a
+ * The one list card container from the Dua Warm component library: a
  * 20dp-rounded surface with a 1dp outline ("My Profile"). It draws only the
  * container; the row or column inside is the caller's. With [onClick] the
  * whole card is one button.
@@ -693,7 +693,7 @@ fun DuaTextField(
 }
 
 /**
- * The one round icon button from the Stitch component library: a 44dp circle,
+ * The one round icon button from the Dua Warm component library: a 44dp circle,
  * green with a white glyph when [primary] ("Add"), otherwise the grey
  * secondary-container circle with a 1dp outline ("Filter"). [selected] paints
  * the pale green fill and publishes `selected` so the state is announced.

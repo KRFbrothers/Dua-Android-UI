@@ -71,19 +71,19 @@ val DuagenAIActionBlack     = Color(0xFF17201B)
 val DuagenAIActionBlackDark = Color(0xFFCBE7D2)
 val DuagenAIOnActionLight   = Color(0xFFFFFFFF)
 val DuagenAIInk            = Color(0xFF182B23)
-// Stitch DESIGN.md light on-surface-variant (6 Dec 2026).
+// Dua Warm light on-surface-variant (6 Dec 2026).
 val DuagenAIInk2           = Color(0xFF59625D)
 
 // Lines
 val DuagenAILine           = Color(0xFFDDE6E0)
 val DuagenAILineStrong     = Color(0xFF7D8D84)
 
-// Secondary — Stitch DESIGN.md light secondary / on-secondary (6 Dec 2026).
+// Secondary — Dua Warm light secondary / on-secondary (6 Dec 2026).
 val DuagenAISecondary      = Color(0xFF42664D)
 val DuagenAISecondaryOn    = Color(0xFFFFFFFF)
 
-// Warning — Stitch DESIGN.md light warning. No M3 role; screens adopt it
-// when a warning state is restyled to the Stitch design.
+// Warning — Dua Warm light warning. No M3 role; screens adopt it
+// when a warning state is restyled to the Dua Warm design.
 val DuagenAIWarning        = Color(0xFF9B6E00)
 
 // Error
@@ -114,10 +114,10 @@ val DuagenAISurfaceDarkHigh = Color(0xFF272E2B)
 val DuagenAISurfaceDarkHighest = Color(0xFF323B36)
 
 val DuagenAIInkDark        = Color(0xFFF7F9F7)
-// Stitch DESIGN.md dark on-surface-variant (6 Dec 2026).
+// Dua Warm dark on-surface-variant (6 Dec 2026).
 val DuagenAIInk2Dark       = Color(0xFFB4BFB8)
 
-// Secondary / warning — Stitch DESIGN.md dark values (6 Dec 2026).
+// Secondary / warning — Dua Warm dark values (6 Dec 2026).
 val DuagenAISecondaryDark  = Color(0xFFA8D0B1)
 val DuagenAIWarningDark    = Color(0xFFFFD100)
 

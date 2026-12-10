@@ -27,10 +27,10 @@ import androidx.compose.ui.unit.dp
 object DuagenAIShapeTokens {
 
     // --- Chat bubbles ------------------------------------------------------
-    // Approved Penpot Chat board (4 Dec 2026), 1:1 with Teamily AI: no tail.
+    // Approved Chat design: no tail.
     // User ka bubble ek 18dp pill hai.
     val chatBubbleMe = RoundedCornerShape(18.dp)
 
-    // Agent ka message ek 24dp outlined card hai (Stitch "Dua AI Chat").
+    // Agent ka message ek 24dp outlined card hai.
     val chatBubbleAgent = RoundedCornerShape(24.dp)
 }

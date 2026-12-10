@@ -119,7 +119,7 @@ enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boole
     Videos(R.string.drawer_dest_videos, comingSoon = true),
 }
 
-/** The drawer's width cap (Penpot board: 300dp, home strip visible beside it). */
+/** The drawer's width cap (approved design: 300dp, home strip visible beside it). */
 val DRAWER_MAX_WIDTH = 300.dp
 
 /**
@@ -467,7 +467,7 @@ private fun DrawerNavItem(
     }
 }
 
-/** Nav row height on the Penpot board (52dp between rows). */
+/** Nav row height in the approved design (52dp between rows). */
 private val DrawerNavRowHeight = 52.dp
 
 /** A history entry: the plain chat title, no avatar. */

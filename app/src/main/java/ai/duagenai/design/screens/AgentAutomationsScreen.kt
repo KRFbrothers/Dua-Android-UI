@@ -169,7 +169,7 @@ fun AgentAutomationsScreen(
                     )
                 }
                 if (editing.isNotEmpty()) {
-                    // Stitch "Automation Detail": the editor sits in one outlined card.
+                    // Automation detail: the editor sits in one outlined card.
                     DuaCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(spacing.lg),
@@ -306,7 +306,7 @@ private fun TriggerCard(
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Stitch status pill: Active on primaryContainer, Paused on secondaryContainer.
+                        // Status pill: Active on primaryContainer, Paused on secondaryContainer.
                         Text(
                             text = stringResource(
                                 if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused,
@@ -395,7 +395,7 @@ internal val LIFE_TEMPLATES: List<AutomationTemplate> = listOf(
 )
 
 /**
- * The Automations sub-tab (Penpot Agents board): My Automations / Work / Life
+ * The Automations sub-tab: My Automations / Work / Life
  * chips over either every agent's schedules (with on/off switches) or the
  * starter templates. Tapping a schedule opens its agent's schedules; tapping a
  * template opens a new schedule with the template's prompt.

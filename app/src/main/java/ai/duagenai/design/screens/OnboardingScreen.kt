@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.dp
 internal const val ONBOARDING_STEPS = 3
 
 /**
- * Stitch "Onboarding": a three-step first-run tour (agents, Voice Live, Space
+ * the Onboarding screen: a three-step first-run tour (agents, Voice Live, Space
  * Memory). Step dots and Skip on top, one illustration card plus a title and a
  * line of copy in the middle, and Next / Get started at the bottom. Skip and
  * Get started both call [onDone]; Back goes to the previous step.

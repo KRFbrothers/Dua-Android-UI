@@ -97,7 +97,7 @@ val sampleMeetingNote = MeetingNote(
 internal fun meetingClock(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
 
 /**
- * Meeting Notes (Stitch "Meeting Notes"): a playback card, the action items as
+ * Meeting Notes: a playback card, the action items as
  * checkboxes, and the transcript highlights. Checking an item is local state;
  * [onAskDua] opens a Dua chat about this meeting.
  */

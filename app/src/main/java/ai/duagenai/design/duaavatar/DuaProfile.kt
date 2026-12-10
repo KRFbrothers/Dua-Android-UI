@@ -339,7 +339,7 @@ private fun ProfileShapeCell(
     }
 }
 
-/** A padded Stitch [DuaCard] section container. */
+/** A padded [DuaCard] section container. */
 @Composable
 fun DuaProfileCard(
     modifier: Modifier = Modifier,

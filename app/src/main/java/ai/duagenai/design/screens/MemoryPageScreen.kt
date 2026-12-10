@@ -177,7 +177,7 @@ fun MemoryPageScreen(
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                // Stitch "Space Memory Detail": a summary card with the memory tile.
+                // the Space Memory Detail screen: a summary card with the memory tile.
                 if (memory.summary.isNotBlank()) {
                     DuaCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
