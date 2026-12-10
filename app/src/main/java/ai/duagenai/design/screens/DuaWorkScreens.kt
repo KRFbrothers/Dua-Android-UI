@@ -591,7 +591,7 @@ private fun AgentTop(
 
 @Composable
 private fun Well(icon: String, fill: Color, ink: Color, modifier: Modifier = Modifier, size: Dp = 36.dp, iconSize: Dp = 20.dp) {
-    Box(modifier.size(size).clip(RoundedCornerShape(10.dp)).background(fill), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(TeamilyShapes.xs).background(fill), contentAlignment = Alignment.Center) {
         AgentIcon(icon, iconSize, ink)
     }
 }
@@ -603,7 +603,7 @@ private fun UnderlinedTab(content: @Composable () -> Unit, c: AgentColors, on: B
         content()
         if (on) {
             Spacer(Modifier.height(2.dp))
-            Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(1.5.dp)).background(c.tabUnderline))
+            Box(Modifier.fillMaxWidth().height(2.5.dp).clip(TeamilyShapes.capsule).background(c.tabUnderline))
         }
     }
 }
@@ -641,7 +641,7 @@ private fun ProfileRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(c.recessed), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(TeamilyShapes.md).background(c.recessed), contentAlignment = Alignment.Center) {
             AgentIcon(icon, 24.dp, c.primaryInk)
         }
         Column(Modifier.weight(1f)) {
@@ -937,7 +937,7 @@ fun DuaAgentProfileScreen(
                 Box(Modifier.fillMaxWidth().height(32.dp)) {
                     Box(
                         Modifier.align(Alignment.TopCenter).offset(y = 10.dp).size(36.dp, 4.dp)
-                            .clip(RoundedCornerShape(2.dp)).background(c.handle),
+                            .clip(TeamilyShapes.capsule).background(c.handle),
                     )
                 }
                 val items = listOf<Triple<String, String, Color>>(
@@ -1097,7 +1097,7 @@ private fun AppTile(key: String, c: AgentColors) {
         }
         b.build()
     }
-    Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(c.surface), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(32.dp).clip(TeamilyShapes.xs).background(c.surface), contentAlignment = Alignment.Center) {
         Image(painter = rememberVectorPainter(vector), contentDescription = null, modifier = Modifier.size(24.dp))
         if (key == "calendar") {
             Text(stringResource(R.string.agent_calendar_day_mark), style = t(9, 9, true), color = TeamilyMarks.googleBlue, textAlign = TextAlign.Center, modifier = Modifier.offset(y = 3.dp))
@@ -1127,8 +1127,8 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                 ) { AgentIcon("close", 24.dp, c.ink) }
             }
             Box(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp))
-                    .background(c.recessed).border(1.75.dp, c.focusRing, RoundedCornerShape(22.dp)),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).clip(TeamilyShapes.capsule)
+                    .background(c.recessed).border(1.75.dp, c.focusRing, TeamilyShapes.capsule),
             ) {
                 AgentIcon("search", 20.dp, c.ink2, Modifier.offset(14.dp, 12.dp))
                 Text(stringResource(R.string.agent_connect_app_search), style = t(15, 22), color = c.ink2, modifier = Modifier.offset(40.dp, 11.dp))
@@ -1148,7 +1148,7 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                         Text(name, style = t(16, 22), color = c.ink, modifier = Modifier.weight(1f))
                         Box(
                             Modifier.tap48(
-                                onConnect, Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.25.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+                                onConnect, Modifier.height(32.dp).clip(TeamilyShapes.lg).border(1.25.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.lg),
                             ).padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) { Text(stringResource(R.string.agent_connect_action), style = t(13, 18, true), color = c.ink) }
@@ -1481,8 +1481,8 @@ fun DuaAgentOverviewScreen(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(15.dp))
             Box(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(RoundedCornerShape(20.dp))
-                    .background(c.chrome).border(1.dp, c.border, RoundedCornerShape(20.dp)),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(TeamilyShapes.card)
+                    .background(c.chrome).border(1.dp, c.border, TeamilyShapes.card),
             ) {
                 DuaMark(size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
                 Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
@@ -1503,8 +1503,8 @@ fun DuaAgentOverviewScreen(
                     // box grows 2dp more upward and meets theirs without overlap.
                     Modifier.align(Alignment.TopEnd).padding(top = 108.dp, end = 16.dp).tap48(
                         {},
-                        Modifier.size(96.dp, 36.dp).clip(RoundedCornerShape(18.dp)).background(c.body)
-                            .border(1.dp, c.border, RoundedCornerShape(18.dp)),
+                        Modifier.size(96.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.body)
+                            .border(1.dp, c.border, TeamilyShapes.capsule),
                         shiftUp = 2.dp,
                     ),
                 ) {
@@ -1519,7 +1519,7 @@ fun DuaAgentOverviewScreen(
                         Row(
                             Modifier.tap48(
                                 {},
-                                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(c.button),
+                                Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card).background(c.button),
                             ),
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1532,7 +1532,7 @@ fun DuaAgentOverviewScreen(
                         Row(
                             Modifier.tap48(
                                 {},
-                                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.25.dp, c.ink, RoundedCornerShape(20.dp)),
+                                Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card).border(1.25.dp, c.ink, TeamilyShapes.card),
                             ),
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1558,8 +1558,8 @@ fun DuaAgentOverviewScreen(
                 Box(
                     Modifier.padding(top = 4.dp).tap48(
                         {},
-                        Modifier.size(112.dp, 36.dp).clip(RoundedCornerShape(18.dp)).background(c.chrome)
-                            .border(1.dp, c.border, RoundedCornerShape(18.dp)),
+                        Modifier.size(112.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.chrome)
+                            .border(1.dp, c.border, TeamilyShapes.capsule),
                     ),
                 ) {
                     AgentIcon("channels", 20.dp, c.wellInk, Modifier.offset(12.dp, 8.dp))
@@ -1816,7 +1816,7 @@ private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, c
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(TeamilyShapes.lg)
             .background(c.chrome)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1997,7 +1997,7 @@ fun DuaAgentLiveSitesScreen(
             verticalArrangement = Arrangement.Center,
         ) {
             Box(
-                Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(c.emptyIconBg),
+                Modifier.size(64.dp).clip(TeamilyShapes.lg).background(c.emptyIconBg),
                 contentAlignment = Alignment.Center,
             ) { AgentIcon("window", 28.dp, c.wellInk) }
             Spacer(Modifier.height(16.dp))
@@ -2478,7 +2478,7 @@ private fun Tap48Preview() = DuaGenAITheme(darkTheme = false) {
                     onClick = {},
                     visual = Modifier
                         .height(36.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(TeamilyShapes.capsule)
                         .background(c.plusFill),
                     label = stringResource(R.string.create_agent_action),
                 )

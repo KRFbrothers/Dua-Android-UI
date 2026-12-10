@@ -1818,20 +1818,10 @@ internal enum class SegmentedItemPosition {
 }
 
 internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape = when (position) {
-    SegmentedItemPosition.Single -> RoundedCornerShape(24.dp)
-    SegmentedItemPosition.First -> RoundedCornerShape(
-        topStart = 24.dp,
-        topEnd = 24.dp,
-        bottomStart = 6.dp,
-        bottomEnd = 6.dp,
-    )
-    SegmentedItemPosition.Middle -> RoundedCornerShape(6.dp)
-    SegmentedItemPosition.Last -> RoundedCornerShape(
-        topStart = 6.dp,
-        topEnd = 6.dp,
-        bottomStart = 24.dp,
-        bottomEnd = 24.dp,
-    )
+    SegmentedItemPosition.Single -> TeamilyShapes.segmentSingle
+    SegmentedItemPosition.First -> TeamilyShapes.segmentFirst
+    SegmentedItemPosition.Middle -> TeamilyShapes.segmentMiddle
+    SegmentedItemPosition.Last -> TeamilyShapes.segmentLast
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -2305,7 +2295,7 @@ internal fun SettingsRow(
     /** Overrides the subtitle colour. [Color.Unspecified] keeps onSurfaceVariant. */
     subtitleColor: Color = Color.Unspecified,
     position: SegmentedItemPosition? = null,
-    shape: Shape = if (position != null) segmentedShape(position) else RoundedCornerShape(16.dp),
+    shape: Shape = if (position != null) segmentedShape(position) else TeamilyShapes.lg,
 ) {
     // Stitch "Settings" rows: a surface card with a 1dp outline when the row
     // stands alone in a segmented group; transparent inside a grouped card.

@@ -1,6 +1,8 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
@@ -47,7 +49,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerRounding
 import androidx.compose.foundation.shape.MorphPolygonShape
 import androidx.compose.foundation.shape.PolygonShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -425,7 +426,7 @@ fun ChatBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
-                        .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                        .clip(TeamilyShapes.sheetTop),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = Color.Transparent,
                 )
@@ -449,7 +450,7 @@ fun ChatBar(
                         Surface(
                             onClick = { onDismissChip(chipText) },
                             enabled = enabled,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = TeamilyShapes.md,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                             modifier = Modifier.semantics { contentDescription = removeCd },

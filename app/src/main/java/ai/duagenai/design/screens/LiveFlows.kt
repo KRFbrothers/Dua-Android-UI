@@ -55,7 +55,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -1010,7 +1009,7 @@ internal fun ConnectorsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.gutter, vertical = spacing.xs),
-                    shape = RoundedCornerShape(28.dp),
+                    shape = TeamilyShapes.dialog,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Row(
@@ -1660,7 +1659,7 @@ internal fun SkillConfigScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
-                shape = RoundedCornerShape(16.dp),
+                shape = TeamilyShapes.lg,
                 color = palette.cardSummaryColor,
                 border = BorderStroke(1.dp, palette.heroCardBorder),
             ) {
@@ -1691,7 +1690,7 @@ internal fun SkillConfigScreen(
                         }
                         val activeCount = enabledIds.size + activeTools.size
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = TeamilyShapes.md,
                             color = palette.primarySoft,
                         ) {
                             Text(
@@ -1736,7 +1735,7 @@ internal fun SkillConfigScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(28.dp),
+                shape = TeamilyShapes.dialog,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
 
@@ -1783,7 +1782,7 @@ internal fun SkillConfigScreen(
                                         onValueChange = { onToggle(skill.id) },
                                     )
                                     .semantics { contentDescription = personaCd },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = TeamilyShapes.md,
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, if (on) palette.primaryInk.copy(alpha = 0.5f) else palette.border),
                             ) {
@@ -1821,7 +1820,7 @@ internal fun SkillConfigScreen(
                                             )
                                             if (on) {
                                                 Surface(
-                                                    shape = RoundedCornerShape(8.dp),
+                                                    shape = TeamilyShapes.xs,
                                                     color = palette.primarySoft,
                                                 ) {
                                                     Text(
@@ -1879,7 +1878,7 @@ internal fun SkillConfigScreen(
                                         },
                                     )
                                     .semantics { contentDescription = toolCd },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = TeamilyShapes.md,
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, palette.border),
                             ) {
@@ -1951,7 +1950,7 @@ internal fun SkillConfigScreen(
                     for (server in matchingServers) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = TeamilyShapes.dialog,
                             color = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             Row(
@@ -1993,7 +1992,7 @@ internal fun SkillConfigScreen(
                                         }
                                         if (knownCount > 0) {
                                             Surface(
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = TeamilyShapes.xs,
                                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                             ) {
                                                 Text(
@@ -2069,7 +2068,7 @@ internal fun SkillConfigScreen(
                             .fillMaxWidth()
                             .clickable(onClick = { showAddMcpDialog = true })
                             .semantics { contentDescription = addMcpCd },
-                        shape = RoundedCornerShape(28.dp),
+                        shape = TeamilyShapes.dialog,
                         color = Color.Transparent,
                         border = BorderStroke(1.dp, palette.border),
                     ) {
