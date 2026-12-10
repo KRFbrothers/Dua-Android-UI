@@ -591,7 +591,7 @@ private fun AgentTop(
 
 @Composable
 private fun Well(icon: String, fill: Color, ink: Color, modifier: Modifier = Modifier, size: Dp = 36.dp, iconSize: Dp = 20.dp) {
-    Box(modifier.size(size).clip(RoundedCornerShape(10.dp)).background(fill), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(TeamilyShapes.xs).background(fill), contentAlignment = Alignment.Center) {
         AgentIcon(icon, iconSize, ink)
     }
 }
@@ -603,7 +603,7 @@ private fun UnderlinedTab(content: @Composable () -> Unit, c: AgentColors, on: B
         content()
         if (on) {
             Spacer(Modifier.height(2.dp))
-            Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(1.5.dp)).background(c.tabUnderline))
+            Box(Modifier.fillMaxWidth().height(2.5.dp).clip(TeamilyShapes.capsule).background(c.tabUnderline))
         }
     }
 }
@@ -937,7 +937,7 @@ fun DuaAgentProfileScreen(
                 Box(Modifier.fillMaxWidth().height(32.dp)) {
                     Box(
                         Modifier.align(Alignment.TopCenter).offset(y = 10.dp).size(36.dp, 4.dp)
-                            .clip(RoundedCornerShape(2.dp)).background(c.handle),
+                            .clip(TeamilyShapes.capsule).background(c.handle),
                     )
                 }
                 val items = listOf<Triple<String, String, Color>>(
@@ -1127,8 +1127,8 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                 ) { AgentIcon("close", 24.dp, c.ink) }
             }
             Box(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp))
-                    .background(c.recessed).border(1.75.dp, c.focusRing, RoundedCornerShape(22.dp)),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).clip(TeamilyShapes.capsule)
+                    .background(c.recessed).border(1.75.dp, c.focusRing, TeamilyShapes.capsule),
             ) {
                 AgentIcon("search", 20.dp, c.ink2, Modifier.offset(14.dp, 12.dp))
                 Text(stringResource(R.string.agent_connect_app_search), style = t(15, 22), color = c.ink2, modifier = Modifier.offset(40.dp, 11.dp))
@@ -1503,8 +1503,8 @@ fun DuaAgentOverviewScreen(
                     // box grows 2dp more upward and meets theirs without overlap.
                     Modifier.align(Alignment.TopEnd).padding(top = 108.dp, end = 16.dp).tap48(
                         {},
-                        Modifier.size(96.dp, 36.dp).clip(RoundedCornerShape(18.dp)).background(c.body)
-                            .border(1.dp, c.border, RoundedCornerShape(18.dp)),
+                        Modifier.size(96.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.body)
+                            .border(1.dp, c.border, TeamilyShapes.capsule),
                         shiftUp = 2.dp,
                     ),
                 ) {
@@ -1558,8 +1558,8 @@ fun DuaAgentOverviewScreen(
                 Box(
                     Modifier.padding(top = 4.dp).tap48(
                         {},
-                        Modifier.size(112.dp, 36.dp).clip(RoundedCornerShape(18.dp)).background(c.chrome)
-                            .border(1.dp, c.border, RoundedCornerShape(18.dp)),
+                        Modifier.size(112.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.chrome)
+                            .border(1.dp, c.border, TeamilyShapes.capsule),
                     ),
                 ) {
                     AgentIcon("channels", 20.dp, c.wellInk, Modifier.offset(12.dp, 8.dp))
@@ -2478,7 +2478,7 @@ private fun Tap48Preview() = DuaGenAITheme(darkTheme = false) {
                     onClick = {},
                     visual = Modifier
                         .height(36.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(TeamilyShapes.capsule)
                         .background(c.plusFill),
                     label = stringResource(R.string.create_agent_action),
                 )

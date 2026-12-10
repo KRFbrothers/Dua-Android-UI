@@ -43,7 +43,6 @@ import kotlinx.coroutines.withContext
 import ai.duagenai.design.feature.chat.ChatAttachment
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.designsystem.DemoBadge
@@ -2168,7 +2167,7 @@ internal fun FilterTabs(
                 modifier = Modifier
                     .then(if (fillWidth) Modifier.weight(1f) else Modifier)
                     .heightIn(min = sizes.touchTarget)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(TeamilyShapes.xs)
                     .clickable(role = Role.Button, onClick = { onSelect(index) })
                     .semantics {
                         contentDescription = label
@@ -2188,7 +2187,7 @@ internal fun FilterTabs(
                     modifier = Modifier
                         .background(
                             if (active) palette.navTabFill else Color.Transparent,
-                            RoundedCornerShape(10.dp),
+                            TeamilyShapes.xs,
                         )
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )

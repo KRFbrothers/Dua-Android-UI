@@ -494,6 +494,11 @@ object TeamilyShapes {
     val dialog = RoundedCornerShape(28.dp)
     /** Dua Warm `radius-sheet` 28dp on the top corners only: the modal bottom Sheet. */
     val sheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    /** Grouped settings list: a single row, and the first, middle and last row of a stack. */
+    val segmentSingle = RoundedCornerShape(24.dp)
+    val segmentFirst = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+    val segmentMiddle = RoundedCornerShape(6.dp)
+    val segmentLast = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
     /** Composer field. Kept at 32dp so the dock and chat bar keep their height. */
     val composer = RoundedCornerShape(32.dp)
     /** `--nv-radius-3xl` 32px. */

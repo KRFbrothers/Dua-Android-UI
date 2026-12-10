@@ -1818,20 +1818,10 @@ internal enum class SegmentedItemPosition {
 }
 
 internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape = when (position) {
-    SegmentedItemPosition.Single -> TeamilyShapes.sheet
-    SegmentedItemPosition.First -> RoundedCornerShape(
-        topStart = 24.dp,
-        topEnd = 24.dp,
-        bottomStart = 6.dp,
-        bottomEnd = 6.dp,
-    )
-    SegmentedItemPosition.Middle -> RoundedCornerShape(6.dp)
-    SegmentedItemPosition.Last -> RoundedCornerShape(
-        topStart = 6.dp,
-        topEnd = 6.dp,
-        bottomStart = 24.dp,
-        bottomEnd = 24.dp,
-    )
+    SegmentedItemPosition.Single -> TeamilyShapes.segmentSingle
+    SegmentedItemPosition.First -> TeamilyShapes.segmentFirst
+    SegmentedItemPosition.Middle -> TeamilyShapes.segmentMiddle
+    SegmentedItemPosition.Last -> TeamilyShapes.segmentLast
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
