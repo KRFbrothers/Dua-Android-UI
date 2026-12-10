@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.DuaTextField
@@ -225,7 +226,7 @@ fun FriendGroupsScreen(
                 }
             },
             confirmButton = {
-                TextButton(
+                DuaButton(
                     enabled = !busy && name.isNotBlank(),
                     onClick = {
                         busy = true
@@ -249,7 +250,7 @@ fun FriendGroupsScreen(
                 ) { Text(stringResource(R.string.friend_groups_create)) }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { creating = false }) { Text(stringResource(R.string.action_cancel)) }
+                DuaButton(variant = DuaButtonVariant.Outline, enabled = !busy, onClick = { creating = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -589,7 +590,7 @@ internal fun GroupMembersDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.friend_circle_done)) }
+            DuaButton(onClick = onDismiss) { Text(stringResource(R.string.friend_circle_done)) }
         },
     )
 }
