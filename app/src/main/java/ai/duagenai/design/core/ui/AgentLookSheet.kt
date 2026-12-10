@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -136,7 +135,7 @@ private fun LookCell(option: LookOption, selected: Boolean, onClick: () -> Unit,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            DuaBotAvatar(look = option.result, size = 64.dp, modifier = Modifier.clip(RoundedCornerShape(16.dp)))
+            DuaBotAvatar(look = option.result, size = 64.dp, modifier = Modifier.clip(TeamilyShapes.lg))
             Text(
                 text = stringResource(lookOptionLabel(option.key)),
                 style = MaterialTheme.typography.labelMedium,

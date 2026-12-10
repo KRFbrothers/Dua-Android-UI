@@ -1818,7 +1818,7 @@ internal enum class SegmentedItemPosition {
 }
 
 internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape = when (position) {
-    SegmentedItemPosition.Single -> RoundedCornerShape(24.dp)
+    SegmentedItemPosition.Single -> TeamilyShapes.sheet
     SegmentedItemPosition.First -> RoundedCornerShape(
         topStart = 24.dp,
         topEnd = 24.dp,
@@ -2305,7 +2305,7 @@ internal fun SettingsRow(
     /** Overrides the subtitle colour. [Color.Unspecified] keeps onSurfaceVariant. */
     subtitleColor: Color = Color.Unspecified,
     position: SegmentedItemPosition? = null,
-    shape: Shape = if (position != null) segmentedShape(position) else RoundedCornerShape(16.dp),
+    shape: Shape = if (position != null) segmentedShape(position) else TeamilyShapes.lg,
 ) {
     // Stitch "Settings" rows: a surface card with a 1dp outline when the row
     // stands alone in a segmented group; transparent inside a grouped card.

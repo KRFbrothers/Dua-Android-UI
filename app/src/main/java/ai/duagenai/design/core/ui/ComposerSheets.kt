@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -434,7 +434,7 @@ fun QuickActionSheetContent(
                     Row(
                         modifier = Modifier
                             .sizeIn(minHeight = 48.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(TeamilyShapes.tag)
                             .clickable(role = Role.Button, onClick = onExploreMore),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -582,7 +582,7 @@ fun QuickActionSheetContent(
                     Row(
                         modifier = Modifier
                             .sizeIn(minHeight = 48.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(TeamilyShapes.tag)
                             .clickable(role = Role.Button, onClick = onAllAutomations),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -689,7 +689,7 @@ private fun QuickActionRowItem(
     Row(
         modifier = modifier
             .sizeIn(minHeight = 48.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(TeamilyShapes.xs)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -724,7 +724,7 @@ private fun QuickActionCreateTile(
     Column(
         modifier = modifier
             .sizeIn(minHeight = 64.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(TeamilyShapes.xs)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
             .padding(vertical = 8.dp),
@@ -740,7 +740,7 @@ private fun QuickActionCreateTile(
             )
             if (isPro) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = TeamilyShapes.xs,
                     color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier
                         .align(Alignment.TopEnd)

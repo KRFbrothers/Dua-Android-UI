@@ -1,6 +1,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.data.ARTIFACT_COMMENT_MAX
@@ -35,7 +36,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -411,7 +411,7 @@ fun FriendGroupScreen(
                         contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart,
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = TeamilyShapes.lg,
                             color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier.widthIn(max = 320.dp),
                         ) {
@@ -710,7 +710,7 @@ internal fun SharedArtifactPane(
             CircularProgressIndicator(Modifier.padding(spacing.sm))
         } else if (shown != null) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = TeamilyShapes.md,
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(vertical = spacing.sm),
             ) {

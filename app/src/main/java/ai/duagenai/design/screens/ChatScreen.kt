@@ -72,7 +72,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -586,7 +585,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                     modifier = Modifier.semantics { heading() },
                 )
                 is ChatBlock.Code -> Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = TeamilyShapes.xs,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.testTag("chat_code"),
                 ) {
@@ -1757,13 +1756,13 @@ private fun ThoughtCard(
         modifier = Modifier
             .widthIn(max = 296.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(TeamilyShapes.lg)
             .clickable(role = Role.Button) {
                 userToggled = true
                 expanded = !expanded
             }
             .testTag("chat_thought_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = TeamilyShapes.lg,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             1.dp,
@@ -1938,7 +1937,7 @@ private fun AgentApprovalCard(
                     }
                     if (showDiff) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = TeamilyShapes.xs,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2244,7 +2243,7 @@ private fun ChatStarterChips(
         starters.forEach { (text, icon) ->
             Surface(
                 onClick = { onPick(text) },
-                shape = RoundedCornerShape(20.dp),
+                shape = TeamilyShapes.card,
                 color = chipColor,
                 border = chipBorder,
                 modifier = Modifier
@@ -2291,7 +2290,7 @@ private fun AgentSuggestionCard(
     val label = stringResource(R.string.chat_agent_suggestion_ask, suggestion.agentName)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = TeamilyShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = modifier
@@ -2346,7 +2345,7 @@ private fun MemoryFactCard(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = TeamilyShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = modifier
@@ -2682,7 +2681,7 @@ fun VoiceLiveScreen(
                 if (!micPermission.granted) {
                     Spacer(Modifier.height(16.dp))
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = TeamilyShapes.card,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
@@ -2868,7 +2867,7 @@ private fun VoiceLiveCameraIndicator(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = TeamilyShapes.sheet,
             color = MaterialTheme.colorScheme.errorContainer,
         ) {
             Row(
@@ -2995,7 +2994,7 @@ private fun MentionSuggestions(agents: List<AgentItem>, draftState: TextFieldSta
                         }
                     }
                 },
-                shape = RoundedCornerShape(20.dp),
+                shape = TeamilyShapes.card,
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.minTouchTarget(),
             ) {
