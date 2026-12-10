@@ -92,7 +92,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
@@ -151,6 +150,7 @@ import androidx.compose.ui.graphics.PathEffect
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.DuaSwitchRow
+import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -1471,12 +1471,12 @@ internal fun ChannelsScreen(
                         Text(row.label, style = DuaGenAITextStyles.rowTitle, color = MaterialTheme.colorScheme.onSurface)
                         Text(row.subtitle, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(
+                    DuaSwitch(
                         checked = row.on,
                         onCheckedChange = { on ->
                             onChange(rows.map { if (it.key == row.key) it.copy(on = on) else it })
                         },
-                        modifier = Modifier.semantics { contentDescription = row.label },
+                        contentDescription = row.label,
                     )
                 }
             }
@@ -1838,11 +1838,7 @@ internal fun SkillConfigScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                    Switch(
-                                        checked = on,
-                                        onCheckedChange = null,
-                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                    )
+                                    DuaSwitch(checked = on, onCheckedChange = null)
                                 }
                             }
                         }
@@ -1916,11 +1912,7 @@ internal fun SkillConfigScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                    Switch(
-                                        checked = on,
-                                        onCheckedChange = null,
-                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                    )
+                                    DuaSwitch(checked = on, onCheckedChange = null)
                                 }
                             }
                         }
@@ -2050,12 +2042,11 @@ internal fun SkillConfigScreen(
                                         modifier = Modifier.size(20.dp),
                                     )
                                 }
-                                Switch(
+                                DuaSwitch(
                                     checked = server.enabled,
                                     onCheckedChange = { checked ->
                                         mcpServers = mcpServers.map { if (it.id == server.id) it.copy(enabled = checked) else it }
                                     },
-                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                                 )
                             }
                         }

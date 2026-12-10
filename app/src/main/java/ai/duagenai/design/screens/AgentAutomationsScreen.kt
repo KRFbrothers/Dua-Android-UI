@@ -27,7 +27,6 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,7 +57,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
@@ -74,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
@@ -343,11 +342,11 @@ private fun TriggerCard(
                         )
                     }
                 }
-                Switch(
+                DuaSwitch(
                     checked = trigger.enabled,
                     onCheckedChange = { onToggle() },
                     enabled = !busy,
-                    modifier = Modifier.minTouchTarget().semantics { contentDescription = switchCd },
+                    contentDescription = switchCd,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
@@ -573,15 +572,11 @@ private fun MyAutomationRow(
                     )
                 }
             }
-            Switch(
+            DuaSwitch(
                 checked = trigger.enabled,
                 onCheckedChange = { onToggle() },
                 enabled = !busy,
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = palette.plusFill,
-                    checkedThumbColor = palette.plusIcon,
-                ),
-                modifier = Modifier.minTouchTarget().semantics { contentDescription = switchCd },
+                contentDescription = switchCd,
             )
         }
     }

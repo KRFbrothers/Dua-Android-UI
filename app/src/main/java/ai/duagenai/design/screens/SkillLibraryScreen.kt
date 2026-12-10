@@ -72,7 +72,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -110,6 +109,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
@@ -1259,7 +1259,7 @@ private fun InstalledRow(
                 }
             }
             Spacer(Modifier.width(8.dp))
-            Switch(checked = skill.enabled, onCheckedChange = null, enabled = !readOnly)
+            DuaSwitch(checked = skill.enabled, onCheckedChange = null, enabled = !readOnly)
         }
         if (!readOnly && !skill.isStarter) {
             IconButton(onClick = onDelete) {
