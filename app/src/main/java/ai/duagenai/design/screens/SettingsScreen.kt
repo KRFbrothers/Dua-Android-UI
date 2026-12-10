@@ -1143,7 +1143,7 @@ private fun SignInDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DuaButton(
                 enabled = !busy && email.isNotBlank() && password.isNotEmpty() && (!joining || inviteCode.isNotBlank()),
                 onClick = {
                     busy = true
@@ -1178,7 +1178,7 @@ private fun SignInDialog(
             }
         },
         dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) {
+            DuaButton(variant = DuaButtonVariant.Outline, enabled = !busy, onClick = onDismiss) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -1353,7 +1353,7 @@ internal fun FriendCircleDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.friend_circle_done)) }
+            DuaButton(onClick = onDismiss) { Text(stringResource(R.string.friend_circle_done)) }
         },
     )
 
@@ -1782,7 +1782,7 @@ fun StorageScreen(
                 Text(stringResource(R.string.settings_clear_cache_body))
             },
             confirmButton = {
-                TextButton(
+                DuaButton(
                     onClick = {
                         confirming = false
                         onClearCache()
@@ -1792,7 +1792,7 @@ fun StorageScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = false }) {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirming = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -2145,12 +2145,12 @@ private fun ProfileFieldDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(text) }) {
+            DuaButton(onClick = { onSave(text) }) {
                 Text(stringResource(R.string.profile_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            DuaButton(variant = DuaButtonVariant.Outline, onClick = onDismiss) {
                 Text(stringResource(R.string.profile_cancel))
             }
         },

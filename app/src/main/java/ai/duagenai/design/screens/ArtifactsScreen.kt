@@ -2016,7 +2016,7 @@ private fun ArtifactRenameDialog(
             )
         },
         confirmButton = {
-            TextButton(
+            DuaButton(
                 onClick = { next?.let(onConfirm) },
                 enabled = next != null,
                 modifier = Modifier
@@ -2027,7 +2027,7 @@ private fun ArtifactRenameDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
+            DuaButton(variant = DuaButtonVariant.Outline, onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
                 Text(stringResource(R.string.action_cancel))
             }
         },

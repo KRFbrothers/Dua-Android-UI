@@ -968,13 +968,13 @@ internal fun SettingsDirectory(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                DuaButton(onClick = {
                     confirmSignOut = false
                     onSignOut()
                 }) { Text(SETTINGS_SIGN_OUT_LABEL) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) }
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -2120,7 +2120,7 @@ internal fun SkillConfigScreen(
                 }
             },
             confirmButton = {
-                TextButton(
+                DuaButton(
                     enabled = serverName.isNotBlank() && serverCommand.isNotBlank(),
                     onClick = {
                         val newServer = McpServerItem(
@@ -2144,7 +2144,7 @@ internal fun SkillConfigScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddMcpDialog = false }) {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { showAddMcpDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
