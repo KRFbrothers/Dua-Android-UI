@@ -752,7 +752,7 @@ private fun PublicStat(value: String, label: String, modifier: Modifier = Modifi
 }
 
 /**
- * The profile tab's empty state (Stitch "Me"): a 24dp rounded surface card
+ * The profile tab's empty state: a 24dp rounded surface card
  * with a dashed outlineVariant edge.
  */
 @Composable
@@ -913,7 +913,7 @@ internal fun SettingsDirectory(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
-        // Stitch "Settings": each group is a label over one outlined surface
+        // the Settings screen: each group is a label over one outlined surface
         // card, its rows split by hairline dividers.
         for ((group, groupRows) in visible.groupBy { it.group }) {
             Text(

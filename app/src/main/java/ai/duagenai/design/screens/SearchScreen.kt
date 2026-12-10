@@ -80,7 +80,7 @@ internal fun SearchResult.matches(query: String, scope: SearchScope): Boolean {
 enum class SearchCommand { NewChat, VoiceLive, CreateAgent }
 
 /**
- * Search (Stitch "Search"): a search field, All / Chats / Agents / Space chips,
+ * Search: a search field, All / Chats / Agents / Space chips,
  * a Quick Commands card and the matching results. Filtering is local over
  * [results], which the caller builds from chats, agents and Space artifacts.
  */

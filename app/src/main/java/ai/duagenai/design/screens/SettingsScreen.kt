@@ -292,7 +292,7 @@ fun SettingsScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
-                        // The Stitch identity card: avatar, name and a chevron;
+                        // The Dua Warm identity card: avatar, name and a chevron;
                         // the whole card opens Profile.
                         DuaCard(
                             onClick = onOpenProfile,
@@ -545,7 +545,7 @@ fun LoginScreen(
                     .fillMaxSize()
                     .verticalScroll(scroll),
             ) {
-                // Stitch "Sign In": a primary brand tile, then the centred
+                // the Sign In screen: a primary brand tile, then the centred
                 // welcome heading and subtitle on the plain background.
                 Column(
                     modifier = Modifier
@@ -2297,7 +2297,7 @@ internal fun SettingsRow(
     position: SegmentedItemPosition? = null,
     shape: Shape = if (position != null) segmentedShape(position) else TeamilyShapes.lg,
 ) {
-    // Stitch "Settings" rows: a surface card with a 1dp outline when the row
+    // the Settings screen rows: a surface card with a 1dp outline when the row
     // stands alone in a segmented group; transparent inside a grouped card.
     val containerColor = if (position != null) MaterialTheme.colorScheme.surface else Color.Transparent
     val borderStroke = if (position != null) {

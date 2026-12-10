@@ -1085,7 +1085,7 @@ fun ChatScreen(
         }
     }
 
-    // The chat page (Stitch "Dua AI Chat"): the plain M3 background. The
+    // The chat page: the plain M3 background. The
     // header band uses the same colour so messages scroll behind an opaque
     // header instead of through the title.
     val palette = teamilyPalette()
@@ -1189,7 +1189,7 @@ fun ChatScreen(
                     .clipToBounds()
                     .fillMaxSize(),
                 // 10dp side inset: agent avatars sit 10dp from the left edge and
-                // user bubbles 10dp from the right, as on the Penpot Chat board.
+                // user bubbles 10dp from the right.
                 contentPadding = PaddingValues(
                     horizontal = spacing.md,
                     vertical = spacing.md,
@@ -2072,7 +2072,7 @@ private fun ChatErrorBubble(
 }
 
 /**
- * An agent message, 1:1 with the approved Penpot Chat board: a 32dp avatar
+ * An agent message, following the approved Chat design: a 32dp avatar
  * and the agent's name on top, the message in an outlined surface card under the
  * name. Consecutive messages from the same agent drop the avatar and name
  * ([showHeader] false) and keep the card on the same left edge.
@@ -2144,7 +2144,7 @@ private fun AgentBubble(
 }
 
 /**
- * A user message (Stitch "Dua AI Chat"): a primaryContainer 18dp pill on
+ * A user message: a primaryContainer 18dp pill on
  * the right, the text and a small sent tick inside it.
  */
 @Composable
@@ -2195,7 +2195,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
     }
 }
 
-/** The agent avatar beside a message, as on the Penpot Chat board. */
+/** The agent avatar beside a message. */
 private val AGENT_AVATAR_SIZE = 32.dp
 
 /**
@@ -2399,7 +2399,7 @@ private fun MemoryFactCard(
 // ---------------------------------------------------------------------------
 
 /**
- * Full-screen Voice Live, as the Stitch "Voice Live" screen: a back button and
+ * Full-screen Voice Live, on the Voice Live screen: a back button and
  * title over the plain background, the pulsing green orb, and the five
  * controls in one outlined capsule at the bottom.
  *
@@ -2473,7 +2473,7 @@ fun VoiceLiveScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars),
         ) {
-            // Top bar (Stitch): the round back button and the title on the
+            // Top bar : the round back button and the title on the
             // left, the speaker and captions toggles on the right.
             Row(
                 modifier = Modifier
@@ -2544,7 +2544,7 @@ fun VoiceLiveScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                // The Stitch voice orb: a pulsing primaryContainer halo round a
+                // The Dua Warm voice orb: a pulsing primaryContainer halo round a
                 // 112dp primary circle with five equaliser bars, calm when the
                 // mic is muted or not yet allowed.
                 Box(
@@ -2729,7 +2729,7 @@ fun VoiceLiveScreen(
                 }
             }
 
-            // Bottom control dock (Stitch): one outlined surface capsule with
+            // Bottom control dock : one outlined surface capsule with
             // add, camera, the captions wave, mic and the red end button.
             Surface(
                 shape = CircleShape,

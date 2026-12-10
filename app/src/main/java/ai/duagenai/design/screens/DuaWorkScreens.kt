@@ -416,7 +416,7 @@ private fun AgentBadgeDot(size: Dp, c: AgentColors, ring: Color, modifier: Modif
 }
 
 /**
- * An agent thread's header, 1:1 with the approved Penpot Chat board: ONE
+ * An agent thread's header, following the approved Chat design: ONE
  * 56dp pill, 16dp from the screen edges, `composerBg` fill with a 1dp
  * `chromeEdge` rim. Inside: back · 32dp avatar + bold name (+ verified) ·
  * the 3-dot button. Tapping the avatar or name opens that agent's profile;
@@ -1604,7 +1604,7 @@ internal fun AgentArtifactKind.matches(artifact: ArtifactItem): Boolean {
 }
 
 /**
- * An agent's artifacts folder (Stitch "Space Folder Detail"): a summary card,
+ * An agent's artifacts folder: a summary card,
  * type chips and the agent's files in one outlined card. [artifacts] null means
  * still loading; [loadError] shows a retry. [onNew] starts a chat to make one.
  */

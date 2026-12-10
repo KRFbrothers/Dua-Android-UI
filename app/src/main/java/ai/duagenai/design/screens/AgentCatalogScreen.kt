@@ -541,7 +541,7 @@ internal fun teamTemplateMatches(template: TeamTemplate, query: String): Boolean
 }
 
 /**
- * The Teams view: ready-made team templates as Penpot "Agent Teams" cards,
+ * The Teams view: ready-made team templates as "Agent Teams" cards,
  * each with a Create pill. Shared by the Agents tab's Agent Teams sub-tab and
  * the catalog's Teams view. [query] filters the loaded templates.
  */
@@ -596,7 +596,7 @@ internal fun TeamTemplatesList(
 }
 
 /**
- * One team template card (Penpot Agent Teams board): the category in small
+ * One team template card: the category in small
  * capitals over the name, an outlined Create pill, two lines of description,
  * a stack of agent avatars with the agent count, and the template's tags.
  */
@@ -1122,7 +1122,7 @@ fun AgentCatalogDetailsSheet(
                 .navigationBarsPadding()
                 .padding(bottom = spacing.lg),
         ) {
-            // Stitch "Discover Detail": a round close button, then a hero card
+            // Discover detail: a round close button, then a hero card
             // (avatar, name, version, description) and a prompt card.
             Column(
                 modifier = Modifier

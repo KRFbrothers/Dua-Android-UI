@@ -244,9 +244,9 @@ data class DuaGenAISizes(
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
     val heroMax: Dp = 75.dp,
-    /** 56dp — a top app bar's height (Stitch DESIGN.md, Layout & Spacing). */
+    /** 56dp — a top app bar's height (Layout & Spacing). */
     val topAppBar: Dp = 56.dp,
-    /** 96dp — bottom padding so scrolling content clears the floating dock (Stitch). */
+    /** 96dp — bottom padding so scrolling content clears the floating dock. */
     val dockContentPadding: Dp = 96.dp,
 
     /* ---- Strokes ---- */
@@ -464,7 +464,7 @@ object DuaGenAITextStyles {
             lineHeight = 16.sp,
         )
 
-    /** A screen's own title ("Agents", "Space"): Stitch `display-lg-mobile`
+    /** A screen's own title ("Agents", "Space"): `display-lg-mobile`
      *  28/34 bold (6 Dec 2026). */
     val screenTitle: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.displaySmall.copy(
@@ -620,7 +620,7 @@ object DuaGenAITheme {
         primary = p.accent,
         onPrimary = p.accentContrast,
         primaryContainer = p.accentSoft,
-        // Roles below follow the Stitch DESIGN.md light scheme (6 Dec 2026).
+        // Roles below follow the Dua Warm light scheme (6 Dec 2026).
         onPrimaryContainer = p.textPrimary,
         secondary = DuagenAISecondary,
         onSecondary = DuagenAISecondaryOn,
@@ -636,7 +636,7 @@ object DuaGenAITheme {
         onSurface = p.textPrimary,
         surfaceVariant = p.surfaceRecessed,
         onSurfaceVariant = p.textSecondary,
-        // Stitch `outline` is the 1px hairline (#E3EAE6); `outline-variant` the
+        // Dua Warm `outline` is the 1px hairline (#E3EAE6); `outline-variant` the
         // stronger divider (#CBD4CE).
         outline = p.listCardEdge,
         outlineVariant = p.borderStrong ?: p.border,
@@ -649,7 +649,7 @@ object DuaGenAITheme {
         // M3 surface roles (dialogs, menus, sheets, nav bars read these).
         // Unset, they fall back to M3's baseline purple-grey tones. Mapped
         // lightest -> darkest from existing palette tokens; no new colors.
-        // Low / container / high are the Stitch values #EEF2EF / #F2F4F3 / #EAEFEB.
+        // Low / container / high are the Dua Warm values #EEF2EF / #F2F4F3 / #EAEFEB.
         surfaceContainerLowest = p.bgSurface,
         surfaceContainerLow = DuagenAICanvas,
         surfaceContainer = p.surfaceRecessed,
@@ -667,7 +667,7 @@ object DuaGenAITheme {
         // accentContrast (#17201B), which fails contrast on this fill.
         primary = p.accent,
         onPrimary = p.textPrimary,
-        // Roles below follow the Stitch DESIGN.md dark scheme (6 Dec 2026).
+        // Roles below follow the Dua Warm dark scheme (6 Dec 2026).
         // primary-container is #253D30, the same fill as the Dua AI hero card.
         primaryContainer = p.cardHeroColor,
         onPrimaryContainer = p.textPrimary,
@@ -685,7 +685,7 @@ object DuaGenAITheme {
         onSurface = p.textPrimary,
         surfaceVariant = p.bottomnavBg,
         onSurfaceVariant = p.textSecondary,
-        // Stitch dark `outline` #323B36 (hairline) and `outline-variant` #545A56.
+        // Dua Warm dark `outline` #323B36 (hairline) and `outline-variant` #545A56.
         outline = DuagenAISurfaceDarkHighest,
         outlineVariant = p.navSelected,
         error = DuagenAIErrorDark,
@@ -699,7 +699,7 @@ object DuaGenAITheme {
         surfaceContainerLowest = p.surfaceRecessed,
         surfaceContainerLow = p.bgCanvas,
         surfaceContainer = p.bgSurface,
-        // Stitch dark surface-container-high #282E2C.
+        // Dua Warm dark surface-container-high #282E2C.
         surfaceContainerHigh = p.listCard,
         surfaceContainerHighest = p.chromeFill,
         surfaceDim = p.surfaceRecessed,

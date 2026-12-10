@@ -1486,7 +1486,7 @@ private fun MemoryShortcutCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // The Stitch chevron: the card opens a page.
+            // The Dua Warm chevron: the card opens a page.
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,

@@ -222,7 +222,7 @@ fun AgentsScreen(
                     bottom = bottomPadding,
                 ),
         ) {
-            // The header band (Penpot Agents board): title and +, the three
+            // The header band: title and +, the three
             // sub-tabs and the search row on `listHeader`, then a 1dp line.
             Column(
                 modifier = Modifier
@@ -466,7 +466,7 @@ private fun AgentsSortChips(
 }
 
 /**
- * One agent card (Penpot Agents board): `listCard` with a 1dp `listCardEdge`,
+ * One agent card: `listCard` with a 1dp `listCardEdge`,
  * a 48dp pastel avatar, the name and a two-line description, and an outlined
  * "Chat" pill (40dp inside a 48dp target).
  */
