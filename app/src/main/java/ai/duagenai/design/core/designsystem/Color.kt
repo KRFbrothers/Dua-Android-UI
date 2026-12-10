@@ -117,9 +117,8 @@ val DuagenAIInkDark        = Color(0xFFF7F9F7)
 // Stitch DESIGN.md dark on-surface-variant (6 Dec 2026).
 val DuagenAIInk2Dark       = Color(0xFFB4BFB8)
 
-// Secondary / warning — Stitch DESIGN.md dark values (6 Dec 2026).
+// Secondary dark value.
 val DuagenAISecondaryDark  = Color(0xFFA8D0B1)
-val DuagenAIWarningDark    = Color(0xFFFFD100)
 
 val DuagenAIErrorDark      = Color(0xFFF2B8B5)
 val DuagenAIErrorDarkOn    = Color(0xFF601410)
