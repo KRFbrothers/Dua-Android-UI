@@ -86,6 +86,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
@@ -199,7 +200,7 @@ fun DuaSearchField(
 }
 
 /**
- * The Stitch switch: a 48 x 28dp pill track, 24dp thumb. On is `primary`
+ * The Dua Warm switch: a 48 x 28dp pill track, 24dp thumb. On is `primary`
  * with a `surface` thumb; off is `outlineVariant` with a `surface` thumb.
  *
  * With [onCheckedChange] it is its own toggle (role Switch, [contentDescription]
@@ -212,6 +213,7 @@ fun DuaSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val reduceMotion = rememberReduceMotion()
@@ -232,7 +234,7 @@ fun DuaSwitch(
     val toggle = if (onCheckedChange != null) {
         Modifier.touchTarget48(
             Modifier
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .then(
                     if (contentDescription != null) {
                         Modifier.semantics { this.contentDescription = contentDescription }
@@ -247,6 +249,7 @@ fun DuaSwitch(
     Box(
         modifier = modifier
             .then(toggle)
+            .alpha(if (enabled) 1f else 0.38f)
             .size(SwitchTrackWidth, SwitchTrackHeight)
             .clip(CircleShape)
             .background(track)
