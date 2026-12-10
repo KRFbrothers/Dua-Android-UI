@@ -1,5 +1,7 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.ui.text.style.TextAlign
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
@@ -536,30 +538,21 @@ fun SkillLibraryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = spacing.sm, end = spacing.gutter),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.skill_library_back_cd),
-                    )
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.skill_library_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.skill_library_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            Column {
+                DuaSubScreenTopBar(
+                    title = stringResource(R.string.skill_library_title),
+                    onBack = onBack,
+                    backContentDescription = stringResource(R.string.skill_library_back_cd),
+                )
+                Text(
+                    text = stringResource(R.string.skill_library_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.gutter),
+                )
             }
         },
         bottomBar = {
