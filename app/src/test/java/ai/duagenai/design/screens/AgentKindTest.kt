@@ -91,8 +91,8 @@ class AgentKindTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 CreateAgentScreen(
-                    onCreate = { name, _, _, _, _ -> personal = name },
-                    onCreateTeam = { name, _, _, _, _ -> team = name },
+                    onCreate = { name, _, _, _ -> personal = name },
+                    onCreateTeam = { name, _, _, _ -> team = name },
                 )
             }
         }

@@ -1393,6 +1393,9 @@ class DuaGenAINavHostTest {
         assertVisible(CREATE_AGENT_TITLE)
         assertVisible(CREATE_AGENT_NAME_HINT)
         assertNotVisible("New Agent 1")
+        // The avatar is picked in the shared editor, opened from the avatar on this screen.
+        compose.onNodeWithTag("create_agent_avatar").performClick()
+        compose.waitForIdle()
         // 15 shapes and the swatches (Ink is not offered), with the defaults preselected.
         assertEquals(15, AgentSilhouette.values().size)
         AgentSilhouette.values().forEach { assertVisibleDescCount("Shape: ${it.label}", 1) }
@@ -1425,12 +1428,16 @@ class DuaGenAINavHostTest {
         openCreateAgent()
 
         compose.onNode(hasTestTag("create_agent_name")).performTextInput("  Research Buddy ")
+        // The avatar is picked in the shared editor and kept with Done.
+        compose.onNodeWithTag("create_agent_avatar").performClick()
+        compose.waitForIdle()
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").performClick()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").assertIsSelected()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").assertIsSelected()
-        assertVisibleDescCount("Agent preview: Star, Pink", 1)
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
 
         createButton().performClick()
         compose.waitForIdle()

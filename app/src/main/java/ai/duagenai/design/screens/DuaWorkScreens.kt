@@ -59,7 +59,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.duaavatar.AvatarEditorScreen
-import ai.duagenai.design.duaavatar.AvatarEditorTab
+import ai.duagenai.design.duaavatar.agentShapeKey
+import ai.duagenai.design.duaavatar.toAgentAvatar
 import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -2190,12 +2191,11 @@ fun DuaAgentSettingsScreen(
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
                 AvatarEditorScreen(
-                    tabs = listOf(AvatarEditorTab.Bot),
-                    initial = look,
+                    initial = agentShapeKey(look) ?: look,
                     botSeed = agentId,
                     onSave = { picked ->
                         lookSheet = false
-                        look = picked
+                        look = toAgentAvatar(picked)
                     },
                     onCancel = { lookSheet = false },
                 )

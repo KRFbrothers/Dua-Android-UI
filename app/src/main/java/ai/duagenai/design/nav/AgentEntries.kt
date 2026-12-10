@@ -1,5 +1,7 @@
 package ai.duagenai.design.nav
 
+import ai.duagenai.design.duaavatar.agentShapeKey
+import ai.duagenai.design.duaavatar.parseProfileLook
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.duaavatar.AgentSilhouette
@@ -189,7 +191,8 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val remoteAgents = agentsState.agents
         val createAgent = { team: Boolean ->
-            { name: String, silhouette: AgentSilhouette, swatch: AgentSwatch, description: String, prompt: String ->
+            { name: String, avatar: String?, description: String, prompt: String ->
+                val (silhouette, swatch) = parseProfileLook(agentShapeKey(avatar))
                 scope.launch {
                     agentsRepository.add(
                         AgentItem(
@@ -198,6 +201,7 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                             description = description.ifBlank { "Custom Agent ($name)" },
                             systemPrompt = prompt,
                             mode = "agent",
+                            avatar = avatar,
                             icon = silhouette.name,
                             color = swatch.name,
                             kind = if (team) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL,
