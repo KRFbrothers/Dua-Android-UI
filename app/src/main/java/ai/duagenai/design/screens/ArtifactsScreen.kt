@@ -692,8 +692,8 @@ internal fun matchesArtifactQuery(item: ArtifactItem, query: String): Boolean {
 }
 
 /**
- * The Space header, shared by the Artifact and the Memory pane (approved Penpot
- * "Space" boards): the "Space" title with the bell (Artifact only) and the green
+ * The Space header, shared by the Artifact and the Memory pane (approved
+ * Space design): the "Space" title with the bell (Artifact only) and the green
  * `+`, the Artifact | Memory control, then the search field, the filter button
  * and the pane's view toggle, on the `listHeader` band above a divider.
  */
@@ -908,7 +908,7 @@ private fun ScrollableCentered(content: @Composable () -> Unit) {
 /**
  * One artifact as a ROW — the reference's list anatomy.
  *
- * A [DuaCard] (Stitch "Space"): the 44dp type tile, the title, the
+ * A [DuaCard]: the 44dp type tile, the title, the
  * "Agent · type · Created …" meta line, then the bookmark button. The whole row
  * is the tap target (well above 48dp) and a long-press opens the context menu,
  * so the row is not an inert surface that swallows taps.
@@ -940,7 +940,7 @@ private fun ArtifactRow(
             .padding(start = spacing.s12, top = spacing.s12, bottom = spacing.s12, end = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The type tile (Stitch "Space"): web pages on primaryContainer,
+        // The type tile: web pages on primaryContainer,
         // everything else on secondaryContainer.
         Box(
             modifier = Modifier
@@ -969,7 +969,7 @@ private fun ArtifactRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(spacing.xs))
-            // The Stitch meta line: "Agent · type · Created when". Every
+            // The meta line: "Agent · type · Created when". Every
             // artifact in this build was produced by an agent.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 listOf(

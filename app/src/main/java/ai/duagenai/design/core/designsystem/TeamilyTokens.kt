@@ -74,13 +74,13 @@ data class TeamilyPalette(
     val surfaceRecessed: Color,
     val statusbarBg: Color,
     val topbarBg: Color,
-    /** Chat composer and chat header pill fill (Penpot Chat board, 4 Dec 2026). */
+    /** Chat composer and chat header pill fill. */
     val composerBg: Color,
     /** 1dp edge on the chat header pill, the composer and the scroll-down button. */
     val chromeEdge: Color,
     /** The composer's "Auto" agent-mode chip fill. */
     val composerChip: Color,
-    /** Agents tab header band: title, tabs and search (Penpot Agents board, 4 Dec 2026). */
+    /** Agents tab header band: title, tabs and search. */
     val listHeader: Color,
     /** Agents tab canvas below the header divider. */
     val listCanvas: Color,
@@ -214,7 +214,7 @@ val TeamilyDarkPalette = TeamilyPalette(
         listOf(Color(0xFF1D2120), Color(0xFF1D2120), Color(0xFF1D2120)),
     ),
     // Dark card surface, Dua Warm `surface-card` #282E2C (owner decision 8 Dec
-    // 2026; replaces the old Stitch #1A231E). Same colour as `listCard` below.
+    // 2026; replaces the old #1A231E). Same colour as `listCard` below.
     // Cards are told apart from the #1D2120 canvas by their hairline border.
     bgSurface = DuagenAISurfaceDarkCard,
     // --nv-glass-2-surface dark
@@ -249,7 +249,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Header sits on the canvas, so it matches it (no band at the top).
     statusbarBg = Color(0xFF1D2120),
     topbarBg = Color(0xFF1D2120),
-    // Chat composer and header pill, approved Penpot Chat board (4 Dec 2026).
+    // Chat composer and header pill, approved Chat design.
     composerBg = Color(0xFF1F2521),
     chromeEdge = Color(0xFF454B47),
     composerChip = Color(0xFF1D2120),
@@ -386,7 +386,7 @@ val TeamilyLightPalette = TeamilyPalette(
     // Header sits on the white canvas (Teamily AI, 4 Dec 2026).
     statusbarBg = Color(0xFFFFFFFF),
     topbarBg = Color(0xFFFFFFFF),
-    // Chat composer and header pill, approved Penpot Chat board (4 Dec 2026).
+    // Chat composer and header pill, approved Chat design.
     composerBg = Color(0xFFF8FAF7),
     chromeEdge = Color(0xFFE6ECE8),
     composerChip = Color(0xFFFFFFFF),
@@ -486,7 +486,7 @@ object TeamilyShapes {
     val lg = RoundedCornerShape(16.dp)
     /** `--nv-radius-xl` 20px — pinned agent, Memory and Artifact cards. */
     val card = RoundedCornerShape(20.dp)
-    /** User chat bubble: an 18dp pill, no tail (Penpot Chat board). */
+    /** User chat bubble: an 18dp pill, no tail. */
     val userBubble = DuagenAIShapeTokens.chatBubbleMe
     /** Bottom sheets and the side drawer. */
     val sheet = RoundedCornerShape(24.dp)
@@ -525,7 +525,7 @@ object TeamilyMotion {
     const val durationLarge = 320
     const val durationExtraLarge = 480
 
-    // Stitch DESIGN.md motion tokens (6 Dec 2026).
+    // Motion tokens (6 Dec 2026).
     /** `state-change`: a press, a toggle, ease-out. */
     const val durationStateChange = 120
     /** `tab-switch`: a tab or segment indicator slide. */
@@ -534,9 +534,9 @@ object TeamilyMotion {
     const val durationSurfaceEnter = 220
     /** `surface-exit`: a sheet or section closing. */
     const val durationSurfaceExit = 150
-    /** Stitch `cubic-bezier(0.2, 0, 0, 1)`, used by tab-switch and surface-enter. */
+    /** `cubic-bezier(0.2, 0, 0, 1)`, used by tab-switch and surface-enter. */
     val easeStandard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    /** Stitch `cubic-bezier(0.3, 0, 1, 1)`, used by surface-exit. */
+    /** `cubic-bezier(0.3, 0, 1, 1)`, used by surface-exit. */
     val easeStandardExit = CubicBezierEasing(0.3f, 0f, 1f, 1f)
     /** `--nv-ease-enter` cubic-bezier(.2,.2,.2,1). */
     val easeEnter = CubicBezierEasing(0.2f, 0.2f, 0.2f, 1f)

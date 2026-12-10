@@ -83,7 +83,7 @@ val sampleNextActions = listOf(
 )
 
 /**
- * Next Actions (Stitch "Next Actions"): All / Due Today / Agent Tasks chips over
+ * Next Actions: All / Due Today / Agent Tasks chips over
  * Today and Upcoming cards of checkbox rows. Checking and filtering are local
  * state; [onAdd] asks Dua for a new task. [isSample] shows the "Sample" pill.
  */

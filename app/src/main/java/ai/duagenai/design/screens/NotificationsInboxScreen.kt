@@ -77,7 +77,7 @@ internal fun utcToday(): String =
 enum class NotificationFilter { All, Unread }
 
 /**
- * Notifications inbox (Stitch "Notifications"): back, title and mark-all-read,
+ * Notifications inbox: back, title and mark-all-read,
  * All / Unread chips with the unread count, then Today and Earlier cards.
  * [load] is `GET /api/notifications`; [markRead] is
  * `PUT /api/notifications/{id}/read`, called for a tapped row and for each

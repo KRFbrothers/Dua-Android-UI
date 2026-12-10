@@ -859,7 +859,7 @@ private fun HomeTopBar(
         )
 
         // Agent mode's "+" (New chat) is the green primary circle, as in the
-        // Stitch "Add" button. Dua mode's gear keeps the neutral circle.
+        // the Add screen button. Dua mode's gear keeps the neutral circle.
         DuaIconButton(
             onClick = if (mode == HomeMode.Dua) onOpenSettings else onNewChat,
             contentDescription = if (mode == HomeMode.Dua) {
@@ -908,7 +908,7 @@ internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agen
  */
 
 /**
- * Agent home's header, as the Stitch "Chats" screen: a menu circle that opens
+ * Agent home's header, on the Chats screen: a menu circle that opens
  * the drawer, the default badge + "Dua Gen AI" centred, and the green "+"
  * circle that opens the Create agent / New group menu. No Dua | Agent toggle
  * here; the way back to Dua is the drawer's "Dua" row. The drawer still also
@@ -1005,9 +1005,9 @@ private val DuaStarters = listOf(
 )
 
 /**
- * Dua home's body, as the Stitch "Home (1st Tab)" Dua panel: a greeting and
+ * Dua home's body, as the Home (1st Tab) Dua panel: a greeting and
  * four starter cards in a 2 x 2 grid (icon tile, title, one-line hint). A tap
- * sends the card's prompt as a new Dua chat. Stitch also draws a "Morning
+ * sends the card's prompt as a new Dua chat. Dua Warm also draws a "Morning
  * Brief" card above the grid; there is no brief data yet, so the greeting
  * holds that place.
  */
@@ -1289,7 +1289,7 @@ private fun HomeNoMatch(
 /**
  * The ONE filled card on Agent home: the official Dua AI agent.
  *
- * As the Stitch "Chats" screen: a flat `cardHeroColor` tint with the 20dp
+ * As the the Chats screen screen: a flat `cardHeroColor` tint with the 20dp
  * card corners, no shadow and no border, and the 0.97 press scale. A fixed
  * 75dp tall, 8dp from each screen edge. The 40dp avatar is the default mark
  * with the verified badge.
@@ -1377,7 +1377,7 @@ internal fun DuaAiHeroCard(
 /**
  * One canvas row — no card box: avatar · title (+ verified ✓) / 1-line
  * subtitle · right-aligned time. 40dp avatar on the 16dp home gutter, 8dp to
- * the text, 76dp row pitch, as in Teamily AI and the Penpot Chats board.
+ * the text, 76dp row pitch, as in the approved Chats design.
  */
 @Composable
 private fun CanvasChatRow(
@@ -2101,7 +2101,7 @@ private fun TabGlyph(
 /**
  * A list screen's header row: the [title] on the left, optional [actions]
  * (the Space bell), and the green `+` [DuaIconButton], the same button as the
- * Chats header (Stitch "Agents" / "Space"). Used by Agents and Space. Without
+ * Chats header (the Agents screen / "Space"). Used by Agents and Space. Without
  * [onAdd] the `+` is left out (Discover keeps it in its search row).
  */
 @Composable
@@ -2235,7 +2235,7 @@ internal fun ListSearchRow(
         )
         if (showFilter) {
             Spacer(Modifier.width(spacing.smd))
-            // The Stitch filter circle: the shared round icon button, tinted
+            // The Dua Warm filter circle: the shared round icon button, tinted
             // while the sort row is open.
             DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
                 Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))

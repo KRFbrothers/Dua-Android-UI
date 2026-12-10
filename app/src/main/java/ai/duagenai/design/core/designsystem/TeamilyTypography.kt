@@ -65,7 +65,7 @@ fun teamilyTypography(sans: FontFamily = TeamilySansFontFamily): Typography = Ty
     // Sizes stay the screen scale above. Medium (500) is the real Lato face.
     displayLarge = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp),
     displayMedium = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 45.sp, lineHeight = 52.sp),
-    // Stitch `display-lg` 36/42 and `display-md` 32/38 (6 Dec 2026).
+    // `display-lg` 36/42 and `display-md` 32/38 (6 Dec 2026).
     displaySmall = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.5).sp),
     headlineLarge = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
     // --nv-type-display + --nv-tracking-tight. 24/32 is the documented scale.
@@ -79,12 +79,12 @@ fun teamilyTypography(sans: FontFamily = TeamilySansFontFamily): Typography = Ty
     // --nv-type-heading
     titleMedium = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 26.sp),
     titleSmall = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
-    // Stitch `body-lg` 16/24 and `body-md` 14/20 (6 Dec 2026). The sizes stay
+    // `body-lg` 16/24 and `body-md` 14/20 (6 Dec 2026). The sizes stay
     // apart (16 vs 14), so the two roles still render differently.
     bodyLarge = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
     bodySmall = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
-    // Stitch `label-lg` 14/18 700, `label-md` 12/16 500, `label-sm` 12/16 500.
+    // `label-lg` 14/18 700, `label-md` 12/16 500, `label-sm` 12/16 500.
     labelLarge = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.1.sp),
     labelMedium = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp),
     labelSmall = TeamilyBaseTextStyle.copy(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.25.sp),
