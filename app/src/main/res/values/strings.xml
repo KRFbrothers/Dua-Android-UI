@@ -302,8 +302,7 @@
     <string name="agents_tab_teams">Agent Teams</string>
     <string name="agents_tab_automations">Automations</string>
     <string name="agents_new_cd">New Agent</string>
-    <string name="agents_search_hint">Search agents</string>
-    <string name="agents_search_hint_short">Search</string>
+    <string name="agents_search_cd">Search everything</string>
     <string name="agents_filter_cd">Filter and sort agents</string>
     <string name="agents_sort_newest">Newest first</string>
     <string name="agents_sort_name">Name A to Z</string>

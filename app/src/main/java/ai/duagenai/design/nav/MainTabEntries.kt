@@ -102,6 +102,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             viewModel = agentsViewModel,
             onSignIn = openSignIn,
             onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             bottomBar = tabDock,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             onBrowseCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) },
