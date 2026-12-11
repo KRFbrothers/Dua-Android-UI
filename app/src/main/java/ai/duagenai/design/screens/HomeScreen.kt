@@ -1053,7 +1053,7 @@ private val DuaStarters = listOf(
 
 /**
  * Dua home's body (Dua Warm `Main`): the greeting, the Recent threads card,
- * the shortcut pills, the Make rail and the "Get things done" list. A starter
+ * the shortcut pills, the Make rail, the "Today" suggestions and the "Get things done" list. A starter
  * tap sends its prompt as a new Dua chat.
  */
 @Composable
@@ -1096,6 +1096,7 @@ private fun DuaHomeWelcome(
             )
             DuaMakeRail(onOpenCreate = onOpenCreate)
             DuaRecentThreads(threads = recentThreads, onOpenThread = onOpenThread)
+            DuaTodayList(onPick = onPick)
             DuaStarterList(onPick = onPick)
         }
     }
@@ -1206,6 +1207,69 @@ private fun DuaMakeRail(onOpenCreate: (String) -> Unit) {
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One "Today" suggestion: an icon and the sentence a tap sends as a new Dua
+ * chat. Copy lives in `strings.xml` (`dua_home_today_*`).
+ */
+private data class DuaTodaySuggestion(val icon: ImageVector, @StringRes val text: Int)
+
+private val DuaTodaySuggestions = listOf(
+    DuaTodaySuggestion(Icons.Outlined.Checklist, R.string.dua_home_today_first),
+    DuaTodaySuggestion(Icons.Outlined.EditNote, R.string.dua_home_today_order),
+    DuaTodaySuggestion(Icons.Outlined.Description, R.string.dua_home_today_remind),
+    DuaTodaySuggestion(Icons.Outlined.Event, R.string.dua_home_today_brief),
+)
+
+/**
+ * "Today" (Dua Warm `Main`): four fixed suggestions as one card of rows. There
+ * is no per-day data source yet, so the sentences are the same every day; a
+ * tap sends the sentence as a new Dua chat.
+ */
+@Composable
+private fun DuaTodayList(onPick: (String) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        Text(
+            text = stringResource(R.string.dua_home_today_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        DuaCard {
+            Column {
+                DuaTodaySuggestions.forEachIndexed { index, suggestion ->
+                    if (index > 0) HorizontalDivider(color = scheme.outline)
+                    val text = stringResource(suggestion.text)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button, onClick = { onPick(text) })
+                            .sizeIn(minHeight = 56.dp)
+                            .padding(horizontal = spacing.lg, vertical = spacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                    ) {
+                        Icon(
+                            suggestion.icon,
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurface,
                         )
                     }
                 }

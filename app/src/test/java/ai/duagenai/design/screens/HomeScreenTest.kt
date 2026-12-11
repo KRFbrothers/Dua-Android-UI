@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -214,6 +215,23 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Dua home Today suggestion sends its sentence as a new Dua message`() {
+        val sent = mutableListOf<String>()
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, onSendDuaMessage = { sent += it })
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_today_title)).performScrollTo().assertIsDisplayed()
+        val sentence = compose.activity.getString(R.string.dua_home_today_first)
+        compose.onNodeWithText(sentence).performScrollTo().performClick()
+        assertEquals(listOf(sentence), sent)
     }
 
     @Test

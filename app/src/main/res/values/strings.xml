@@ -25,6 +25,11 @@
     <!-- Dua home welcome: greeting and four starter cards (a tap sends the card's prompt as a new Dua chat) -->
     <string name="dua_home_recent_title">Recent threads</string>
     <string name="dua_home_things_title">Get things done</string>
+    <string name="dua_home_today_title">Today</string>
+    <string name="dua_home_today_first">List what needs me first</string>
+    <string name="dua_home_today_order">Suggest a smarter order for my day</string>
+    <string name="dua_home_today_remind">Remind me about pending tasks</string>
+    <string name="dua_home_today_brief">Prep a brief for my next event</string>
     <string name="dua_home_make_title">Make something new</string>
     <string name="dua_home_pill_voice">Try voice</string>
     <string name="dua_home_greeting">How can I help you today?</string>
