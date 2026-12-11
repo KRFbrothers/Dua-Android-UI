@@ -156,7 +156,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
-import ai.duagenai.design.core.designsystem.teamilyCanvas
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPressScale
@@ -430,17 +429,12 @@ fun HomeScreen(
         }
     }
 
-    val isLightAgentHome = mode == HomeMode.Agent && palette.borderStrong != null
+    // Layered look (canvas, approved 10 Dec 2026), shared by Dua home and Chats
+    // home: the top bar sits on the darker base layer, the content in a sheet.
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(
-                when {
-                    isLightAgentHome -> Modifier.background(palette.bgSurface)
-                    mode == HomeMode.Dua -> Modifier.background(palette.bgLayerBase)
-                    else -> Modifier.teamilyCanvas(palette)
-                },
-            )
+            .background(palette.bgLayerBase)
             // Keeps the header below the status bar and the camera cutout. The
             // dock still applies its own navigation-bar inset, so the bottom
             // is not padded twice.
@@ -724,68 +718,76 @@ fun HomeScreen(
                         bottom = spacing.smd,
                     ),
                 )
-                // Dua AI hero card is FIXED: remains pinned at top during scroll
-                DuaAiHeroCard(
-                    onClick = onOpenDuaAiChat,
-                    // Teamily's pinned card is wider than the rows above it:
-                    // 8dp from each screen edge, ~20dp under the search pill,
-                    // with the Chats header right under it.
-                    modifier = Modifier.padding(
-                        start = spacing.smd,
-                        end = spacing.smd,
-                        top = spacing.s12,
-                        bottom = spacing.xxs,
-                    ),
-                )
-                Box(
-                    modifier = Modifier
+                // The hero card and the list live in the rounded sheet (canvas `Chats`).
+                Column(
+                    Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .background(palette.bgCanvas, TeamilyShapes.sheetTop),
                 ) {
-                    PullToRefreshBox(
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
+                    // Dua AI hero card is FIXED: remains pinned at top during scroll
+                    DuaAiHeroCard(
+                        onClick = onOpenDuaAiChat,
+                        // Teamily's pinned card is wider than the rows above it:
+                        // 8dp from each screen edge, ~20dp under the search pill,
+                        // with the Chats header right under it.
+                        modifier = Modifier.padding(
+                            start = spacing.smd,
+                            end = spacing.smd,
+                            top = spacing.s12,
+                            bottom = spacing.xxs,
+                        ),
+                    )
+                    Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("home_pull_to_refresh"),
+                            .weight(1f)
+                            .fillMaxWidth(),
                     ) {
-                        AgentHomeList(
-                            conversationsState = effectiveConversationsState,
-                            filteredConversations = displayedConversations,
-                            hasActiveFilter = hasActiveFilter,
-                            activeQuery = activeQuery,
-                            activeFilter = activeFilter,
-                            onClearFilter = {
-                                updateQuery("")
-                                updateFilter(HomeFilter.All)
-                            },
-                            onOpenListedChat = onOpenListedChat,
-                            onStartChat = onNewChat,
-                            onRetry = onRetryConversations,
-                            onSignIn = onSignIn,
-                            modifier = Modifier.fillMaxSize(),
+                        PullToRefreshBox(
+                            isRefreshing = isRefreshing,
+                            onRefresh = onRefresh,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("home_pull_to_refresh"),
+                        ) {
+                            AgentHomeList(
+                                conversationsState = effectiveConversationsState,
+                                filteredConversations = displayedConversations,
+                                hasActiveFilter = hasActiveFilter,
+                                activeQuery = activeQuery,
+                                activeFilter = activeFilter,
+                                onClearFilter = {
+                                    updateQuery("")
+                                    updateFilter(HomeFilter.All)
+                                },
+                                onOpenListedChat = onOpenListedChat,
+                                onStartChat = onNewChat,
+                                onRetry = onRetryConversations,
+                                onSignIn = onSignIn,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        HomeBottomNav(
+                            selected = HomeTab.Chats,
+                            onSelect = onSelectTab,
+                            hasUnreadSpace = hasUnreadSpace,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                        // Dua AI orb: floats bottom-end, one dock height plus a
+                        // gutter above the dock, so it never covers a tab.
+                        // Tap opens Dua AI; a long press opens Voice Live.
+                        DuaSmartPillFab(
+                            state = orbState,
+                            expanded = orbExpanded,
+                            onClick = onOpenDuaAiChat,
+                            onLongClick = onOpenVoiceLive,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .navigationBarsPadding()
+                                .padding(end = spacing.homeGutter, bottom = sizes.dockTab + spacing.lg)
+                                .testTag("home_orb_fab"),
                         )
                     }
-                    HomeBottomNav(
-                        selected = HomeTab.Chats,
-                        onSelect = onSelectTab,
-                        hasUnreadSpace = hasUnreadSpace,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
-                    // Dua AI orb: floats bottom-end, one dock height plus a
-                    // gutter above the dock, so it never covers a tab.
-                    // Tap opens Dua AI; a long press opens Voice Live.
-                    DuaSmartPillFab(
-                        state = orbState,
-                        expanded = orbExpanded,
-                        onClick = onOpenDuaAiChat,
-                        onLongClick = onOpenVoiceLive,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .navigationBarsPadding()
-                            .padding(end = spacing.homeGutter, bottom = sizes.dockTab + spacing.lg)
-                            .testTag("home_orb_fab"),
-                    )
                 }
             }
         }
