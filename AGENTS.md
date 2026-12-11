@@ -92,8 +92,9 @@ Before any push read `git status --short` and `git diff --cached` line by line. 
 - Dark background `#1D2120`, dark card surface `#282E2C` (Dua Warm `surface-card`, owner decision 8 Dec 2026; the old `#1A231E` is retired).
 - Primary green `#087C45` in both light and dark.
 - Font Lato (`TeamilySansFontFamily`); code text uses the system default monospace (`FontFamily.Monospace`).
-- Navigation: five dock tabs Chats, Agents, Discover, Space, Me, plus the Sidebar and the Dua | Work toggle. Do not add, remove, rename or reorder them without the owner.
-- The Dua AI composer (`ChatComposerBar`) and the floating 3 + 1 bottom bar (Chat, Tasks, Make and the Computers circle) are for `Dua AI` only, never for any other agent. Every other screen uses the 5-tab bar.
+- Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): five dock tabs Dua, Chats, Agents, Discover, Space. The Dua tab is the Dua AI home. Me is not in the dock; it opens from the F avatar in the top bar and the Sidebar. Tasks, Make and Computers live in the Sidebar. There is no Dua | Work toggle and no swipe between screens. Do not add, remove, rename or reorder these without the owner.
+- The Dua AI composer (`ChatComposerBar`) is for `Dua AI` only, never for any other agent. The floating 3 + 1 bottom bar (Chat, Tasks, Make and the Computers circle) is retired. The Dua AI home follows the canvas board `Main.dc.html` (final sample approved 11 Dec 2026): top bar, layered sheet, glass composer and the 5-tab dock.
+- Migration note: the canvas layout is the target. Code is moved to it one small PR at a time, and each PR deletes the old code it replaces (no duplicates, no leftovers). Until a PR lands, the code facts in section 1 (`HomeTab`, `HomeMode`, `DuaFloatingBottomBar`) describe the current app, not the target; update them in the PR that changes them.
 - Every chat screen uses the same ChatTopBar (Back, name pill, More), for Dua AI and every other agent.
 - These values live only as tokens in `core/designsystem/`. Change a value there, in a token PR, never in a screen.
 
