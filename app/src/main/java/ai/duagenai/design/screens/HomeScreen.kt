@@ -1,7 +1,7 @@
 /*
  * `Enum.entries` is still an experimental stdlib API in Kotlin 1.9.24, and this
- * file reads `HomeMode.entries` / `HomeTab.entries` to build the mode switch and
- * the dock. Opting in here is the narrow, honest fix: the API is stable in
+ * file reads `HomeMode.entries` / `HomeTab.entries` to build the dock.
+ * Opting in here is the narrow, honest fix: the API is stable in
  * practice and the alternative (`values()`) allocates a fresh array on every
  * recomposition.
  *
@@ -89,9 +89,10 @@ import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
@@ -179,11 +180,8 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaBarDestination
-import ai.duagenai.design.core.ui.DuaFloatingBottomBar
 import ai.duagenai.design.core.ui.DuaBadgedAvatar
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.DuaModeToggle
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
@@ -279,6 +277,8 @@ data class ChatRow(
  * its visible label is "Agents", as in the reference dock.
  */
 enum class HomeTab(@param:StringRes val labelRes: Int) {
+    /** The Dua AI home (welcome, composer). Same route as [Chats]; the mode tells them apart. */
+    Dua(R.string.home_tab_dua),
     Chats(R.string.home_tab_chats),
     Managed(R.string.home_tab_agents),
     Discover(R.string.home_tab_discover),
@@ -288,8 +288,6 @@ enum class HomeTab(@param:StringRes val labelRes: Int) {
      * `artifacts`, so nothing about the content moved.
      */
     Space(R.string.home_tab_space),
-    /** The user's own profile. Opens the existing `profile` route. */
-    Me(R.string.home_tab_me),
 }
 
 @Composable
@@ -299,24 +297,16 @@ fun HomeScreen(
     onOpenDrawer: () -> Unit = {},
     /**
      * Current assistant mode. Hoisted so it survives configuration changes.
-     * The app launches into Dua home. Only Dua home draws the Dua | Agent
-     * switch; from Agent home the drawer's "Dua" row switches back to Dua.
+     * The app launches into Dua home. The dock's Dua and Chats tabs and the
+     * drawer's mode switch change it; the host applies the change.
      */
     mode: HomeMode = HomeMode.Dua,
-    onModeChange: (HomeMode) -> Unit = {},
-    /** The top bar's right button in Dua mode (the gear). */
-    onOpenSettings: () -> Unit = {},
+    /** The Dua top bar's avatar: opens the Me screen. */
+    onOpenMe: () -> Unit = {},
     /** The top bar's right button in Agent mode (the plus) — starts a new chat. */
     onNewChat: () -> Unit = {},
     /** Bottom navigation. Only Chats / Managed / Discover have screens. */
     onSelectTab: (HomeTab) -> Unit = {},
-    /**
-     * Which bottom-nav item is highlighted. HOISTED, not local: the host owns
-     * the selection so it survives a Home recomposition and a configuration
-     * change, exactly like [mode]. Defaults to [HomeTab.Chats] — the tab Agent's
-     * home has always shown as active.
-     */
-    selectedTab: HomeTab = HomeTab.Chats,
     /**
      * Opens Dua AI's thread. Both the hero card and the pinned "Dua AI" row
      * route [AGENT_CHAT_ID] through the same `chat/{chatId}` path.
@@ -338,11 +328,6 @@ fun HomeScreen(
     onOpenCreate: (String) -> Unit = {},
     /** Opens full-screen Gemini Live voice session. */
     onOpenVoiceLive: () -> Unit = {},
-    /** Opens the Tasks screen from the Dua AI bar. */
-    onOpenTasks: () -> Unit = {},
-    /** Opens the Make screen from the Dua AI bar. */
-    onOpenMake: () -> Unit = {},
-    onOpenComputers: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -359,12 +344,9 @@ fun HomeScreen(
      * it defaults to false: no dot, and TalkBack says just "Space".
      */
     hasUnreadSpace: Boolean = false,
-    /**
-     * The Me tab's avatar photo. Null draws the default mark, exactly like the
-     * Profile screen's own avatar.
-     */
+    /** The Dua top bar's avatar photo. Null draws the initial or the chosen look. */
     userPhotoPath: String? = null,
-    /** The profile name; its first letter is the Me tab's avatar when there is no photo or look. */
+    /** The profile name; its first letter is the avatar when there is no photo or look. */
     userName: String = "",
     conversations: List<ConversationItem> = emptyList(),
     /**
@@ -460,17 +442,17 @@ fun HomeScreen(
 
             if (mode == HomeMode.Dua) {
                 /* ================= DUA MODE =================
-                 * Top bar: hamburger · Dua|Agent toggle · gear. Dua is a
-                 * chatbot: no chat list, no search row, no bottom navigation.
-                 * The body is a centred welcome (bot badge, greeting and four
-                 * quick starters); a starter sends exactly like the composer —
-                 * a NEW Dua thread carrying that text. */
-                HomeTopBar(
-                    mode = mode,
+                 * Top bar: menu · Dua AI pill · agents + avatar pill. Dua is a
+                 * chatbot: no chat list, no search row. The body is a centred
+                 * welcome (bot badge, greeting and four quick starters); a
+                 * starter sends exactly like the composer — a NEW Dua thread
+                 * carrying that text. The five-tab dock sits under the composer. */
+                DuaHomeTopBar(
                     onOpenDrawer = onOpenDrawer,
-                    onModeChange = onModeChange,
-                    onOpenSettings = onOpenSettings,
-                    onNewChat = onNewChat,
+                    onOpenAgents = { onSelectTab(HomeTab.Managed) },
+                    onOpenMe = onOpenMe,
+                    userPhotoPath = userPhotoPath,
+                    userName = userName,
                 )
                 // Layered look (canvas, approved 10 Dec 2026): the top bar sits on the
                 // darker base layer, the content lives in a rounded sheet above it.
@@ -623,19 +605,12 @@ fun HomeScreen(
                                 },
                                 modifier = Modifier.padding(bottom = if (imeOpen) spacing.lg else spacing.xs),
                             )
-                            // The 3 + 1 bar (Dua AI only): this screen is Chat; Tasks,
-                            // Make and Computers open their screens. It steps aside while the keyboard is up.
+                            // The five-tab dock, Dua selected. It steps aside while the keyboard is up.
                             if (!imeOpen) {
-                                DuaFloatingBottomBar(
-                                    selected = DuaBarDestination.Chat,
-                                    onSelect = {
-                                        when (it) {
-                                            DuaBarDestination.Chat -> Unit
-                                            DuaBarDestination.Tasks -> onOpenTasks()
-                                            DuaBarDestination.Make -> onOpenMake()
-                                            DuaBarDestination.Computers -> onOpenComputers()
-                                        }
-                                    },
+                                HomeBottomNav(
+                                    selected = HomeTab.Dua,
+                                    onSelect = onSelectTab,
+                                    hasUnreadSpace = hasUnreadSpace,
                                 )
                             }
                             if (sheet == ComposerSheet.Plus) {
@@ -769,11 +744,9 @@ fun HomeScreen(
                         )
                     }
                     HomeBottomNav(
-                        selected = selectedTab,
+                        selected = HomeTab.Chats,
                         onSelect = onSelectTab,
                         hasUnreadSpace = hasUnreadSpace,
-                        userPhotoPath = userPhotoPath,
-                        userName = userName,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                     // Dua AI orb: floats bottom-end, one dock height plus a
@@ -818,82 +791,121 @@ fun HomeScreen(
 }
 
 /**
- * The top bar.
- *
- * Three elements, vertically centred: a circular white button, the Dua|Agent
- * toggle, and a second circular white button. The two side buttons are 44dp
- * circles with a soft shadow — the reference's "floating chip" look — and the
- * toggle takes the remaining width between them.
- *
- * The right button changes with the mode, as the references show: a gear in Dua
- * mode, a plus in Agent mode. The hamburger's line count differs between the two
- * references (2 lines vs 3); that is a drawing detail of the same control, so one
- * icon serves both rather than two near-identical glyphs.
+ * Dua home's top bar (Dua Warm `Main` board): the menu circle, the "Dua AI"
+ * name pill with the mascot, and one pill holding the agents shortcut and the
+ * user's avatar. The avatar opens Me, which no longer has a dock tab.
  */
 @Composable
-private fun HomeTopBar(
-    mode: HomeMode,
+private fun DuaHomeTopBar(
     onOpenDrawer: () -> Unit,
-    onModeChange: (HomeMode) -> Unit,
-    onOpenSettings: () -> Unit,
-    onNewChat: () -> Unit,
+    onOpenAgents: () -> Unit,
+    onOpenMe: () -> Unit,
+    userPhotoPath: String?,
+    userName: String,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = spacing.homeGutter,
-                end = spacing.homeGutter,
-                top = spacing.md,
-                bottom = spacing.sm,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.md, bottom = spacing.sm),
     ) {
         DuaIconButton(
             onClick = onOpenDrawer,
             contentDescription = stringResource(R.string.home_open_menu_cd),
+            modifier = Modifier.align(Alignment.CenterStart),
         ) {
             Icon(Icons.Filled.Menu, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
 
-        DuaModeToggle(
-            mode = mode,
-            onModeChange = onModeChange,
-            label = { it.label },
-            // Each cell keeps its own "<mode> mode" description: the visible "Dua" /
-            // "Agent" text also appears in the drawer, so this tells them apart.
-            contentDescription = { stringResource(R.string.home_mode_cd, it.label) },
-            modifier = Modifier.weight(1f),
-        )
-
-        // Agent mode's "+" (New chat) is the green primary circle, as in the
-        // the Add screen button. Dua mode's gear keeps the neutral circle.
-        DuaIconButton(
-            onClick = if (mode == HomeMode.Dua) onOpenSettings else onNewChat,
-            contentDescription = if (mode == HomeMode.Dua) {
-                stringResource(R.string.settings_title)
-            } else {
-                stringResource(R.string.home_new_chat_cd)
-            },
-            primary = mode == HomeMode.Agent,
+        // The title pill keeps room clear on both sides for the circle and the right pill.
+        DuaTitlePill(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 80.dp),
         ) {
-            Icon(
-                if (mode == HomeMode.Dua) Icons.Filled.Settings else Icons.Filled.Add,
-                contentDescription = null,
-                modifier = Modifier.size(sizes.iconBase),
+            DuaMark(size = 24.dp)
+            Spacer(Modifier.width(spacing.sm))
+            Text(
+                text = stringResource(R.string.dua_ai_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+        }
+
+        // The 48dp-high box holds two 48dp touch targets; the 44dp pill is drawn behind them.
+        Box(Modifier.align(Alignment.CenterEnd).height(48.dp)) {
+            Surface(
+                modifier = Modifier.matchParentSize().padding(vertical = spacing.xxs),
+                shape = CircleShape,
+                color = palette.bgSurface,
+                border = BorderStroke(sizes.strokeThin, palette.chromeEdge),
+            ) {}
+            Row(
+                modifier = Modifier.padding(horizontal = spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val agentsCd = stringResource(R.string.home_tab_agents)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenAgents)
+                        .semantics { contentDescription = agentsCd },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.SmartToy,
+                        contentDescription = null,
+                        modifier = Modifier.size(sizes.iconBase),
+                        tint = scheme.onSurface,
+                    )
+                }
+                val meCd = stringResource(R.string.home_tab_me)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenMe)
+                        .semantics { contentDescription = meCd },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    DuaMeAvatar(photoPath = userPhotoPath, userName = userName)
+                }
+            }
         }
     }
 }
 
-
-
-
-
+/**
+ * The user's own face at 32dp: the photo or chosen look when there is one,
+ * otherwise the name's first letter in a pale-green circle (Dua Warm).
+ */
+@Composable
+private fun DuaMeAvatar(photoPath: String?, userName: String) {
+    val initial = userName.trim().firstOrNull()?.uppercaseChar()
+    if (photoPath == null && LocalProfileLook.current == null && initial != null) {
+        val palette = teamilyPalette()
+        Box(
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(palette.primarySoft),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = initial.toString(),
+                style = DuaGenAITextStyles.navLabel,
+                fontWeight = FontWeight.Bold,
+                color = palette.accentText,
+            )
+        }
+        return
+    }
+    DuaAvatar(photoPath = photoPath, size = 32.dp, contentDescription = null)
+}
 
 /* ============================================================================
  *  AGENT HOME — the Teamily chat-list layout (agent-home-reference.jpg)
@@ -1839,7 +1851,7 @@ private fun AgentHomeHeaderBlock(
  */
 @Composable
 internal fun HomeBottomNav(
-    selected: HomeTab,
+    selected: HomeTab?,
     onSelect: (HomeTab) -> Unit,
     modifier: Modifier = Modifier,
     /**
@@ -1848,9 +1860,6 @@ internal fun HomeBottomNav(
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
     hasUnreadSpace: Boolean = false,
-    /** The Me tab's avatar photo. Null draws the default mark. */
-    userPhotoPath: String? = null,
-    userName: String = "",
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1945,8 +1954,6 @@ internal fun HomeBottomNav(
                                     tab = tab,
                                     tint = tint,
                                     strong = active,
-                                    userPhotoPath = userPhotoPath,
-                                    userName = userName,
                                 )
                                 if (tab == HomeTab.Space && hasUnreadSpace) {
                                     // The reference's unread dot: 13.dp pale-green dot (#A2E4B6 fill with 2.dp #141816 outline ring)
@@ -1982,53 +1989,28 @@ internal fun HomeBottomNav(
 }
 
 /**
- * One 24dp glyph per tab, drawn with [Canvas] (the kit ships
- * `material-icons-core` only). The preview page draws the same five shapes.
- *
- * The Me tab is the exception: it draws the user's own avatar photo in a
- * circle, falling back to the default mark when no photo is saved.
+ * One 24dp glyph per tab. Dua is the default mark and Chats a Material
+ * chat-bubble icon; the other three are drawn with [Canvas].
  */
 @Composable
 private fun TabGlyph(
     tab: HomeTab,
     tint: Color,
     strong: Boolean = false,
-    userPhotoPath: String? = null,
-    userName: String = "",
 ) {
     val sizes = LocalDuaGenAISizes.current
-    // The chat list keeps Chats selected. That tab's glyph is the default mark
-    // mark, drawn untinted at 24dp like every other tab icon, so the selected block holds icon + label.
-    if (tab == HomeTab.Chats) {
+    // The Dua tab's glyph is the default mark, drawn untinted at 24dp like every
+    // other tab icon, so the selected block holds icon + label.
+    if (tab == HomeTab.Dua) {
         DuaMark(size = 24.dp)
         return
     }
-    // Me is the user's face, not a drawn glyph: the same avatar the Profile
-    // screen shows, at the dock's icon size. The tab label is the accessible
-    // name, so the photo stays decorative, same as the Chats default mark.
-    if (tab == HomeTab.Me) {
-        // Dua Warm: with no photo and no chosen look, the Me icon is the
-        // name's first letter in a pale-green circle.
-        val initial = userName.trim().firstOrNull()?.uppercaseChar()
-        if (userPhotoPath == null && LocalProfileLook.current == null && initial != null) {
-            val palette = teamilyPalette()
-            Box(
-                modifier = Modifier.size(26.dp).clip(CircleShape).background(palette.primarySoft),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = initial.toString(),
-                    style = DuaGenAITextStyles.navLabel,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.accentText,
-                )
-            }
-            return
-        }
-        DuaAvatar(
-            photoPath = userPhotoPath,
-            size = sizes.iconLg,
+    if (tab == HomeTab.Chats) {
+        Icon(
+            Icons.AutoMirrored.Outlined.Chat,
             contentDescription = null,
+            modifier = Modifier.size(sizes.iconLg),
+            tint = tint,
         )
         return
     }
@@ -2040,8 +2022,8 @@ private fun TabGlyph(
         val stroke = Stroke(width = width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         when (tab) {
-            // Drawn above as the default mark. This branch is only for exhaustiveness.
-            HomeTab.Chats -> Unit
+            // Drawn above (mark and chat bubble). This branch is only for exhaustiveness.
+            HomeTab.Dua, HomeTab.Chats -> Unit
 
             // A robot: antenna, rounded head, two eyes, side ears.
             HomeTab.Managed -> {
@@ -2103,9 +2085,6 @@ private fun TabGlyph(
                 }
                 drawPath(low, color = tint, style = stroke)
             }
-
-            // Drawn above as the avatar. This branch is only for exhaustiveness.
-            HomeTab.Me -> Unit
         }
     }
 }

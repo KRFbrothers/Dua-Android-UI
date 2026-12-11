@@ -180,31 +180,53 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `tapping Agent segment switches mode from Dua to Agent`() {
-        var currentMode by mutableStateOf(HomeMode.Dua)
-        val recordedModes = mutableListOf<HomeMode>()
+    fun `tapping Chats tab on Dua home triggers onSelectTab with Chats`() {
+        val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
-                    mode = currentMode,
-                    onModeChange = { next ->
-                        recordedModes += next
-                        currentMode = next
-                    },
+                    mode = HomeMode.Dua,
+                    onSelectTab = { selected += it },
                 )
             }
         }
         compose.waitForIdle()
 
-        val agentModeCd = compose.activity.getString(R.string.home_mode_cd, HomeMode.Agent.label)
-        compose.onNodeWithContentDescription(agentModeCd)
+        compose.onNodeWithText(compose.activity.getString(R.string.home_tab_chats))
             .assertIsDisplayed()
             .performClick()
 
+        assertEquals(listOf(HomeTab.Chats), selected)
+    }
+
+    @Test
+    fun `Dua home top bar avatar opens Me and agents icon opens Agents`() {
+        var meOpened = false
+        val selected = mutableListOf<HomeTab>()
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    userName = "Fareed",
+                    onOpenMe = { meOpened = true },
+                    onSelectTab = { selected += it },
+                )
+            }
+        }
         compose.waitForIdle()
-        assertEquals(listOf(HomeMode.Agent), recordedModes)
-        compose.onNodeWithTag("home_hero_card").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_tab_me))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(meOpened)
+
+        // The dock also has an "Agents" tab with a text label, so match the icon by description only.
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_tab_agents))
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(listOf(HomeTab.Managed), selected)
     }
 
     @Test

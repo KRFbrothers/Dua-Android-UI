@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Registers the primary bottom-dock tabs (`Home`, `Agents`, `Discover`,
- * `Artifacts`, `Me`) plus `Memory`, `Create`, and `Search`.
+ * `Artifacts`), `Me` (opened from the avatar, not a tab) plus `Memory`, `Create`, and `Search`.
  *
  * State is collected inside each `entry<...>` composable rather than captured
  * by value when the provider is built, so updates always recompose the entry.
@@ -58,6 +58,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     openDrawer: () -> Unit,
     openSignIn: () -> Unit,
     tabDock: @Composable () -> Unit,
+    onSelectTab: (HomeTab) -> Unit,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     memoryViewModel: MemoryViewModel,
@@ -79,13 +80,9 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             },
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
-            onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
-            onOpenMake = { navigator.navigate(DuaNavKey.Make) },
-            onOpenComputers = { navigator.navigate(DuaNavKey.Computers) },
-            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
+            onOpenMe = { navigator.navigate(DuaNavKey.Me) },
             onNewChat = { navigator.popToHome() },
-            onSelectTab = navigator::navigateToTab,
-            selectedTab = navigator.selectedTab,
+            onSelectTab = onSelectTab,
             userPhotoPath = settingsState.profilePhotoPath,
             userName = settingsState.profileName,
             hasUnreadSpace = artifactsTabState.hasUnreadSpace,

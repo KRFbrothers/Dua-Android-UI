@@ -2,6 +2,7 @@ package ai.duagenai.design.nav
 
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_AI_TITLE
+import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -140,14 +141,14 @@ sealed interface DuaNavKey : NavKey {
 
 /**
  * The dock tab [key] belongs to, or null when [key] is not one of the
- * five tab destinations. [DuaNavKey.Home] is the Chats tab.
+ * four tab destinations. [DuaNavKey.Home] is shared by the Dua and Chats tabs;
+ * this returns Chats and [DuaNavigator.selectedTab] picks Dua from the mode.
  */
 internal fun homeTabFor(key: NavKey?): HomeTab? = when (key) {
     DuaNavKey.Home -> HomeTab.Chats
     DuaNavKey.Agents -> HomeTab.Managed
     DuaNavKey.Discover -> HomeTab.Discover
     DuaNavKey.Artifacts -> HomeTab.Space
-    DuaNavKey.Me -> HomeTab.Me
     else -> null
 }
 
@@ -160,8 +161,12 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
     val currentKey: NavKey?
         get() = backStack.lastOrNull()
 
-    val selectedTab: HomeTab
-        get() = homeTabFor(currentKey) ?: HomeTab.Chats
+    /**
+     * The dock tab to highlight: Home is Dua or Chats depending on [mode], the
+     * other tab screens map directly, and any other screen (Me) selects none.
+     */
+    fun selectedTab(mode: HomeMode): HomeTab? =
+        if (currentKey == DuaNavKey.Home && mode == HomeMode.Dua) HomeTab.Dua else homeTabFor(currentKey)
 
     fun navigate(key: DuaNavKey, singleTop: Boolean = false) {
         if (singleTop && backStack.lastOrNull() == key) return
@@ -193,19 +198,19 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
     }
 
     /**
-     * Bottom-dock navigation: Chats pops back to Home; any other tab replaces
-     * whatever sits above Home so tabs never stack and Back returns Home.
+     * Bottom-dock navigation: Dua and Chats pop back to Home (the caller sets the
+     * mode that tells them apart); any other tab replaces whatever sits above
+     * Home so tabs never stack and Back returns Home.
      */
     fun navigateToTab(tab: HomeTab) {
         val target = when (tab) {
-            HomeTab.Chats -> {
+            HomeTab.Dua, HomeTab.Chats -> {
                 popToHome()
                 return
             }
             HomeTab.Managed -> DuaNavKey.Agents
             HomeTab.Discover -> DuaNavKey.Discover
             HomeTab.Space -> DuaNavKey.Artifacts
-            HomeTab.Me -> DuaNavKey.Me
         }
         if (backStack.lastOrNull() == target) return
         popToHome()
