@@ -408,9 +408,9 @@ fun ChatBar(
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
         shape = containerShape,
-        color = if (warm) palette.bgSurface else palette.composerBg,
+        // Warm (Dua AI) composer floats as glass: translucent fill, hairline, no shadow.
+        color = if (warm) palette.bgGlass else palette.composerBg,
         border = BorderStroke(1.dp, palette.chromeEdge),
-        shadowElevation = if (warm) 4.dp else 0.dp,
     ) {
         Column(
             modifier = Modifier
