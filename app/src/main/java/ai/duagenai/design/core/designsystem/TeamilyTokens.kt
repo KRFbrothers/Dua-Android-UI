@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 
 data class TeamilyPalette(
     val bgCanvas: Color,
+    /** Canvas `layer-base`: the layer under the rounded sheet; the top bar sits on it. */
+    val bgLayerBase: Color,
     val bgCanvasTop: Color,
     val bgCanvasBottom: Color,
     val bgCanvasGradient: Brush,
@@ -206,6 +208,7 @@ data class TeamilyPalette(
 )
 
 val TeamilyDarkPalette = TeamilyPalette(
+    bgLayerBase = DuagenAILayerBaseDark,
     // Dark canvas: warm dark slate Color(0xFF1D2120) (RGB 29, 33, 32) matching Teamily AI.
     bgCanvas = Color(0xFF1D2120),
     bgCanvasTop = Color(0xFF1D2120),
@@ -348,6 +351,7 @@ val TeamilyDarkPalette = TeamilyPalette(
 )
 
 val TeamilyLightPalette = TeamilyPalette(
+    bgLayerBase = DuagenAILayerBase,
     // Dua Warm `canvas-bg` #F6F8F5 is the light screen background; cards stay
     // white (`bgSurface`). Replaces the pure white of 4 Dec 2026 (owner decision
     // 8 Dec 2026, AGENTS.md 6.19).
