@@ -3773,16 +3773,16 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Owner's choice (7 Dec 2026): Agent home shows the Ask Dua pill, the
-     * other dock tabs show the plain Dua orb above the dock. Tap opens the
-     * Dua AI thread, hold opens Voice Live.
+     * Chats home (canvas `Chats`) has no orb or Ask Dua pill; the other dock
+     * tabs still show the plain Dua orb above the dock. Tap opens the Dua AI
+     * thread, hold opens Voice Live.
      */
     @Test
-    fun homeShowsTheAskDuaPillAndTabsShowThePlainOrb() {
+    fun chatsHomeHasNoOrbAndTabsShowThePlainOrb() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onNodeWithTag("home_orb_fab").assertExists()
-        assertVisible("Ask Dua")
+        assertEquals(0, compose.onAllNodesWithTag("home_orb_fab").fetchSemanticsNodes().size)
+        assertNotVisible("Ask Dua")
         assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
 
         compose.onNodeWithText(HomeTab.Discover.label).performClick()
