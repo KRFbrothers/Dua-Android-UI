@@ -701,21 +701,20 @@ fun HomeScreen(
                  * The reference's chat-list home: badge + "Dua Gen AI" · plus, then filter + Search, then the scrolling list (hero
                  * card, Pinned, Chats) with the floating dock drawn OVER it.
                  * No composer. */
-                AgentHomeTopBar(
-                    onOpenDrawer = onOpenDrawer,
-                    onCreateAgent = onCreateAgent,
-                    onNewGroup = onNewGroup,
-                )
-                SearchRow(
+                // Chats top bar (canvas `Chats`): filter, search and the green plus in one row.
+                // The sidebar opens by a swipe from the left edge (and from Dua home's menu).
+                ChatsHomeTopBar(
                     query = activeQuery,
                     onQueryChange = updateQuery,
                     filterActive = filterOn,
                     onOpenFilter = { filterSheetOpen = true },
+                    onCreateAgent = onCreateAgent,
+                    onNewGroup = onNewGroup,
                     modifier = Modifier.padding(
                         start = spacing.homeGutter,
                         end = spacing.homeGutter,
-                        top = spacing.xs,
-                        bottom = spacing.smd,
+                        top = spacing.md,
+                        bottom = spacing.sm,
                     ),
                 )
                 // The hero card and the list live in the rounded sheet (canvas `Chats`).
@@ -955,85 +954,6 @@ internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agen
  * from the scale. The divider's inset is still derived from the icon size:
  * `gutter + iconSection + xs`.
  */
-
-/**
- * Agent home's header, on the Chats screen: a menu circle that opens
- * the drawer, the default badge + "Dua Gen AI" centred, and the green "+"
- * circle that opens the Create agent / New group menu. No Dua | Agent toggle
- * here; the way back to Dua is the drawer's "Dua" row. The drawer still also
- * opens with a swipe from the left edge (`gesturesEnabled` in
- * `DuaGenAINavHost`).
- */
-@Composable
-private fun AgentHomeTopBar(
-    onOpenDrawer: () -> Unit,
-    onCreateAgent: () -> Unit,
-    onNewGroup: () -> Unit,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-
-    // Dua Warm home top bar: menu circle, name pill with the mascot, green +.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.sm, bottom = spacing.sm),
-    ) {
-        DuaIconButton(
-            onClick = onOpenDrawer,
-            contentDescription = stringResource(R.string.home_open_menu_cd),
-            modifier = Modifier.align(Alignment.CenterStart),
-        ) {
-            Icon(Icons.Filled.Menu, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
-        }
-
-        // CENTER: the pill keeps 56dp clear on both sides, so a large font
-        // stops before the two circles.
-        DuaTitlePill(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = spacing.huge),
-        ) {
-            DuaMark(size = 24.dp)
-            Spacer(Modifier.width(spacing.sm))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        // RIGHT: the green "+" circle. Opens the real-action menu.
-        var menuOpen by remember { mutableStateOf(false) }
-        Box(Modifier.align(Alignment.CenterEnd)) {
-            DuaIconButton(
-                onClick = { menuOpen = true },
-                contentDescription = stringResource(R.string.home_new_chat_cd),
-                primary = true,
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.create_agent_title)) },
-                    onClick = {
-                        menuOpen = false
-                        onCreateAgent()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_new_group)) },
-                    onClick = {
-                        menuOpen = false
-                        onNewGroup()
-                    },
-                )
-            }
-        }
-    }
-}
 
 /**
  * One Dua home starter: what the card shows and the prompt a tap sends.
@@ -1411,21 +1331,25 @@ private fun DuaRecentThreads(
 }
 
 /**
- * Agent mode's search row: a 48dp circular filter button and a full-width
- * pill search bar (999dp). Borderless soft grey fills in light theme on the
- * white canvas, matching Teamily AI parity.
+ * Chats home's top bar (canvas `Chats`): a 48dp circular filter button, the
+ * full-width pill search bar and the green "+" circle in one row. There is no
+ * menu circle or name pill here; the sidebar opens by a swipe from the left
+ * edge (`gesturesEnabled` in `DuaGenAINavHost`) and from Dua home's menu.
  *
  * FILTER — opens [HomeFilterSheetContent]; the active state (`filter != All`)
  * uses `brandSoft` / `onBrandSoft` and publishes `selected`.
  * SEARCH — live title/preview filter with a 48dp clear button when non-empty.
+ * PLUS — opens the Create agent / New group menu.
  */
 @Composable
-private fun SearchRow(
+private fun ChatsHomeTopBar(
     modifier: Modifier = Modifier,
     query: String = "",
     onQueryChange: (String) -> Unit = {},
     filterActive: Boolean = false,
     onOpenFilter: () -> Unit = {},
+    onCreateAgent: () -> Unit = {},
+    onNewGroup: () -> Unit = {},
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1470,6 +1394,34 @@ private fun SearchRow(
             inputTestTag = "home_search_input",
             clearTestTag = "home_search_clear",
         )
+
+        // The green "+" circle opens the real-action menu.
+        var menuOpen by remember { mutableStateOf(false) }
+        Box {
+            DuaIconButton(
+                onClick = { menuOpen = true },
+                contentDescription = stringResource(R.string.home_new_chat_cd),
+                primary = true,
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.create_agent_title)) },
+                    onClick = {
+                        menuOpen = false
+                        onCreateAgent()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_new_group)) },
+                    onClick = {
+                        menuOpen = false
+                        onNewGroup()
+                    },
+                )
+            }
+        }
     }
 }
 

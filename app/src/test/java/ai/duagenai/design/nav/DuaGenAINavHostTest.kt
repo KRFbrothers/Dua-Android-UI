@@ -995,11 +995,17 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Opens the sidebar drawer. Both Dua home and Agent home (Stitch "Chats")
-     * have a menu circle labelled "Open menu".
+     * Opens the sidebar drawer. Dua home has a menu circle labelled "Open menu";
+     * Chats home (canvas `Chats`) has none, so there it is a swipe from the left edge.
      */
     private fun openDrawer() {
-        compose.onNodeWithContentDescription("Open menu").performClick()
+        if (visibleDescCount("Open menu") > 0) {
+            compose.onNodeWithContentDescription("Open menu").performClick()
+        } else {
+            compose.onAllNodes(isRoot()).onFirst().performTouchInput {
+                swipeRight(startX = left + 2f, endX = right * 0.8f)
+            }
+        }
         compose.waitForIdle()
     }
 
@@ -1339,18 +1345,18 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Agent home's header, as the Stitch "Chats" screen: menu circle ·
-     * "Dua Gen AI" · plus. No toggle. The drawer opens from the menu circle
-     * and, as before, by a swipe from the left edge.
+     * Chats home's header, as the canvas `Chats` screen: filter, search and
+     * plus in one row. No menu circle, no name pill, no toggle. The drawer
+     * opens by a swipe from the left edge.
      */
     @Test
-    fun agentHomeHeaderIsBrandAndPlusAndTheDrawerOpensBySwipe() {
+    fun chatsHomeHeaderIsFilterSearchAndPlusAndTheDrawerOpensBySwipe() {
         launch()
         switchTo(HomeMode.Agent)
 
-        assertVisible(APP_NAME_TEXT)
+        assertNotVisible(APP_NAME_TEXT)
         assertNotVisible("Teamily AI")
-        assertVisibleDescCount("Open menu", 1)
+        assertVisibleDescCount("Open menu", 0)
         assertVisibleDescCount("New chat", 1)
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
@@ -1498,9 +1504,9 @@ class DuaGenAINavHostTest {
         compose.onNodeWithText(HomeTab.Chats.label).performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
-        // Agent home: menu, brand, +, search, Dua AI hero, Chats, dock.
-        assertVisibleDescCount("Open menu", 1)
-        assertVisible(APP_NAME_TEXT)
+        // Chats home: filter, search and + in one row, Dua AI hero, Chats, dock. No menu circle.
+        assertVisibleDescCount("Open menu", 0)
+        assertNotVisible(APP_NAME_TEXT)
         assertVisibleDescCount("New chat", 1)
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
