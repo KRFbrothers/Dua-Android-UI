@@ -1035,9 +1035,9 @@ class DuaGenAINavHostTest {
 
 
     private fun switchTo(mode: HomeMode) {
-        // The drawer's Dua | Agent toggle always offers both modes.
-        openDrawer()
-        modeRow(mode.label).performClick()
+        // The dock's Dua and Chats tabs set the mode (Chats = Agent mode).
+        val tab = if (mode == HomeMode.Dua) HomeTab.Dua else HomeTab.Chats
+        compose.onAllNodes(hasText(tab.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
     }
 
@@ -1516,11 +1516,8 @@ class DuaGenAINavHostTest {
         assertNotVisible(DUA_ASK_HINT)
         assertNotVisible(DUA_GREETING)
 
-        // Agent -> Dua goes through the drawer toggle's "Dua" segment.
-        openDrawer()
-        assertVisible("Dua")
-        assertVisibleDescCount("Switch to Dua mode", 1)
-        modeRow("Dua").performClick()
+        // Agent -> Dua goes through the dock's Dua tab.
+        compose.onAllNodes(hasText(HomeTab.Dua.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
         assertVisibleDescCount(CLOSE_DRAWER, 0)
@@ -3388,65 +3385,6 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
-    /** A drawer toggle segment, found by its TalkBack action. */
-    private fun modeRow(target: String) =
-        compose.onNode(hasContentDescription("Switch to ${if (target == "Agent") "Work" else target} mode") and hasClickAction())
-
-    /**
-     * Drawer Dua | Agent toggle, directly under the title: BOTH segments are
-     * always there as tabs, the active mode's segment is the selected one, and
-     * a tap closes the drawer and opens that mode's home.
-     */
-    @Test
-    fun drawerToggleAgentOpensAgentHomeAndDuaReturnsToDuaHome() {
-        launch()
-        openDrawer()
-        // Launch is Dua home: both segments present, Dua is selected.
-        assertVisibleDescCount("Switch to Work mode", 1)
-        assertVisibleDescCount("Switch to Dua mode", 1)
-        modeRow("Dua").assert(isSelected())
-        modeRow("Agent").assert(isNotSelected())
-        modeRow("Agent").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
-        // The old cube + swap-arrow row is gone: no "Mode" nav row.
-        assertNotVisible("Mode")
-
-        modeRow("Agent").performClick()
-        compose.waitForIdle()
-        // Drawer closed, Agent home is showing.
-        assertVisibleDescCount(CLOSE_DRAWER, 0)
-        assertNotVisible("HISTORY")
-        assertEquals(DuaNavKey.Home, currentKey())
-        assertVisible(CHATS_HEADER)
-        assertNotVisible(PINNED_HEADER)
-        assertVisible(APP_NAME_TEXT)
-        assertVisibleDescCount("New chat", 1)
-        assertVisibleDescCount("Dua mode", 0)
-        assertVisibleDescCount("Work mode", 0)
-        assertNotVisible(DUA_ASK_HINT)
-
-        // Back in the drawer the Agent segment is selected; Dua returns home.
-        openDrawer()
-        modeRow("Agent").assert(isSelected())
-        modeRow("Dua").assert(isNotSelected())
-        modeRow("Dua").performClick()
-        compose.waitForIdle()
-        assertVisibleDescCount(CLOSE_DRAWER, 0)
-        assertNotVisible("HISTORY")
-        assertVisible(DUA_GREETING)
-        for (starter in DUA_STARTERS) assertVisible(starter)
-        assertVisible(DUA_ASK_HINT)
-        assertTabSelected(HomeTab.Dua.label)
-        assertNotVisible(CHATS_HEADER)
-
-        // Tapping the ACTIVE segment keeps the mode and still closes the drawer.
-        openDrawer()
-        modeRow("Dua").performClick()
-        compose.waitForIdle()
-        assertVisibleDescCount(CLOSE_DRAWER, 0)
-        assertVisible(DUA_GREETING)
-        assertNotVisible(CHATS_HEADER)
-    }
-
     /** Me / Tasks / Make / Computer rows open their screens; Back returns Home. */
     @Test
     fun drawerMeTasksMakeAndComputerRowsOpenTheirScreens() {
@@ -3520,31 +3458,6 @@ class DuaGenAINavHostTest {
             "drawer (title edge) must sit inside 300dp",
             title.boundsInRoot.right <= 300f * density + 0.5f,
         )
-    }
-
-    /** Both mode-row texts fit the 300dp drawer on one line, unclipped. */
-    @Test
-    fun theModeRowTextFitsOnOneLine() {
-        launch()
-        // Launch is Dua home, so the first row is "Work" (Agent mode), then "Dua".
-        val density = compose.activity.resources.displayMetrics.density
-        for (text in listOf("Work", "Dua")) {
-            openDrawer()
-            // Unmerged Text node inside the 300dp drawer (the Dua-home pill
-            // also draws "Dua" in the strip beside the sheet).
-            val node = compose.onAllNodesWithText(text, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .first { isOnScreen(it) && it.boundsInRoot.left < 300f * density }
-            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-            assertEquals("\"$text\" must not wrap", 1, layouts.first().lineCount)
-            // (Pixel widths are not checked here: this class runs Robolectric's
-            // legacy graphics, which measures ~1px per glyph. The real-font fit
-            // is checked by the NATIVE-graphics render.)
-            assertFalse("\"$text\" must not be ellipsized", layouts.first().isLineEllipsized(0))
-            modeRow(text).performClick()
-            compose.waitForIdle()
-        }
     }
 
     /** The footer Search pill opens the Search screen. */
