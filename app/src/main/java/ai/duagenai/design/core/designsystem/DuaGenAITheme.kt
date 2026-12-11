@@ -608,7 +608,7 @@ object DuaGenAITheme {
                 LocalDuaGenAISizes provides DuaGenAISizes(),
             ) {
                 // True edge-to-edge: no opaque status-bar band on top. Each
-                // screen's own `teamilyCanvas` / top bar fill draws behind the
+                // screen's own background / top bar fill draws behind the
                 // transparent status bar; the icon colour is set just above.
                 content()
             }

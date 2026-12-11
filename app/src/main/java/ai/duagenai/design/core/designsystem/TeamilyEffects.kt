@@ -8,59 +8,16 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
- *  Teamily 1:1 spec effects (sections 3 and 8): canvas atmosphere, resting
+ *  Teamily 1:1 spec effects (sections 3 and 8): resting
  *  glass shadow, primary green glow and press lift. Every colour comes from
  *  [TeamilyPalette]; screens apply these modifiers instead of raw values.
  * ==========================================================================*/
-
-/**
- * Root screen canvas — `--nv-atmosphere` from the zip:
- *
- *   light  radial-gradient(ellipse at 8% 92%, #e8f3ec 0, transparent 52%), #eef2ef
- *   dark   radial-gradient(ellipse at 8% 92%, #242b27 0, transparent 48%), #141816
- *
- * CSS sizes the ellipse to the farthest corner (here the top-right one), so its
- * radii are 0.92 * width * sqrt(2) and 0.92 * height * sqrt(2). Compose only has
- * circular radial gradients, so the circle is drawn with radius ry and scaled
- * horizontally by rx / ry around the centre to get the same ellipse.
- */
-fun Modifier.teamilyCanvas(palette: TeamilyPalette): Modifier = this.drawBehind {
-    drawRect(palette.atmosphereBase)
-    val deep = palette.atmosphereDeep
-    val cx = size.width * 0.08f
-    val cy = size.height * 0.92f
-    val rx = 0.92f * size.width * SQRT_2
-    val ry = 0.92f * size.height * SQRT_2
-    if (rx <= 0f || ry <= 0f) return@drawBehind
-    val k = rx / ry
-    val brush = Brush.radialGradient(
-        0f to deep,
-        palette.atmosphereStop to deep.copy(alpha = 0f),
-        center = Offset(cx, cy),
-        radius = ry,
-    )
-    scale(scaleX = k, scaleY = 1f, pivot = Offset(cx, cy)) {
-        // Pre-scaled rect, so after the x-scale it covers exactly the canvas.
-        drawRect(
-            brush = brush,
-            topLeft = Offset(cx - cx / k, 0f),
-            size = Size(size.width / k, size.height),
-        )
-    }
-}
-
-private const val SQRT_2 = 1.4142135f
 
 /**
  * Press/tap lift: scale 1f -> 0.98f (zip `active:scale-[0.98]`) while [interactionSource] is pressed,
