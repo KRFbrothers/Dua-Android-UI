@@ -1023,8 +1023,8 @@ class DuaGenAINavHostTest {
     }
 
     private fun openSettingsFromHome() {
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.waitForIdle()
+        // The gear left Dua home's top bar; Settings is the drawer footer circle.
+        openSettingsFromDrawer()
     }
 
     private fun openProfilePictureSheet() {
@@ -1035,13 +1035,9 @@ class DuaGenAINavHostTest {
 
 
     private fun switchTo(mode: HomeMode) {
-        if (visibleDescCount("${mode.label} mode") > 0) {
-            compose.onNodeWithContentDescription("${mode.label} mode").performClick()
-        } else {
-            // The drawer's Dua | Agent toggle always offers both modes.
-            openDrawer()
-            modeRow(mode.label).performClick()
-        }
+        // The drawer's Dua | Agent toggle always offers both modes.
+        openDrawer()
+        modeRow(mode.label).performClick()
         compose.waitForIdle()
     }
 
@@ -1149,16 +1145,13 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_ASK_HINT)
 
         // …and nothing agent-related is. No section header, no search row, no
-        // bottom navigation, no agent row, no chat row.
+        // agent row, no chat row. (The five-tab dock is on Dua home, so its
+        // tab labels are not asserted away.)
         assertNotVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
         assertNotVisible(APP_NAME_TEXT)
         assertNotVisible("CHATS \u00b7 7")
         assertNotVisible("Search")
-        assertNotVisible(HomeTab.Managed.label)
-        assertNotVisible(HomeTab.Discover.label)
-        assertNotVisible(HomeTab.Space.label)
-        assertNotVisible(HomeTab.Me.label)
 
         // No chat row either: Dua's home is empty, so no conversation title is
         // on screen and no per-chat cube is drawn.
@@ -1179,8 +1172,8 @@ class DuaGenAINavHostTest {
             assertNotVisible(agent)
         }
 
-        // The top bar's right button is the gear, not the plus.
-        assertVisibleDescCount("Settings", 1)
+        // The top bar's right pill is the agents shortcut and the avatar, not the plus.
+        assertVisibleDescCount("Settings", 0)
         assertVisibleDescCount("New chat", 0)
 
         // Dua's pill carries no Skills / MCP icons (Dua AI capabilities).
@@ -1283,9 +1276,10 @@ class DuaGenAINavHostTest {
     fun theAppLaunchesIntoDuaHome() {
         launch()
         assertVisibleDescCount("Open menu", 1)
-        assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Work mode", 1)
-        assertVisibleDescCount("Settings", 1)
+        assertVisibleDescCount("Me", 1)
+        assertVisibleDescCount("Agents", 1)
+        assertVisible(DUA_AI_TITLE)
+        assertTabSelected(HomeTab.Dua.label)
         assertVisible(DUA_GREETING)
         for (starter in DUA_STARTERS) assertVisible(starter)
         assertVisible(DUA_ASK_HINT)
@@ -1475,28 +1469,33 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.DEFAULT, AgentSilhouette.fromKey(null))
     }
 
-    /** Dua home is unchanged: hamburger, the toggle, the gear and the composer. */
+    /** Dua home's top bar: hamburger, the Dua AI pill, agents + avatar, then the composer and dock. */
     @Test
-    fun duaHomeKeepsTheToggleAndTheComposer() {
+    fun duaHomeHasTheNewTopBarTheComposerAndTheDock() {
         launch()
         switchTo(HomeMode.Dua)
 
         assertVisibleDescCount("Open menu", 1)
-        assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Work mode", 1)
-        assertVisibleDescCount("Settings", 1)
+        assertVisible(DUA_AI_TITLE)
+        assertVisibleDescCount("Me", 1)
+        assertVisibleDescCount("Agents", 1)
+        // The Dua | Work pill and the gear left the home top bar (the drawer keeps the toggle).
+        assertVisibleDescCount("Dua mode", 0)
+        assertVisibleDescCount("Work mode", 0)
+        assertVisibleDescCount("Settings", 0)
         assertVisible(DUA_ASK_HINT)
+        assertTabSelected(HomeTab.Dua.label)
     }
 
     @Test
     fun theModeSwitchesBothWays() {
         launch()
 
-        // Launch is Dua home. Dua -> Agent goes through the pill.
+        // Launch is Dua home. Dua -> Agent goes through the dock's Chats tab.
         assertVisible(DUA_GREETING)
         assertVisible(DUA_ASK_HINT)
-        assertVisibleDescCount("Dua mode", 1)
-        compose.onNodeWithContentDescription("Work mode").performClick()
+        assertTabSelected(HomeTab.Dua.label)
+        compose.onNodeWithText(HomeTab.Chats.label).performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
         // Agent home: menu, brand, +, search, Dua AI hero, Chats, dock.
@@ -1528,8 +1527,7 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_GREETING)
         for (starter in DUA_STARTERS) assertVisible(starter)
         assertVisible(DUA_ASK_HINT)
-        assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Work mode", 1)
+        assertTabSelected(HomeTab.Dua.label)
         assertNotVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
     }
@@ -1694,7 +1692,8 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
-        compose.onAllNodes(hasText(HomeTab.Me.label) and hasClickAction()).onLast().performClick()
+        switchTo(HomeMode.Dua)
+        compose.onNodeWithContentDescription("Me").performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Me, currentKey())
         assertVisible("Likes & Saves")
@@ -2028,12 +2027,13 @@ class DuaGenAINavHostTest {
     }
 
     @Test
-    fun homeTabForMapsTheFiveTabRoutesOnly() {
+    fun homeTabForMapsTheTabRoutesOnly() {
         assertEquals(HomeTab.Chats, homeTabFor(DuaNavKey.Home))
         assertEquals(HomeTab.Managed, homeTabFor(DuaNavKey.Agents))
         assertEquals(HomeTab.Discover, homeTabFor(DuaNavKey.Discover))
         assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Artifacts))
-        assertEquals(HomeTab.Me, homeTabFor(DuaNavKey.Me))
+        // Me is opened from the avatar and the sidebar, not from a tab.
+        assertEquals(null, homeTabFor(DuaNavKey.Me))
         assertEquals(null, homeTabFor(DuaNavKey.Profile))
         // Memory is a real destination but NOT a dock tab any more.
         assertEquals(null, homeTabFor(DuaNavKey.Memory))
@@ -2048,9 +2048,9 @@ class DuaGenAINavHostTest {
      * of change that would otherwise slip through a size assertion.
      */
     @Test
-    fun theDockIsChatsAgentsDiscoverSpaceMe() {
+    fun theDockIsDuaChatsAgentsDiscoverSpace() {
         assertEquals(
-            listOf("Chats", "Agents", "Discover", "Space", "Me"),
+            listOf("Dua", "Chats", "Agents", "Discover", "Space"),
             HomeTab.entries.map { it.label },
         )
     }
@@ -3435,8 +3435,7 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_GREETING)
         for (starter in DUA_STARTERS) assertVisible(starter)
         assertVisible(DUA_ASK_HINT)
-        assertVisibleDescCount("Dua mode", 1)
-        assertVisibleDescCount("Work mode", 1)
+        assertTabSelected(HomeTab.Dua.label)
         assertNotVisible(CHATS_HEADER)
 
         // Tapping the ACTIVE segment keeps the mode and still closes the drawer.
@@ -3448,13 +3447,33 @@ class DuaGenAINavHostTest {
         assertNotVisible(CHATS_HEADER)
     }
 
-    /** Library / Images / Computer / Videos: snackbar inside the open drawer. */
+    /** Me / Tasks / Make / Computer rows open their screens; Back returns Home. */
+    @Test
+    fun drawerMeTasksMakeAndComputerRowsOpenTheirScreens() {
+        launch()
+        listOf(
+            "Me" to DuaNavKey.Me,
+            "Tasks" to DuaNavKey.Tasks,
+            "Make" to DuaNavKey.Make,
+            "Computer" to DuaNavKey.Computers,
+        ).forEach { (label, key) ->
+            openDrawerIfClosed()
+            compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
+            compose.waitForIdle()
+            assertEquals(key, currentKey())
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+            compose.waitForIdle()
+            assertEquals(DuaNavKey.Home, currentKey())
+        }
+    }
+
+    /** Library / Images / Videos: snackbar inside the open drawer. */
     @Test
     fun comingSoonDrawerRowsShowTheSnackbarAndKeepTheDrawerOpen() {
         launch()
         // "See all" is part of this family, but only when a history exists —
         // with the honest empty history it is not shown at all.
-        listOf("Library", "Images", "Computer", "Videos").forEach { label ->
+        listOf("Library", "Images", "Videos").forEach { label ->
             openDrawerIfClosed()
             compose.onNode(hasText(label) and hasClickAction()).performClick()
             compose.waitForIdle()

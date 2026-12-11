@@ -39,7 +39,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.EditNote
@@ -102,7 +104,7 @@ import ai.duagenai.design.screens.ListLoadingState
 /**
  * Every destination the drawer offers.
  *
- * `Library`, `Images`, `Computer` and `Videos` have no screen yet
+ * `Library`, `Images` and `Videos` have no screen yet
  * ([comingSoon] = true): each row carries a "Jaldi" tag, a tap shows the
  * shared "Jaldi aa raha hai" snackbar, the drawer stays open, and `onSelect`
  * is NOT called.
@@ -112,10 +114,13 @@ import ai.duagenai.design.screens.ListLoadingState
  */
 enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boolean = false) {
     NewChat(R.string.drawer_dest_new_chat),
+    Me(R.string.drawer_dest_me),
+    Tasks(R.string.dua_bar_tasks),
+    Make(R.string.dua_bar_make),
+    Computer(R.string.drawer_dest_computer),
     FriendGroups(R.string.drawer_dest_friend_groups),
     Library(R.string.drawer_dest_library, comingSoon = true),
     Images(R.string.drawer_dest_images, comingSoon = true),
-    Computer(R.string.drawer_dest_computer, comingSoon = true),
     Videos(R.string.drawer_dest_videos, comingSoon = true),
 }
 
@@ -439,6 +444,9 @@ private fun DrawerNavItem(
             DrawerDestination.Library -> Icons.Outlined.Book
             DrawerDestination.Images -> Icons.Outlined.Image
             DrawerDestination.Computer -> Icons.Outlined.Computer
+            DrawerDestination.Me -> Icons.Outlined.Person
+            DrawerDestination.Tasks -> Icons.Outlined.Checklist
+            DrawerDestination.Make -> Icons.Outlined.EditNote
             DrawerDestination.Videos -> Icons.Outlined.SmartDisplay
             // Not listed as a row (it is the Chat pill).
             DrawerDestination.NewChat -> Icons.AutoMirrored.Outlined.Chat

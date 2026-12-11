@@ -41,6 +41,7 @@ import ai.duagenai.design.screens.DEFAULT_CONNECTOR_STATE
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeBottomNav
 import ai.duagenai.design.screens.HomeMode
+import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.duaavatar.LocalProfileLook
 import ai.duagenai.design.screens.LocalFailedChatIds
 import ai.duagenai.design.screens.ThemeMode
@@ -248,9 +249,19 @@ fun DuaGenAINavHost(
     val channelState = rememberPersistedString("channel_state", DEFAULT_CHANNEL_STATE)
     val languageIdState = rememberPersistedString("language_id", "en")
 
+    // Dua and Chats share the Home route; the mode tells them apart, so the dock
+    // and the Dua top bar set it before they navigate.
+    val selectTab: (HomeTab) -> Unit = { tab ->
+        when (tab) {
+            HomeTab.Dua -> homeViewModel.setMode(HomeMode.Dua)
+            HomeTab.Chats -> homeViewModel.setMode(HomeMode.Agent)
+            else -> Unit
+        }
+        navigator.navigateToTab(tab)
+    }
+
     val tabDock: @Composable () -> Unit = {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val dockSettingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             EmeraldParticleOrb(
                 state = DuaOrbState.Idle,
@@ -262,10 +273,8 @@ fun DuaGenAINavHost(
                     .testTag("tab_orb_fab"),
             )
             HomeBottomNav(
-                selected = navigator.selectedTab,
-                onSelect = navigator::navigateToTab,
-                userPhotoPath = dockSettingsState.profilePhotoPath,
-                userName = dockSettingsState.profileName,
+                selected = navigator.selectedTab(mode),
+                onSelect = selectTab,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             )
         }
@@ -303,9 +312,16 @@ fun DuaGenAINavHost(
                                 DrawerDestination.NewChat -> navigator.resetToHome()
                                 DrawerDestination.FriendGroups ->
                                     navigator.navigate(DuaNavKey.FriendGroups, singleTop = true)
+                                DrawerDestination.Tasks ->
+                                    navigator.navigate(DuaNavKey.Tasks, singleTop = true)
+                                DrawerDestination.Make ->
+                                    navigator.navigate(DuaNavKey.Make, singleTop = true)
+                                DrawerDestination.Computer ->
+                                    navigator.navigate(DuaNavKey.Computers, singleTop = true)
+                                DrawerDestination.Me ->
+                                    navigator.navigate(DuaNavKey.Me, singleTop = true)
                                 DrawerDestination.Library,
                                 DrawerDestination.Images,
-                                DrawerDestination.Computer,
                                 DrawerDestination.Videos -> Unit
                             }
                         },
@@ -376,6 +392,7 @@ fun DuaGenAINavHost(
                                 openDrawer = { scope.launch { drawerState.open() } },
                                 openSignIn = openSignIn,
                                 tabDock = tabDock,
+                                onSelectTab = selectTab,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
                                 memoryViewModel = memoryViewModel,

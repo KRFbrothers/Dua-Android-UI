@@ -262,12 +262,12 @@
     <string name="chat_attachment_too_large">This file is over 3 MB, so Dua only gets its name</string>
     <!-- Screen copy that used to be text = "..." in screens/ -->
     <string name="drawer_dest_new_chat">New chat</string>
+    <string name="drawer_dest_me">Me</string>
     <string name="drawer_dest_friend_groups">Friend groups</string>
     <string name="drawer_dest_library">Library</string>
     <string name="drawer_dest_images">Images</string>
     <string name="drawer_dest_computer">Computer</string>
     <string name="drawer_dest_videos">Videos</string>
-    <string name="dua_bar_chat">Chat</string>
     <string name="dua_bar_tasks">Tasks</string>
     <string name="dua_bar_make">Make</string>
     <string name="dua_bar_computers">Computers</string>
@@ -760,6 +760,7 @@
     <string name="undo">Undo</string>
     <string name="filter">Filter</string>
     <!-- Home dock tabs and TalkBack labels -->
+    <string name="home_tab_dua">Dua</string>
     <string name="home_tab_chats">Chats</string>
     <string name="home_tab_agents">Agents</string>
     <string name="home_tab_discover">Discover</string>
@@ -768,7 +769,6 @@
     <string name="home_tab_space_updates">%1$s, New updates</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="home_new_chat_cd">New chat</string>
-    <string name="home_mode_cd">%1$s mode</string>
     <string name="home_hero_cd">%1$s, %2$s</string>
     <string name="home_verified_cd">Verified</string>
     <!-- Sidebar TalkBack -->
