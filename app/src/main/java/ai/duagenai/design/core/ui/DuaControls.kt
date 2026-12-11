@@ -3,7 +3,6 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import androidx.compose.ui.graphics.Color
 import ai.duagenai.design.duaavatar.DuaMark
-import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
@@ -733,30 +732,6 @@ fun DuaIconButton(
             CompositionLocalProvider(LocalContentColor provides ink) { content() }
         }
     }
-}
-
-/**
- * The Dua | Agent (home) / Dua | Work (sidebar) mode switch: one [DuaSegmentedControl]
- * whose cell text and TalkBack description come from the caller, so both places share
- * the same control and only the wording differs.
- */
-@Composable
-fun DuaModeToggle(
-    mode: HomeMode,
-    onModeChange: (HomeMode) -> Unit,
-    label: @Composable (HomeMode) -> String,
-    contentDescription: @Composable (HomeMode) -> String,
-    modifier: Modifier = Modifier,
-) {
-    val segments = HomeMode.entries.map { entry ->
-        DuaSegment(label = label(entry), contentDescription = contentDescription(entry))
-    }
-    DuaSegmentedControl(
-        segments = segments,
-        selectedIndex = HomeMode.entries.indexOf(mode),
-        onSelect = { onModeChange(HomeMode.entries[it]) },
-        modifier = modifier,
-    )
 }
 
 /**

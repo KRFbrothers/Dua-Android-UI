@@ -80,7 +80,6 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.ui.graphics.RectangleShape
 import ai.duagenai.design.screens.ChatRow
-import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.ListErrorState
 import ai.duagenai.design.screens.ListLoadingState
 
@@ -134,21 +133,17 @@ val DRAWER_MAX_WIDTH = 300.dp
  *
  * @param signedIn whether a session exists; read out on the settings circle
  *   ("Settings, Signed in" / "Settings, Not signed in").
- * @param mode the current Home mode, shown as the active toggle segment.
  * @param history the same [ChatRow] list Home renders, so the two cannot drift.
  * @param onSelect fired by the new-chat circle and the Friend groups row.
  *   Coming-soon rows never reach it.
- * @param onModeChange fired by a toggle segment with THAT segment's mode.
  * @param onOpenChat fired by a history row, with that row's own id and title.
  * @param onOpenProfile fired by the footer settings circle (opens Settings).
  */
 @Composable
 fun SidebarDrawer(
     signedIn: Boolean,
-    mode: HomeMode,
     history: List<ChatRow>,
     onSelect: (DrawerDestination) -> Unit,
-    onModeChange: (HomeMode) -> Unit,
     onOpenChat: (chatId: String, title: String) -> Unit,
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
@@ -223,15 +218,6 @@ fun SidebarDrawer(
                         modifier = Modifier.weight(1f),
                     )
                 }
-
-                /* ---------- Dua | Work toggle ---------- */
-                DrawerModeToggle(
-                    mode = mode,
-                    onModeChange = onModeChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.lg, vertical = spacing.xs),
-                )
 
                 val effectiveHistoryState = historyState
                     ?: ConversationsUiState.Loaded(emptyList())
@@ -398,30 +384,6 @@ private val DrawerLogoSize = 30.dp
 /** Keeps the coming-soon snackbar above the footer row. */
 private val DrawerFooterClearance = 72.dp
 
-/**
- * The Dua | Work segmented control under the drawer title: the shared
- * [DuaSegmentedControl], full width, two equal cells. TalkBack hears "Switch to Dua/Work mode, Tab,
- * selected/not selected"; a tap reports THAT cell's mode.
- */
-@Composable
-private fun DrawerModeToggle(
-    mode: HomeMode,
-    onModeChange: (HomeMode) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DuaModeToggle(
-        mode = mode,
-        onModeChange = onModeChange,
-        label = { stringResource(if (it == HomeMode.Dua) R.string.drawer_switch_to_dua else R.string.drawer_switch_to_agent) },
-        contentDescription = {
-            stringResource(
-                if (it == HomeMode.Dua) R.string.drawer_switch_to_dua_talkback else R.string.drawer_switch_to_agent_talkback,
-            )
-        },
-        modifier = modifier,
-    )
-}
-
 /** One nav row: outline icon, label, and a "Jaldi" tag on coming-soon rows. */
 @Composable
 private fun DrawerNavItem(
@@ -556,11 +518,9 @@ private fun SidebarDrawerPreview(
 ) {
     SidebarDrawer(
         signedIn = false,
-        mode = HomeMode.Dua,
         history = history,
         historyState = historyState,
         onSelect = {},
-        onModeChange = {},
         onOpenChat = { _, _ -> },
         onOpenProfile = {},
     )

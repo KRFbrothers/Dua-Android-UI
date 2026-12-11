@@ -57,12 +57,10 @@ class SidebarAndChipsTest {
             DuaGenAITheme(darkTheme = false) {
                 SidebarDrawer(
                     signedIn = true,
-                    mode = HomeMode.Dua,
                     history = history,
                     historyState = state,
                     onRetryHistory = onRetry,
                     onSelect = {},
-                    onModeChange = {},
                     onOpenChat = onOpenChat,
                     onOpenProfile = {},
                 )

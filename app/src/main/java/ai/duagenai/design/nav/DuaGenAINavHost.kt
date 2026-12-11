@@ -301,7 +301,6 @@ fun DuaGenAINavHost(
                 drawerContent = {
                     SidebarDrawer(
                         signedIn = sessionToken != null,
-                        mode = mode,
                         history = remember(conversations) { conversations.map { ChatRow(it.id, it.title) } },
                         historyState = conversationsState,
                         onRetryHistory = homeViewModel::retry,
@@ -324,11 +323,6 @@ fun DuaGenAINavHost(
                                 DrawerDestination.Images,
                                 DrawerDestination.Videos -> Unit
                             }
-                        },
-                        onModeChange = { target ->
-                            scope.launch { drawerState.close() }
-                            homeViewModel.setMode(target)
-                            navigator.resetToHome()
                         },
                         onOpenChat = { chatId, title ->
                             scope.launch { drawerState.close() }
