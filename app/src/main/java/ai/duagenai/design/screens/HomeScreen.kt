@@ -186,6 +186,15 @@ import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.CoPresent
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
@@ -328,6 +337,10 @@ fun HomeScreen(
     onOpenCreate: (String) -> Unit = {},
     /** Opens full-screen Gemini Live voice session. */
     onOpenVoiceLive: () -> Unit = {},
+    /** Dua home's shortcut pills: each opens its screen. */
+    onOpenTasks: () -> Unit = {},
+    onOpenMake: () -> Unit = {},
+    onOpenComputers: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -464,6 +477,11 @@ fun HomeScreen(
                 ) {
                     DuaHomeWelcome(
                         onPick = { text -> onSendDuaMessage(text) },
+                        onOpenCreate = { key -> onOpenCreate(key) },
+                        onOpenTasks = onOpenTasks,
+                        onOpenMake = onOpenMake,
+                        onOpenComputers = onOpenComputers,
+                        onOpenVoice = onOpenVoiceLive,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                     Box(
@@ -1038,6 +1056,11 @@ private val DuaStarters = listOf(
 @Composable
 private fun DuaHomeWelcome(
     onPick: (String) -> Unit,
+    onOpenCreate: (String) -> Unit,
+    onOpenTasks: () -> Unit,
+    onOpenMake: () -> Unit,
+    onOpenComputers: () -> Unit,
+    onOpenVoice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -1060,6 +1083,13 @@ private fun DuaHomeWelcome(
                     .padding(bottom = spacing.xs)
                     .semantics { heading() },
             )
+            DuaShortcutPills(
+                onOpenTasks = onOpenTasks,
+                onOpenMake = onOpenMake,
+                onOpenComputers = onOpenComputers,
+                onOpenVoice = onOpenVoice,
+            )
+            DuaMakeRail(onOpenCreate = onOpenCreate)
             DuaStarters.chunked(2).forEachIndexed { rowIndex, row ->
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -1072,6 +1102,119 @@ private fun DuaHomeWelcome(
                             index = rowIndex * 2 + colIndex,
                             onClick = { onPick(prompt) },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The shortcut pills under the greeting (Dua Warm `Main`): Tasks, Make and
+ * Computers open their screens, Try voice opens Gemini Live. They scroll
+ * sideways when they do not fit. Code and Schedule are left out until those
+ * screens exist.
+ */
+@Composable
+private fun DuaShortcutPills(
+    onOpenTasks: () -> Unit,
+    onOpenMake: () -> Unit,
+    onOpenComputers: () -> Unit,
+    onOpenVoice: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        DuaShortcutPill(Icons.Outlined.Checklist, stringResource(R.string.dua_bar_tasks), onOpenTasks)
+        DuaShortcutPill(Icons.Outlined.EditNote, stringResource(R.string.dua_bar_make), onOpenMake)
+        DuaShortcutPill(Icons.Outlined.Computer, stringResource(R.string.dua_bar_computers), onOpenComputers)
+        DuaShortcutPill(Icons.Outlined.Mic, stringResource(R.string.dua_home_pill_voice), onOpenVoice)
+    }
+}
+
+@Composable
+private fun DuaShortcutPill(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
+        shape = CircleShape,
+        color = palette.bgSurface,
+        border = BorderStroke(sizes.strokeThin, palette.chromeEdge),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(sizes.iconBase), tint = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** One "Make something new" entry: the Create kind it opens, its icon, tint and label. */
+private data class DuaMakeKind(
+    val kind: String,
+    val icon: ImageVector,
+    val tint: @Composable () -> Color,
+    @StringRes val label: Int,
+)
+
+private val DuaMakeKinds = listOf(
+    DuaMakeKind("document", Icons.Outlined.Description, { MaterialTheme.colorScheme.onSurfaceVariant }, R.string.quick_actions_document),
+    DuaMakeKind("spreadsheet", Icons.Outlined.TableChart, { TeamilyMarks.tileSheet }, R.string.quick_actions_spreadsheet),
+    DuaMakeKind("website", Icons.Outlined.Public, { TeamilyMarks.tileWebsite }, R.string.quick_actions_website),
+    DuaMakeKind("slides", Icons.Outlined.CoPresent, { TeamilyMarks.tileSlides }, R.string.quick_actions_slides),
+    DuaMakeKind("image", Icons.Outlined.Image, { TeamilyMarks.tileImage }, R.string.quick_actions_image),
+)
+
+/**
+ * "Make something new": a sideways rail of Create kinds. A tap opens the same
+ * Create screen as the composer's Attach sheet (`onOpenCreate(kind)`).
+ */
+@Composable
+private fun DuaMakeRail(onOpenCreate: (String) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        Text(
+            text = stringResource(R.string.dua_home_make_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+        ) {
+            DuaMakeKinds.forEach { item ->
+                val label = stringResource(item.label)
+                DuaCard(onClick = { onOpenCreate(item.kind) }) {
+                    Column(
+                        modifier = Modifier
+                            .width(96.dp)
+                            .padding(vertical = spacing.md)
+                            .semantics { contentDescription = label },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        Icon(item.icon, contentDescription = null, tint = item.tint(), modifier = Modifier.size(28.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                         )
                     }
                 }

@@ -180,6 +180,39 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `Dua home pills and Make rail open their screens`() {
+        var tasks = false
+        var make = false
+        var computers = false
+        var voice = false
+        val created = mutableListOf<String>()
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    onOpenTasks = { tasks = true },
+                    onOpenMake = { make = true },
+                    onOpenComputers = { computers = true },
+                    onOpenVoiceLive = { voice = true },
+                    onOpenCreate = { created += it },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_tasks)).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_make)).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_pill_voice)).performClick()
+        assertTrue(tasks && make && computers && voice)
+
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_make_title)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.quick_actions_document)).performClick()
+        assertEquals(listOf("document"), created)
+    }
+
+    @Test
     fun `tapping Chats tab on Dua home triggers onSelectTab with Chats`() {
         val selected = mutableListOf<HomeTab>()
 
