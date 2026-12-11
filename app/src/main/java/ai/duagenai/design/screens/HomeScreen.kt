@@ -1,7 +1,7 @@
 /*
  * `Enum.entries` is still an experimental stdlib API in Kotlin 1.9.24, and this
- * file reads `HomeMode.entries` / `HomeTab.entries` to build the dock and
- * the dock. Opting in here is the narrow, honest fix: the API is stable in
+ * file reads `HomeMode.entries` / `HomeTab.entries` to build the dock.
+ * Opting in here is the narrow, honest fix: the API is stable in
  * practice and the alternative (`values()`) allocates a fresh array on every
  * recomposition.
  *
