@@ -27,6 +27,8 @@
     <string name="drawer_switch_to_dua_talkback">Switch to Dua mode</string>
     <string name="drawer_switch_to_agent_talkback">Switch to Work mode</string>
     <!-- Dua home welcome: greeting and four starter cards (a tap sends the card's prompt as a new Dua chat) -->
+    <string name="dua_home_recent_title">Recent threads</string>
+    <string name="dua_home_things_title">Get things done</string>
     <string name="dua_home_make_title">Make something new</string>
     <string name="dua_home_pill_voice">Try voice</string>
     <string name="dua_home_greeting">How can I help you today?</string>

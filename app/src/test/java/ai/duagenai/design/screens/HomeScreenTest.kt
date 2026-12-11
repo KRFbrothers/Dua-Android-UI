@@ -180,6 +180,43 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `Dua home shows recent Dua AI threads and opens one`() {
+        var opened: Pair<String, String>? = null
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    conversationsState = ConversationsUiState.Loaded(
+                        listOf(
+                            ConversationItem(id = "t1", title = "Trip plan", lastMessagePreview = "Day one is Goa"),
+                            ConversationItem(id = "t2", title = "Other agent chat", agentId = "agent-x"),
+                        ),
+                    ),
+                    onOpenListedChat = { id, title -> opened = id to title },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertIsDisplayed()
+        compose.onNodeWithText("Other agent chat").assertDoesNotExist()
+        compose.onNodeWithText("Trip plan").assertIsDisplayed().performClick()
+        assertEquals("t1" to "Trip plan", opened)
+    }
+
+    @Test
+    fun `Dua home hides the recent threads card when there are none`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, conversationsState = ConversationsUiState.Loaded(emptyList()))
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertDoesNotExist()
+    }
+
+    @Test
     fun `Dua home pills and Make rail open their screens`() {
         var tasks = false
         var make = false
