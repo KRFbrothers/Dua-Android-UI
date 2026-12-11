@@ -66,6 +66,8 @@ val DuagenAISurface        = Color(0xFFFFFFFF)
 val DuagenAISurfaceLow     = Color(0xFFF6F8F5)
 // Dua Gen Ai canvas `layer-base`: the darker layer under the sheet and the top bar (light).
 val DuagenAILayerBase      = Color(0xFFEBEFEA)
+/** Dua Warm `glass`: the floating composer, white at 62%. */
+val DuagenAIGlass          = Color(0x9EFFFFFF)
 
 // Ink (text)
 /** Dua Warm `action-black`: the voice and send circles. Light near-black, dark pale green. */
@@ -114,6 +116,8 @@ val DuagenAITealDarkInk    = Color(0xFF9BF0F4)
 val DuagenAISurfaceDarkCard = Color(0xFF282E2C)
 // Dua Gen Ai canvas `layer-base` in dark.
 val DuagenAILayerBaseDark  = Color(0xFF131715)
+/** Dua Warm dark `glass`: the dark card surface at 62%. */
+val DuagenAIGlassDark      = Color(0x9E282E2C)
 val DuagenAISurfaceDarkHigh = Color(0xFF272E2B)
 val DuagenAISurfaceDarkHighest = Color(0xFF323B36)
 
