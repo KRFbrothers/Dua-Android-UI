@@ -14,7 +14,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.isOff
@@ -143,24 +143,24 @@ import ai.duagenai.design.core.ui.ChatBar
  *  WHERE CHATS ARE OPENED FROM — this changed with the product model
  *  ---------------------------------------------------------------
  *  Dua's home is deliberately EMPTY (Dua is a chatbot, not an agent host), so
- *  there is no chat list on Home to tap. And the app ships no sample
- *  conversations: the drawer's history section renders the honest empty
- *  state until real chats exist. The route plumbing those rows used to drive
+ *  there is no chat list on Home to tap. The drawer (canvas Sidebar) has no
+ *  chat history any more, and the app ships no sample conversations. The
+ *  route plumbing those rows used to drive
  *  is pinned by navigating straight to `chat/{chatId}?title={title}` — the
  *  same thing a deep link or a future real row does:
  *
  *      navigate("chat/<id>?title=<title>")  ->  assert ChatScreen
  *
- *  One test pins the drawer's empty history; the rest pin the route, the
+ *  One test pins that the drawer shows no history; the rest pin the route, the
  *  title's survival through `Uri.encode`, and the cube the thread draws.
  *
  *  WHY EVERY ASSERTION IS DISPLAY-AWARE
  *  ------------------------------------
  *  `ModalNavigationDrawer` composes its `drawerContent` even while the drawer is
  *  CLOSED — it is merely translated off-screen. So a naive
- *  `onAllNodesWithText("HISTORY").assertCountEquals(0)` would fail on a
- *  perfectly correct screen, and a naive `onNodeWithText("Search")` would throw
- *  "found 2 nodes" because the drawer has a Search pill too.
+ *  `onAllNodesWithText("Friend groups").assertCountEquals(0)` would fail on a
+ *  perfectly correct screen, and a naive `onNodeWithText("Dua AI")` would throw
+ *  "found 2 nodes" because the drawer has a "Dua AI" title too.
  *
  *  Every helper below therefore counts only nodes that are actually ON SCREEN
  *  (bounds inside the root, non-zero size). That is what the user sees, which is
@@ -1571,10 +1571,10 @@ class DuaGenAINavHostTest {
         fun demoCount() = compose.onAllNodes(hasText(DEMO_LABEL, substring = true))
             .fetchSemanticsNodes().count { isOnScreen(it) }
 
-        // Drawer: HISTORY is now the honest empty state, not a sample list.
+        // Drawer (canvas Sidebar): rows only, no history, so no sample list.
         openDrawer()
-        assertVisible("No conversations yet")
-        assertEquals("drawer history ships no demo sample", 0, demoCount())
+        assertVisible("Friend groups")
+        assertEquals("drawer ships no demo sample", 0, demoCount())
 
         // Profile plan is still a placeholder and says so.
         compose.onNodeWithContentDescription(DRAWER_PROFILE, substring = true).performClick()
@@ -3210,12 +3210,14 @@ class DuaGenAINavHostTest {
     // ------------------------------------------- drawer -> thread
 
     @Test
-    fun theDrawerShowsTheHonestEmptyHistory() {
+    fun theDrawerShowsNoChatHistory() {
         launch()
         openDrawer()
 
-        // No sample conversations are shipped, so the history says so…
-        assertVisible("No conversations yet")
+        // Canvas Sidebar: chats live on the Chats tab, the drawer has no history…
+        assertVisible("Friend groups")
+        assertNotVisible("HISTORY")
+        assertNotVisible("No conversations yet")
 
         // …and none of the old fake rows — titles or their avatars — is drawn.
         for (chat in CHATS) {
@@ -3378,28 +3380,34 @@ class DuaGenAINavHostTest {
     fun theDrawerClosesFromTheScrimAndHasNoCloseX() {
         launch()
         openDrawer()
-        assertVisible("HISTORY")
+        assertVisible("Friend groups")
         // ChatGPT layout: no X. TalkBack closes it through M3's scrim.
         assertVisibleDescCount("Close menu", 0)
         compose.onNodeWithContentDescription(CLOSE_DRAWER).performClick()
         compose.waitForIdle()
 
-        // Closed: the history section is off screen, Dua home (launch) is back.
-        assertNotVisible("HISTORY")
+        // Closed: the drawer rows are off screen, Dua home (launch) is back.
+        assertNotVisible("Friend groups")
         assertVisible(DUA_GREETING)
         assertVisible(DUA_ASK_HINT)
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
-    /** Me / Tasks / Make / Computer rows open their screens; Back returns Home. */
+    /** Tasks / Make / Computers rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
     fun drawerMeTasksMakeAndComputerRowsOpenTheirScreens() {
         launch()
+        openDrawer()
+        compose.onNodeWithTag("drawer_me").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Me, currentKey())
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
         listOf(
-            "Me" to DuaNavKey.Me,
             "Tasks" to DuaNavKey.Tasks,
             "Make" to DuaNavKey.Make,
-            "Computer" to DuaNavKey.Computers,
+            "Computers" to DuaNavKey.Computers,
         ).forEach { (label, key) ->
             openDrawerIfClosed()
             compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
@@ -3411,13 +3419,11 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Library / Images / Videos: snackbar inside the open drawer. */
+    /** Code / Library / Images / Videos / Meetings: snackbar inside the open drawer. */
     @Test
     fun comingSoonDrawerRowsShowTheSnackbarAndKeepTheDrawerOpen() {
         launch()
-        // "See all" is part of this family, but only when a history exists —
-        // with the honest empty history it is not shown at all.
-        listOf("Library", "Images", "Videos").forEach { label ->
+        listOf("Code", "Library", "Images", "Videos", "Meetings").forEach { label ->
             openDrawerIfClosed()
             compose.onNode(hasText(label) and hasClickAction()).performClick()
             compose.waitForIdle()
@@ -3428,12 +3434,13 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Footer: settings circle, Search pill and new-chat circle. No name, no plan. */
+    /** Footer (canvas Sidebar): Me avatar, settings circle and new-chat circle. No Search, no name, no plan. */
     @Test
-    fun theDrawerFooterIsSettingsSearchAndNewChat() {
+    fun theDrawerFooterIsMeSettingsAndNewChat() {
         TokenStore.token = null
         launch()
         openDrawer()
+        compose.onNodeWithTag("drawer_me").assertExists()
         assertVisibleDescCount("Settings, Not signed in", 1)
         assertVisibleDescCount("Start a new chat", 1)
         assertNotVisible("Not signed in")
@@ -3443,19 +3450,17 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Header: "Dua Gen AI" (app_name) on ONE line, inside a drawer no wider
-     * than 300dp (Dua Warm SidebarDrawer card).
+     * Header (canvas Sidebar): the Dua mark and "Dua AI" on ONE line, inside a
+     * drawer no wider than 300dp.
      */
     @Test
-    fun theDrawerTitleIsTheAppNameOnOneLineWithin300dp() {
+    fun theDrawerTitleIsDuaAiOnOneLineWithin300dp() {
         launch()
         switchTo(HomeMode.Dua)
-        // Dua home draws no app name, so the only one on screen is the drawer's.
-        assertNotVisible(APP_NAME_TEXT)
         openDrawer()
-        assertVisible(APP_NAME_TEXT)
+        compose.onNodeWithTag("drawer_title").assertTextEquals(DUA_AI_TITLE)
 
-        val title = compose.onAllNodesWithText(APP_NAME_TEXT).fetchSemanticsNodes().first { isOnScreen(it) }
+        val title = compose.onNodeWithTag("drawer_title").fetchSemanticsNode()
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         assertEquals("title must not wrap", 1, layouts.first().lineCount)
@@ -3466,29 +3471,17 @@ class DuaGenAINavHostTest {
         )
     }
 
-    /** The footer Search pill opens the Search screen. */
-    @Test
-    fun theDrawerSearchButtonOpensSearch() {
-        launch()
-        openDrawer()
-        // Home's own Search pill is disabled; the drawer's footer pill is the
-        // one enabled, tappable "Search".
-        compose.onNode(hasContentDescription("Search") and hasClickAction() and isEnabled()).performClick()
-        compose.waitForIdle()
-        assertVisible("Quick Commands")
-    }
-
     /** The new-chat circle is the old New chat: back to the home list. */
     @Test
     fun theDrawerChatPillStartsANewChat() {
         launch()
         openDrawer()
-        assertVisible("HISTORY")
+        assertVisible("Friend groups")
         compose.onNodeWithContentDescription("Start a new chat").performClick()
         compose.waitForIdle()
         // The drawer closed and launch home (Dua) is showing. The new-chat circle
         // does not change mode.
-        assertNotVisible("HISTORY")
+        assertNotVisible("Friend groups")
         assertEquals(DuaNavKey.Home, currentKey())
         assertVisible(DUA_GREETING)
         assertVisible(DUA_ASK_HINT)
@@ -5876,40 +5869,6 @@ class DuaGenAINavHostTest {
         clickVisibleText("Sign in")
         compose.waitForIdle()
         assertEquals(DuaNavKey.Settings, currentKey())
-    }
-
-    @Test
-    fun drawerShowsASpinnerWhileConversationsLoadAndNotTheEmptyHistory() {
-        launch(conversationsRepositoryOverride = ConversationsRepository(HangingConversationsDataSource()))
-        openDrawer()
-        compose.onNodeWithTag("drawer_history_loading").assertExists()
-        // The closed drawer is still composed, so the loading tag is enough.
-        // The empty copy must not be the thing on the open sheet.
-        assertEquals(
-            "empty history must not show while loading",
-            0,
-            compose.onAllNodesWithText("No conversations yet").fetchSemanticsNodes().count { isOnScreen(it) },
-        )
-    }
-
-    @Test
-    fun drawerShowsRetryWhenConversationsFail() {
-        launch(
-            conversationsRepositoryOverride = ConversationsRepository(
-                FailingConversationsDataSource(
-                    ApiError(status = 500, retryable = true, userMessage = "Conversations load nahi ho paye."),
-                ),
-            ),
-        )
-        openDrawer()
-        compose.onNodeWithTag("drawer_history_error").assertExists()
-        assertVisible("Conversations load nahi ho paye.")
-        assertVisible("Retry")
-        assertEquals(
-            "empty history must not replace an error",
-            0,
-            compose.onAllNodesWithText("No conversations yet").fetchSemanticsNodes().count { isOnScreen(it) },
-        )
     }
 
     @Test

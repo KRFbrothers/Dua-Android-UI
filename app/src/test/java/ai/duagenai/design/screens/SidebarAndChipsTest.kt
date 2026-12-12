@@ -3,8 +3,7 @@ package ai.duagenai.design.screens
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasContentDescription
-import ai.duagenai.design.data.ConversationsUiState
+import androidx.compose.ui.test.assertTextEquals
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
@@ -32,12 +31,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.core.ui.touchTarget48
 
 /**
- * Screen files that had no test of their own (audit M7): the drawer history
- * states, the quick-action chips, and the two 48dp touch-target helpers
+ * Screen files that had no test of their own (audit M7): the drawer rows
+ * and footer, the quick-action chips, and the two 48dp touch-target helpers
  * (AGENTS.md 6.13).
  */
 @RunWith(AndroidJUnit4::class)
@@ -47,67 +47,58 @@ class SidebarAndChipsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun drawer(
-        history: List<ChatRow>,
-        state: ConversationsUiState?,
-        onRetry: () -> Unit = {},
-        onOpenChat: (String, String) -> Unit = { _, _ -> },
-    ) {
+    private fun drawer(onSelect: (DrawerDestination) -> Unit = {}) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SidebarDrawer(
                     signedIn = true,
-                    history = history,
-                    historyState = state,
-                    onRetryHistory = onRetry,
-                    onSelect = {},
-                    onOpenChat = onOpenChat,
+                    onSelect = onSelect,
                     onOpenProfile = {},
+                    userName = "Asha",
                 )
             }
         }
     }
 
     @Test
-    fun `drawer shows the honest empty state when there is no history`() {
-        drawer(history = emptyList(), state = ConversationsUiState.Loaded(emptyList()))
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("No conversations yet"))
-        compose.onNodeWithText("No conversations yet").assertExists()
-    }
-
-    @Test
-    fun `tapping a drawer history row opens that chat with its id and title`() {
-        val opened = mutableListOf<Pair<String, String>>()
-        drawer(
-            history = listOf(ChatRow(chatId = "conv-7", name = "Q3 plan")),
-            state = null,
-            onOpenChat = { id, title -> opened += id to title },
-        )
-        // History now scrolls below the nav rows: bring the row into view first.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Q3 plan"))
-        compose.onNodeWithText("Q3 plan").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("conv-7" to "Q3 plan"), opened)
-    }
-
-    @Test
-    fun `a failed history load offers retry instead of an empty list`() {
-        var retries = 0
-        drawer(
-            history = emptyList(),
-            state = ConversationsUiState.Error("Conversations load nahi ho paye.", retryable = true),
-            onRetry = { retries++ },
-        )
-        // Scroll the history into view first, so the absence check is real.
-        compose.onNode(hasScrollToNodeAction())
-            .performScrollToNode(hasContentDescription("Retry loading conversations"))
+    fun `drawer lists the canvas rows and no history or search`() {
+        drawer()
+        compose.onNodeWithTag("drawer_title").assertTextEquals("Dua AI")
+        listOf(
+            "Friend groups", "Code", "Tasks", "Make", "Computers",
+            "Library", "Images", "Videos", "Meetings",
+        ).forEach { label ->
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
+            compose.onNodeWithText(label).assertExists()
+        }
+        compose.onNodeWithText("HISTORY").assertDoesNotExist()
         compose.onNodeWithText("No conversations yet").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Retry loading conversations").performClick()
-        compose.waitForIdle()
-        assertEquals(1, retries)
+        compose.onNodeWithContentDescription("Search").assertDoesNotExist()
+        compose.onNodeWithText("Me").assertDoesNotExist()
     }
 
+    @Test
+    fun `the footer avatar opens Me and the circle starts a new chat`() {
+        val picked = mutableListOf<DrawerDestination>()
+        drawer(onSelect = { picked += it })
+        compose.onNodeWithText("A").assertExists()
+        compose.onNodeWithContentDescription("Me").performClick()
+        compose.onNodeWithContentDescription("Start a new chat").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(DrawerDestination.Me, DrawerDestination.NewChat), picked)
+    }
 
+    @Test
+    fun `a Soon row shows the snackbar and never selects`() {
+        val picked = mutableListOf<DrawerDestination>()
+        drawer(onSelect = { picked += it })
+        compose.onNodeWithText("Code").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Jaldi aa raha hai", substring = true).assertExists()
+        compose.onNodeWithText("Tasks").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(DrawerDestination.Tasks), picked)
+    }
 
     @Test
     fun `touchTarget48 gives a 48dp tap box without changing the drawn size`() {
