@@ -31,7 +31,6 @@ import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsUiEvent
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.DEFAULT_CHANNEL_STATE
 import ai.duagenai.design.screens.DEFAULT_CONNECTOR_STATE
 import ai.duagenai.design.screens.DUA_AI_TITLE
@@ -197,8 +196,6 @@ fun DuaGenAINavHost(
     }
 
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val conversationsState = homeState.conversationsState
-    val conversations = homeState.conversations
     val mode = homeState.mode
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val themeMode = settingsState.themeMode
@@ -286,10 +283,8 @@ fun DuaGenAINavHost(
                 drawerContent = {
                     SidebarDrawer(
                         signedIn = sessionToken != null,
-                        history = remember(conversations) { conversations.map { ChatRow(it.id, it.title) } },
-                        historyState = conversationsState,
-                        onRetryHistory = homeViewModel::retry,
-                        onSignIn = openSignIn,
+                        userName = settingsState.profileName,
+                        userPhotoPath = settingsState.profilePhotoPath,
                         onSelect = { destination ->
                             scope.launch { drawerState.close() }
                             when (destination) {
@@ -304,22 +299,16 @@ fun DuaGenAINavHost(
                                     navigator.navigate(DuaNavKey.Computers, singleTop = true)
                                 DrawerDestination.Me ->
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
+                                DrawerDestination.Code,
                                 DrawerDestination.Library,
                                 DrawerDestination.Images,
-                                DrawerDestination.Videos -> Unit
+                                DrawerDestination.Videos,
+                                DrawerDestination.Meetings -> Unit
                             }
-                        },
-                        onOpenChat = { chatId, title ->
-                            scope.launch { drawerState.close() }
-                            navigator.openChat(chatId, title)
                         },
                         onOpenProfile = {
                             scope.launch { drawerState.close() }
                             navigator.navigate(DuaNavKey.Settings)
-                        },
-                        onOpenSearch = {
-                            scope.launch { drawerState.close() }
-                            navigator.navigate(DuaNavKey.Search, singleTop = true)
                         },
                     )
                 },

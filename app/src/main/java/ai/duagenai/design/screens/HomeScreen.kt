@@ -48,7 +48,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.designsystem.DemoBadge
 import ai.duagenai.design.duaavatar.DuaMark
-import ai.duagenai.design.duaavatar.LocalProfileLook
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -171,6 +170,7 @@ import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaMeAvatar
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
@@ -881,31 +881,6 @@ private fun DuaHomeTopBar(
             }
         }
     }
-}
-
-/**
- * The user's own face at 32dp: the photo or chosen look when there is one,
- * otherwise the name's first letter in a pale-green circle (Dua Warm).
- */
-@Composable
-private fun DuaMeAvatar(photoPath: String?, userName: String) {
-    val initial = userName.trim().firstOrNull()?.uppercaseChar()
-    if (photoPath == null && LocalProfileLook.current == null && initial != null) {
-        val palette = teamilyPalette()
-        Box(
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(palette.primarySoft),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = initial.toString(),
-                style = DuaGenAITextStyles.navLabel,
-                fontWeight = FontWeight.Bold,
-                color = palette.accentText,
-            )
-        }
-        return
-    }
-    DuaAvatar(photoPath = photoPath, size = 32.dp, contentDescription = null)
 }
 
 /* ============================================================================

@@ -101,6 +101,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
@@ -910,4 +911,30 @@ fun DuaDivider(modifier: Modifier = Modifier) {
         thickness = LocalDuaGenAISizes.current.strokeThin,
         color = teamilyPalette().listCardEdge,
     )
+}
+
+/**
+ * The user's own face at 32dp: the photo or chosen look when there is one,
+ * otherwise the name's first letter in a pale-green circle (Dua Warm).
+ * Shared by the Dua home top bar and the Sidebar footer.
+ */
+@Composable
+internal fun DuaMeAvatar(photoPath: String?, userName: String) {
+    val initial = userName.trim().firstOrNull()?.uppercaseChar()
+    if (photoPath == null && LocalProfileLook.current == null && initial != null) {
+        val palette = teamilyPalette()
+        Box(
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(palette.primarySoft),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = initial.toString(),
+                style = DuaGenAITextStyles.navLabel,
+                fontWeight = FontWeight.Bold,
+                color = palette.accentText,
+            )
+        }
+        return
+    }
+    DuaAvatar(photoPath = photoPath, size = 32.dp, contentDescription = null)
 }
