@@ -256,10 +256,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * ==========================================================================*/
 
 /**
- * The two assistant modes the toggle offers.
+ * Which home the shared Home key draws: [Dua] is the Dua AI home (Dua tab),
+ * [Agent] is the Chats home (Chats tab). There is no toggle; the dock tab sets it.
  *
- * Persisted by the host (rememberSaveable), not by this screen, so a
- * configuration change does not silently reset the user's choice.
+ * Held by [HomeViewModel] (persisted by name), not by this screen, so a
+ * configuration change does not silently reset it.
  */
 enum class HomeMode(val label: String) {
     Dua("Dua"),
