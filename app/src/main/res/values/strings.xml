@@ -266,14 +266,14 @@
     <string name="drawer_dest_friend_groups">Friend groups</string>
     <string name="drawer_dest_library">Library</string>
     <string name="drawer_dest_images">Images</string>
-    <string name="drawer_dest_computer">Computer</string>
+    <string name="drawer_dest_computer">Computers</string>
+    <string name="drawer_dest_code">Code</string>
+    <string name="drawer_dest_meetings">Meetings</string>
     <string name="drawer_dest_videos">Videos</string>
     <string name="dua_bar_tasks">Tasks</string>
     <string name="dua_bar_make">Make</string>
     <string name="dua_bar_computers">Computers</string>
-    <string name="drawer_history_label">HISTORY</string>
-    <string name="drawer_see_all">See all</string>
-    <string name="drawer_soon_tag">Jaldi</string>
+    <string name="drawer_soon_tag">Soon</string>
     <string name="drawer_settings_signed_in_cd">Settings, Signed in</string>
     <string name="drawer_settings_signed_out_cd">Settings, Not signed in</string>
     <string name="home_search_placeholder">Search</string>
@@ -770,7 +770,6 @@
     <string name="home_hero_cd">%1$s, %2$s</string>
     <string name="home_verified_cd">Verified</string>
     <!-- Sidebar TalkBack -->
-    <string name="drawer_search_cd">Search</string>
     <string name="drawer_new_chat_cd">Start a new chat</string>
     <!-- Memory TalkBack -->
     <string name="memory_filter_cd">Filter: %1$s</string>
