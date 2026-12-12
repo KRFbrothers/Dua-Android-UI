@@ -3773,32 +3773,21 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Chats home (canvas `Chats`) has no orb or Ask Dua pill; the other dock
-     * tabs still show the plain Dua orb above the dock. Tap opens the Dua AI
-     * thread, hold opens Voice Live.
+     * No dock tab draws an orb or an Ask Dua pill (canvas): Dua AI opens from
+     * the Dua tab and the hero card, Voice Live from Dua home's "Try voice" pill.
      */
     @Test
-    fun chatsHomeHasNoOrbAndTabsShowThePlainOrb() {
+    fun noDockTabDrawsAnOrbOrAnAskDuaPill() {
         launch()
         switchTo(HomeMode.Agent)
         assertEquals(0, compose.onAllNodesWithTag("home_orb_fab").fetchSemanticsNodes().size)
-        assertNotVisible("Ask Dua")
         assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
+        assertNotVisible("Ask Dua")
 
         compose.onNodeWithText(HomeTab.Discover.label).performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("tab_orb_fab").assertExists()
+        assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
         assertNotVisible("Ask Dua")
-        compose.onNodeWithTag("tab_orb_fab").performClick()
-        compose.waitForIdle()
-        val chatKey = currentKey() as DuaNavKey.Chat
-        assertEquals(AGENT_CHAT_ID, chatKey.chatId)
-
-        compose.activity.onBackPressedDispatcher.onBackPressed()
-        compose.waitForIdle()
-        compose.onNodeWithTag("tab_orb_fab").performTouchInput { longClick() }
-        compose.waitForIdle()
-        assertEquals(DuaNavKey.VoiceLive, currentKey())
     }
 
     /**
