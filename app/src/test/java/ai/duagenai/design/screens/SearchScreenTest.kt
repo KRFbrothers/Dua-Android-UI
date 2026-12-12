@@ -10,6 +10,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.text.SpanStyle
+import ai.duagenai.design.data.ArtifactItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -66,7 +72,7 @@ class SearchScreenTest {
         screen()
         compose.onNodeWithTag("search_field").performTextInput("launch")
         compose.onNodeWithText("Quick Commands").assertDoesNotExist()
-        compose.onNodeWithText("Results").assertIsDisplayed()
+        compose.onNodeWithTag("search_section_Artifacts").assertIsDisplayed()
         compose.onNodeWithTag("search_result_Space_s1").performScrollTo().performClick()
         assertEquals(listOf("s1"), opened.map { it.id })
         compose.onNodeWithTag("search_field").performTextInput("zzz")
@@ -80,5 +86,42 @@ class SearchScreenTest {
         assertTrue(chat.matches("ROADMAP", SearchScope.Chats))
         assertFalse(chat.matches("roadmap", SearchScope.Agents))
         assertFalse(chat.matches("brief", SearchScope.All))
+    }
+
+    @Test
+    fun viewAllOpensThatKindsTab() {
+        screen()
+        compose.onNodeWithTag("search_field").performTextInput("r")
+        compose.onNodeWithTag("search_section_Agents").assertIsDisplayed()
+        compose.onNode(hasText("View all") and hasAnyAncestor(hasTestTag("search_section_Agents")))
+            .performScrollTo().performClick()
+        compose.onNodeWithTag("search_section_Agents").assertDoesNotExist()
+        compose.onNodeWithText("Research helper").assertIsDisplayed()
+        compose.onNodeWithText("Roadmap planning").assertDoesNotExist()
+    }
+
+    @Test
+    fun artifactScopesFollowFileAndKind() {
+        fun item(type: String, kind: String = "", filePath: String? = null) =
+            ArtifactItem(id = "x", title = "t", type = type, timestamp = "", sizeBytes = 0, kind = kind, filePath = filePath)
+        assertEquals(setOf(SearchScope.Artifacts), item("Webpage", kind = "website").searchScopes())
+        assertEquals(
+            setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
+            item("Document", kind = "document", filePath = "u/a.md").searchScopes(),
+        )
+        assertEquals(setOf(SearchScope.Artifacts, SearchScope.Media), item("Image", kind = "image").searchScopes())
+        assertEquals(setOf(SearchScope.Artifacts, SearchScope.Links), item("Link").searchScopes())
+        val doc = SearchResult("d1", SearchKind.Space, "Notes", scopes = setOf(SearchScope.Artifacts, SearchScope.Docs))
+        assertTrue(doc.matches("notes", SearchScope.Docs))
+        assertFalse(doc.matches("notes", SearchScope.Media))
+    }
+
+    @Test
+    fun highlightMarksEveryCaseInsensitiveMatch() {
+        val mark = SpanStyle(background = Color.Green)
+        val text = highlightMatches("MCP setup for mcp", "mcp", mark)
+        assertEquals("MCP setup for mcp", text.text)
+        assertEquals(listOf(0 to 3, 14 to 17), text.spanStyles.map { it.start to it.end })
+        assertTrue(highlightMatches("abc", " ", mark).spanStyles.isEmpty())
     }
 }
