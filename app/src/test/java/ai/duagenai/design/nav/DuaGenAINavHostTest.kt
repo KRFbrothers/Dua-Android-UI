@@ -5619,6 +5619,19 @@ class DuaGenAINavHostTest {
         assertTrue(chatKey.chatId.startsWith("dua-"))
     }
 
+    /** Discover's top-bar search circle opens the global search (canvas `Discover`). */
+    @Test
+    fun theDiscoverSearchCircleOpensSearch() {
+        TokenStore.token = null
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText(HomeTab.Discover.label).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Search everything").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Search, currentKey())
+    }
+
     /** Overview shows clean values instead of the raw [agent-id] / [agent-url] placeholders. */
     @Test
     fun theOverviewHasNoRawAgentPlaceholders() {

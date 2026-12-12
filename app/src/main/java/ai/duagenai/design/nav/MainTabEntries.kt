@@ -133,6 +133,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             catalogRepository = agentsRepository,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             onNewChat = { navigator.openNewDuaChat() },
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onFetchVersions = artifactsViewModel::fetchVersions,
             onRevise = artifactsViewModel::reviseArtifact,
             onFetchFileUrl = artifactsViewModel::fileUrl,
