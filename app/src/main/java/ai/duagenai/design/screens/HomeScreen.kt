@@ -1096,8 +1096,8 @@ private fun DuaNewThreadCard(onClick: () -> Unit) {
         color = scheme.secondaryContainer,
     ) {
         Column(
-            Modifier.fillMaxSize().padding(spacing.s12),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterVertically),
+            Modifier.fillMaxWidth().padding(spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null, tint = scheme.primary)
