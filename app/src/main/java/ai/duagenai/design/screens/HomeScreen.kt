@@ -59,6 +59,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
@@ -1014,14 +1015,21 @@ private fun DuaHomeHero(
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.semantics { heading() },
             )
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                threads.forEach { thread ->
-                    DuaThreadCard(thread, onClick = { onOpenThread(thread.id, thread.title) })
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val cardWidth = (maxWidth - spacing.sm) / 2
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    threads.forEach { thread ->
+                        DuaThreadCard(
+                            thread,
+                            width = cardWidth,
+                            onClick = { onOpenThread(thread.id, thread.title) },
+                        )
+                    }
+                    DuaNewThreadCard(width = cardWidth, onClick = onNewThread)
                 }
-                DuaNewThreadCard(onClick = onNewThread)
             }
             HorizontalDivider(color = scheme.outlineVariant)
             Text(
@@ -1043,13 +1051,13 @@ private fun DuaHomeHero(
 }
 
 @Composable
-private fun DuaThreadCard(thread: ConversationItem, onClick: () -> Unit) {
+private fun DuaThreadCard(thread: ConversationItem, width: Dp, onClick: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     val age = threadAgeLabel(thread.lastMessageAt.ifBlank { thread.updatedAt })
     Surface(
         onClick = onClick,
-        modifier = Modifier.width(DuaHomeRailWidth).heightIn(min = 88.dp),
+        modifier = Modifier.width(width).heightIn(min = 88.dp),
         shape = TeamilyShapes.lg,
         color = scheme.secondaryContainer,
     ) {
@@ -1059,7 +1067,7 @@ private fun DuaThreadCard(thread: ConversationItem, onClick: () -> Unit) {
         ) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -1069,7 +1077,16 @@ private fun DuaThreadCard(thread: ConversationItem, onClick: () -> Unit) {
                     modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
                 )
                 if (age.isNotBlank()) {
-                    Text(age, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                    Text(
+                        text = age,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             Text(
@@ -1085,13 +1102,13 @@ private fun DuaThreadCard(thread: ConversationItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DuaNewThreadCard(onClick: () -> Unit) {
+private fun DuaNewThreadCard(width: Dp, onClick: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     val label = stringResource(R.string.dua_home_new_thread)
     Surface(
         onClick = onClick,
-        modifier = Modifier.width(DuaHomeRailWidth).heightIn(min = 88.dp),
+        modifier = Modifier.width(width).heightIn(min = 88.dp),
         shape = TeamilyShapes.lg,
         color = scheme.secondaryContainer,
     ) {
