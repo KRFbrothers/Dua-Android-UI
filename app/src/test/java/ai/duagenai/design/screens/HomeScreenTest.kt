@@ -168,14 +168,20 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home hides the recent threads card when there are none`() {
+    fun `Dua home keeps the recent rail and New thread when there are none`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, conversationsState = ConversationsUiState.Loaded(emptyList()))
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    conversationsState = ConversationsUiState.Loaded(emptyList()),
+                )
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertDoesNotExist()
+
+        // The canvas rail stays up. No invented thread titles.
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_new_thread)).assertExists()
     }
 
     @Test
@@ -198,6 +204,7 @@ class HomeScreenTest {
     @Test
     fun `Dua home pills and Make rail open their screens`() {
         var tasks = false
+        var schedule = false
         var make = false
         var code = false
         var computers = false
@@ -209,6 +216,7 @@ class HomeScreenTest {
                 HomeScreen(
                     mode = HomeMode.Dua,
                     onOpenTasks = { tasks = true },
+                    onOpenSchedule = { schedule = true },
                     onOpenMake = { make = true },
                     onOpenCode = { code = true },
                     onOpenComputers = { computers = true },
@@ -220,11 +228,12 @@ class HomeScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_tasks)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.schedule_title)).performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_make)).performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.drawer_dest_code)).performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_pill_voice)).performScrollTo().performClick()
-        assertTrue(tasks && make && code && computers && voice)
+        assertTrue(tasks && schedule && make && code && computers && voice)
 
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_make_title)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.quick_actions_document)).performClick()
