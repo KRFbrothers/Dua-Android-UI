@@ -93,7 +93,7 @@ enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boole
     NewChat(R.string.drawer_dest_new_chat),
     Me(R.string.drawer_dest_me),
     FriendGroups(R.string.drawer_dest_friend_groups),
-    Code(R.string.drawer_dest_code, comingSoon = true),
+    Code(R.string.drawer_dest_code),
     Tasks(R.string.dua_bar_tasks),
     Make(R.string.dua_bar_make),
     Computer(R.string.drawer_dest_computer),

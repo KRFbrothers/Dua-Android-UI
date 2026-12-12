@@ -3393,9 +3393,9 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
-    /** Tasks / Make / Computers rows and the footer Me avatar open their screens; Back returns Home. */
+    /** Tasks / Make / Code / Computers rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
-    fun drawerMeTasksMakeAndComputerRowsOpenTheirScreens() {
+    fun drawerMeTasksMakeCodeAndComputerRowsOpenTheirScreens() {
         launch()
         openDrawer()
         compose.onNodeWithTag("drawer_me").performClick()
@@ -3407,23 +3407,30 @@ class DuaGenAINavHostTest {
         listOf(
             "Tasks" to DuaNavKey.Tasks,
             "Make" to DuaNavKey.Make,
+            "Code" to DuaNavKey.Code,
             "Computers" to DuaNavKey.Computers,
         ).forEach { (label, key) ->
             openDrawerIfClosed()
             compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
             compose.waitForIdle()
             assertEquals(key, currentKey())
+            if (key == DuaNavKey.Code) {
+                assertVisible("Recent sessions")
+                assertVisible("Fix login crash")
+                assertVisible("New session")
+                assertVisible("Sessions are demo. What Code can do is NOT RECORDED.")
+            }
             compose.activity.onBackPressedDispatcher.onBackPressed()
             compose.waitForIdle()
             assertEquals(DuaNavKey.Home, currentKey())
         }
     }
 
-    /** Code / Library / Images / Videos / Meetings: snackbar inside the open drawer. */
+    /** Library / Images / Videos / Meetings: snackbar inside the open drawer. */
     @Test
     fun comingSoonDrawerRowsShowTheSnackbarAndKeepTheDrawerOpen() {
         launch()
-        listOf("Code", "Library", "Images", "Videos", "Meetings").forEach { label ->
+        listOf("Library", "Images", "Videos", "Meetings").forEach { label ->
             openDrawerIfClosed()
             compose.onNode(hasText(label) and hasClickAction()).performClick()
             compose.waitForIdle()

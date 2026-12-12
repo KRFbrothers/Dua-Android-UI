@@ -1225,6 +1225,16 @@
     <string name="computers_cloud_name">Dua\'s own computer</string>
     <string name="computers_cloud_status">Always on</string>
     <string name="computers_add">Add a computer</string>
+    <!-- Code screen (canvas Code). Sessions are demo copy. -->
+    <string name="code_recent">Recent sessions</string>
+    <string name="code_new_session">New session</string>
+    <string name="code_demo_notice">Sessions are demo. What Code can do is NOT RECORDED.</string>
+    <string name="code_session_login_title">Fix login crash</string>
+    <string name="code_session_login_meta">MainActivity.kt, 2 files changed</string>
+    <string name="code_session_dark_title">Add dark mode toggle</string>
+    <string name="code_session_dark_meta">SettingsScreen.kt, 3 files changed</string>
+    <string name="code_session_tasks_title">Speed up task list</string>
+    <string name="code_session_tasks_meta">TasksViewModel.kt, 1 file changed</string>
     <plurals name="computers_folders">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
