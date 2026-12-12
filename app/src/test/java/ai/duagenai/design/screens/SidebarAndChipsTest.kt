@@ -82,7 +82,7 @@ class SidebarAndChipsTest {
         val picked = mutableListOf<DrawerDestination>()
         drawer(onSelect = { picked += it })
         compose.onNodeWithText("A").assertExists()
-        compose.onNodeWithContentDescription("Me").performClick()
+        compose.onNodeWithContentDescription("Open Me").performClick()
         compose.onNodeWithContentDescription("Start a new chat").performClick()
         compose.waitForIdle()
         assertEquals(listOf(DrawerDestination.Me, DrawerDestination.NewChat), picked)
