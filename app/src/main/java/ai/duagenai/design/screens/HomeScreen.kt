@@ -339,6 +339,7 @@ fun HomeScreen(
     /** Dua home's shortcut pills: each opens its screen. */
     onOpenTasks: () -> Unit = {},
     onOpenMake: () -> Unit = {},
+    onOpenCode: () -> Unit = {},
     onOpenComputers: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
@@ -470,6 +471,7 @@ fun HomeScreen(
                         onOpenCreate = { key -> onOpenCreate(key) },
                         onOpenTasks = onOpenTasks,
                         onOpenMake = onOpenMake,
+                        onOpenCode = onOpenCode,
                         onOpenComputers = onOpenComputers,
                         onOpenVoice = onOpenVoiceLive,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -938,6 +940,7 @@ private fun DuaHomeWelcome(
     onOpenCreate: (String) -> Unit,
     onOpenTasks: () -> Unit,
     onOpenMake: () -> Unit,
+    onOpenCode: () -> Unit,
     onOpenComputers: () -> Unit,
     onOpenVoice: () -> Unit,
     modifier: Modifier = Modifier,
@@ -965,6 +968,7 @@ private fun DuaHomeWelcome(
             DuaShortcutPills(
                 onOpenTasks = onOpenTasks,
                 onOpenMake = onOpenMake,
+                onOpenCode = onOpenCode,
                 onOpenComputers = onOpenComputers,
                 onOpenVoice = onOpenVoice,
             )
@@ -977,15 +981,15 @@ private fun DuaHomeWelcome(
 }
 
 /**
- * The shortcut pills under the greeting (Dua Warm `Main`): Tasks, Make and
+ * The shortcut pills under the greeting (Dua Warm `Main`): Tasks, Make, Code and
  * Computers open their screens, Try voice opens Gemini Live. They scroll
- * sideways when they do not fit. Code and Schedule are left out until those
- * screens exist.
+ * sideways when they do not fit. Schedule stays out until that screen exists.
  */
 @Composable
 private fun DuaShortcutPills(
     onOpenTasks: () -> Unit,
     onOpenMake: () -> Unit,
+    onOpenCode: () -> Unit,
     onOpenComputers: () -> Unit,
     onOpenVoice: () -> Unit,
 ) {
@@ -996,6 +1000,7 @@ private fun DuaShortcutPills(
     ) {
         DuaShortcutPill(Icons.Outlined.Checklist, stringResource(R.string.dua_bar_tasks), onOpenTasks)
         DuaShortcutPill(Icons.Outlined.EditNote, stringResource(R.string.dua_bar_make), onOpenMake)
+        DuaShortcutPill(Icons.Outlined.Code, stringResource(R.string.drawer_dest_code), onOpenCode)
         DuaShortcutPill(Icons.Outlined.Computer, stringResource(R.string.dua_bar_computers), onOpenComputers)
         DuaShortcutPill(Icons.Outlined.Mic, stringResource(R.string.dua_home_pill_voice), onOpenVoice)
     }

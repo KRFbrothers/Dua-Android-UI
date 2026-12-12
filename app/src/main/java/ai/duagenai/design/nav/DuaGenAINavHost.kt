@@ -297,9 +297,10 @@ fun DuaGenAINavHost(
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
                                 DrawerDestination.Computer ->
                                     navigator.navigate(DuaNavKey.Computers, singleTop = true)
+                                DrawerDestination.Code ->
+                                    navigator.navigate(DuaNavKey.Code, singleTop = true)
                                 DrawerDestination.Me ->
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
-                                DrawerDestination.Code,
                                 DrawerDestination.Library,
                                 DrawerDestination.Images,
                                 DrawerDestination.Videos,

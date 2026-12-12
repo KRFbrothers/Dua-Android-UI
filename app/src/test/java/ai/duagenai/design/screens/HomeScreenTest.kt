@@ -199,6 +199,7 @@ class HomeScreenTest {
     fun `Dua home pills and Make rail open their screens`() {
         var tasks = false
         var make = false
+        var code = false
         var computers = false
         var voice = false
         val created = mutableListOf<String>()
@@ -209,6 +210,7 @@ class HomeScreenTest {
                     mode = HomeMode.Dua,
                     onOpenTasks = { tasks = true },
                     onOpenMake = { make = true },
+                    onOpenCode = { code = true },
                     onOpenComputers = { computers = true },
                     onOpenVoiceLive = { voice = true },
                     onOpenCreate = { created += it },
@@ -217,11 +219,12 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_tasks)).performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_make)).performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_pill_voice)).performClick()
-        assertTrue(tasks && make && computers && voice)
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_tasks)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_make)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.drawer_dest_code)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_pill_voice)).performScrollTo().performClick()
+        assertTrue(tasks && make && code && computers && voice)
 
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_make_title)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.quick_actions_document)).performClick()

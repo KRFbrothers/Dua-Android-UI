@@ -89,15 +89,15 @@ class SidebarAndChipsTest {
     }
 
     @Test
-    fun `a Soon row shows the snackbar and never selects`() {
+    fun `Code selects and a Soon row shows the snackbar without selecting`() {
         val picked = mutableListOf<DrawerDestination>()
         drawer(onSelect = { picked += it })
         compose.onNodeWithText("Code").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Library"))
+        compose.onNodeWithText("Library").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Jaldi aa raha hai", substring = true).assertExists()
-        compose.onNodeWithText("Tasks").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf(DrawerDestination.Tasks), picked)
+        assertEquals(listOf(DrawerDestination.Code), picked)
     }
 
     @Test
