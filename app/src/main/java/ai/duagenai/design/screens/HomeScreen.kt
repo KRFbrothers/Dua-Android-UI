@@ -89,6 +89,7 @@ import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Add
@@ -184,17 +185,25 @@ import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.CoPresent
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -216,7 +225,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
  *        list, no search row, no "CHATS" header and no bottom navigation here.
  *        The reference's body is empty and so is this one — nothing is invented
  *        to fill it.
- *      • bottom: one collapsed "Ask Dua ..." pill (plus · placeholder · green
+ *      • bottom: one collapsed "Message Dua AI" pill (plus · placeholder · green
  *        voice button). The agent tools (Skills, MCP Tools, the `+` sheet) are
  *        drawn only under a thread, never here.
  *      • NO agent-related entry point of any kind. Not a row, not a badge, not
@@ -338,9 +347,12 @@ fun HomeScreen(
     onOpenVoiceLive: () -> Unit = {},
     /** Dua home's shortcut pills: each opens its screen. */
     onOpenTasks: () -> Unit = {},
+    onOpenSchedule: () -> Unit = {},
     onOpenMake: () -> Unit = {},
     onOpenCode: () -> Unit = {},
     onOpenComputers: () -> Unit = {},
+    /** Recent-threads "New thread" card. Opens a fresh Dua chat. */
+    onNewThread: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -443,9 +455,9 @@ fun HomeScreen(
             if (mode == HomeMode.Dua) {
                 /* ================= DUA MODE =================
                  * Top bar: menu · Dua AI pill · agents + avatar pill. Dua is a
-                 * chatbot: no chat list, no search row. The body is a centred
-                 * welcome (bot badge, greeting and four quick starters); a
-                 * starter sends exactly like the composer — a NEW Dua thread
+                 * chatbot: no chat list, no search row. The body is the canvas
+                 * home (recent threads, shortcuts, Make, Today, Get things done).
+                 * A suggestion sends exactly like the composer — a NEW Dua thread
                  * carrying that text. The five-tab dock sits under the composer. */
                 DuaHomeTopBar(
                     onOpenDrawer = onOpenDrawer,
@@ -470,10 +482,12 @@ fun HomeScreen(
                         onPick = { text -> onSendDuaMessage(text) },
                         onOpenCreate = { key -> onOpenCreate(key) },
                         onOpenTasks = onOpenTasks,
+                        onOpenSchedule = onOpenSchedule,
                         onOpenMake = onOpenMake,
                         onOpenCode = onOpenCode,
                         onOpenComputers = onOpenComputers,
                         onOpenVoice = onOpenVoiceLive,
+                        onNewThread = onNewThread,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                     Box(
@@ -910,27 +924,25 @@ internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agen
  */
 
 /**
- * One Dua home starter: what the card shows and the prompt a tap sends.
- * Copy lives in `strings.xml` (`dua_home_starter_*`).
+ * One "Get things done" row. The title is also the prompt a tap sends.
+ * Copy lives in `strings.xml` (`dua_home_starter_*_title`).
  */
 private data class DuaStarter(
     val icon: ImageVector,
     @StringRes val title: Int,
-    @StringRes val subtitle: Int,
-    @StringRes val prompt: Int,
 )
 
 private val DuaStarters = listOf(
-    DuaStarter(Icons.Outlined.Edit, R.string.dua_home_starter_draft_title, R.string.dua_home_starter_draft_subtitle, R.string.dua_home_starter_draft_prompt),
-    DuaStarter(Icons.Outlined.Description, R.string.dua_home_starter_notes_title, R.string.dua_home_starter_notes_subtitle, R.string.dua_home_starter_notes_prompt),
-    DuaStarter(Icons.Outlined.Code, R.string.dua_home_starter_code_title, R.string.dua_home_starter_code_subtitle, R.string.dua_home_starter_code_prompt),
-    DuaStarter(Icons.Outlined.Event, R.string.dua_home_starter_brief_title, R.string.dua_home_starter_brief_subtitle, R.string.dua_home_starter_brief_prompt),
+    DuaStarter(Icons.Outlined.MailOutline, R.string.dua_home_starter_draft_title),
+    DuaStarter(Icons.Outlined.Notes, R.string.dua_home_starter_notes_title),
+    DuaStarter(Icons.Outlined.MenuBook, R.string.dua_home_starter_code_title),
+    DuaStarter(Icons.Outlined.Lightbulb, R.string.dua_home_starter_brief_title),
 )
 
 /**
- * Dua home's body (Dua Warm `Main`): the greeting, the Recent threads card,
- * the shortcut pills, the Make rail, the "Today" suggestions and the "Get things done" list. A starter
- * tap sends its prompt as a new Dua chat.
+ * Dua home's sheet (canvas Dua AI home): one card with Recent threads and the
+ * shortcut grid, then Make, Today and Get things done. A row tap sends its
+ * sentence as a new Dua chat.
  */
 @Composable
 private fun DuaHomeWelcome(
@@ -939,41 +951,34 @@ private fun DuaHomeWelcome(
     onPick: (String) -> Unit,
     onOpenCreate: (String) -> Unit,
     onOpenTasks: () -> Unit,
+    onOpenSchedule: () -> Unit,
     onOpenMake: () -> Unit,
     onOpenCode: () -> Unit,
     onOpenComputers: () -> Unit,
     onOpenVoice: () -> Unit,
+    onNewThread: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    // Box + centred Column: centred when it fits, scrollable when it does not
-    // (small phones, large font scale, keyboard up).
-    Box(modifier, contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.homeGutter, vertical = spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
-            Text(
-                text = stringResource(R.string.dua_home_greeting),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = spacing.xs)
-                    .semantics { heading() },
-            )
-            DuaShortcutPills(
+            DuaHomeHero(
+                threads = recentThreads,
+                onOpenThread = onOpenThread,
+                onNewThread = onNewThread,
                 onOpenTasks = onOpenTasks,
+                onOpenSchedule = onOpenSchedule,
                 onOpenMake = onOpenMake,
                 onOpenCode = onOpenCode,
                 onOpenComputers = onOpenComputers,
                 onOpenVoice = onOpenVoice,
             )
             DuaMakeRail(onOpenCreate = onOpenCreate)
-            DuaRecentThreads(threads = recentThreads, onOpenThread = onOpenThread)
             DuaTodayList(onPick = onPick)
             DuaStarterList(onPick = onPick)
         }
@@ -981,115 +986,334 @@ private fun DuaHomeWelcome(
 }
 
 /**
- * The shortcut pills under the greeting (Dua Warm `Main`): Tasks, Make, Code and
- * Computers open their screens, Try voice opens Gemini Live. They scroll
- * sideways when they do not fit. Schedule stays out until that screen exists.
+ * The canvas home card: real Dua threads as a sideways rail, then a two-column
+ * grid of Tasks, Schedule, Make, Code, Computers and Try voice.
  */
 @Composable
-private fun DuaShortcutPills(
+private fun DuaHomeHero(
+    threads: List<ConversationItem>,
+    onOpenThread: (chatId: String, title: String) -> Unit,
+    onNewThread: () -> Unit,
     onOpenTasks: () -> Unit,
+    onOpenSchedule: () -> Unit,
     onOpenMake: () -> Unit,
     onOpenCode: () -> Unit,
     onOpenComputers: () -> Unit,
     onOpenVoice: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-    ) {
-        DuaShortcutPill(Icons.Outlined.Checklist, stringResource(R.string.dua_bar_tasks), onOpenTasks)
-        DuaShortcutPill(Icons.Outlined.EditNote, stringResource(R.string.dua_bar_make), onOpenMake)
-        DuaShortcutPill(Icons.Outlined.Code, stringResource(R.string.drawer_dest_code), onOpenCode)
-        DuaShortcutPill(Icons.Outlined.Computer, stringResource(R.string.dua_bar_computers), onOpenComputers)
-        DuaShortcutPill(Icons.Outlined.Mic, stringResource(R.string.dua_home_pill_voice), onOpenVoice)
-    }
-}
-
-@Composable
-private fun DuaShortcutPill(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp),
-        shape = CircleShape,
-        color = palette.bgSurface,
-        border = BorderStroke(sizes.strokeThin, palette.chromeEdge),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    val scheme = MaterialTheme.colorScheme
+    DuaCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(sizes.iconBase), tint = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                text = stringResource(R.string.dua_home_recent_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() },
+            )
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                threads.forEach { thread ->
+                    DuaThreadCard(thread, onClick = { onOpenThread(thread.id, thread.title) })
+                }
+                DuaNewThreadCard(onClick = onNewThread)
+            }
+            HorizontalDivider(color = scheme.outlineVariant)
+            Text(
+                text = stringResource(R.string.dua_home_else),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() },
+            )
+            DuaShortcutGrid(
+                onOpenTasks = onOpenTasks,
+                onOpenSchedule = onOpenSchedule,
+                onOpenMake = onOpenMake,
+                onOpenCode = onOpenCode,
+                onOpenComputers = onOpenComputers,
+                onOpenVoice = onOpenVoice,
             )
         }
     }
 }
 
-/** One "Make something new" entry: the Create kind it opens, its icon, tint and label. */
+@Composable
+private fun DuaThreadCard(thread: ConversationItem, onClick: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val age = threadAgeLabel(thread.lastMessageAt.ifBlank { thread.updatedAt })
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.width(DuaHomeRailWidth).heightIn(min = 88.dp),
+        shape = TeamilyShapes.lg,
+        color = scheme.secondaryContainer,
+    ) {
+        Column(
+            Modifier.padding(spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
+                )
+                if (age.isNotBlank()) {
+                    Text(age, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+            Text(
+                text = thread.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DuaNewThreadCard(onClick: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val label = stringResource(R.string.dua_home_new_thread)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.width(DuaHomeRailWidth).heightIn(min = 88.dp),
+        shape = TeamilyShapes.lg,
+        color = scheme.secondaryContainer,
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = null, tint = scheme.primary)
+            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+        }
+    }
+}
+
+/** Minutes, hours, yesterday, or the existing chat date. Blank when there is no timestamp. */
+@Composable
+private fun threadAgeLabel(raw: String): String {
+    if (raw.isBlank()) return ""
+    val iso = raw.replace(Regex("\\.\\d+"), "")
+    val at = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(iso) }.getOrNull()
+        ?: return raw
+    val now = Date()
+    val minutes = ((now.time - at.time) / 60_000L).toInt()
+    val zone = TimeZone.getDefault()
+    fun day(date: Date) = SimpleDateFormat("yyyyMMdd", Locale.US).apply { timeZone = zone }.format(date)
+    return when {
+        minutes in 0..59 -> stringResource(R.string.dua_home_thread_minutes, minutes.coerceAtLeast(1))
+        minutes in 60..60 * 24 - 1 && day(at) == day(now) ->
+            stringResource(R.string.dua_home_thread_hours, minutes / 60)
+        day(at) == day(Date(now.time - 24L * 60L * 60L * 1000L)) -> stringResource(R.string.dua_home_thread_yesterday)
+        else -> formatChatTime(raw, now, zone)
+    }
+}
+
+/** Two columns, three rows: Tasks, Schedule, Make, Code, Computers, Try voice. */
+@Composable
+private fun DuaShortcutGrid(
+    onOpenTasks: () -> Unit,
+    onOpenSchedule: () -> Unit,
+    onOpenMake: () -> Unit,
+    onOpenCode: () -> Unit,
+    onOpenComputers: () -> Unit,
+    onOpenVoice: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val cells = listOf(
+        Triple(Icons.Outlined.Checklist, stringResource(R.string.dua_bar_tasks), onOpenTasks),
+        Triple(Icons.Outlined.Schedule, stringResource(R.string.schedule_title), onOpenSchedule),
+        Triple(Icons.Outlined.EditNote, stringResource(R.string.dua_bar_make), onOpenMake),
+        Triple(Icons.Outlined.Code, stringResource(R.string.drawer_dest_code), onOpenCode),
+        Triple(Icons.Outlined.Computer, stringResource(R.string.dua_bar_computers), onOpenComputers),
+        Triple(Icons.Outlined.Mic, stringResource(R.string.dua_home_pill_voice), onOpenVoice),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        cells.chunked(2).forEach { row ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                row.forEach { (icon, label, onClick) ->
+                    DuaShortcutPill(icon, label, onClick, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DuaShortcutPill(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = sizes.touchTarget),
+        shape = CircleShape,
+        color = scheme.secondaryContainer,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.lg, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(sizes.iconBase), tint = MaterialTheme.colorScheme.primary)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** One "Make something new" card: the Create kind it opens, its accent and copy. */
 private data class DuaMakeKind(
     val kind: String,
     val icon: ImageVector,
-    val tint: @Composable () -> Color,
+    val tint: Color,
     @StringRes val label: Int,
+    @StringRes val subtitle: Int,
 )
 
 private val DuaMakeKinds = listOf(
-    DuaMakeKind("document", Icons.Outlined.Description, { MaterialTheme.colorScheme.onSurfaceVariant }, R.string.quick_actions_document),
-    DuaMakeKind("spreadsheet", Icons.Outlined.TableChart, { TeamilyMarks.tileSheet }, R.string.quick_actions_spreadsheet),
-    DuaMakeKind("website", Icons.Outlined.Public, { TeamilyMarks.tileWebsite }, R.string.quick_actions_website),
-    DuaMakeKind("slides", Icons.Outlined.CoPresent, { TeamilyMarks.tileSlides }, R.string.quick_actions_slides),
-    DuaMakeKind("image", Icons.Outlined.Image, { TeamilyMarks.tileImage }, R.string.quick_actions_image),
+    DuaMakeKind("document", Icons.Outlined.Description, TeamilyMarks.homeDocument, R.string.quick_actions_document, R.string.dua_home_make_document_sub),
+    DuaMakeKind("spreadsheet", Icons.Outlined.TableChart, TeamilyMarks.homeSheet, R.string.dua_home_make_sheet, R.string.dua_home_make_sheet_sub),
+    DuaMakeKind("website", Icons.Outlined.Public, TeamilyMarks.homeWeb, R.string.dua_home_make_web, R.string.dua_home_make_web_sub),
+    DuaMakeKind("image", Icons.Outlined.Palette, TeamilyMarks.homeDesign, R.string.dua_home_make_design, R.string.dua_home_make_design_sub),
+    DuaMakeKind("slides", Icons.Outlined.Dashboard, TeamilyMarks.homeBoard, R.string.dua_home_make_board, R.string.dua_home_make_board_sub),
 )
 
 /**
  * "Make something new": a sideways rail of Create kinds. A tap opens the same
- * Create screen as the composer's Attach sheet (`onOpenCreate(kind)`).
+ * Create screen as the composer's Attach sheet (`onOpenCreate(kind)`). Design
+ * and Whiteboard reuse the image and slides kinds, so they do not fall through
+ * to the document form.
  */
 @Composable
 private fun DuaMakeRail(onOpenCreate: (String) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-        Text(
-            text = stringResource(R.string.dua_home_make_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+        DuaHomeSectionTitle(
+            title = stringResource(R.string.dua_home_make_title),
+            meta = stringResource(R.string.dua_home_make_swipe),
         )
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
             DuaMakeKinds.forEach { item ->
-                val label = stringResource(item.label)
-                DuaCard(onClick = { onOpenCreate(item.kind) }) {
-                    Column(
-                        modifier = Modifier
-                            .width(96.dp)
-                            .padding(vertical = spacing.md)
-                            .semantics { contentDescription = label },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
-                        Icon(item.icon, contentDescription = null, tint = item.tint(), modifier = Modifier.size(28.dp))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
-                    }
+                DuaMakeCard(item, onClick = { onOpenCreate(item.kind) })
+            }
+        }
+    }
+}
+
+/** Width shared by a Recent-thread card and a Make card on the home rails. */
+private val DuaHomeRailWidth = 156.dp
+
+@Composable
+private fun DuaMakeCard(item: DuaMakeKind, onClick: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
+    val label = stringResource(item.label)
+    DuaCard(onClick = onClick, modifier = Modifier.width(DuaHomeRailWidth)) {
+        Column {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(spacing.s3)
+                    .background(item.tint),
+            )
+            Column(
+                Modifier.padding(spacing.s12),
+                verticalArrangement = Arrangement.spacedBy(spacing.s12),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(sizes.avatarList)
+                        .clip(TeamilyShapes.md)
+                        .background(item.tint.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        item.icon,
+                        contentDescription = null,
+                        tint = item.tint,
+                        modifier = Modifier.size(sizes.iconBase),
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(item.subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DuaHomeSectionTitle(title: String, meta: String? = null) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (meta != null) {
+            Text(
+                text = meta,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1102,103 +1326,57 @@ private data class DuaTodaySuggestion(val icon: ImageVector, @StringRes val text
 
 private val DuaTodaySuggestions = listOf(
     DuaTodaySuggestion(Icons.Outlined.Checklist, R.string.dua_home_today_first),
-    DuaTodaySuggestion(Icons.Outlined.EditNote, R.string.dua_home_today_order),
-    DuaTodaySuggestion(Icons.Outlined.Description, R.string.dua_home_today_remind),
+    DuaTodaySuggestion(Icons.Outlined.SwapVert, R.string.dua_home_today_order),
+    DuaTodaySuggestion(Icons.Outlined.Notifications, R.string.dua_home_today_remind),
     DuaTodaySuggestion(Icons.Outlined.Event, R.string.dua_home_today_brief),
 )
 
 /**
- * "Today" (Dua Warm `Main`): four fixed suggestions as one card of rows. There
- * is no per-day data source yet, so the sentences are the same every day; a
- * tap sends the sentence as a new Dua chat.
+ * "Today": four fixed suggestions. There is no per-day data source yet, so the
+ * sentences are the same every day; a tap sends the sentence as a new Dua chat.
  */
 @Composable
 private fun DuaTodayList(onPick: (String) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-        Text(
-            text = stringResource(R.string.dua_home_today_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+        DuaHomeSectionTitle(
+            title = stringResource(R.string.dua_home_today_title),
+            meta = stringResource(R.string.dua_home_today_count),
         )
-        DuaCard {
-            Column {
-                DuaTodaySuggestions.forEachIndexed { index, suggestion ->
-                    if (index > 0) HorizontalDivider(color = scheme.outline)
-                    val text = stringResource(suggestion.text)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button, onClick = { onPick(text) })
-                            .sizeIn(minHeight = 56.dp)
-                            .padding(horizontal = spacing.lg, vertical = spacing.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-                    ) {
-                        Icon(
-                            suggestion.icon,
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = scheme.onSurface,
-                        )
-                    }
-                }
-            }
+        DuaTodaySuggestions.forEach { suggestion ->
+            val text = stringResource(suggestion.text)
+            DuaHomeActionRow(icon = suggestion.icon, text = text, onClick = { onPick(text) })
         }
     }
 }
 
 /**
- * "Get things done": the four starters as rows of one card (icon tile, title,
- * one-line hint). A tap sends the row's prompt as a new Dua chat. The first
- * tile is brand green; the rest take the shared avatar tints with `tileInk`.
+ * "Get things done": four rows. A tap sends the row's title as a new Dua chat.
  */
 @Composable
 private fun DuaStarterList(onPick: (String) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-        Text(
-            text = stringResource(R.string.dua_home_things_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
-        DuaCard {
-            Column {
-                DuaStarters.forEachIndexed { index, starter ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    val prompt = stringResource(starter.prompt)
-                    DuaStarterRow(starter = starter, index = index, onClick = { onPick(prompt) })
-                }
-            }
+        DuaHomeSectionTitle(title = stringResource(R.string.dua_home_things_title))
+        DuaStarters.forEach { starter ->
+            val text = stringResource(starter.title)
+            DuaHomeActionRow(icon = starter.icon, text = text, onClick = { onPick(text) })
         }
     }
 }
 
+/** A Today or Get-things-done row: icon tile, sentence, chevron. */
 @Composable
-private fun DuaStarterRow(starter: DuaStarter, index: Int, onClick: () -> Unit) {
+private fun DuaHomeActionRow(icon: ImageVector, text: String, onClick: () -> Unit) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
-    val tileFill = if (index == 0) scheme.primaryContainer else palette.avatarTints[(index - 1) % palette.avatarTints.size]
-    val tileInk = if (index == 0) scheme.primary else palette.tileInk
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .sizeIn(minHeight = 64.dp)
-            .padding(horizontal = spacing.lg, vertical = spacing.md),
+            .sizeIn(minHeight = sizes.touchTarget)
+            .padding(vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
@@ -1206,86 +1384,28 @@ private fun DuaStarterRow(starter: DuaStarter, index: Int, onClick: () -> Unit) 
             modifier = Modifier
                 .size(sizes.avatarList)
                 .clip(TeamilyShapes.md)
-                .background(tileFill),
+                .background(scheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(starter.icon, contentDescription = null, tint = tileInk, modifier = Modifier.size(sizes.iconBase))
+            Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(sizes.iconBase))
         }
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-            Text(
-                text = stringResource(starter.title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onSurface,
-            )
-            Text(
-                text = stringResource(starter.subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-/** How many Dua AI threads the "Recent threads" card shows. */
-private const val DUA_RECENT_THREADS = 3
-
-/**
- * "Recent threads": the latest Dua AI conversations, one row each (title and
- * last message). Left out while there are none, so a new account sees no
- * placeholder rows.
- */
-@Composable
-private fun DuaRecentThreads(
-    threads: List<ConversationItem>,
-    onOpenThread: (chatId: String, title: String) -> Unit,
-) {
-    if (threads.isEmpty()) return
-    val spacing = LocalDuaGenAISpacing.current
-    val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
         Text(
-            text = stringResource(R.string.dua_home_recent_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
             color = scheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.weight(1f),
         )
-        DuaCard {
-            Column {
-                threads.forEachIndexed { index, thread ->
-                    if (index > 0) HorizontalDivider(color = scheme.outline)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { onOpenThread(thread.id, thread.title) }
-                            .sizeIn(minHeight = 56.dp)
-                            .padding(horizontal = spacing.lg, vertical = spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xxs),
-                    ) {
-                        Text(
-                            text = thread.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (thread.lastMessagePreview.isNotBlank()) {
-                            Text(
-                                text = thread.lastMessagePreview,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(sizes.iconBase),
+        )
     }
 }
+
+/** How many Dua AI threads the Recent threads rail shows. */
+private const val DUA_RECENT_THREADS = 3
 
 /**
  * The Dua Warm filter glyph: three centred bars, longest on top, drawn in

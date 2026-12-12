@@ -21,6 +21,7 @@ import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.DuaCodeRoute
+import ai.duagenai.design.screens.DuaScheduleRoute
 import ai.duagenai.design.screens.DuaComputersRoute
 import ai.duagenai.design.screens.DuaMakeScreen
 import ai.duagenai.design.screens.DuaTasksRoute
@@ -83,9 +84,11 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
+            onOpenSchedule = { navigator.navigate(DuaNavKey.Schedule) },
             onOpenMake = { navigator.navigate(DuaNavKey.Make) },
             onOpenCode = { navigator.navigate(DuaNavKey.Code) },
             onOpenComputers = { navigator.navigate(DuaNavKey.Computers) },
+            onNewThread = { navigator.openNewDuaChat() },
             onOpenMe = { navigator.navigate(DuaNavKey.Me) },
             onNewChat = { navigator.popToHome() },
             onSelectTab = onSelectTab,
@@ -225,6 +228,10 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
 
     entry<DuaNavKey.Code> {
         DuaCodeRoute(onBack = navigator::popBack)
+    }
+
+    entry<DuaNavKey.Schedule> {
+        DuaScheduleRoute(onBack = navigator::popBack)
     }
 
     entry<DuaNavKey.Tasks> {

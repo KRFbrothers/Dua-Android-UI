@@ -22,9 +22,25 @@
          Profile picture sources that are not built yet. -->
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
-    <!-- Dua home welcome: greeting and four starter cards (a tap sends the card's prompt as a new Dua chat) -->
+    <!-- Dua home: recent threads, shortcuts, Make, Today, and Get things done. -->
     <string name="dua_home_recent_title">Recent threads</string>
     <string name="dua_home_things_title">Get things done</string>
+    <string name="dua_home_else">See what else you can do</string>
+    <string name="dua_home_new_thread">New thread</string>
+    <string name="dua_home_make_swipe">Swipe</string>
+    <string name="dua_home_today_count">4 suggestions</string>
+    <string name="dua_home_thread_minutes">%1$dm ago</string>
+    <string name="dua_home_thread_hours">%1$dh ago</string>
+    <string name="dua_home_thread_yesterday">Yesterday</string>
+    <string name="dua_home_make_document_sub">Briefs and notes</string>
+    <string name="dua_home_make_sheet">Sheet</string>
+    <string name="dua_home_make_sheet_sub">Trackers and tables</string>
+    <string name="dua_home_make_web">Web page</string>
+    <string name="dua_home_make_web_sub">Interactive layout</string>
+    <string name="dua_home_make_design">Design</string>
+    <string name="dua_home_make_design_sub">Visual concepts</string>
+    <string name="dua_home_make_board">Whiteboard</string>
+    <string name="dua_home_make_board_sub">Flows and sketches</string>
     <string name="dua_home_today_title">Today</string>
     <string name="dua_home_today_first">List what needs me first</string>
     <string name="dua_home_today_order">Suggest a smarter order for my day</string>
@@ -32,19 +48,10 @@
     <string name="dua_home_today_brief">Prep a brief for my next event</string>
     <string name="dua_home_make_title">Make something new</string>
     <string name="dua_home_pill_voice">Try voice</string>
-    <string name="dua_home_greeting">How can I help you today?</string>
-    <string name="dua_home_starter_draft_title">Draft &amp; Polish</string>
-    <string name="dua_home_starter_draft_subtitle">Emails, specs, notes</string>
-    <string name="dua_home_starter_draft_prompt">Help me draft and polish an email, a spec or a note.</string>
-    <string name="dua_home_starter_notes_title">Summarize Notes</string>
-    <string name="dua_home_starter_notes_subtitle">Meetings &amp; decisions</string>
-    <string name="dua_home_starter_notes_prompt">Summarize my meeting notes into key decisions and next steps.</string>
-    <string name="dua_home_starter_code_title">Code &amp; Review</string>
-    <string name="dua_home_starter_code_subtitle">Debug, refactor, PRs</string>
-    <string name="dua_home_starter_code_prompt">Help me debug, refactor or review some code.</string>
-    <string name="dua_home_starter_brief_title">Daily Briefing</string>
-    <string name="dua_home_starter_brief_subtitle">Tasks &amp; next actions</string>
-    <string name="dua_home_starter_brief_prompt">Plan my day: my tasks and next actions.</string>
+    <string name="dua_home_starter_draft_title">Draft a message for me</string>
+    <string name="dua_home_starter_notes_title">Plan my week</string>
+    <string name="dua_home_starter_code_title">Explain something simply</string>
+    <string name="dua_home_starter_brief_title">Brainstorm ideas with me</string>
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
@@ -77,7 +84,7 @@
     <string name="profile_cancel">Cancel</string>
     <string name="back">Back</string>
     <!-- Agent thread header pill + composer (every agent's chat) -->
-    <string name="chat_dua_placeholder">Ask Dua ...</string>
+    <string name="chat_dua_placeholder">Message Dua AI</string>
     <string name="chat_placeholder_empty">Ask Dua...</string>
     <string name="chat_placeholder_empty_focused">Ask Dua</string>
     <string name="chat_placeholder_active">What\'s next?</string>
@@ -1235,6 +1242,17 @@
     <string name="code_session_dark_meta">SettingsScreen.kt, 3 files changed</string>
     <string name="code_session_tasks_title">Speed up task list</string>
     <string name="code_session_tasks_meta">TasksViewModel.kt, 1 file changed</string>
+    <!-- Schedule screen (canvas Schedule). Rows are demo copy. -->
+    <string name="schedule_title">Schedule</string>
+    <string name="schedule_upcoming">Upcoming</string>
+    <string name="schedule_new">New schedule</string>
+    <string name="schedule_demo_notice">Schedules are demo. What Dua AI can schedule is NOT RECORDED.</string>
+    <string name="schedule_weekly_title">Weekly summary</string>
+    <string name="schedule_weekly_when">Every Friday, 6:00 PM</string>
+    <string name="schedule_morning_title">Morning brief</string>
+    <string name="schedule_morning_when">Every day, 8:00 AM</string>
+    <string name="schedule_backup_title">Backup check</string>
+    <string name="schedule_backup_when">Every Monday, 10:00 AM</string>
     <plurals name="computers_folders">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>

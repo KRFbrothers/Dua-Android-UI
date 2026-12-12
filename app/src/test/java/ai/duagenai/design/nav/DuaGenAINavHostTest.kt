@@ -311,15 +311,14 @@ private const val VOICE_LABEL = "Voice input"
 private const val THREAD_VOICE_LABEL = "Voice message"
 private const val DICTATE_LABEL = "Dictate"
 
-/** Dua home's welcome: greeting and the four quick starters. */
-private const val DUA_GREETING = "How can I help you today?"
-// Dua home starter cards (Stitch "Home (1st Tab)"): the card titles, and the
-// prompt a tap on "Daily Briefing" sends as the new chat's first message.
-private const val DUA_STARTER_DRAFT = "Draft & Polish"
-private const val DUA_STARTER_NOTES = "Summarize Notes"
-private const val DUA_STARTER_CODE = "Code & Review"
-private const val DUA_STARTER = "Daily Briefing"
-private const val DUA_STARTER_PROMPT = "Plan my day: my tasks and next actions."
+/** Dua home's marker: the shortcut heading, which only this home draws. */
+private const val DUA_GREETING = "See what else you can do"
+// Canvas "Get things done" rows. A tap sends that row's title as the new chat.
+private const val DUA_STARTER_DRAFT = "Draft a message for me"
+private const val DUA_STARTER_NOTES = "Plan my week"
+private const val DUA_STARTER_CODE = "Explain something simply"
+private const val DUA_STARTER = "Brainstorm ideas with me"
+private const val DUA_STARTER_PROMPT = DUA_STARTER
 private val DUA_STARTERS = listOf(DUA_STARTER_DRAFT, DUA_STARTER_NOTES, DUA_STARTER_CODE, DUA_STARTER)
 
 /** The Skills sheet's rows — Dua-ai's `DuaAgentSkills` titles, in order. */
@@ -338,7 +337,7 @@ private val BUILT_IN_TOOLS = listOf(
 )
 
 /** Dua mode's collapsed composer placeholder — the marker for "this is Dua home". */
-private const val DUA_ASK_HINT = "Ask Dua ..."
+private const val DUA_ASK_HINT = "Message Dua AI"
 
 /** res/values/strings.xml composer_coming_soon. */
 private const val COMING_SOON = "Jaldi aa raha hai"
@@ -1263,14 +1262,14 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.VoiceLive, currentKey())
     }
 
-    /** Dua home's welcome: greeting and starter cards; a card opens a new Dua chat with its prompt. */
+    /** Dua home's Get things done row opens a new Dua chat with that sentence. */
     @Test
     fun duaHomeStarterChipOpensANewDuaThreadWithThatText() {
         TokenStore.token = null
         launch()
         switchTo(HomeMode.Dua)
         assertVisible(DUA_GREETING)
-        compose.onNodeWithText(DUA_STARTER).performClick()
+        compose.onNodeWithText(DUA_STARTER).performScrollTo().performClick()
         compose.waitForIdle()
         val chatKey = currentKey() as DuaNavKey.Chat
         assertTrue("a fresh Dua chat id", chatKey.chatId.startsWith("dua-"))
@@ -1287,7 +1286,10 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_AI_TITLE)
         assertTabSelected(HomeTab.Dua.label)
         assertVisible(DUA_GREETING)
-        for (starter in DUA_STARTERS) assertVisible(starter)
+        for (starter in DUA_STARTERS) {
+            compose.onNodeWithText(starter).performScrollTo()
+            assertVisible(starter)
+        }
         assertVisible(DUA_ASK_HINT)
         // Dua home has no Agent chat list, brand title, or + button.
         assertNotVisible(PINNED_HEADER)
@@ -1528,7 +1530,10 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
         assertVisibleDescCount(CLOSE_DRAWER, 0)
         assertVisible(DUA_GREETING)
-        for (starter in DUA_STARTERS) assertVisible(starter)
+        for (starter in DUA_STARTERS) {
+            compose.onNodeWithText(starter).performScrollTo()
+            assertVisible(starter)
+        }
         assertVisible(DUA_ASK_HINT)
         assertTabSelected(HomeTab.Dua.label)
         assertNotVisible(CHATS_HEADER)
@@ -3424,6 +3429,25 @@ class DuaGenAINavHostTest {
             compose.waitForIdle()
             assertEquals(DuaNavKey.Home, currentKey())
         }
+    }
+
+    /** Dua home's Schedule pill opens the demo Schedule screen; Back returns Home. */
+    @Test
+    fun duaHomeSchedulePillOpensTheScheduleScreen() {
+        launch()
+        compose.onNodeWithText("Schedule").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Schedule, currentKey())
+        assertVisible("Upcoming")
+        assertVisible("Weekly summary")
+        assertVisible("Every Friday, 6:00 PM")
+        assertVisible("Morning brief")
+        assertVisible("Backup check")
+        assertVisible("New schedule")
+        assertVisible("Schedules are demo. What Dua AI can schedule is NOT RECORDED.")
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     /** Library / Images / Videos / Meetings: snackbar inside the open drawer. */

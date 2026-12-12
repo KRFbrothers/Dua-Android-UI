@@ -611,6 +611,13 @@ object TeamilyMarks {
     val assistantSlides = Color(0xFFE07A3D)
     val assistantTravel = Color(0xFF2DD4BF)
 
+    /** Dua home "Make something new" accents from the canvas home. */
+    val homeDocument = Color(0xFF2563B8)
+    val homeSheet = Color(0xFF167A52)
+    val homeWeb = Color(0xFF5B45C0)
+    val homeDesign = Color(0xFFB8431F)
+    val homeBoard = Color(0xFFA8690A)
+
     /** Create-tile product colours from the HTML set. */
     val tileWebsite = Color(0xFF4285F4)
     val tileSlides = Color(0xFFF4B400)

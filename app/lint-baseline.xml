@@ -15,17 +15,6 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;chat_dua_placeholder&quot;>Ask Dua ...&lt;/string>"
-        errorLine2="                                        ~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="71"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
         errorLine1="    &lt;string name=&quot;chat_placeholder_empty&quot;>Ask Dua...&lt;/string>"
         errorLine2="                                          ~~~~~~~~~~">
         <location
