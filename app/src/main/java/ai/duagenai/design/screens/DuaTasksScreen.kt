@@ -42,7 +42,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** What a task is doing. */
@@ -277,24 +280,47 @@ private fun taskAge(createdAtMs: Long, nowMs: Long): String {
 }
 
 /**
- * The Tasks screen with no backend yet: the list starts empty and quick-add keeps new tasks in memory
- * (queued) for as long as the screen is open.
+ * The Tasks screen. With [load] (the nav host passes `GET /api/tasks`) the list shows the owner's saved
+ * Dua AI tasks, with a spinner while loading and Try again on a failure. Without [load] (previews) the
+ * list starts empty. Quick-add still keeps new tasks in memory only (queued) for as long as the screen is
+ * open: saving them through `POST /api/tasks` is a later step, because creating a task plans it with the
+ * model.
  */
 @Composable
 fun DuaTasksRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    load: (suspend () -> List<DuaTask>)? = null,
 ) {
-    var tasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
+    var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
+    var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
+    var reloads by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf(TasksFilter.Today) }
+    val fallbackError = stringResource(R.string.tasks_load_error)
+    if (load != null) {
+        LaunchedEffect(reloads) {
+            remote = TasksLoad.Loading
+            remote = try {
+                TasksLoad.Loaded(load())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                TasksLoad.Failed(e.message?.takeIf { it.isNotBlank() } ?: fallbackError)
+            }
+        }
+    }
+    val shown = when (val current = remote) {
+        is TasksLoad.Loaded -> TasksLoad.Loaded(localTasks + current.tasks)
+        else -> current
+    }
     DuaTasksScreen(
-        load = TasksLoad.Loaded(tasks),
+        load = shown,
         filter = filter,
         onFilterChange = { filter = it },
         onBack = onBack,
-        onRetry = {},
+        onRetry = { reloads++ },
         onAdd = { prompt ->
-            tasks = listOf(DuaTask(id = "local-${tasks.size}-${System.nanoTime()}", title = prompt, state = DuaTaskState.Queued, createdAtMs = System.currentTimeMillis())) + tasks
+            localTasks = listOf(DuaTask(id = "local-${localTasks.size}-${System.nanoTime()}", title = prompt, state = DuaTaskState.Queued, createdAtMs = System.currentTimeMillis())) + localTasks
         },
         modifier = modifier,
     )
