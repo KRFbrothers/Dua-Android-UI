@@ -22,36 +22,38 @@
          Profile picture sources that are not built yet. -->
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
-    <!-- Dua home: recent threads, shortcuts, Make, Today, and Get things done. -->
-    <string name="dua_home_recent_title">Recent threads</string>
-    <string name="dua_home_things_title">Get things done</string>
-    <string name="dua_home_else">See what else you can do</string>
-    <string name="dua_home_new_thread">New thread</string>
-    <string name="dua_home_make_swipe">Swipe</string>
-    <string name="dua_home_today_count">4 suggestions</string>
-    <string name="dua_home_thread_minutes">%1$dm ago</string>
-    <string name="dua_home_thread_hours">%1$dh ago</string>
-    <string name="dua_home_thread_yesterday">Yesterday</string>
-    <string name="dua_home_make_document_sub">Briefs and notes</string>
-    <string name="dua_home_make_sheet">Sheet</string>
-    <string name="dua_home_make_sheet_sub">Trackers and tables</string>
-    <string name="dua_home_make_web">Web page</string>
-    <string name="dua_home_make_web_sub">Interactive layout</string>
-    <string name="dua_home_make_design">Design</string>
-    <string name="dua_home_make_design_sub">Visual concepts</string>
-    <string name="dua_home_make_board">Whiteboard</string>
-    <string name="dua_home_make_board_sub">Flows and sketches</string>
+    <!-- Dua home (Main.dc.html): greeting, Morning brief, Jump back in, Today, Dua AI suggests. -->
+    <string name="dua_home_settings_cd">Dua AI home settings</string>
+    <string name="dua_home_greeting_morning">Good morning</string>
+    <string name="dua_home_greeting_morning_named">Good morning, %1$s</string>
+    <string name="dua_home_greeting_afternoon">Good afternoon</string>
+    <string name="dua_home_greeting_afternoon_named">Good afternoon, %1$s</string>
+    <string name="dua_home_greeting_evening">Good evening</string>
+    <string name="dua_home_greeting_evening_named">Good evening, %1$s</string>
+    <string name="dua_home_brief_title">Morning brief</string>
+    <string name="dua_home_brief_subtitle">From Dua AI · 8:00 AM</string>
+    <string name="dua_home_brief_summary">Here\u2019s your day. Review open tasks, upcoming schedule items, and recent code.</string>
+    <string name="dua_home_brief_item_tasks">Review today\u2019s open tasks</string>
+    <string name="dua_home_brief_item_schedule">Check your next scheduled item</string>
+    <string name="dua_home_brief_item_code">Inspect recent code sessions</string>
+    <string name="dua_home_start_day">Start my day</string>
+    <string name="dua_home_start_day_prompt">Start my day with a morning brief</string>
+    <string name="dua_home_reply_dua">Reply to Dua</string>
+    <string name="dua_home_jump_back_in">Jump back in</string>
+    <string name="dua_home_tile_tasks_sub">Open tasks</string>
+    <string name="dua_home_tile_schedule_sub">Upcoming</string>
+    <string name="dua_home_tile_make_sub">Create something</string>
+    <string name="dua_home_tile_code_sub">Recent sessions</string>
+    <string name="dua_home_tile_computers_sub">Manage devices</string>
     <string name="dua_home_today_title">Today</string>
-    <string name="dua_home_today_first">List what needs me first</string>
-    <string name="dua_home_today_order">Suggest a smarter order for my day</string>
-    <string name="dua_home_today_remind">Remind me about pending tasks</string>
-    <string name="dua_home_today_brief">Prep a brief for my next event</string>
-    <string name="dua_home_make_title">Make something new</string>
-    <string name="dua_home_pill_voice">Try voice</string>
-    <string name="dua_home_starter_draft_title">Draft a message for me</string>
-    <string name="dua_home_starter_notes_title">Plan my week</string>
-    <string name="dua_home_starter_code_title">Explain something simply</string>
-    <string name="dua_home_starter_brief_title">Brainstorm ideas with me</string>
+    <string name="dua_home_see_schedule">See schedule</string>
+    <string name="dua_home_today_time_morning">8:00 AM</string>
+    <string name="dua_home_today_time_midday">12:30 PM</string>
+    <string name="dua_home_today_time_evening">6:00 PM</string>
+    <string name="dua_home_today_midday">Midday check-in</string>
+    <string name="dua_home_suggests_title">Dua AI suggests</string>
+    <string name="dua_home_suggests_body">Turn your recent notes into a clean brief, sheet, or web page.</string>
+    <string name="dua_home_try_it">Try it</string>
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
@@ -84,7 +86,6 @@
     <string name="profile_cancel">Cancel</string>
     <string name="back">Back</string>
     <!-- Agent thread header pill + composer (every agent's chat) -->
-    <string name="chat_dua_placeholder">Message Dua AI</string>
     <string name="chat_placeholder_empty">Ask Dua...</string>
     <string name="chat_placeholder_empty_focused">Ask Dua</string>
     <string name="chat_placeholder_active">What\'s next?</string>
@@ -115,7 +116,6 @@
     <string name="chat_emoji_cd">Emoji</string>
     <string name="chat_send_cd">Send message</string>
     <string name="chat_stop_cd">Stop</string>
-    <string name="chat_voice_input_cd">Voice input</string>
     <string name="chat_remove_chip_cd">Remove %1$s</string>
     <!-- Agent profile: toggles, more-sheet, confirms -->
     <string name="agent_mute">Mute Notifications</string>
