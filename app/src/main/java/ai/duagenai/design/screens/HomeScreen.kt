@@ -92,7 +92,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.rounded.Add
@@ -118,11 +117,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -185,12 +188,13 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Checklist
@@ -201,7 +205,6 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.outlined.Description
@@ -877,11 +880,9 @@ private fun DuaHomeTopBar(
                         .semantics { contentDescription = agentsCd },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        Icons.Outlined.SmartToy,
-                        contentDescription = null,
-                        modifier = Modifier.size(sizes.iconBase),
+                    DuaAgentsMark(
                         tint = scheme.onSurface,
+                        modifier = Modifier.size(sizes.iconXl),
                     )
                 }
                 val meCd = stringResource(R.string.home_tab_me)
@@ -966,7 +967,7 @@ private fun DuaHomeWelcome(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.homeGutter, vertical = spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxl),
         ) {
             DuaHomeHero(
                 threads = recentThreads,
@@ -1091,7 +1092,7 @@ private fun DuaThreadCard(thread: ConversationItem, width: Dp, onClick: () -> Un
             }
             Text(
                 text = thread.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = scheme.onSurface,
                 maxLines = 2,
@@ -1156,17 +1157,17 @@ private fun DuaShortcutGrid(
     val spacing = LocalDuaGenAISpacing.current
     val cells = listOf(
         Triple(Icons.Outlined.Checklist, stringResource(R.string.dua_bar_tasks), onOpenTasks),
-        Triple(Icons.Outlined.Schedule, stringResource(R.string.schedule_title), onOpenSchedule),
-        Triple(Icons.Outlined.EditNote, stringResource(R.string.dua_bar_make), onOpenMake),
+        Triple(Icons.Outlined.CalendarMonth, stringResource(R.string.schedule_title), onOpenSchedule),
+        Triple(Icons.Outlined.AutoAwesome, stringResource(R.string.dua_bar_make), onOpenMake),
         Triple(Icons.Outlined.Code, stringResource(R.string.drawer_dest_code), onOpenCode),
-        Triple(Icons.Outlined.Computer, stringResource(R.string.dua_bar_computers), onOpenComputers),
-        Triple(Icons.Outlined.Mic, stringResource(R.string.dua_home_pill_voice), onOpenVoice),
+        Triple(Icons.Outlined.DesktopWindows, stringResource(R.string.dua_bar_computers), onOpenComputers),
+        Triple(Icons.Outlined.GraphicEq, stringResource(R.string.dua_home_pill_voice), onOpenVoice),
     )
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
         cells.chunked(2).forEach { row ->
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 row.forEach { (icon, label, onClick) ->
                     DuaShortcutPill(icon, label, onClick, Modifier.weight(1f))
@@ -1186,18 +1187,20 @@ private fun DuaShortcutPill(
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
+    val palette = teamilyPalette()
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = sizes.touchTarget),
         shape = CircleShape,
-        color = scheme.secondaryContainer,
+        color = palette.bgSurface,
+        border = BorderStroke(sizes.strokeHairline, scheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.lg, vertical = spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(sizes.iconBase), tint = MaterialTheme.colorScheme.primary)
             Text(
@@ -1242,69 +1245,113 @@ private fun DuaMakeRail(onOpenCreate: (String) -> Unit) {
             title = stringResource(R.string.dua_home_make_title),
             meta = stringResource(R.string.dua_home_make_swipe),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-        ) {
-            DuaMakeKinds.forEach { item ->
-                DuaMakeCard(item, onClick = { onOpenCreate(item.kind) })
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Two cards, plus a peek of the next one, so "Swipe" is visible.
+            val cardWidth = (maxWidth - spacing.s12) * 0.42f
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+            ) {
+                DuaMakeKinds.forEach { item ->
+                    DuaMakeCard(item, width = cardWidth, onClick = { onOpenCreate(item.kind) })
+                }
             }
         }
     }
 }
 
-/** Width shared by a Recent-thread card and a Make card on the home rails. */
-private val DuaHomeRailWidth = 156.dp
+/** The canvas agents mark: four rings and a plus, used in the Dua home top bar. */
+@Composable
+private fun DuaAgentsMark(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(
+            width = TeamilyStroke.icon.toPx(),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+        )
+        val spots = listOf(
+            Offset(w * 0.30f, h * 0.30f),
+            Offset(w * 0.70f, h * 0.30f),
+            Offset(w * 0.30f, h * 0.70f),
+            Offset(w * 0.70f, h * 0.70f),
+        )
+        spots.forEach { center ->
+            drawCircle(color = tint, radius = w * 0.11f, center = center, style = stroke)
+        }
+        val plus = spots[3]
+        val arm = w * 0.07f
+        drawLine(tint, Offset(plus.x - arm, plus.y), Offset(plus.x + arm, plus.y), stroke.width, StrokeCap.Round)
+        drawLine(tint, Offset(plus.x, plus.y - arm), Offset(plus.x, plus.y + arm), stroke.width, StrokeCap.Round)
+    }
+}
 
 @Composable
-private fun DuaMakeCard(item: DuaMakeKind, onClick: () -> Unit) {
+private fun DuaMakeCard(item: DuaMakeKind, width: Dp, onClick: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val scheme = MaterialTheme.colorScheme
     val label = stringResource(item.label)
-    DuaCard(onClick = onClick, modifier = Modifier.width(DuaHomeRailWidth)) {
-        Column {
+    DuaCard(
+        onClick = onClick,
+        modifier = Modifier
+            .width(width)
+            .drawWithContent {
+                drawContent()
+                // The accent follows the card's top corners, then stops. A flat bar
+                // gets clipped into a straight strip and misses the canvas curve.
+                val radius = TeamilyShapes.card.topStart.toPx(size, this)
+                val strokePx = sizes.strokeBarThick.toPx()
+                val inset = strokePx / 2f
+                clipRect(bottom = radius + strokePx) {
+                    drawRoundRect(
+                        color = item.tint,
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - strokePx, size.height - strokePx),
+                        cornerRadius = CornerRadius(
+                            (radius - inset).coerceAtLeast(0f),
+                            (radius - inset).coerceAtLeast(0f),
+                        ),
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
+                }
+            },
+    ) {
+        Column(
+            Modifier.padding(spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxl),
+        ) {
             Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(spacing.s3)
-                    .background(item.tint),
-            )
-            Column(
-                Modifier.padding(spacing.s12),
-                verticalArrangement = Arrangement.spacedBy(spacing.s12),
+                modifier = Modifier
+                    .size(sizes.avatarCard)
+                    .clip(TeamilyShapes.md)
+                    .background(item.tint.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(sizes.avatarList)
-                        .clip(TeamilyShapes.md)
-                        .background(item.tint.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = null,
-                        tint = item.tint,
-                        modifier = Modifier.size(sizes.iconBase),
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(item.subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Icon(
+                    item.icon,
+                    contentDescription = null,
+                    tint = item.tint,
+                    modifier = Modifier.size(sizes.iconLg),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(item.subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -1320,16 +1367,19 @@ private fun DuaHomeSectionTitle(title: String, meta: String? = null) {
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = scheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
         )
         if (meta != null) {
             Text(
                 text = meta,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
+                maxLines = 1,
             )
         }
     }
