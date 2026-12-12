@@ -3,13 +3,9 @@ package ai.duagenai.design.nav
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.core.ui.DuaAgentSkills
-import ai.duagenai.design.core.ui.DuaOrbDefaults
-import ai.duagenai.design.core.ui.DuaOrbState
-import ai.duagenai.design.core.ui.EmeraldParticleOrb
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactItem
@@ -61,7 +57,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
@@ -76,7 +71,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
@@ -263,15 +257,6 @@ fun DuaGenAINavHost(
     val tabDock: @Composable () -> Unit = {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-            EmeraldParticleOrb(
-                state = DuaOrbState.Idle,
-                onClick = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
-                onLongClick = { navigator.navigate(DuaNavKey.VoiceLive) },
-                size = DuaOrbDefaults.FabSize,
-                modifier = Modifier
-                    .padding(end = LocalDuaGenAISpacing.current.homeGutter, bottom = LocalDuaGenAISpacing.current.smd)
-                    .testTag("tab_orb_fab"),
-            )
             HomeBottomNav(
                 selected = navigator.selectedTab(mode),
                 onSelect = selectTab,
