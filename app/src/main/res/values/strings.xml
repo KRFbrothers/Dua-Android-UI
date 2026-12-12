@@ -263,6 +263,7 @@
     <!-- Screen copy that used to be text = "..." in screens/ -->
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_me">Me</string>
+    <string name="drawer_me_cd">Open Me</string>
     <string name="drawer_dest_friend_groups">Friend groups</string>
     <string name="drawer_dest_library">Library</string>
     <string name="drawer_dest_images">Images</string>

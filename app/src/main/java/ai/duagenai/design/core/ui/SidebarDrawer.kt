@@ -212,7 +212,9 @@ fun SidebarDrawer(
                     horizontalArrangement = Arrangement.spacedBy(spacing.s12),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val meCd = stringResource(R.string.drawer_dest_me)
+                    // Not plain "Me": the closed drawer stays composed, and the top bar
+                    // avatar already owns the "Me" label.
+                    val meCd = stringResource(R.string.drawer_me_cd)
                     Surface(
                         onClick = { onSelect(DrawerDestination.Me) },
                         shape = CircleShape,
