@@ -371,6 +371,7 @@ fun DuaGenAINavHost(
                                 artifactsRepository = artifactsRepository,
                                 conversationsRepository = conversationsRepository,
                                 groupsDataSource = groupsDataSource,
+                                accountDataSource = accountDataSource,
                             )
                             agentEntries(
                                 navigator = navigator,

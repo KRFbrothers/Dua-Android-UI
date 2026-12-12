@@ -7,6 +7,7 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteImagineApi
@@ -71,6 +72,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     artifactsRepository: ArtifactsRepository,
     conversationsRepository: ConversationsRepository,
     groupsDataSource: RemoteGroupsDataSource,
+    accountDataSource: RemoteAccountDataSource,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
@@ -236,7 +238,12 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Tasks> {
-        DuaTasksRoute(onBack = navigator::popBack)
+        // Signed in: the owner's saved tasks from `GET /api/tasks`. Signed out: no call, the list starts empty.
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        DuaTasksRoute(
+            onBack = navigator::popBack,
+            load = if (sessionToken != null) accountDataSource::fetchDuaTasks else null,
+        )
     }
 
     entry<DuaNavKey.Search> {

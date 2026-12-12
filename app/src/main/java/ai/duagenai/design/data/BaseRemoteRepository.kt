@@ -1,6 +1,8 @@
 package ai.duagenai.design.data
 
 import ai.duagenai.design.screens.ChatRow
+import ai.duagenai.design.screens.DuaTask
+import ai.duagenai.design.screens.DuaTaskState
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.SavedMessage
@@ -1916,6 +1918,43 @@ data class NotificationItem(
     val createdAt: String = "",
 )
 
+/**
+ * Reads `GET /api/tasks` (`{ "tasks": [ task ] }`, newest 30 by update time) into Tasks screen rows.
+ *
+ * The row state comes from `lifecycleStatus` (`queued`, `running`, `completed`, `failed`, `stopped`,
+ * `timed_out`), the six values `API_CONTRACT.md` lists under Dua AI tasks. A row without one falls
+ * back to the legacy `status` (`waiting`, `running`, `completed`, `failed`, `cancelled`). A row with
+ * no `id` is skipped. The title falls back to the prompt when the plan gave none.
+ */
+internal fun parseDuaTasks(body: String): List<DuaTask> {
+    val arr = unwrapList(body, "tasks", "Tasks")
+    val out = ArrayList<DuaTask>(arr.length())
+    for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        val id = o.optString("id", "").takeIf { it.isNotBlank() && it != "null" } ?: continue
+        val title = o.optString("title", "").takeIf { it.isNotBlank() && it != "null" }
+            ?: o.optString("prompt", "").takeIf { it.isNotBlank() && it != "null" }
+            ?: continue
+        val lifecycle = o.optString("lifecycleStatus", "").takeIf { it.isNotBlank() && it != "null" }
+        val state = when (lifecycle ?: o.optString("status", "")) {
+            "queued", "waiting" -> DuaTaskState.Queued
+            "running", "approval_needed" -> DuaTaskState.Running
+            "completed" -> DuaTaskState.Completed
+            "stopped", "cancelled" -> DuaTaskState.Stopped
+            "timed_out" -> DuaTaskState.TimedOut
+            else -> DuaTaskState.Failed
+        }
+        out += DuaTask(
+            id = id,
+            title = title,
+            state = state,
+            createdAtMs = o.optLong("createdAtMs", 0L),
+            error = o.optString("error", "").takeIf { it.isNotBlank() && it != "null" },
+        )
+    }
+    return out
+}
+
 data class BackendConfig(
     val realtimeEnabled: Boolean = false,
     val passwordResetEnabled: Boolean = true,
@@ -2153,6 +2192,16 @@ class RemoteAccountDataSource(
             )
         }
         out
+    }
+
+    /** Fetches the owner's Dua AI tasks (`GET /api/tasks`, owner-only on the server). */
+    suspend fun fetchDuaTasks(): List<DuaTask> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            method = "GET",
+            url = ApiConfig.url("/api/tasks"),
+            label = "Tasks",
+        )
+        parseDuaTasks(body)
     }
 
     /** Marks a notification as read. */
