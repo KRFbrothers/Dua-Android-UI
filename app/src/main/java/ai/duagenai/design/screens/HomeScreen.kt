@@ -167,8 +167,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.fillMaxHeight
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.ChatBar
-import ai.duagenai.design.core.ui.DuaOrbState
-import ai.duagenai.design.core.ui.DuaSmartPillFab
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -381,13 +379,6 @@ fun HomeScreen(
     /** Pull-to-refresh state and callback for refreshing the agent & conversation list. */
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
-    /**
-     * What the Dua AI orb FAB on Agent home shows. Idle until a caller has a
-     * real source (a running reply, a pending approval, a live voice session).
-     */
-    orbState: DuaOrbState = DuaOrbState.Idle,
-    /** True draws the orb FAB as mini orb + status pill; false as a plain orb. */
-    orbExpanded: Boolean = true,
 ) {
     var localSearchQuery by rememberSaveable { mutableStateOf("") }
     var localFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
@@ -405,7 +396,6 @@ fun HomeScreen(
 
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
     // Dua home's draft: one short string, so rememberSaveable (rotation-safe).
     val duaDraftState = rememberSaveable(saver = TextFieldState.Saver) { TextFieldState("") }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -771,20 +761,6 @@ fun HomeScreen(
                             onSelect = onSelectTab,
                             hasUnreadSpace = hasUnreadSpace,
                             modifier = Modifier.align(Alignment.BottomCenter),
-                        )
-                        // Dua AI orb: floats bottom-end, one dock height plus a
-                        // gutter above the dock, so it never covers a tab.
-                        // Tap opens Dua AI; a long press opens Voice Live.
-                        DuaSmartPillFab(
-                            state = orbState,
-                            expanded = orbExpanded,
-                            onClick = onOpenDuaAiChat,
-                            onLongClick = onOpenVoiceLive,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .navigationBarsPadding()
-                                .padding(end = spacing.homeGutter, bottom = sizes.dockTab + spacing.lg)
-                                .testTag("home_orb_fab"),
                         )
                     }
                 }

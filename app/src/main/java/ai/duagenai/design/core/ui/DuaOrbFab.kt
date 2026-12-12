@@ -115,24 +115,14 @@ data class DuaOrbColors(
     /** Approval badge dot and its border. */
     val badge: Color,
     val badgeBorder: Color,
-    /** Expanded pill: gradient start / end, the Approval pair, and the label. */
-    val pillStart: Color,
-    val pillEnd: Color,
-    val pillApprovalStart: Color,
-    val pillApprovalEnd: Color,
-    val pillContent: Color,
-    val pillApprovalContent: Color,
 )
 
 object DuaOrbDefaults {
     /** Standalone orb. */
     val Size: Dp = 64.dp
 
-    /** [DuaSmartPillFab] when collapsed. */
+    /** The FAB-sized orb ([EmeraldParticleOrb]). */
     val FabSize: Dp = 60.dp
-
-    /** The orb inside the expanded pill. The pill row itself keeps 48dp. */
-    val MiniSize: Dp = 32.dp
 
     /** Approval badge dot. */
     val BadgeSize: Dp = 14.dp
@@ -160,13 +150,6 @@ object DuaOrbDefaults {
             light = white,
             badge = DuagenAIWarning,
             badgeBorder = scheme.surface,
-            // Dua Warm "Ask Dua" pill: flat accent-brand fill, white label.
-            pillStart = DuagenAIGreen,
-            pillEnd = DuagenAIGreen,
-            pillApprovalStart = lerp(DuagenAIWarning, white, 0.55f),
-            pillApprovalEnd = lerp(DuagenAIWarning, white, 0.2f),
-            pillContent = white,
-            pillApprovalContent = DuagenAIInk,
         )
     }
 }
@@ -233,9 +216,7 @@ private fun DuaOrbState.label(): String = when (this) {
 }
 
 /**
- * The drawing alone: no click, no semantics. [DuaSmartPillFab] keeps this in
- * one composition slot, so its clock (and the sphere's angle) survives an
- * expand / collapse without a phase jump.
+ * The drawing alone: no click, no semantics.
  *
  * [halo] is 1 for the standalone orb (halo, contact shadow, Voice rings) and
  * 0 inside the expanded pill, where the sphere fills more of its box.
@@ -586,86 +567,6 @@ fun EmeraldParticleOrb(
     }
 }
 
-/**
- * The FAB. Collapsed: a 60dp orb. Expanded: a mini orb plus a live status
- * pill ("Dua AI", "Thinking...", "Approval needed", "Voice Live").
- *
- * The orb drawing stays in ONE composition slot in both shapes; only its
- * size animates and the label slides in beside it, so the particles never
- * restart when [expanded] flips.
- */
-@Composable
-fun DuaSmartPillFab(
-    state: DuaOrbState,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    reducedMotion: Boolean = false,
-    colors: DuaOrbColors = DuaOrbDefaults.colors(),
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val a11y = rememberOrbA11y(state, hasLongClick = onLongClick != null)
-    val haptic = LocalHapticFeedback.current
-    val interaction = remember { MutableInteractionSource() }
-    val orbSize by animateDpAsState(
-        targetValue = if (expanded) DuaOrbDefaults.MiniSize else DuaOrbDefaults.FabSize,
-        label = "duaOrbSize",
-    )
-    // The halo and shadow fade out inside the pill and back in when it collapses.
-    val halo by animateFloatAsState(targetValue = if (expanded) 0f else 1f, label = "duaOrbHalo")
-    val pillAlpha by animateFloatAsState(targetValue = if (expanded) 1f else 0f, label = "duaOrbPill")
-    val approval = state == DuaOrbState.Approval
-    val pillBrush = Brush.horizontalGradient(
-        if (approval) listOf(colors.pillApprovalStart, colors.pillApprovalEnd)
-        else listOf(colors.pillStart, colors.pillEnd),
-    )
-    Row(
-        modifier = modifier
-            .animateContentSize()
-            .heightIn(min = MinTouchTarget)
-            .clip(CircleShape)
-            .background(brush = pillBrush, shape = CircleShape, alpha = pillAlpha)
-            .orbClickable(
-                a11y,
-                haptic,
-                interaction,
-                onClick,
-                onLongClick,
-                rippleRadius = DuaOrbDefaults.FabSize / 2,
-                bounded = true,
-            )
-            .sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
-            .padding(
-                start = if (expanded) spacing.xs else 0.dp,
-                end = if (expanded) spacing.lg else 0.dp,
-            )
-            .testTag("dua_orb_fab"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Start,
-    ) {
-        OrbBody(state = state, orbSize = orbSize, reducedMotion = reducedMotion, colors = colors, halo = halo)
-        AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn() + expandHorizontally(),
-            exit = fadeOut() + shrinkHorizontally(),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(spacing.smd))
-                Text(
-                    text = state.label(),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (approval) colors.pillApprovalContent else colors.pillContent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("dua_orb_pill_label"),
-                )
-            }
-        }
-    }
-}
-
 /* ------------------------------ Previews ------------------------------ */
 
 @Composable
@@ -682,9 +583,6 @@ private fun OrbPreviewSheet() {
                 EmeraldParticleOrb(state = state, onClick = {}, onLongClick = {})
             }
         }
-        DuaSmartPillFab(state = DuaOrbState.Thinking, expanded = true, onClick = {})
-        DuaSmartPillFab(state = DuaOrbState.Approval, expanded = true, onClick = {})
-        DuaSmartPillFab(state = DuaOrbState.Idle, expanded = false, onClick = {})
     }
 }
 
