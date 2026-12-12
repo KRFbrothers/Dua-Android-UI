@@ -147,6 +147,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             bottomBar = tabDock,
             onSelectArtifact = navigator::openArtifacts,
             onNew = { navigator.openNewDuaChat() },
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
         )
     }
 
@@ -160,6 +161,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onNew = { navigator.openNewDuaChat() },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
             onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             shareGroups = (conversationsState as? ConversationsUiState.Loaded)
                 ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
             groupsDataSource = groupsDataSource,

@@ -374,6 +374,8 @@ fun MemoryScreen(
     onSelectArtifact: () -> Unit = {},
     /** The Space header `+`: starts a new chat. */
     onNew: () -> Unit = {},
+    /** The top bar's search circle: opens Global search (canvas `SpaceMemory`). */
+    onOpenSearch: () -> Unit = {},
 ) {
     // The memory page replaces the list in the same window while it is open.
     uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
@@ -442,7 +444,7 @@ fun MemoryScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = palette.memoryCanvas,
+        containerColor = palette.bgLayerBase,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -456,15 +458,15 @@ fun MemoryScreen(
             // The approved Space header, Memory pane: no bell, "Search topics",
             // the filter (category and topic) and the List | Overview toggle.
             SpaceHeader(
-                pane = ArtifactPane.Memory,
-                onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
                 onNew = onNew,
-                query = query,
-                onQueryChange = onQueryChange,
-                searchHint = stringResource(R.string.memory_search_placeholder),
+                onOpenSearch = onOpenSearch,
                 filterActive = !(category == MemoryCategory.All && uiState.topic == null),
                 onOpenFilter = { filterOpen = true },
                 filterCd = stringResource(R.string.memory_filters_cd),
+            )
+            SpaceSheet(
+                pane = ArtifactPane.Memory,
+                onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
                 viewToggle = {
                     DuaSegmentedControl(
                         segments = listOf(
@@ -476,165 +478,165 @@ fun MemoryScreen(
                         role = Role.RadioButton,
                     )
                 },
-            )
-
-            // Pull-to-refresh. The box wraps the whole content area, so the
-            // gesture works over the list AND over the empty / error /
-            // no-match states (each of which is scrollable — see
-            // [ScrollableCentered]).
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxWidth()
-                    .weight(1f),
             ) {
-                when (val s = state) {
-                    is MemoryUiState.Loading -> {
-                        MemoryLoading(modifier = Modifier.fillMaxSize())
-                    }
-
-                    is MemoryUiState.Error -> {
-                        ScrollableCentered {
-                            MemoryError(
-                                message = s.message,
-                                onRetry = onRetry,
-                                // A 401/403 is not retryable — see ArtifactsScreen.
-                                retryable = s.retryable,
-                                onSignIn = onSignIn,
-                                modifier = Modifier.padding(horizontal = spacing.gutter),
-                            )
+                // Pull-to-refresh. The box wraps the whole content area, so the
+                // gesture works over the list AND over the empty / error /
+                // no-match states (each of which is scrollable — see
+                // [ScrollableCentered]).
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    when (val s = state) {
+                        is MemoryUiState.Loading -> {
+                            MemoryLoading(modifier = Modifier.fillMaxSize())
                         }
-                    }
 
-                    is MemoryUiState.Loaded -> {
-                        when {
-                            // A fresh account: the original empty state, verbatim.
-                            s.memories.isEmpty() -> ScrollableCentered {
-                                DuaEmptyState(
-                                    title = stringResource(R.string.memory_empty_title),
-                                    body = stringResource(R.string.memory_empty_body),
-                                    modifier = Modifier.padding(horizontal = spacing.gutter),
-                                    icon = {
-                                        MemoryGlyph(
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(28.dp),
-                                        )
-                                    },
-                                )
-                            }
-
-                            // Overview: counts, Reorganize, the generated pages and the graph.
-                            overview -> LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(spacing.gutter),
-                            ) {
-                                item(key = "memory_overview") {
-                                    MemoryOverview(
-                                        uiState = uiState,
-                                        onReorganize = onReorganize,
-                                        onOpenPage = onOpenPage,
-                                    )
-                                }
-                            }
-
-                            // The search + filter hid everything. An explicit
-                            // panel with a way out — never a blank area that
-                            // looks like a broken list.
-                            visible.isEmpty() -> ScrollableCentered {
-                                MemoryNoMatch(
-                                    onClear = {
-                                        onQueryChange("")
-                                        onCategoryChange(MemoryCategory.All)
-                                        onTopicChange(null)
-                                    },
+                        is MemoryUiState.Error -> {
+                            ScrollableCentered {
+                                MemoryError(
+                                    message = s.message,
+                                    onRetry = onRetry,
+                                    // A 401/403 is not retryable — see ArtifactsScreen.
+                                    retryable = s.retryable,
+                                    onSignIn = onSignIn,
                                     modifier = Modifier.padding(horizontal = spacing.gutter),
                                 )
                             }
+                        }
 
-                            else -> LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(
-                                    start = spacing.gutter,
-                                    end = spacing.gutter,
-                                    top = spacing.lg,
-                                    bottom = spacing.lg,
-                                ),
-                            ) {
-                                // The four shortcut cards sit above the list only while
-                                // nothing is filtered, so a search result is never pushed down.
-                                if (unfiltered) {
-                                    item(key = "memory_shortcuts") {
-                                        MemoryShortcutCards(
-                                            onProfile = {
-                                                uiState.profilePage?.let(onOpenPage) ?: run { overview = true }
-                                            },
-                                            onNextActions = {
-                                                uiState.nextActionsPage?.let(onOpenPage) ?: run { overview = true }
-                                            },
-                                            onArtifacts = onSelectArtifact,
-                                            onMeetings = { onShowSnackbar(comingSoon) },
-                                        )
-                                    }
-                                }
-                                // Memories grouped by topic, most used topic first, a
-                                // memory with no topic under "Other".
-                                val groups = visible.groupBy { it.topic.ifBlank { otherTopic } }
-                                    .entries
-                                    .sortedWith(
-                                        compareBy<Map.Entry<String, List<MemoryItem>>> { it.key == otherTopic }
-                                            .thenByDescending { it.value.size },
-                                    )
-                                groups.forEach { (topic, members) ->
-                                    val folded = topic in collapsed
-                                    item(key = "group:$topic") {
-                                        MemoryTopicHeader(
-                                            topic = topic,
-                                            count = members.size,
-                                            expanded = !folded,
-                                            onToggle = {
-                                                collapsed = if (folded) collapsed - topic else collapsed + topic
-                                            },
-                                        )
-                                    }
-                                    if (!folded) {
-                                        items(members, key = { it.id }) { memory ->
-                                            SwipeToDeleteMemoryRow(
-                                                memory = memory,
-                                                badge = memoryBadge(memory, nowMs),
-                                                onEditPage = {
-                                                    menuFor = null
-                                                    onOpenPage(memory)
-                                                },
-                                                onSwipeDelete = { pendingDeleteId = memory.id },
-                                                menuOpen = menuFor?.id == memory.id,
-                                                onLongPress = { menuFor = memory },
-                                                onMenuDismiss = { menuFor = null },
-                                                // Open: the SHARED helper first. A URL
-                                                // goes to the platform; no URL falls back
-                                                // to the detail dialog, so the tap is
-                                                // never a silent no-op.
-                                                onOpen = {
-                                                    menuFor = null
-                                                    if (!urlOpener.open(memory.url)) detailFor = memory
-                                                },
-                                                // Delete: the SAME pending-delete state
-                                                // the swipe sets, so both gestures share
-                                                // one confirmation and one repository call.
-                                                onDelete = {
-                                                    menuFor = null
-                                                    pendingDeleteId = memory.id
-                                                },
-                                                onToggleScope = {
-                                                    menuFor = null
-                                                    onToggleScope(memory)
-                                                },
-                                                // A plain tap opens the detail dialog,
-                                                // which is where the "Open source" button
-                                                // lives when the memory has a URL.
-                                                onOpenDetail = { detailFor = memory },
+                        is MemoryUiState.Loaded -> {
+                            when {
+                                // A fresh account: the original empty state, verbatim.
+                                s.memories.isEmpty() -> ScrollableCentered {
+                                    DuaEmptyState(
+                                        title = stringResource(R.string.memory_empty_title),
+                                        body = stringResource(R.string.memory_empty_body),
+                                        modifier = Modifier.padding(horizontal = spacing.gutter),
+                                        icon = {
+                                            MemoryGlyph(
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(28.dp),
                                             )
+                                        },
+                                    )
+                                }
+
+                                // Overview: counts, Reorganize, the generated pages and the graph.
+                                overview -> LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(spacing.gutter),
+                                ) {
+                                    item(key = "memory_overview") {
+                                        MemoryOverview(
+                                            uiState = uiState,
+                                            onReorganize = onReorganize,
+                                            onOpenPage = onOpenPage,
+                                        )
+                                    }
+                                }
+
+                                // The search + filter hid everything. An explicit
+                                // panel with a way out — never a blank area that
+                                // looks like a broken list.
+                                visible.isEmpty() -> ScrollableCentered {
+                                    MemoryNoMatch(
+                                        onClear = {
+                                            onQueryChange("")
+                                            onCategoryChange(MemoryCategory.All)
+                                            onTopicChange(null)
+                                        },
+                                        modifier = Modifier.padding(horizontal = spacing.gutter),
+                                    )
+                                }
+
+                                else -> LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        start = spacing.gutter,
+                                        end = spacing.gutter,
+                                        top = spacing.lg,
+                                        bottom = spacing.lg,
+                                    ),
+                                ) {
+                                    // The four shortcut cards sit above the list only while
+                                    // nothing is filtered, so a search result is never pushed down.
+                                    if (unfiltered) {
+                                        item(key = "memory_shortcuts") {
+                                            MemoryShortcutCards(
+                                                onProfile = {
+                                                    uiState.profilePage?.let(onOpenPage) ?: run { overview = true }
+                                                },
+                                                onNextActions = {
+                                                    uiState.nextActionsPage?.let(onOpenPage) ?: run { overview = true }
+                                                },
+                                                onArtifacts = onSelectArtifact,
+                                                onMeetings = { onShowSnackbar(comingSoon) },
+                                            )
+                                        }
+                                    }
+                                    // Memories grouped by topic, most used topic first, a
+                                    // memory with no topic under "Other".
+                                    val groups = visible.groupBy { it.topic.ifBlank { otherTopic } }
+                                        .entries
+                                        .sortedWith(
+                                            compareBy<Map.Entry<String, List<MemoryItem>>> { it.key == otherTopic }
+                                                .thenByDescending { it.value.size },
+                                        )
+                                    groups.forEach { (topic, members) ->
+                                        val folded = topic in collapsed
+                                        item(key = "group:$topic") {
+                                            MemoryTopicHeader(
+                                                topic = topic,
+                                                count = members.size,
+                                                expanded = !folded,
+                                                onToggle = {
+                                                    collapsed = if (folded) collapsed - topic else collapsed + topic
+                                                },
+                                            )
+                                        }
+                                        if (!folded) {
+                                            items(members, key = { it.id }) { memory ->
+                                                SwipeToDeleteMemoryRow(
+                                                    memory = memory,
+                                                    badge = memoryBadge(memory, nowMs),
+                                                    onEditPage = {
+                                                        menuFor = null
+                                                        onOpenPage(memory)
+                                                    },
+                                                    onSwipeDelete = { pendingDeleteId = memory.id },
+                                                    menuOpen = menuFor?.id == memory.id,
+                                                    onLongPress = { menuFor = memory },
+                                                    onMenuDismiss = { menuFor = null },
+                                                    // Open: the SHARED helper first. A URL
+                                                    // goes to the platform; no URL falls back
+                                                    // to the detail dialog, so the tap is
+                                                    // never a silent no-op.
+                                                    onOpen = {
+                                                        menuFor = null
+                                                        if (!urlOpener.open(memory.url)) detailFor = memory
+                                                    },
+                                                    // Delete: the SAME pending-delete state
+                                                    // the swipe sets, so both gestures share
+                                                    // one confirmation and one repository call.
+                                                    onDelete = {
+                                                        menuFor = null
+                                                        pendingDeleteId = memory.id
+                                                    },
+                                                    onToggleScope = {
+                                                        menuFor = null
+                                                        onToggleScope(memory)
+                                                    },
+                                                    // A plain tap opens the detail dialog,
+                                                    // which is where the "Open source" button
+                                                    // lives when the memory has a URL.
+                                                    onOpenDetail = { detailFor = memory },
+                                                )
+                                            }
                                         }
                                     }
                                 }

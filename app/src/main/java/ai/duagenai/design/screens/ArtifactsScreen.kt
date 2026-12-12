@@ -1,5 +1,9 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.foundation.layout.ColumnScope
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -338,6 +342,8 @@ fun ArtifactsScreen(
     onNew: () -> Unit = {},
     /** Opens the notifications inbox from the header bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
+    /** The top bar's search circle: opens Global search (canvas `Space`). */
+    onOpenSearch: () -> Unit = {},
     /** Friend groups the owner can share into; the sheet shows Share and Comments only when non-empty. */
     shareGroups: List<ConversationItem> = emptyList(),
     /** Share and comment calls; null hides the share panel. */
@@ -380,7 +386,7 @@ fun ArtifactsScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = palette.listCanvas,
+        containerColor = palette.bgLayerBase,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -394,16 +400,16 @@ fun ArtifactsScreen(
             // The approved Space header: title, bell and +, the Artifact | Memory
             // control, then search, filter and the list / grid toggle.
             SpaceHeader(
-                pane = ArtifactPane.Artifact,
-                onSelectPane = onSelectPane,
                 onNew = onNew,
-                onOpenNotifications = onOpenNotifications,
-                query = query,
-                onQueryChange = onQueryChange,
-                searchHint = stringResource(R.string.artifacts_search_hint),
+                onOpenSearch = onOpenSearch,
                 filterActive = filter != ArtifactFilter.All,
                 onOpenFilter = { sheetOpen = true },
                 filterCd = stringResource(R.string.filter),
+            )
+            SpaceSheet(
+                pane = ArtifactPane.Artifact,
+                onSelectPane = onSelectPane,
+                onOpenNotifications = onOpenNotifications,
                 viewToggle = {
                     DuaSegmentedControl(
                         segments = listOf(
@@ -415,7 +421,7 @@ fun ArtifactsScreen(
                         role = Role.RadioButton,
                     )
                 },
-            )
+            ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = MaxContentWidth)
@@ -586,6 +592,7 @@ fun ArtifactsScreen(
                     }
                 }
             }
+            }
         }
     }
 
@@ -692,72 +699,120 @@ internal fun matchesArtifactQuery(item: ArtifactItem, query: String): Boolean {
 }
 
 /**
- * The Space header, shared by the Artifact and the Memory pane (approved
- * Space design): the "Space" title with the bell (Artifact only) and the green
- * `+`, the Artifact | Memory control, then the search field, the filter button
- * and the pane's view toggle, on the `listHeader` band above a divider.
+ * The Space top bar on the base layer (canvas `Space`), shared by the Artifact
+ * and the Memory pane: the filter circle (opens the pane's filter sheet), the
+ * "Space" title, the search circle that opens Global search, and the green `+`
+ * that starts a new chat. Every circle keeps a 48dp touch target through
+ * [DuaIconButton]. The Artifact | Memory control, the bell and the view toggle
+ * sit on the sheet below ([SpaceSheet]).
  */
 @Composable
 internal fun SpaceHeader(
-    pane: ArtifactPane,
-    onSelectPane: (ArtifactPane) -> Unit,
     onNew: () -> Unit,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    searchHint: String,
+    onOpenSearch: () -> Unit,
     filterActive: Boolean,
     onOpenFilter: () -> Unit,
     filterCd: String,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxWidth()
+                .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.md, bottom = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            DuaIconButton(onClick = onOpenFilter, contentDescription = filterCd, selected = filterActive) {
+                FilterBarsGlyph()
+            }
+            Text(
+                text = stringResource(R.string.space_screen_title),
+                style = DuaGenAITextStyles.screenTitle,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            DuaIconButton(
+                onClick = onOpenSearch,
+                contentDescription = stringResource(R.string.space_search_cd),
+                modifier = Modifier.testTag("space_open_search"),
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+            }
+            DuaIconButton(
+                onClick = onNew,
+                contentDescription = stringResource(R.string.space_new_cd),
+                primary = true,
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+            }
+        }
+    }
+}
+
+/**
+ * The rounded sheet under the Space top bar (canvas `Space`): on its top edge the
+ * Artifact | Memory control, the bell (Artifact only, hidden when
+ * [onOpenNotifications] is null) and the pane's view toggle, then the pane's
+ * [content]. Fills the rest of the screen.
+ */
+@Composable
+internal fun ColumnScope.SpaceSheet(
+    pane: ArtifactPane,
+    onSelectPane: (ArtifactPane) -> Unit,
     viewToggle: @Composable () -> Unit,
     onOpenNotifications: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    Column(Modifier.fillMaxWidth()) {
-        Column(
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .background(palette.bgCanvas, TeamilyShapes.sheetTop),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
             modifier = Modifier
+                .widthIn(max = MaxContentWidth)
                 .fillMaxWidth()
-                .background(palette.listHeader)
-                .statusBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(start = spacing.lg, end = spacing.lg, top = spacing.s12, bottom = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
-            Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                ListScreenHeader(
-                    title = stringResource(R.string.space_screen_title),
-                    addCd = stringResource(R.string.space_new_cd),
-                    onAdd = onNew,
+            ArtifactPaneToggle(
+                selected = pane,
+                onSelect = onSelectPane,
+                modifier = Modifier.weight(1f),
+            )
+            if (onOpenNotifications != null) {
+                DuaIconButton(
+                    onClick = onOpenNotifications,
+                    contentDescription = stringResource(R.string.space_notifications_cd),
                 ) {
-                    if (onOpenNotifications != null) {
-                        val bellCd = stringResource(R.string.space_notifications_cd)
-                        DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = null,
-                                modifier = Modifier.size(sizes.iconBase),
-                            )
-                        }
-                        Spacer(Modifier.width(spacing.smd))
-                    }
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = null,
+                        modifier = Modifier.size(sizes.iconBase),
+                    )
                 }
-                ArtifactPaneToggle(
-                    selected = pane,
-                    onSelect = onSelectPane,
-                    modifier = Modifier.padding(horizontal = spacing.lg),
-                )
-                ListSearchRow(
-                    query = query,
-                    onQueryChange = onQueryChange,
-                    placeholder = searchHint,
-                    showFilter = true,
-                    filterOpen = filterActive,
-                    onToggleFilter = onOpenFilter,
-                    filterCd = filterCd,
-                    trailing = viewToggle,
-                )
             }
+            viewToggle()
         }
-        DuaDivider()
+        content()
     }
 }
 

@@ -38,6 +38,8 @@ fun ArtifactsRoute(
     /** Opens the notifications inbox from the Space bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
     onOpenMemory: () -> Unit = {},
+    /** The Space top bar's search circle: opens Global search. */
+    onOpenSearch: () -> Unit = {},
     shareGroups: List<ConversationItem> = emptyList(),
     groupsDataSource: RemoteGroupsDataSource? = null,
 ) {
@@ -93,6 +95,7 @@ fun ArtifactsRoute(
         bottomBar = bottomBar,
         onNew = onNew,
         onOpenNotifications = onOpenNotifications,
+        onOpenSearch = onOpenSearch,
         shareGroups = shareGroups,
         groupsDataSource = groupsDataSource,
     )

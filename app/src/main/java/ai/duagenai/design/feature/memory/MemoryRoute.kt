@@ -34,6 +34,8 @@ fun MemoryRoute(
     onSelectArtifact: () -> Unit = {},
     /** The Space header `+`: starts a new chat. */
     onNew: () -> Unit = {},
+    /** The Space top bar's search circle: opens Global search. */
+    onOpenSearch: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(repository) {
@@ -91,5 +93,6 @@ fun MemoryRoute(
         onRestoreVersion = { memory, version, message -> viewModel.restoreVersion(memory.id, version.id, message) },
         onSelectArtifact = onSelectArtifact,
         onNew = onNew,
+        onOpenSearch = onOpenSearch,
     )
 }

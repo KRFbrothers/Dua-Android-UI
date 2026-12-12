@@ -452,7 +452,6 @@ private const val MEMORY_CHIP_PREFERENCE = "Filter: Preference"
 private const val MEMORY_CHIP_TASK = "Filter: Task"
 private const val MEMORY_NO_MATCH = "Koi memory nahi mili"
 private const val MEMORY_NO_MATCH_CLEAR = "Clear filters"
-private const val MEMORY_SEARCH_HINT = "Search topics"
 private const val MEMORY_PREFERENCE_ITEM = "Brand green is #087C45"
 private const val MEMORY_PROJECT_ITEM = "Q3 launch is the current priority"
 
@@ -2370,30 +2369,32 @@ class DuaGenAINavHostTest {
         assertNotVisible(MEMORY_PROJECT_ITEM)
     }
 
-    /**
-     * The Memory search field filters the list, and combines with the chip.
-     *
-     * Typing narrows the list to the matching memory. The query is chosen to hit
-     * exactly ONE entry ("087C45" appears only in the brand-green memory), so
-     * the assertion proves the search actually filtered rather than merely
-     * leaving the list intact.
-     */
+    /** Canvas `Space` and `SpaceMemory`: the top bar's search circle opens Global search, not an in-pane field. */
     @Test
-    fun theMemorySearchFiltersTheList() {
+    fun theSpaceSearchCircleOpensGlobalSearch() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText(HomeTab.Space.label).performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Artifacts, currentKey())
+
+        compose.onNodeWithTag("space_open_search").performClick()
+        compose.waitForIdle()
+
+        assertEquals(DuaNavKey.Search, currentKey())
+    }
+
+    @Test
+    fun theMemorySearchCircleOpensGlobalSearch() {
         launch()
         switchTo(HomeMode.Agent)
         openMemoryFromSpace()
+        assertEquals(DuaNavKey.Memory, currentKey())
 
-        // The search field is there (its placeholder is showing)…
-        assertVisible(MEMORY_SEARCH_HINT)
-
-        // …and typing in it filters the list. The Memory screen has exactly one
-        // text field, so this selector is unambiguous.
-        compose.onNode(hasSetTextAction()).performTextInput("087C45")
+        compose.onNodeWithTag("space_open_search").performClick()
         compose.waitForIdle()
 
-        assertVisible(MEMORY_PREFERENCE_ITEM)
-        assertNotVisible(MEMORY_PROJECT_ITEM)
+        assertEquals(DuaNavKey.Search, currentKey())
     }
 
     /**
