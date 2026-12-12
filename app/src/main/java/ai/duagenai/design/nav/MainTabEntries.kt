@@ -78,6 +78,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         HomeRoute(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
+            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             onSendDuaMessage = { text ->
                 navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text)
             },

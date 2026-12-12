@@ -20,6 +20,7 @@ fun HomeRoute(
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onOpenMe: () -> Unit = {},
     onNewChat: () -> Unit = {},
     onSelectTab: (HomeTab) -> Unit = {},
@@ -45,6 +46,7 @@ fun HomeRoute(
     HomeScreen(
         modifier = modifier,
         onOpenDrawer = onOpenDrawer,
+        onOpenSettings = onOpenSettings,
         mode = uiState.mode,
         onOpenMe = onOpenMe,
         onNewChat = onNewChat,
