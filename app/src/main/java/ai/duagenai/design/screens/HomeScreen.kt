@@ -632,6 +632,7 @@ private fun DuaHomeFeed(
     val spacing = LocalDuaGenAISpacing.current
     Column(
         modifier = modifier
+            .testTag("dua_home_feed")
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .padding(

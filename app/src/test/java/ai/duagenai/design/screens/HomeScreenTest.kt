@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -231,7 +233,9 @@ class HomeScreenTest {
         assertTrue("computers", computers)
 
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_see_schedule)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performScrollTo().performClick()
+        // Swipe to the bottom so the 112dp feed inset lifts Try it clear of the floating dock.
+        compose.onNodeWithTag("dua_home_feed").performTouchInput { swipeUp() }
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performClick()
         assertEquals(2, schedule)
         assertEquals(2, make)
     }
