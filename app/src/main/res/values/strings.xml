@@ -771,7 +771,6 @@
     <string name="home_tab_agents">Agents</string>
     <string name="home_tab_discover">Discover</string>
     <string name="home_tab_space">Space</string>
-    <string name="home_tab_me">Me</string>
     <string name="home_tab_space_updates">%1$s, New updates</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="home_new_chat_cd">New chat</string>
