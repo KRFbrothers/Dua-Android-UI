@@ -168,14 +168,26 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home hides the recent threads card when there are none`() {
+    fun `Dua home keeps the recent rail and New thread when there are none`() {
+        var opened = false
+
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, conversationsState = ConversationsUiState.Loaded(emptyList()))
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    conversationsState = ConversationsUiState.Loaded(emptyList()),
+                    onNewThread = { opened = true },
+                )
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertDoesNotExist()
+
+        // The canvas rail stays up with no invented thread titles.
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_new_thread))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(opened)
     }
 
     @Test
