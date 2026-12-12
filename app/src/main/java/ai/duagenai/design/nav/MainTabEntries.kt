@@ -34,6 +34,7 @@ import ai.duagenai.design.screens.PublicProfileScreen
 import ai.duagenai.design.screens.SearchCommand
 import ai.duagenai.design.screens.SearchKind
 import ai.duagenai.design.screens.SearchResult
+import ai.duagenai.design.screens.searchScopes
 import ai.duagenai.design.screens.SearchScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -238,7 +239,17 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         val results = remember(conversations, remoteAgents, artifacts, chatMeta, agentMeta, spaceMeta) {
             conversations.map { SearchResult(it.id, SearchKind.Chat, it.title, it.lastMessagePreview.ifBlank { chatMeta }) } +
                 remoteAgents.map { SearchResult(it.id, SearchKind.Agent, it.name, it.description.ifBlank { agentMeta }) } +
-                artifacts.map { SearchResult(it.id, SearchKind.Space, it.title, spaceMeta.format(it.kind.ifBlank { it.type })) }
+                artifacts.map {
+                    SearchResult(
+                        id = it.id,
+                        kind = SearchKind.Space,
+                        title = it.title,
+                        meta = spaceMeta.format(it.kind.ifBlank { it.type }),
+                        scopes = it.searchScopes(),
+                        badge = it.title.substringAfterLast('.', "").takeIf { ext -> ext.length in 1..4 }
+                            ?.uppercase().orEmpty(),
+                    )
+                }
         }
         val urlOpener = rememberUrlOpener()
         SearchScreen(
