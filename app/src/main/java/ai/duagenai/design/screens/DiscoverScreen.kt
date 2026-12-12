@@ -2,7 +2,6 @@
 
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.core.ui.DuaDivider
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,11 +29,9 @@ import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -53,9 +50,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.material3.HorizontalDivider
 import ai.duagenai.design.R
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -78,14 +75,14 @@ import ai.duagenai.design.core.ui.DuaIconButton
 enum class DiscoverTab { Following, Feeds }
 
 /**
- * The Discover tab: a header band with the title, the
- * Following / Feeds tabs and a search row with filter and `+`; under it a row
- * of ready-made agents from the agent catalog, then the feed.
+ * The Discover tab (canvas `Discover`, layered look): on the base layer a top
+ * bar with filter, title, a search circle that opens Global search and the
+ * green `+`; in the rounded sheet the Following / Feeds tabs, a row of
+ * ready-made agents from the agent catalog, then the feed.
  *
  * The backend has no public posts yet (owner's choice, 5 Dec 2026): Feeds
  * shows the owner's own saved artifacts as large cards, and Following says
- * there is nothing to show. Search filters both the agents and the feed; the
- * filter sheet picks an artifact type.
+ * there is nothing to show. The filter circle's chips pick an artifact type.
  */
 @Composable
 fun DiscoverScreen(
@@ -101,8 +98,10 @@ fun DiscoverScreen(
     catalogRepository: AgentsRepository? = null,
     /** Opens a thread on the shared chat route (a catalog agent's Chat). */
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
-    /** The header `+`: starts a new chat, where artifacts are made. */
+    /** The top bar `+`: starts a new chat, where artifacts are made. */
     onNewChat: () -> Unit = {},
+    /** The top bar's search circle: opens Global search (canvas `Discover`). */
+    onOpenSearch: () -> Unit = {},
     onFetchVersions: suspend (String) -> List<ArtifactVersionItem> = { emptyList() },
     onRevise: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
     onFetchFileUrl: suspend (String) -> String? = { null },
@@ -111,22 +110,25 @@ fun DiscoverScreen(
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     var tab by rememberSaveable { mutableStateOf(DiscoverTab.Feeds) }
-    var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ArtifactFilter.All) }
     var categoriesOpen by rememberSaveable { mutableStateOf(false) }
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
     val urlOpener = rememberUrlOpener()
     val catalog = catalogRepository?.let { rememberAgentCatalogState(it) }
     var profileFor by remember { mutableStateOf<AgentCatalogItem?>(null) }
-    LaunchedEffect(query) { catalog?.onQueryChange(query) }
 
-    val feed = remember(artifacts, query, filter) {
-        artifacts?.filter { filter.matches(it, bookmarked = it.saved) && matchesArtifactQuery(it, query) }
+    // There is no search field on this screen (the search circle opens Global
+    // search), so the feed is filtered by the type chips alone.
+    val feed = remember(artifacts, filter) {
+        artifacts?.filter { filter.matches(it, bookmarked = it.saved) }
     }
 
+    // Layered look (canvas `Discover`, approved 10 Dec 2026): the top bar sits
+    // on the darker base layer, the Following / Feeds tabs and the feed in a
+    // rounded sheet.
     Scaffold(
         modifier = modifier,
-        containerColor = palette.listCanvas,
+        containerColor = palette.bgLayerBase,
         bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
@@ -135,17 +137,41 @@ fun DiscoverScreen(
                 .fillMaxSize()
                 .padding(inner),
         ) {
+            // Base layer: filter, title, search and the green + in one row
+            // (canvas `Discover`), then the category chips while the filter is open.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(palette.listHeader)
                     .statusBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                    // Dua Warm "Discover": the title alone; the green "+" (a new
-                    // chat, where artifacts are made) sits in the search row.
-                    ListScreenHeader(title = stringResource(R.string.discover_screen_title))
+                    DiscoverTopBar(
+                        filterOpen = categoriesOpen || filter != ArtifactFilter.All,
+                        onToggleFilter = { categoriesOpen = !categoriesOpen },
+                        onOpenSearch = onOpenSearch,
+                        onNewChat = onNewChat,
+                    )
+                    if (categoriesOpen) {
+                        DiscoverCategoryChips(selected = filter, onSelect = { filter = it })
+                    }
+                }
+            }
+
+            // The sheet: the two sub-tabs on its top edge, the feed below.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(palette.bgCanvas, TeamilyShapes.sheetTop),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxWidth()
+                        .padding(top = spacing.s12),
+                ) {
                     FilterTabs(
                         labels = listOf(
                             stringResource(R.string.discover_tab_following),
@@ -154,86 +180,64 @@ fun DiscoverScreen(
                         selectedIndex = tab.ordinal,
                         onSelect = { tab = DiscoverTab.entries[it] },
                     )
-                    ListSearchRow(
-                        query = query,
-                        onQueryChange = { query = it },
-                        placeholder = stringResource(R.string.discover_search_hint),
-                        showFilter = true,
-                        filterOpen = categoriesOpen || filter != ArtifactFilter.All,
-                        onToggleFilter = { categoriesOpen = !categoriesOpen },
-                        filterCd = stringResource(R.string.discover_filter_cd),
-                        trailing = {
-                            DuaIconButton(
-                                onClick = onNewChat,
-                                contentDescription = stringResource(R.string.discover_new_cd),
-                                primary = true,
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
-                            }
-                        },
-                    )
-                    if (categoriesOpen) {
-                        DiscoverCategoryChips(selected = filter, onSelect = { filter = it })
-                    }
                 }
-            }
-            DuaDivider()
 
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = MaxContentWidth)
-                        .fillMaxSize()
-                        .testTag("discover_list"),
-                    contentPadding = PaddingValues(top = spacing.lg, bottom = spacing.s108),
-                    verticalArrangement = Arrangement.spacedBy(spacing.lg),
-                ) {
-                    if (catalog != null && catalog.items.isNotEmpty()) {
-                        item(key = "agents") {
-                            DiscoverAgentsRow(agents = catalog.items, onOpen = { profileFor = it })
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = MaxContentWidth)
+                            .fillMaxSize()
+                            .testTag("discover_list"),
+                        contentPadding = PaddingValues(top = spacing.lg, bottom = spacing.s108),
+                        verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                    ) {
+                        if (catalog != null && catalog.items.isNotEmpty()) {
+                            item(key = "agents") {
+                                DiscoverAgentsRow(agents = catalog.items, onOpen = { profileFor = it })
+                            }
                         }
-                    }
-                    when {
-                        tab == DiscoverTab.Following -> item(key = "following_empty") {
-                            DuaEmptyState(
-                                title = stringResource(R.string.discover_no_posts_title),
-                                body = stringResource(R.string.discover_no_posts_body),
-                                icon = { DuaEmptyIcon(Icons.Rounded.Search) },
-                            )
-                        }
-                        artifactsError != null -> item(key = "error") {
-                            ListErrorState(
-                                message = artifactsError,
-                                onRetry = onRetryArtifacts,
-                                retryContentDescription = stringResource(R.string.discover_retry_cd),
-                                signInContentDescription = stringResource(R.string.discover_retry_cd),
-                                modifier = Modifier.fillMaxWidth().padding(spacing.lg),
-                                testTag = "discover_error",
-                            )
-                        }
-                        feed == null -> item(key = "loading") {
-                            ListLoadingState(
-                                contentDescription = stringResource(R.string.discover_loading_cd),
-                                modifier = Modifier.fillMaxWidth().padding(spacing.xxl),
-                                testTag = "discover_loading",
-                            )
-                        }
-                        feed.isEmpty() -> item(key = "feed_empty") {
-                            DuaEmptyState(
-                                title = stringResource(R.string.discover_no_posts_title),
-                                body = stringResource(
-                                    if (artifacts.isNullOrEmpty()) R.string.discover_feed_empty_body
-                                    else R.string.discover_no_posts_body,
-                                ),
-                                icon = { DuaEmptyIcon(Icons.Rounded.Search) },
-                            )
-                        }
-                        else -> items(feed, key = { it.id }) { artifact ->
-                            DiscoverFeedCard(
-                                artifact = artifact,
-                                onOpen = { openedId = artifact.id },
-                                modifier = Modifier.padding(horizontal = spacing.lg),
-                            )
+                        when {
+                            tab == DiscoverTab.Following -> item(key = "following_empty") {
+                                DuaEmptyState(
+                                    title = stringResource(R.string.discover_no_posts_title),
+                                    body = stringResource(R.string.discover_no_posts_body),
+                                    icon = { DuaEmptyIcon(Icons.Rounded.Search) },
+                                )
+                            }
+                            artifactsError != null -> item(key = "error") {
+                                ListErrorState(
+                                    message = artifactsError,
+                                    onRetry = onRetryArtifacts,
+                                    retryContentDescription = stringResource(R.string.discover_retry_cd),
+                                    signInContentDescription = stringResource(R.string.discover_retry_cd),
+                                    modifier = Modifier.fillMaxWidth().padding(spacing.lg),
+                                    testTag = "discover_error",
+                                )
+                            }
+                            feed == null -> item(key = "loading") {
+                                ListLoadingState(
+                                    contentDescription = stringResource(R.string.discover_loading_cd),
+                                    modifier = Modifier.fillMaxWidth().padding(spacing.xxl),
+                                    testTag = "discover_loading",
+                                )
+                            }
+                            feed.isEmpty() -> item(key = "feed_empty") {
+                                DuaEmptyState(
+                                    title = stringResource(R.string.discover_no_posts_title),
+                                    body = stringResource(
+                                        if (artifacts.isNullOrEmpty()) R.string.discover_feed_empty_body
+                                        else R.string.discover_no_posts_body,
+                                    ),
+                                    icon = { DuaEmptyIcon(Icons.Rounded.Search) },
+                                )
+                            }
+                            else -> items(feed, key = { it.id }) { artifact ->
+                                DiscoverFeedCard(
+                                    artifact = artifact,
+                                    onOpen = { openedId = artifact.id },
+                                    modifier = Modifier.padding(horizontal = spacing.lg),
+                                )
+                            }
                         }
                     }
                 }
@@ -266,6 +270,62 @@ fun DiscoverScreen(
                 },
                 onDismiss = { profileFor = null },
             )
+        }
+    }
+}
+
+/**
+ * The Discover top bar on the base layer (canvas `Discover`): the filter circle
+ * (it reveals the type chips), the "Discover" title, the search circle that
+ * opens Global search, and the green "+" that starts a new chat. Every circle
+ * keeps a 48dp touch target through [DuaIconButton].
+ */
+@Composable
+private fun DiscoverTopBar(
+    filterOpen: Boolean,
+    onToggleFilter: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onNewChat: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.md, bottom = spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        DuaIconButton(
+            onClick = onToggleFilter,
+            contentDescription = stringResource(R.string.discover_filter_cd),
+            selected = filterOpen,
+        ) {
+            FilterBarsGlyph()
+        }
+        Text(
+            text = stringResource(R.string.discover_screen_title),
+            style = DuaGenAITextStyles.screenTitle,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        DuaIconButton(
+            onClick = onOpenSearch,
+            contentDescription = stringResource(R.string.discover_search_cd),
+            modifier = Modifier.testTag("discover_open_search"),
+        ) {
+            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+        }
+        DuaIconButton(
+            onClick = onNewChat,
+            contentDescription = stringResource(R.string.discover_new_cd),
+            primary = true,
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
         }
     }
 }

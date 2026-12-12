@@ -5605,6 +5605,21 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Search, currentKey())
     }
 
+    /** Canvas `Discover`: the top bar's search circle opens Global search, not an in-tab field. */
+    @Test
+    fun theDiscoverSearchCircleOpensGlobalSearch() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText(HomeTab.Discover.label).performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Discover, currentKey())
+
+        compose.onNodeWithTag("discover_open_search").performClick()
+        compose.waitForIdle()
+
+        assertEquals(DuaNavKey.Search, currentKey())
+    }
+
     /** Discover's + starts a NEW Dua thread (the sample starter cards are gone). */
     @Test
     fun theDiscoverPlusStartsANewThread() {

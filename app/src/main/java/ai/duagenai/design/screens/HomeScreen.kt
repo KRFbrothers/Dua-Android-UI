@@ -1309,7 +1309,7 @@ private fun DuaRecentThreads(
 
 /**
  * The Dua Warm filter glyph: three centred bars, longest on top, drawn in
- * [LocalContentColor]. Shared by the Chats and Agents top bars' filter circle.
+ * [LocalContentColor]. Shared by the Chats, Agents and Discover top bars' filter circle.
  */
 @Composable
 internal fun FilterBarsGlyph() {
