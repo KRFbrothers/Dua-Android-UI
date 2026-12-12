@@ -221,6 +221,8 @@ class HomeScreenTest {
         compose.onAllNodesWithText(compose.activity.getString(R.string.schedule_title)).onLast().performScrollTo().performClick()
         compose.onAllNodesWithText(compose.activity.getString(R.string.dua_bar_make)).onLast().performScrollTo().performClick()
         compose.onAllNodesWithText(compose.activity.getString(R.string.drawer_dest_code)).onLast().performScrollTo().performClick()
+        // Scroll to the bottom of the sheet first so Computers sits clear of the floating dock.
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performScrollTo()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performScrollTo().performClick()
         assertTrue(tasks && schedule == 1 && make == 1 && code && computers)
 
