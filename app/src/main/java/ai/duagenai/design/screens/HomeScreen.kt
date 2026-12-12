@@ -1307,6 +1307,31 @@ private fun DuaRecentThreads(
 }
 
 /**
+ * The Dua Warm filter glyph: three centred bars, longest on top, drawn in
+ * [LocalContentColor]. Shared by the Chats and Agents top bars' filter circle.
+ */
+@Composable
+internal fun FilterBarsGlyph() {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val ink = LocalContentColor.current
+    Column(
+        verticalArrangement = Arrangement.spacedBy(spacing.s3),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        listOf(sizes.filterBarLong, sizes.filterBarMid, sizes.filterBarShort).forEach { w ->
+            Box(
+                modifier = Modifier
+                    .width(w)
+                    .height(sizes.strokeBar)
+                    .clip(CircleShape)
+                    .background(ink),
+            )
+        }
+    }
+}
+
+/**
  * Chats home's top bar (canvas `Chats`): a 48dp circular filter button, the
  * full-width pill search bar and the green "+" circle in one row. There is no
  * menu circle or name pill here; the sidebar opens by a swipe from the left
@@ -1344,22 +1369,7 @@ private fun ChatsHomeTopBar(
             contentDescription = filterCd,
             selected = filterActive,
         ) {
-            // Three centred bars, longest on top — the reference's filter glyph.
-            val ink = LocalContentColor.current
-            Column(
-                verticalArrangement = Arrangement.spacedBy(spacing.s3),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                listOf(sizes.filterBarLong, sizes.filterBarMid, sizes.filterBarShort).forEach { w ->
-                    Box(
-                        modifier = Modifier
-                            .width(w)
-                            .height(sizes.strokeBar)
-                            .clip(CircleShape)
-                            .background(ink),
-                    )
-                }
-            }
+            FilterBarsGlyph()
         }
 
         DuaSearchField(
