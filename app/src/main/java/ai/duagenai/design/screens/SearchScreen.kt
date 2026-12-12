@@ -334,8 +334,8 @@ private fun SearchTabs(selected: SearchScope, onSelect: (SearchScope) -> Unit) {
 @Composable
 private fun SearchCard(
     title: String,
-    onViewAll: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onViewAll: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val space = LocalDuaGenAISpacing.current
