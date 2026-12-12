@@ -311,15 +311,15 @@ private const val VOICE_LABEL = "Voice input"
 private const val THREAD_VOICE_LABEL = "Voice message"
 private const val DICTATE_LABEL = "Dictate"
 
-/** Dua home's marker: the shortcut heading, which only this home draws. */
-private const val DUA_GREETING = "See what else you can do"
-// Canvas "Get things done" rows. A tap sends that row's title as the new chat.
-private const val DUA_STARTER_DRAFT = "Draft a message for me"
-private const val DUA_STARTER_NOTES = "Plan my week"
-private const val DUA_STARTER_CODE = "Explain something simply"
-private const val DUA_STARTER = "Brainstorm ideas with me"
-private const val DUA_STARTER_PROMPT = DUA_STARTER
-private val DUA_STARTERS = listOf(DUA_STARTER_DRAFT, DUA_STARTER_NOTES, DUA_STARTER_CODE, DUA_STARTER)
+/** Dua home (`Main.dc.html`) markers. */
+private const val DUA_GREETING = "Morning brief"
+private const val DUA_JUMP_BACK_IN = "Jump back in"
+private const val DUA_SUGGESTS_TITLE = "Dua AI suggests"
+private const val DUA_START_DAY = "Start my day"
+private const val DUA_START_DAY_PROMPT = "Start my day with a morning brief"
+private const val DUA_REPLY_LABEL = "Reply to Dua"
+private const val DUA_TRY_IT_LABEL = "Try it"
+private const val DUA_HOME_SETTINGS_CD = "Dua AI home settings"
 
 /** The Skills sheet's rows — Dua-ai's `DuaAgentSkills` titles, in order. */
 private val DUA_AGENT_SKILL_TITLES = listOf(
@@ -336,8 +336,8 @@ private val BUILT_IN_TOOLS = listOf(
     "search_notes", "remember", "recall", "search_documents",
 )
 
-/** Dua mode's collapsed composer placeholder — the marker for "this is Dua home". */
-private const val DUA_ASK_HINT = "Message Dua AI"
+/** Chat composer hint (in-thread only; Dua home has no composer). */
+private const val DUA_ASK_HINT = "Ask Dua..."
 
 /** res/values/strings.xml composer_coming_soon. */
 private const val COMING_SOON = "Jaldi aa raha hai"
@@ -1142,24 +1142,25 @@ class DuaGenAINavHostTest {
     }
 
     @Test
-    fun duaModeShowsOnlyTheComposerAndNoAgentSurface() {
+    fun duaModeShowsBriefFeedAndNoAgentSurface() {
         launch()
         switchTo(HomeMode.Dua)
 
-        // The composer is there…
-        assertVisible(DUA_ASK_HINT)
+        // The Morning brief & Jump back in feed is there, with no composer…
+        assertVisible(DUA_GREETING)
+        assertVisible(DUA_JUMP_BACK_IN)
+        assertNoComposer()
 
-        // …and nothing agent-related is. No section header, no search row, no
-        // agent row, no chat row. (The five-tab dock is on Dua home, so its
-        // tab labels are not asserted away.)
+        // …and nothing agent-list-related is. No section header, no search row,
+        // no chat row. (The five-tab dock is on Dua home, so its tab labels
+        // are not asserted away.)
         assertNotVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
         assertNotVisible(APP_NAME_TEXT)
         assertNotVisible("CHATS \u00b7 7")
         assertNotVisible("Search")
 
-        // No chat row either: Dua's home is empty, so no conversation title is
-        // on screen and no per-chat cube is drawn.
+        // No chat row either: Dua's home shows no conversation list.
         for (chat in CHATS) {
             assertNotVisible(chat.title)
             assertVisibleDescCount(avatarLabel(chat.title), 0)
@@ -1171,126 +1172,94 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Dua)
 
-        // The three agents Agent manages must not appear anywhere in Dua mode —
-        // not as a row, not as a badge, not as a tab label.
+        // The three agents Agent manages must not appear anywhere in Dua mode.
         for (agent in MANAGED_AGENTS) {
             assertNotVisible(agent)
         }
 
-        // The top bar's right pill is the agents shortcut and the avatar, not the plus.
-        assertVisibleDescCount("Settings", 0)
+        // The top bar has the menu and settings gear, not New chat.
+        assertVisibleDescCount("Open menu", 1)
+        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         assertVisibleDescCount("New chat", 0)
-
-        // Dua's pill carries no Skills / MCP icons (Dua AI capabilities).
-        // Attach (+) and Voice are announced ENABLED now: + opens the Quick
-        // Actions sheet and Voice explains "coming soon" on tap.
         assertVisibleDescCount(SKILLS_LABEL, 0)
         assertVisibleDescCount(MCP_LABEL, 0)
-        assertEquals(
-            0,
-            compose.onAllNodes(hasContentDescription(ATTACH_LABEL) and isNotEnabled())
-                .fetchSemanticsNodes().count { isOnScreen(it) },
-        )
-        assertEquals(
-            0,
-            compose.onAllNodes(hasContentDescription(VOICE_LABEL) and isNotEnabled())
-                .fetchSemanticsNodes().count { isOnScreen(it) },
-        )
     }
 
     /**
-     * Dua home's composer is typeable; Send opens a NEW Dua thread (fresh chat
-     * id, no sample seed) carrying that first message, and the reply lands
-     * there. A second Send from home opens another new thread.
+     * Dua home's "Start my day" opens a NEW Dua thread carrying the brief
+     * prompt, and "Reply to Dua" opens the official Dua AI thread.
      */
     @Test
-    fun duaHomeSendOpensANewDuaThreadWithTheFirstMessage() {
+    fun duaHomeStartMyDayOpensNewThreadAndReplyOpensDuaAi() {
         TokenStore.token = null
         launch()
         switchTo(HomeMode.Dua)
 
-        compose.onNode(hasSetTextAction()).performTextInput("Plan my week")
-        compose.waitForIdle()
-        assertVisibleDescCount(VOICE_LABEL, 0)
-        compose.onNodeWithContentDescription(SEND_LABEL).performClick()
+        compose.onNodeWithText(DUA_START_DAY).performClick()
         compose.waitForIdle()
 
         val firstChat = currentKey() as DuaNavKey.Chat
-        val firstId = firstChat.chatId
-        assertTrue("a fresh Dua chat id", firstId.startsWith("dua-"))
+        assertTrue("a fresh Dua chat id", firstChat.chatId.startsWith("dua-"))
+        assertEquals(DUA_START_DAY_PROMPT, firstChat.initialMessage)
         assertVisible(DUA_THREAD_TITLE)
-        assertVisibleSubstring("Plan my week")
-        // A new thread, not the sample conversation.
-        assertNotVisible("Can we integrate our team skills and MCP tools here?")
+        assertVisibleSubstring(DUA_START_DAY_PROMPT)
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasText("I've picked that up", substring = true))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
 
-        // Back to home: the draft was cleared; a second Send is a new thread.
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
-        assertVisible(DUA_ASK_HINT)
-        compose.onNode(hasSetTextAction()).performTextInput("Second")
+
+        compose.onNodeWithText(DUA_REPLY_LABEL).performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription(SEND_LABEL).performClick()
-        compose.waitForIdle()
-        val secondId = (currentKey() as DuaNavKey.Chat).chatId
-        assertTrue(secondId.startsWith("dua-") && secondId != firstId)
-        assertNotVisible("Plan my week")
+        val duaChat = currentKey() as DuaNavKey.Chat
+        assertEquals(AGENT_CHAT_ID, duaChat.chatId)
     }
 
     /**
-     * Dua home's + opens the Quick Actions sheet; its Skills row (Dua is not
-     * the agent) answers with "Jaldi aa raha hai", and Voice opens VoiceLive.
+     * Dua home's top-right gear opens Settings, and Back returns Home.
      */
     @Test
-    fun duaHomePlusOpensQuickActionsAndVoiceShowsComingSoon() {
+    fun duaHomeSettingsGearOpensSettingsAndBackReturnsHome() {
         launch()
         switchTo(HomeMode.Dua)
-        compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
+        compose.onNodeWithContentDescription(DUA_HOME_SETTINGS_CD).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Quick Actions").assertExists()
-        compose.onNode(hasText(SKILLS_LABEL) and hasContentDescription(SKILLS_LABEL)).performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText(COMING_SOON).fetchSemanticsNodes().isNotEmpty()
-        }
+        assertEquals(DuaNavKey.Settings, currentKey())
+
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
-        compose.onNodeWithContentDescription(VOICE_LABEL).performClick()
-        compose.waitForIdle()
-        assertEquals(DuaNavKey.VoiceLive, currentKey())
+        assertVisible(DUA_GREETING)
     }
 
-    /** Dua home's Get things done row opens a new Dua chat with that sentence. */
+    /** Dua home's "Try it" button in Dua AI suggests opens the Make screen. */
     @Test
-    fun duaHomeStarterChipOpensANewDuaThreadWithThatText() {
-        TokenStore.token = null
+    fun duaHomeSuggestsTryItOpensMakeScreen() {
         launch()
         switchTo(HomeMode.Dua)
-        assertVisible(DUA_GREETING)
-        compose.onNodeWithText(DUA_STARTER).performScrollTo().performClick()
+        compose.onNodeWithText(DUA_SUGGESTS_TITLE).performScrollTo()
+        assertVisible(DUA_SUGGESTS_TITLE)
+        compose.onNodeWithText(DUA_TRY_IT_LABEL).performScrollTo().performClick()
         compose.waitForIdle()
-        val chatKey = currentKey() as DuaNavKey.Chat
-        assertTrue("a fresh Dua chat id", chatKey.chatId.startsWith("dua-"))
-        assertEquals(DUA_STARTER_PROMPT, chatKey.initialMessage)
+        assertEquals(DuaNavKey.Make, currentKey())
     }
 
-    /** The app launches straight into Dua home. */
+    /** The app launches straight into Dua home (`Main.dc.html`). */
     @Test
     fun theAppLaunchesIntoDuaHome() {
         launch()
         assertVisibleDescCount("Open menu", 1)
-        assertVisibleDescCount("Me", 1)
-        assertVisibleDescCount("Agents", 1)
-        assertVisible(DUA_AI_TITLE)
+        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         assertTabSelected(HomeTab.Dua.label)
         assertVisible(DUA_GREETING)
-        for (starter in DUA_STARTERS) {
-            compose.onNodeWithText(starter).performScrollTo()
-            assertVisible(starter)
-        }
-        assertVisible(DUA_ASK_HINT)
+        compose.onNodeWithText(DUA_JUMP_BACK_IN).performScrollTo()
+        assertVisible(DUA_JUMP_BACK_IN)
+        compose.onNodeWithText(DUA_SUGGESTS_TITLE).performScrollTo()
+        assertVisible(DUA_SUGGESTS_TITLE)
+        assertNoComposer()
         // Dua home has no Agent chat list, brand title, or + button.
         assertNotVisible(PINNED_HEADER)
         assertNotVisible(CHATS_HEADER)
@@ -1477,21 +1446,19 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.DEFAULT, AgentSilhouette.fromKey(null))
     }
 
-    /** Dua home's top bar: hamburger, the Dua AI pill, agents + avatar, then the composer and dock. */
+    /** Dua home's top bar: sidebar menu and settings gear, Morning brief feed and the dock. */
     @Test
-    fun duaHomeHasTheNewTopBarTheComposerAndTheDock() {
+    fun duaHomeHasTheNewTopBarTheBriefAndTheDock() {
         launch()
         switchTo(HomeMode.Dua)
 
         assertVisibleDescCount("Open menu", 1)
-        assertVisible(DUA_AI_TITLE)
-        assertVisibleDescCount("Me", 1)
-        assertVisibleDescCount("Agents", 1)
-        // The Dua | Work pill and the gear left the home top bar (the drawer keeps the toggle).
+        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
+        // The Dua | Work pill is absent.
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
-        assertVisibleDescCount("Settings", 0)
-        assertVisible(DUA_ASK_HINT)
+        assertVisible(DUA_GREETING)
+        assertNoComposer()
         assertTabSelected(HomeTab.Dua.label)
     }
 
@@ -1501,7 +1468,6 @@ class DuaGenAINavHostTest {
 
         // Launch is Dua home. Dua -> Agent goes through the dock's Chats tab.
         assertVisible(DUA_GREETING)
-        assertVisible(DUA_ASK_HINT)
         assertTabSelected(HomeTab.Dua.label)
         compose.onNodeWithText(HomeTab.Chats.label).performClick()
         compose.waitForIdle()
@@ -1521,7 +1487,6 @@ class DuaGenAINavHostTest {
         // Option D: no Dua | Agent pill on Agent home.
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
-        assertNotVisible(DUA_ASK_HINT)
         assertNotVisible(DUA_GREETING)
 
         // Agent -> Dua goes through the dock's Dua tab.
@@ -1530,11 +1495,7 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
         assertVisibleDescCount(CLOSE_DRAWER, 0)
         assertVisible(DUA_GREETING)
-        for (starter in DUA_STARTERS) {
-            compose.onNodeWithText(starter).performScrollTo()
-            assertVisible(starter)
-        }
-        assertVisible(DUA_ASK_HINT)
+        assertVisible(DUA_JUMP_BACK_IN)
         assertTabSelected(HomeTab.Dua.label)
         assertNotVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
@@ -1701,7 +1662,8 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
         switchTo(HomeMode.Dua)
-        compose.onNodeWithContentDescription("Me").performClick()
+        openDrawer()
+        compose.onNodeWithTag("drawer_me").performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Me, currentKey())
         assertVisible("Likes & Saves")
@@ -3314,7 +3276,6 @@ class DuaGenAINavHostTest {
         // launch home) is visible again.
         assertNotOnChat()
         assertVisible(DUA_GREETING)
-        assertVisible(DUA_ASK_HINT)
         assertEquals(
             "back must pop the chat entry, leaving Home on top",
             DuaNavKey.Home,
@@ -3394,7 +3355,6 @@ class DuaGenAINavHostTest {
         // Closed: the drawer rows are off screen, Dua home (launch) is back.
         assertNotVisible("Friend groups")
         assertVisible(DUA_GREETING)
-        assertVisible(DUA_ASK_HINT)
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
@@ -3431,11 +3391,11 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Dua home's Schedule pill opens the demo Schedule screen; Back returns Home. */
+    /** Dua home's Schedule tile opens the demo Schedule screen; Back returns Home. */
     @Test
     fun duaHomeSchedulePillOpensTheScheduleScreen() {
         launch()
-        compose.onNodeWithText("Schedule").performScrollTo().performClick()
+        compose.onAllNodesWithText("Schedule").onLast().performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Schedule, currentKey())
         assertVisible("Upcoming")
@@ -3515,7 +3475,6 @@ class DuaGenAINavHostTest {
         assertNotVisible("Friend groups")
         assertEquals(DuaNavKey.Home, currentKey())
         assertVisible(DUA_GREETING)
-        assertVisible(DUA_ASK_HINT)
     }
 
     private fun openDrawerIfClosed() {
@@ -3609,7 +3568,6 @@ class DuaGenAINavHostTest {
         )
         // Home is really back: Dua home (the launch home) is visible again.
         assertVisible(DUA_GREETING)
-        assertVisible(DUA_ASK_HINT)
     }
 
     /**
@@ -4077,7 +4035,7 @@ class DuaGenAINavHostTest {
         // Agent's home, not Dua's: the agent surface is back and the Dua pill is
         // not. The mode is hoisted in the host, so it survives the round trip.
         assertVisible(CHATS_HEADER)
-        assertNotVisible(DUA_ASK_HINT)
+        assertNotVisible(DUA_GREETING)
     }
 
     // ------------------------------------------- shared HTTP client

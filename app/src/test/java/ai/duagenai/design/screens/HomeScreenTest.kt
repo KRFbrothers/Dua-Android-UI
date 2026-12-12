@@ -5,17 +5,18 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,24 +98,31 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `tapping voice entry in Dua mode triggers onOpenVoiceLive`() {
-        var voiceOpened = false
+    fun `Dua home Morning brief Start my day sends prompt and Reply to Dua opens Dua AI`() {
+        val sent = mutableListOf<String>()
+        var duaAiOpened = false
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Dua,
-                    onOpenVoiceLive = { voiceOpened = true },
+                    userName = "Fareed",
+                    onSendDuaMessage = { sent += it },
+                    onOpenDuaAiChat = { duaAiOpened = true },
                 )
             }
         }
         compose.waitForIdle()
 
-        val voiceCd = compose.activity.getString(R.string.chat_voice_input_cd)
-        compose.onNodeWithContentDescription(voiceCd)
+        compose.onNodeWithTag("dua_home_morning_brief").assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_start_day))
             .assertIsDisplayed()
             .performClick()
+        assertEquals(listOf(compose.activity.getString(R.string.dua_home_start_day_prompt)), sent)
 
-        assertTrue(voiceOpened)
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_reply_dua))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(duaAiOpened)
     }
 
     @Test
@@ -142,74 +150,34 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home shows recent Dua AI threads and opens one`() {
-        var opened: Pair<String, String>? = null
-
+    fun `Dua home renders Morning brief, Jump back in, Today and Suggests in dark mode without agent chats`() {
         compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
+            DuaGenAITheme(darkTheme = true) {
                 HomeScreen(
                     mode = HomeMode.Dua,
+                    userName = "Fareed",
                     conversationsState = ConversationsUiState.Loaded(
                         listOf(
-                            ConversationItem(id = "t1", title = "Trip plan", lastMessagePreview = "Day one is Goa"),
                             ConversationItem(id = "t2", title = "Other agent chat", agentId = "agent-x"),
                         ),
                     ),
-                    onOpenListedChat = { id, title -> opened = id to title },
                 )
             }
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertIsDisplayed()
         compose.onNodeWithText("Other agent chat").assertDoesNotExist()
-        compose.onNodeWithText("Trip plan").assertIsDisplayed().performClick()
-        assertEquals("t1" to "Trip plan", opened)
-    }
-
-    @Test
-    fun `Dua home keeps the recent rail and New thread when there are none`() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    conversationsState = ConversationsUiState.Loaded(emptyList()),
-                )
-            }
-        }
-        compose.waitForIdle()
-
-        // The canvas rail stays up. No invented thread titles.
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_recent_title)).assertExists()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_new_thread)).assertExists()
-    }
-
-    @Test
-    fun `Dua home Today suggestion sends its sentence as a new Dua message`() {
-        val sent = mutableListOf<String>()
-
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, onSendDuaMessage = { sent += it })
-            }
-        }
-        compose.waitForIdle()
-
+        compose.onNodeWithTag("dua_home_morning_brief").assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_jump_back_in)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_today_title)).performScrollTo().assertIsDisplayed()
-        val sentence = compose.activity.getString(R.string.dua_home_today_first)
-        compose.onNodeWithText(sentence).performScrollTo().performClick()
-        assertEquals(listOf(sentence), sent)
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_title)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `Dua home pills and Make rail open their screens`() {
+    fun `Dua home Morning brief items open Tasks, Schedule and Code`() {
         var tasks = false
         var schedule = false
-        var make = false
         var code = false
-        var computers = false
-        var voice = false
-        val created = mutableListOf<String>()
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -217,27 +185,59 @@ class HomeScreenTest {
                     mode = HomeMode.Dua,
                     onOpenTasks = { tasks = true },
                     onOpenSchedule = { schedule = true },
-                    onOpenMake = { make = true },
                     onOpenCode = { code = true },
-                    onOpenComputers = { computers = true },
-                    onOpenVoiceLive = { voice = true },
-                    onOpenCreate = { created += it },
                 )
             }
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_tasks)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.schedule_title)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_make)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.drawer_dest_code)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_pill_voice)).performScrollTo().performClick()
-        assertTrue(tasks && schedule && make && code && computers && voice)
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_tasks)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_schedule)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_code)).performScrollTo().performClick()
+        assertTrue(tasks && schedule && code)
+    }
 
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_make_title)).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.quick_actions_document)).performClick()
-        assertEquals(listOf("document"), created)
+    @Test
+    fun `Dua home Jump back in tiles, Today link and Suggests Try it open their screens`() {
+        var tasks = false
+        var schedule = 0
+        var make = 0
+        var code = false
+        var computers = false
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    onOpenTasks = { tasks = true },
+                    onOpenSchedule = { schedule += 1 },
+                    onOpenMake = { make += 1 },
+                    onOpenCode = { code = true },
+                    onOpenComputers = { computers = true },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onAllNodesWithText(compose.activity.getString(R.string.dua_bar_tasks)).onLast().performScrollTo().performClick()
+        compose.onAllNodesWithText(compose.activity.getString(R.string.schedule_title)).onLast().performScrollTo().performClick()
+        // Scroll the bottom of the sheet into view so Row 2 (Make/Code) and Row 3 (Computers) sit clear of the floating dock.
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performScrollTo()
+        compose.onAllNodesWithText(compose.activity.getString(R.string.dua_bar_make)).onLast().performScrollTo().performClick()
+        compose.onAllNodesWithText(compose.activity.getString(R.string.drawer_dest_code)).onLast().performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performScrollTo().performClick()
+        assertTrue("tasks", tasks)
+        assertEquals("schedule", 1, schedule)
+        assertEquals("make", 1, make)
+        assertTrue("code", code)
+        assertTrue("computers", computers)
+
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_see_schedule)).performScrollTo().performClick()
+        // Swipe to the bottom so the 112dp feed inset lifts Try it clear of the floating dock.
+        compose.onNodeWithTag("dua_home_feed").performTouchInput { swipeUp() }
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performClick()
+        assertEquals(2, schedule)
+        assertEquals(2, make)
     }
 
     @Test
@@ -262,32 +262,31 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home top bar avatar opens Me and agents icon opens Agents`() {
-        var meOpened = false
-        val selected = mutableListOf<HomeTab>()
+    fun `Dua home top bar menu opens drawer and settings gear opens Settings`() {
+        var drawerOpened = false
+        var settingsOpened = false
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Dua,
                     userName = "Fareed",
-                    onOpenMe = { meOpened = true },
-                    onSelectTab = { selected += it },
+                    onOpenDrawer = { drawerOpened = true },
+                    onOpenSettings = { settingsOpened = true },
                 )
             }
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_tab_me))
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))
             .assertIsDisplayed()
             .performClick()
-        assertTrue(meOpened)
+        assertTrue(drawerOpened)
 
-        // The dock also has an "Agents" tab with a text label, so match the icon by description only.
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_tab_agents))
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_settings_cd))
             .assertIsDisplayed()
             .performClick()
-        assertEquals(listOf(HomeTab.Managed), selected)
+        assertTrue(settingsOpened)
     }
 
     @Test
