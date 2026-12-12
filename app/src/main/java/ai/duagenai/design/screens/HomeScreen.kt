@@ -1320,11 +1320,11 @@ private fun DuaMakeCard(item: DuaMakeKind, width: Dp, onClick: () -> Unit) {
     ) {
         Column(
             Modifier.padding(spacing.s12),
-            verticalArrangement = Arrangement.spacedBy(spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
             Box(
                 modifier = Modifier
-                    .size(sizes.avatarCard)
+                    .size(sizes.avatarList)
                     .clip(TeamilyShapes.md)
                     .background(item.tint.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center,
@@ -1333,13 +1333,13 @@ private fun DuaMakeCard(item: DuaMakeKind, width: Dp, onClick: () -> Unit) {
                     item.icon,
                     contentDescription = null,
                     tint = item.tint,
-                    modifier = Modifier.size(sizes.iconLg),
+                    modifier = Modifier.size(sizes.iconBase),
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface,
                     maxLines = 1,
