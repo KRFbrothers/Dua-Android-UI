@@ -2444,7 +2444,7 @@ private fun InChatSearchBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatTaskHistorySheet(
     tasks: List<DuaTask>,
