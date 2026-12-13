@@ -2222,6 +2222,75 @@ data class BackendConfig(
     val passwordResetEnabled: Boolean = true,
 )
 
+data class AccountProfile(
+    val id: String = "",
+    val email: String = "",
+    val displayName: String = "",
+    val avatarUrl: String = "",
+    val phoneNumber: String = "",
+    val about: String = "",
+    val username: String = "",
+    val links: String = "",
+    val location: String = "",
+    val gender: String = "",
+    val tags: List<String> = emptyList(),
+)
+
+data class RealtimeConfig(
+    val enabled: Boolean = false,
+    val url: String = "",
+    val anonKey: String = "",
+    val tables: List<String> = emptyList(),
+)
+
+data class AccountSessionSnapshot(
+    val configured: Boolean = false,
+    val user: AccountProfile? = null,
+    val aiAccess: Boolean = false,
+    val realtime: RealtimeConfig = RealtimeConfig(),
+)
+
+fun parseAccountProfile(obj: JSONObject): AccountProfile {
+    val rawTags = obj.optJSONArray("tags")
+    val tags = if (rawTags != null) {
+        (0 until rawTags.length()).mapNotNull { rawTags.optString(it).trim().takeIf { s -> s.isNotEmpty() } }
+    } else emptyList()
+    return AccountProfile(
+        id = obj.optString("id", "").trim(),
+        email = obj.optString("email", "").trim(),
+        displayName = obj.optString("displayName", "").trim(),
+        avatarUrl = obj.optString("avatarUrl", "").trim(),
+        phoneNumber = obj.optString("phoneNumber", "").trim(),
+        about = obj.optString("about", "").trim(),
+        username = obj.optString("username", "").trim(),
+        links = obj.optString("links", "").trim(),
+        location = obj.optString("location", "").trim(),
+        gender = obj.optString("gender", "").trim(),
+        tags = tags,
+    )
+}
+
+fun parseAccountSession(body: String): AccountSessionSnapshot = runCatching {
+    val root = JSONObject(body.trim())
+    val userObj = root.optJSONObject("user")
+    val rtObj = root.optJSONObject("realtime")
+    val tablesArr = rtObj?.optJSONArray("tables")
+    val tables = if (tablesArr != null) {
+        (0 until tablesArr.length()).mapNotNull { tablesArr.optString(it).trim().takeIf { t -> t.isNotEmpty() } }
+    } else emptyList()
+    AccountSessionSnapshot(
+        configured = root.optBoolean("configured", false),
+        user = userObj?.let(::parseAccountProfile),
+        aiAccess = root.optBoolean("ai_access", false),
+        realtime = RealtimeConfig(
+            enabled = rtObj?.optBoolean("enabled", false) ?: false,
+            url = rtObj?.optString("url", "")?.trim().orEmpty(),
+            anonKey = rtObj?.optString("anonKey", "")?.trim().orEmpty(),
+            tables = tables,
+        ),
+    )
+}.getOrDefault(AccountSessionSnapshot())
+
 /**
  * The account endpoints: email sign-in and sign-out.
  *
@@ -2320,75 +2389,6 @@ class RemoteAccountDataSource(
      *
      * @return the name the server stored (spaces collapsed, trimmed).
      */
-data class AccountProfile(
-    val id: String = "",
-    val email: String = "",
-    val displayName: String = "",
-    val avatarUrl: String = "",
-    val phoneNumber: String = "",
-    val about: String = "",
-    val username: String = "",
-    val links: String = "",
-    val location: String = "",
-    val gender: String = "",
-    val tags: List<String> = emptyList(),
-)
-
-data class RealtimeConfig(
-    val enabled: Boolean = false,
-    val url: String = "",
-    val anonKey: String = "",
-    val tables: List<String> = emptyList(),
-)
-
-data class AccountSessionSnapshot(
-    val configured: Boolean = false,
-    val user: AccountProfile? = null,
-    val aiAccess: Boolean = false,
-    val realtime: RealtimeConfig = RealtimeConfig(),
-)
-
-fun parseAccountProfile(obj: JSONObject): AccountProfile {
-    val rawTags = obj.optJSONArray("tags")
-    val tags = if (rawTags != null) {
-        (0 until rawTags.length()).mapNotNull { rawTags.optString(it).trim().takeIf { s -> s.isNotEmpty() } }
-    } else emptyList()
-    return AccountProfile(
-        id = obj.optString("id", "").trim(),
-        email = obj.optString("email", "").trim(),
-        displayName = obj.optString("displayName", "").trim(),
-        avatarUrl = obj.optString("avatarUrl", "").trim(),
-        phoneNumber = obj.optString("phoneNumber", "").trim(),
-        about = obj.optString("about", "").trim(),
-        username = obj.optString("username", "").trim(),
-        links = obj.optString("links", "").trim(),
-        location = obj.optString("location", "").trim(),
-        gender = obj.optString("gender", "").trim(),
-        tags = tags,
-    )
-}
-
-fun parseAccountSession(body: String): AccountSessionSnapshot = runCatching {
-    val root = JSONObject(body.trim())
-    val userObj = root.optJSONObject("user")
-    val rtObj = root.optJSONObject("realtime")
-    val tablesArr = rtObj?.optJSONArray("tables")
-    val tables = if (tablesArr != null) {
-        (0 until tablesArr.length()).mapNotNull { tablesArr.optString(it).trim().takeIf { t -> t.isNotEmpty() } }
-    } else emptyList()
-    AccountSessionSnapshot(
-        configured = root.optBoolean("configured", false),
-        user = userObj?.let(::parseAccountProfile),
-        aiAccess = root.optBoolean("ai_access", false),
-        realtime = RealtimeConfig(
-            enabled = rtObj?.optBoolean("enabled", false) ?: false,
-            url = rtObj?.optString("url", "")?.trim().orEmpty(),
-            anonKey = rtObj?.optString("anonKey", "")?.trim().orEmpty(),
-            tables = tables,
-        ),
-    )
-}.getOrDefault(AccountSessionSnapshot())
-
     suspend fun saveDisplayName(name: String): String =
         updateProfile(displayName = name).displayName.ifBlank { name.trim() }
 

@@ -153,7 +153,7 @@ class SettingsViewModelTest {
                 }
             }
         }
-        val remoteAccount = RemoteAccountDataSource(JsonHttpClient(transport = transport, authToken = { "tok" }))
+        val remoteAccount = RemoteAccountDataSource(JsonHttpClient(transport = transport, tokenProvider = { "tok" }))
         val repo = FakeSettingsRepository()
         val vm = SettingsViewModel(
             initialSettings = repo,

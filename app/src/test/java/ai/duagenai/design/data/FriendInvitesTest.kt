@@ -216,7 +216,7 @@ class FriendInvitesTest {
                 """{"ok":true,"phoneNumber":"+911234567890"}"""
             }
         }
-        val account = RemoteAccountDataSource(JsonHttpClient(transport = server, authToken = { "tok" }))
+        val account = RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = { "tok" }))
 
         val profile = account.updateProfile(
             location = "Delhi",
@@ -245,7 +245,7 @@ class FriendInvitesTest {
             SupabaseRealtimeClient.buildPhoenixJoinMessage(
                 userToken = "jwt-tok",
                 tables = listOf("dua_messages", "dua_artifacts"),
-                ref = "1",
+                ref = 1,
             ),
         )
         assertEquals("realtime:public", joinJson.getString("topic"))

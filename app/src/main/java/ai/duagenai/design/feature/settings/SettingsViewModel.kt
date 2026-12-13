@@ -164,7 +164,7 @@ class SettingsViewModel(
         }
     }
 
-    private suspend fun hydrateRemoteProfile() {
+    internal suspend fun hydrateRemoteProfile() {
         val store = settings ?: return
         try {
             val remote = (account ?: RemoteAccountDataSource()).fetchSessionSnapshot().user ?: return
