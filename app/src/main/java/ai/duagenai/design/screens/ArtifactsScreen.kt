@@ -350,6 +350,10 @@ fun ArtifactsScreen(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
+    // The shared opener. The injected lambda (or the platform handler) is the
+    // launcher; the null/blank guard and the "did it open?" answer live in
+    // UrlOpener, not here.
+    val urlOpener = rememberUrlOpener(onOpenInNewTab?.let { launcher -> UrlLauncher(launcher) })
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val downloadStartedText = stringResource(R.string.artifacts_download_started)
@@ -407,10 +411,6 @@ fun ArtifactsScreen(
             }
         }
     }
-    // The shared opener. The injected lambda (or the platform handler) is the
-    // launcher; the null/blank guard and the "did it open?" answer live in
-    // UrlOpener, not here.
-    val urlOpener = rememberUrlOpener(onOpenInNewTab?.let { launcher -> UrlLauncher(launcher) })
     val state = uiState.loadState
     val isRefreshing = uiState.isRefreshing
     val all = uiState.artifacts

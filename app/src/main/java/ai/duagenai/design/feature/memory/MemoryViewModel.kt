@@ -247,7 +247,7 @@ class MemoryViewModel(
         viewModelScope.launch {
             when (val result = repo.add(item)) {
                 is WriteResult.Success -> {
-                    val created = (repo.state.value as? MemoryUiState.Loaded)?.memories?.firstOrNull()
+                    val created = (repo.state.value as? MemoryLoadState.Loaded)?.memories?.firstOrNull()
                     if (created != null) openPage(created.id)
                 }
                 is WriteResult.Failure -> {

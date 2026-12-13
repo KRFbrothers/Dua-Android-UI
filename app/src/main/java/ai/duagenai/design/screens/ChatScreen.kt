@@ -2444,6 +2444,7 @@ private fun InChatSearchBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatTaskHistorySheet(
     tasks: List<DuaTask>,
@@ -2460,7 +2461,7 @@ private fun ChatTaskHistorySheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.gutter, vertical = spacing.md)
-                .navigationBarsPadding(),
+                .windowInsetsPadding(WindowInsets.navigationBars),
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Row(
@@ -2520,7 +2521,7 @@ private fun ChatTaskHistorySheet(
                     tasks.take(6).forEach { task ->
                         Surface(
                             onClick = onOpenAllTasks,
-                            shape = TeamilyShapes.sm,
+                            shape = TeamilyShapes.md,
                             color = scheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {

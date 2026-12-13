@@ -579,7 +579,7 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = spacing.s80),
+                .padding(bottom = spacing.s112),
         )
     }
 }

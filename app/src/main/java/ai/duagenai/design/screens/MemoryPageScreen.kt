@@ -253,7 +253,7 @@ fun MemoryPageScreen(
                         DuaTextField(
                             value = topic,
                             onValueChange = { if (!readOnly) topic = it.take(MemoryPageRules.TOPIC_MAX) },
-                            readOnly = readOnly,
+                            enabled = !readOnly,
                             singleLine = true,
                             label = { Text(stringResource(R.string.memory_page_topic_label)) },
                             modifier = Modifier
@@ -263,7 +263,7 @@ fun MemoryPageScreen(
                         DuaTextField(
                             value = tagsText,
                             onValueChange = { if (!readOnly) tagsText = it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2)) },
-                            readOnly = readOnly,
+                            enabled = !readOnly,
                             singleLine = true,
                             isError = parsedTags == null,
                             label = { Text(stringResource(R.string.memory_page_tags_label)) },
@@ -295,7 +295,7 @@ fun MemoryPageScreen(
                         DuaTextField(
                             value = body,
                             onValueChange = { if (!readOnly) body = it.take(MemoryPageRules.BODY_MAX) },
-                            readOnly = readOnly,
+                            enabled = !readOnly,
                             minLines = 10,
                             label = { Text(stringResource(R.string.memory_page_body_label)) },
                             supportingText = {
@@ -310,7 +310,6 @@ fun MemoryPageScreen(
                 }
             }
         }
-    }
     if (confirmDelete && onDelete != null) {
         DuaAlertDialog(
             onDismissRequest = { confirmDelete = false },

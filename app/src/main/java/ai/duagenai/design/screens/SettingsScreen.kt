@@ -229,7 +229,7 @@ fun SettingsScreen(
     onReplayOnboarding: (() -> Unit)? = null,
     onDeleteAccount: (() -> Unit)? = null,
     taskCompletionAlerts: Boolean = true,
-    onToggleTaskCompletionAlerts: ((Boolean) -> Unit)? = null,
+    onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -462,6 +462,7 @@ fun SettingsScreen(
                             SettingsRow(
                                 title = stringResource(R.string.settings_replay_onboarding_title),
                                 subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
+                                icon = Icons.Outlined.Info,
                                 onClick = onReplayOnboarding,
                                 position = SegmentedItemPosition.Single,
                                 modifier = Modifier.testTag("settings_replay_onboarding_row"),
