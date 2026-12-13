@@ -36,7 +36,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.WindowInsets
@@ -394,7 +394,7 @@ fun ArtifactsScreen(
                 val enqueued = runCatching {
                     val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
                     if (dm != null) {
-                        val req = DownloadManager.Request(Uri.parse(url))
+                        val req = DownloadManager.Request(url.toUri())
                             .setTitle(item.title)
                             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                         dm.enqueue(req)

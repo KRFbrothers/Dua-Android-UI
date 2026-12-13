@@ -400,7 +400,6 @@
     <string name="artifacts_filter_by_type">Filter by type</string>
     <string name="artifacts_open_in_new_tab">Open in new tab</string>
     <string name="artifacts_no_link">No link for this artifact</string>
-    <string name="artifacts_share_unavailable">Not available in this build</string>
     <string name="action_delete">Delete</string>
     <string name="artifacts_no_match">Koi %1$s artifact nahi mila</string>
     <string name="artifacts_clear_filter">Filter hata kar saari artifacts dekhein.</string>
@@ -1296,7 +1295,6 @@
     <string name="chat_search_next_cd">Next match</string>
     <string name="chat_search_close_cd">Close search</string>
     <string name="search_scope_messages">Messages</string>
-    <string name="chat_feedback_prompt">Was this helpful?</string>
     <string name="chat_feedback_up_cd">Helpful</string>
     <string name="chat_feedback_down_cd">Not helpful</string>
     <string name="chat_feedback_regen_cd">Regenerate reply</string>
@@ -1320,7 +1318,6 @@
     <string name="friends_dm_failed">Could not open direct chat.</string>
     <string name="friends_sign_in">Sign in to message friends in your circle.</string>
     <string name="me_contacts_friends">My Friends</string>
-    <string name="memory_create_cd">Create memory page</string>
     <string name="memory_create_title">New memory page</string>
     <string name="memory_create_title_label">Title</string>
     <string name="memory_create_topic_label">Topic (optional)</string>
@@ -1329,7 +1326,6 @@
     <string name="memory_create_failed">Could not save memory page.</string>
     <string name="memory_readonly_note">Auto-updated by Dua AI (read-only)</string>
     <string name="memory_export_action">Export</string>
-    <string name="memory_export_failed">Could not export memory page.</string>
     <string name="settings_delete_account_title">Delete Account</string>
     <string name="settings_delete_account_subtitle">Permanently delete your account and all data</string>
     <string name="settings_delete_account_confirm_title">Delete your account permanently?</string>
@@ -1339,7 +1335,6 @@
     <string name="settings_delete_account_failed">Could not delete account. Check your connection or server settings.</string>
     <string name="settings_replay_onboarding_title">Replay Onboarding Guide</string>
     <string name="settings_replay_onboarding_subtitle">Watch the welcome tour again</string>
-    <string name="create_video_prompt_hint">Describe the video clip you want Dua to generate\u2026</string>
     <string name="create_video_generate">Generate video</string>
     <string name="create_video_generating">Generating video\u2026</string>
     <string name="create_video_ready">Video ready</string>
@@ -1348,7 +1343,6 @@
     <string name="artifacts_action_download">Download</string>
     <string name="artifacts_download_started">Download started</string>
     <string name="artifacts_download_failed">No downloadable file for this artifact.</string>
-    <string name="artifacts_share_text">Check out \u201c%1$s\u201d from Dua Gen AI</string>
     <string name="memory_deleted_toast">Memory page deleted</string>
     <string name="memory_undo_failed_toast">Could not undo memory delete</string>
 </resources>

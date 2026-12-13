@@ -46,7 +46,6 @@ import ai.duagenai.design.screens.SearchScope
 import ai.duagenai.design.screens.searchScopes
 import ai.duagenai.design.screens.SearchScreen
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -320,7 +319,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val threads = transcriptStore?.threads?.collectAsState()?.value.orEmpty()
+        val threads = transcriptStore?.threads?.collectAsStateWithLifecycle()?.value.orEmpty()
         var remoteConversations by remember { mutableStateOf<List<ai.duagenai.design.data.ConversationItem>>(emptyList()) }
         var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
         val conversations = remember(homeState.conversations, remoteConversations) {
