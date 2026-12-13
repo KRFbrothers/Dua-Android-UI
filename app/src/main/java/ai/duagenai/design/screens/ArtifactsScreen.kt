@@ -132,6 +132,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -1036,7 +1037,7 @@ private fun ArtifactPaneToggle(
         if (pane == ArtifactPane.Memory && memoryUnreadCount > 0) {
             DuaSegment(
                 label = stringResource(R.string.artifacts_pane_memory_unread, label, memoryUnreadCount),
-                contentDescription = stringResource(R.string.artifacts_pane_memory_unread_cd, label, memoryUnreadCount),
+                contentDescription = pluralStringResource(R.plurals.artifacts_pane_memory_unread_cd, memoryUnreadCount, label, memoryUnreadCount),
             )
         } else {
             DuaSegment(label = label)
