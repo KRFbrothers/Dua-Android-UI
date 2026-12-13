@@ -84,6 +84,11 @@ data class ChatUiState(
     val audioTranscripts: Map<String, String> = emptyMap(),
     val transcribingAudioPaths: Set<String> = emptySet(),
     val voiceNoteUploading: Boolean = false,
+    /** Pinned messages in this conversation, newest pin first. */
+    val pinnedMessages: List<SavedMessage> = emptyList(),
+    val pinBusyIds: Set<String> = emptySet(),
+    /** Available conversations to forward messages to. */
+    val forwardTargets: List<ai.duagenai.design.data.ConversationItem> = emptyList(),
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming

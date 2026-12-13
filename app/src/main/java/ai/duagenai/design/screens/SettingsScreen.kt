@@ -76,10 +76,12 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Visibility
@@ -1955,6 +1957,12 @@ fun ProfileScreen(
     onSaveUsername: (String) -> Unit = {},
     onSavePhone: (String) -> Unit = {},
     onSaveLinks: (String) -> Unit = {},
+    location: String = "",
+    gender: String = "",
+    tags: String = "",
+    onSaveLocation: (String) -> Unit = {},
+    onSaveGender: (String) -> Unit = {},
+    onSaveTags: (String) -> Unit = {},
     /** Drives the plan pill only (FREE vs PRO). Sign in lives on Settings. */
     signedIn: Boolean = false,
     chatCount: Int = 128,
@@ -2130,6 +2138,27 @@ fun ProfileScreen(
                         subtitle = links.ifBlank { notSet },
                         icon = Icons.Outlined.Link,
                         onClick = { editing = "links" },
+                        position = SegmentedItemPosition.Middle,
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.profile_field_location),
+                        subtitle = location.ifBlank { notSet },
+                        icon = Icons.Outlined.Place,
+                        onClick = { editing = "location" },
+                        position = SegmentedItemPosition.Middle,
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.profile_field_gender),
+                        subtitle = gender.ifBlank { notSet },
+                        icon = Icons.Outlined.Person,
+                        onClick = { editing = "gender" },
+                        position = SegmentedItemPosition.Middle,
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.profile_field_tags),
+                        subtitle = tags.ifBlank { stringResource(R.string.profile_tags_hint) },
+                        icon = Icons.Outlined.Label,
+                        onClick = { editing = "tags" },
                         position = SegmentedItemPosition.Last,
                     )
                 }
@@ -2201,6 +2230,18 @@ fun ProfileScreen(
             "links" -> FieldEdit(
                 stringResource(R.string.profile_field_links), links,
                 KeyboardType.Uri, onSaveLinks,
+            )
+            "location" -> FieldEdit(
+                stringResource(R.string.profile_field_location), location,
+                KeyboardType.Text, onSaveLocation,
+            )
+            "gender" -> FieldEdit(
+                stringResource(R.string.profile_field_gender), gender,
+                KeyboardType.Text, onSaveGender,
+            )
+            "tags" -> FieldEdit(
+                stringResource(R.string.profile_field_tags), tags,
+                KeyboardType.Text, onSaveTags,
             )
             else -> FieldEdit(
                 stringResource(R.string.profile_field_name), displayName,

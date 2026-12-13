@@ -11,6 +11,7 @@ import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.InMemoryConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.PendingAgentApproval
@@ -991,5 +992,311 @@ class ChatViewModelTest {
 
         gate.complete("done")
         advanceUntilIdle()
+    }
+
+    @Test
+    fun `togglePinMessage pins and unpins server message and updates pinnedMessages`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111111"
+        val store = ChatTranscriptStore()
+        val msg = SavedMessage(
+            who = SavedMessage.AGENT,
+            text = "Key decision",
+            time = "Now",
+            serverId = "22222222-2222-4222-8222-222222222222",
+        )
+        store.append("conv-$convId", msg)
+        val convSource = InMemoryConversationsDataSource()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-pin-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.togglePinMessage(msg, "pin failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf("22222222-2222-4222-8222-222222222222"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+        assertTrue(vm.uiState.value.messages.single().pinned)
+
+        vm.togglePinMessage(vm.uiState.value.messages.single(), "pin failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.pinnedMessages.isEmpty())
+        assertFalse(vm.uiState.value.messages.single().pinned)
+    }
+
+    @Test
+    fun `deleteMessage removes server message from store and pinned list`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111112"
+        val msgId = "22222222-2222-4222-8222-222222222223"
+        val store = ChatTranscriptStore()
+        val msg = SavedMessage(who = SavedMessage.USER, text = "Delete me", time = "Now", serverId = msgId, pinned = true)
+        store.append("conv-$convId", msg)
+        val convSource = InMemoryConversationsDataSource()
+        convSource.pinMessage(convId, msgId, true)
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.deleteMessage(msg, "delete failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.messages.isEmpty())
+        assertTrue(vm.uiState.value.pinnedMessages.isEmpty())
+    }
+
+    @Test
+    fun `saveMessagesToSpace persists artifact and emits confirmation snackbar`() = runTest(dispatcher) {
+        val artifacts = InMemoryArtifactsDataSource()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "chat_space", chatTitle = "Planner"),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                    artifactsDataSource = artifacts,
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-space-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.saveMessagesToSpace(
+            msgs = listOf(SavedMessage(SavedMessage.AGENT, "# Launch Checklist\nShip Phase 2B", "Now")),
+            savedMsg = "Saved to Space",
+            failedMsg = "Save failed",
+        )
+        advanceUntilIdle()
+
+        val saved = artifacts.fetch()
+        assertEquals(1, saved.size)
+        assertEquals("Launch Checklist", saved.single().title)
+        assertEquals("document", saved.single().kind)
+        assertEquals(ChatUiEvent.ShowSnackbar("Saved to Space"), vm.events.first())
+    }
+
+    @Test
+    fun `loadForwardTargets filters active thread and forwardMessages posts to destination`() = runTest(dispatcher) {
+        val activeConv = "11111111-1111-4111-8111-111111111113"
+        val targetConv = "33333333-3333-4333-8333-333333333333"
+        val convSource = InMemoryConversationsDataSource(
+            seed = listOf(
+                ConversationItem(id = activeConv, title = "Current"),
+                ConversationItem(id = targetConv, title = "Project Team"),
+            ),
+        )
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$activeConv", chatTitle = "Current", conversationId = activeConv),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-fwd-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.loadForwardTargets()
+        advanceUntilIdle()
+
+        assertEquals(listOf(targetConv), vm.uiState.value.forwardTargets.map { it.id })
+
+        vm.forwardMessages(
+            targetConversationId = targetConv,
+            msgs = listOf(SavedMessage(SavedMessage.AGENT, "Forwarded note", "Now")),
+            sentMsg = "Forwarded",
+            failedMsg = "Forward failed",
+        )
+        advanceUntilIdle()
+
+        assertEquals("Forwarded note", convSource.fetchMessages(targetConv).single().text)
+        assertEquals(ChatUiEvent.ShowSnackbar("Forwarded"), vm.events.first())
+    }
+
+    @Test
+    fun `refreshFromRealtime syncs remote messages and pinned flags`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111114"
+        val convSource = InMemoryConversationsDataSource()
+        val initial = convSource.postConversationMessage(convId, "Initial")
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-rt-${created++}", ChatViewModel::class.java]
+        vm.start(emptySet())
+        advanceUntilIdle()
+
+        val posted = convSource.postConversationMessage(convId, "Live update")
+        convSource.pinMessage(convId, posted.serverId!!, true)
+        vm.refreshFromRealtime(convId)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Initial", "Live update"), vm.uiState.value.messages.map { it.text })
+        assertEquals(listOf(posted.serverId), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+        assertFalse(vm.uiState.value.messages.first { it.serverId == initial.serverId }.pinned)
+        assertTrue(vm.uiState.value.messages.first { it.serverId == posted.serverId }.pinned)
+    }
+
+    @Test
+    fun `reopening already-loaded thread refreshes pin flags from server`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111115"
+        val convSource = InMemoryConversationsDataSource()
+        val msgA = convSource.postConversationMessage(convId, "First message")
+        val msgB = convSource.postConversationMessage(convId, "Second message")
+        convSource.pinMessage(convId, msgB.serverId!!, true)
+
+        val store = ChatTranscriptStore()
+        // Cached thread still holds stale pinned flags (A=true, B=false).
+        store.append(convId, msgA.copy(pinned = true))
+        store.append(convId, msgB.copy(pinned = false))
+
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-reopen-${created++}", ChatViewModel::class.java]
+        vm.start(emptySet())
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.messages.first { it.serverId == msgA.serverId }.pinned)
+        assertTrue(vm.uiState.value.messages.first { it.serverId == msgB.serverId }.pinned)
+        assertEquals(listOf(msgB.serverId), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+    }
+
+    @Test
+    fun `signed-in deleteMessage without serverId backfills via mergeServerMessageIds before server delete`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111116"
+        val convSource = InMemoryConversationsDataSource()
+        convSource.postConversationMessage(convId, "Hello server")
+
+        val store = ChatTranscriptStore()
+        val localMsg = SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now", serverId = null)
+        store.append("conv-$convId", localMsg)
+
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-backfill-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.deleteMessage(localMsg, "delete failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.messages.isEmpty())
+        assertTrue(convSource.fetchMessages(convId).isEmpty())
+    }
+
+    @Test
+    fun `signed-in deleteMessage keeps message and shows error when serverId or conversationId unavailable`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111117"
+        val convSource = InMemoryConversationsDataSource()
+        val store = ChatTranscriptStore()
+        val unsynced = SavedMessage(who = SavedMessage.USER, text = "Only local text", time = "Now", serverId = null)
+        store.append("conv-$convId", unsynced)
+
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-fail-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.deleteMessage(unsynced, "delete failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf(unsynced), vm.uiState.value.messages)
+        assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), vm.events.first())
+
+        // Also signed-in without a server conversationId: keeps message and surfaces error.
+        val noConvStore = ChatTranscriptStore()
+        noConvStore.append("chat_no_conv", unsynced)
+        val noConvFactory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "chat_no_conv", chatTitle = "Planner", conversationId = null),
+                    transcriptStore = noConvStore,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val noConvVm = ViewModelProvider(viewModelStore, noConvFactory)["vm-del-noconv-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        noConvVm.deleteMessage(unsynced, "delete failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf(unsynced), noConvVm.uiState.value.messages)
+        assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), noConvVm.events.first())
     }
 }

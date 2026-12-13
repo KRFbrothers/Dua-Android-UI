@@ -151,11 +151,55 @@ class ChatTranscriptStore : ViewModel() {
         }
     }
 
+    /** Syncs fresh server messages from Supabase Realtime into [chatId], appending new server rows. */
+    fun mergeRealtimeMessages(chatId: String, fetched: List<SavedMessage>) {
+        if (fetched.isEmpty()) return
+        mergeServerMessageIds(chatId, fetched)
+        _threads.update { current ->
+            val existing = current[chatId].orEmpty()
+            if (existing.isEmpty()) return@update current + (chatId to fetched)
+            val seenIds = existing.mapNotNull { it.serverId }.toSet()
+            val additions = fetched.filter { msg ->
+                val id = msg.serverId
+                !id.isNullOrBlank() && id !in seenIds
+            }
+            if (additions.isEmpty()) current else current + (chatId to (existing + additions))
+        }
+    }
+
     /** Appends one message to [chatId]. */
     fun append(chatId: String, message: SavedMessage) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
             current + (chatId to (existing + message))
+        }
+    }
+
+    /** Removes a message from [chatId], matching [target.serverId] or object equality. */
+    fun removeMessage(chatId: String, target: SavedMessage) {
+        _threads.update { current ->
+            val existing = current[chatId] ?: return@update current
+            val updated = existing.filterNot { row ->
+                if (!target.serverId.isNullOrBlank()) row.serverId == target.serverId
+                else row == target
+            }
+            if (updated.size == existing.size) current else current + (chatId to updated)
+        }
+    }
+
+    /** Marks one server message [messageId] in [chatId] as pinned/unpinned. */
+    fun setMessagePinned(chatId: String, messageId: String, pinned: Boolean) {
+        if (messageId.isBlank()) return
+        _threads.update { current ->
+            val existing = current[chatId] ?: return@update current
+            var changed = false
+            val updated = existing.map { row ->
+                if (row.serverId == messageId && row.pinned != pinned) {
+                    changed = true
+                    row.copy(pinned = pinned)
+                } else row
+            }
+            if (changed) current + (chatId to updated) else current
         }
     }
 

@@ -6,16 +6,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import ai.duagenai.design.DuaGenAIApplication
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ai.duagenai.design.screens.OnboardingScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.core.notifications.NotificationSyncWorker
 import ai.duagenai.design.data.SettingsStore
@@ -53,7 +60,37 @@ class MainActivity : ComponentActivity() {
         splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
         setContent {
             val context = LocalContext.current
+            val appContainer = remember(context) {
+                (context.applicationContext as? DuaGenAIApplication)?.containerOrNull
+            }
             val settings = remember(context) { SettingsStore(context.applicationContext) }
+            val lifecycleOwner = LocalLifecycleOwner.current
+            LaunchedEffect(appContainer, lifecycleOwner) {
+                val container = appContainer ?: return@LaunchedEffect
+                var wentToBackground = false
+                try {
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        if (wentToBackground) {
+                            wentToBackground = false
+                            container.notifyForegroundResume()
+                        }
+                        try {
+                            TokenStore.session.collect { token ->
+                                container.syncRealtimeConnection(token)
+                            }
+                        } finally {
+                            wentToBackground = true
+                            withContext(NonCancellable) {
+                                container.syncRealtimeConnection(null)
+                            }
+                        }
+                    }
+                } finally {
+                    withContext(NonCancellable) {
+                        container.syncRealtimeConnection(null)
+                    }
+                }
+            }
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(ThemeMode.System)
             val isDark = when (themeMode) {
                 ThemeMode.Light -> false

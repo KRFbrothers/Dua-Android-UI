@@ -167,6 +167,16 @@ fun ChatRoute(
         factory = factory,
         extras = extras,
     )
+    val realtimeEvents = remember(context) {
+        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.realtimeEvents
+    }
+    LaunchedEffect(realtimeEvents, viewModel) {
+        realtimeEvents?.collect { event ->
+            if (event.table == "dua_messages") {
+                viewModel.refreshFromRealtime(event.conversationId)
+            }
+        }
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // The reply language is chosen on the agent's profile (Chat info) and kept in Settings.
     LaunchedEffect(replyLanguage) { viewModel.selectReplyLanguage(replyLanguage) }
@@ -262,5 +272,10 @@ fun ChatRoute(
         },
         onTranscribeVoiceNote = viewModel::transcribeVoiceNote,
         onResolveAudioSource = viewModel::resolvePlayableAudioSource,
+        onTogglePinMessage = viewModel::togglePinMessage,
+        onDeleteMessage = viewModel::deleteMessage,
+        onSaveMessagesToSpace = viewModel::saveMessagesToSpace,
+        onLoadForwardTargets = viewModel::loadForwardTargets,
+        onForwardMessages = viewModel::forwardMessages,
     )
 }

@@ -6,6 +6,7 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.RealtimeTableEvent
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteAgentsDataSource
 import ai.duagenai.design.data.RemoteArtifactsDataSource
@@ -14,7 +15,17 @@ import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.data.SupabaseRealtimeClient
 import ai.duagenai.design.data.TokenStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.chat.ChatViewModel
@@ -56,6 +67,15 @@ interface AppContainer {
      */
     val accountDataSource: RemoteAccountDataSource
 
+    /** Live Supabase Realtime row changes (artifacts, conversations, messages) while signed in. */
+    val realtimeEvents: Flow<RealtimeTableEvent> get() = emptyFlow()
+
+    /** Connects or disconnects Supabase Realtime for the current session token. */
+    suspend fun syncRealtimeConnection(token: String?) {}
+
+    /** Emits a foreground refresh signal so open screens catch events missed in background. */
+    fun notifyForegroundResume() {}
+
     /** Factory for feature ViewModels; Phase 2+ registers its ViewModels here. */
     val viewModelFactory: ViewModelProvider.Factory
 }
@@ -75,6 +95,49 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val accountDataSource: RemoteAccountDataSource by lazy { RemoteAccountDataSource() }
+
+    private val realtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val realtimeClient by lazy { SupabaseRealtimeClient() }
+    private val _realtimeEvents = MutableSharedFlow<RealtimeTableEvent>(extraBufferCapacity = 32)
+    override val realtimeEvents: Flow<RealtimeTableEvent> = _realtimeEvents.asSharedFlow()
+
+    override suspend fun syncRealtimeConnection(token: String?) {
+        if (token.isNullOrBlank()) {
+            realtimeClient.disconnect()
+            return
+        }
+        try {
+            val snapshot = accountDataSource.fetchSessionSnapshot()
+            val rt = snapshot.realtime
+            if (!rt.enabled || rt.url.isBlank() || rt.anonKey.isBlank() || rt.tables.isEmpty()) {
+                realtimeClient.disconnect()
+                return
+            }
+            realtimeClient.connect(rt.url, rt.anonKey, token, rt.tables) { event ->
+                _realtimeEvents.tryEmit(event)
+                when (event.table) {
+                    "dua_artifacts", "dua_artifact_versions" -> realtimeScope.launch {
+                        runCatching { artifactsRepository.load() }
+                    }
+                    "dua_conversations" -> realtimeScope.launch {
+                        runCatching { conversationsRepository.load() }
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Keep polling fallback cleanly when Realtime handshake config is unreachable.
+        }
+    }
+
+    override fun notifyForegroundResume() {
+        if (TokenStore.token.isNullOrBlank()) return
+        _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_messages", eventType = "SYNC"))
+        _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_artifacts", eventType = "SYNC"))
+        realtimeScope.launch { runCatching { artifactsRepository.load() } }
+        realtimeScope.launch { runCatching { conversationsRepository.load() } }
+    }
 
     /** The repositories built for one session token (null = signed out). */
     private class SessionRepositories(signedIn: Boolean) {

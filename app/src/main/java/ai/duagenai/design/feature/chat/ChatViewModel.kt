@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.chat
 
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.data.CONTEXT_ACTION_REMEMBER
 import ai.duagenai.design.data.ChatDataSource
@@ -14,6 +16,7 @@ import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.PendingAgentApproval
+import ai.duagenai.design.data.RemoteArtifactsDataSource
 import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
@@ -160,6 +163,7 @@ class ChatViewModel(
     private val liveUpdateHandler: AgentLiveUpdateHandler? = null,
     private val tasksDataSource: RemoteTasksDataSource = RemoteTasksDataSource(),
     private val filesDataSource: RemoteFilesDataSource = RemoteFilesDataSource(),
+    private val artifactsDataSource: ArtifactsDataSource? = null,
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -592,11 +596,22 @@ class ChatViewModel(
             _uiState.update { it.copy(isLoadingHistory = true) }
             try {
                 val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
+                val pins = runCatching {
+                    withContext(ioDispatcher) { conversations().fetchPinnedMessages(serverId) }
+                }.getOrDefault(emptyList())
+                val pinIds = pins.mapNotNull { it.serverId }.toSet()
+                val enriched = if (pinIds.isEmpty()) saved else saved.map { msg ->
+                    if (msg.serverId != null && msg.serverId in pinIds) msg.copy(pinned = true) else msg
+                }
                 onFetched(serverId)
                 // Not `ensure`: the thread was already seeded, so `ensure`
                 // would drop the fetched history.
-                if (saved.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, saved)
+                if (enriched.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, enriched)
+                saved.forEach { msg ->
+                    msg.serverId?.let { id -> transcriptStore.setMessagePinned(chatId, id, id in pinIds) }
+                }
                 syncMessages()
+                _uiState.update { it.copy(pinnedMessages = pins) }
                 val latestAgentMsgId = saved.lastOrNull { it.who == SavedMessage.AGENT }?.serverId
                 if (!latestAgentMsgId.isNullOrBlank()) {
                     val existingRating = runCatching {
@@ -1153,6 +1168,215 @@ class ChatViewModel(
         val bucketPath = uploadedAudioMeta[audioPath]?.first ?: audioPath
         if (sessionToken() == null || !bucketPath.contains('/')) return null
         return runCatching { withContext(ioDispatcher) { filesDataSource.signedDownloadUrl(bucketPath) } }.getOrNull()
+    }
+
+    private fun activeServerConversationId(): String? =
+        serverConversationId(chatId) ?: savedConversationId ?: conversationId
+
+    /** Reloads server messages & pins when a Supabase Realtime event arrives for this thread. */
+    fun refreshFromRealtime(targetConversationId: String?) {
+        val convId = activeServerConversationId() ?: return
+        if (!targetConversationId.isNullOrBlank() && !targetConversationId.equals(convId, ignoreCase = true)) return
+        if (sessionToken() == null || _uiState.value.isStreaming) return
+        viewModelScope.launch {
+            try {
+                val remote = withContext(ioDispatcher) { conversations().fetchMessages(convId) }
+                val pins = runCatching {
+                    withContext(ioDispatcher) { conversations().fetchPinnedMessages(convId) }
+                }.getOrNull()
+                transcriptStore.mergeRealtimeMessages(chatId, remote)
+                if (pins != null) {
+                    val pinIds = pins.mapNotNull { it.serverId }.toSet()
+                    remote.forEach { r ->
+                        r.serverId?.let { id -> transcriptStore.setMessagePinned(chatId, id, id in pinIds) }
+                    }
+                    _uiState.update { it.copy(pinnedMessages = pins) }
+                }
+                syncMessages()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
+    fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) {
+        val convId = activeServerConversationId()
+        val msgId = msg.serverId
+        if (convId.isNullOrBlank() || msgId.isNullOrBlank()) {
+            if (pinFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(pinFailedMsg))
+            return
+        }
+        val targetPinned = !msg.pinned && _uiState.value.pinnedMessages.none { it.serverId == msgId }
+        _uiState.update { it.copy(pinBusyIds = it.pinBusyIds + msgId) }
+        viewModelScope.launch {
+            try {
+                withContext(ioDispatcher) { conversations().pinMessage(convId, msgId, targetPinned) }
+                transcriptStore.setMessagePinned(chatId, msgId, targetPinned)
+                syncMessages()
+                _uiState.update { state ->
+                    val nextPins = if (targetPinned) {
+                        listOf(msg.copy(pinned = true)) + state.pinnedMessages.filterNot { it.serverId == msgId }
+                    } else {
+                        state.pinnedMessages.filterNot { it.serverId == msgId }
+                    }
+                    state.copy(pinnedMessages = nextPins)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: pinFailedMsg
+                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
+            } finally {
+                _uiState.update { it.copy(pinBusyIds = it.pinBusyIds - msgId) }
+            }
+        }
+    }
+
+    /** Deletes a message from this conversation (`DELETE /api/conversations/:id/messages/:msgId`). */
+    fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) {
+        if (sessionToken() == null) {
+            transcriptStore.removeMessage(chatId, msg)
+            syncMessages()
+            return
+        }
+        val convId = activeServerConversationId()
+        if (convId.isNullOrBlank()) {
+            if (deleteFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(deleteFailedMsg))
+            return
+        }
+        viewModelScope.launch {
+            try {
+                var msgId = msg.serverId?.takeIf { it.isNotBlank() }
+                if (msgId == null) {
+                    val threadBefore = transcriptStore.threads.value[chatId].orEmpty()
+                    val indexBefore = threadBefore.indexOfFirst { it == msg }
+                    val remote = withContext(ioDispatcher) { conversations().fetchMessages(convId) }
+                    transcriptStore.mergeServerMessageIds(chatId, remote)
+                    syncMessages()
+                    val updatedThread = transcriptStore.threads.value[chatId].orEmpty()
+                    msgId = if (indexBefore in updatedThread.indices) {
+                        updatedThread[indexBefore].serverId?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
+                    } ?: updatedThread.firstOrNull { row ->
+                        !row.serverId.isNullOrBlank() &&
+                            row.who == msg.who &&
+                            row.text.trim() == msg.text.trim()
+                    }?.serverId
+                }
+                if (msgId.isNullOrBlank()) {
+                    if (deleteFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(deleteFailedMsg))
+                    return@launch
+                }
+                withContext(ioDispatcher) { conversations().deleteMessage(convId, msgId) }
+                transcriptStore.removeMessage(chatId, msg.copy(serverId = msgId))
+                _uiState.update { state ->
+                    state.copy(pinnedMessages = state.pinnedMessages.filterNot { it.serverId == msgId })
+                }
+                syncMessages()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: deleteFailedMsg
+                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
+            }
+        }
+    }
+
+    /** Saves one or more messages into Space as a document artifact (`POST /api/artifacts`). */
+    fun saveMessagesToSpace(msgs: List<SavedMessage>, savedMsg: String, failedMsg: String) {
+        val content = msgs.joinToString("\n\n") { it.text.trim() }.trim()
+        if (content.isEmpty()) return
+        val source = artifactsDataSource ?: if (sessionToken() != null) RemoteArtifactsDataSource() else null
+        if (source == null) {
+            if (failedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(failedMsg))
+            return
+        }
+        val title = content.lineSequence().firstOrNull()?.trim().orEmpty()
+            .removePrefix("#").trim().take(60).ifBlank { chatTitle }
+        viewModelScope.launch {
+            try {
+                val bytes = content.toByteArray()
+                var filePath: String? = null
+                var mimeType: String? = null
+                if (artifactsDataSource == null && sessionToken() != null) {
+                    val safeName = title.lowercase()
+                        .replace(Regex("[^a-z0-9]+"), "-")
+                        .trim('-')
+                        .ifBlank { "chat-note" } + ".md"
+                    val signed = withContext(ioDispatcher) {
+                        val s = filesDataSource.signUpload(safeName, "text/markdown", bytes.size.toLong())
+                        filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
+                        s
+                    }
+                    filePath = signed.path
+                    mimeType = signed.mimeType.ifBlank { "text/markdown" }
+                }
+                val item = ArtifactItem(
+                    id = "art_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24),
+                    title = title,
+                    type = "Document",
+                    timestamp = "Just now",
+                    sizeBytes = bytes.size.toLong(),
+                    kind = "document",
+                    source = "chat",
+                    conversationId = activeServerConversationId(),
+                    filePath = filePath,
+                    mimeType = mimeType,
+                    preview = content.take(280),
+                )
+                withContext(ioDispatcher) { source.add(item) }
+                if (savedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(savedMsg))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMsg
+                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
+            }
+        }
+    }
+
+    /** Loads target conversations for the Forward picker (`GET /api/conversations`). */
+    fun loadForwardTargets() {
+        val activeId = activeServerConversationId()
+        viewModelScope.launch {
+            try {
+                val targets = withContext(ioDispatcher) { conversations().fetch(null) }
+                    .filter { serverConversationId(it.id) != activeId && it.id != chatId }
+                _uiState.update { it.copy(forwardTargets = targets) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Forwards selected message text into [targetConversationId] (`POST /api/conversations/:id/messages`). */
+    fun forwardMessages(
+        targetConversationId: String,
+        msgs: List<SavedMessage>,
+        sentMsg: String,
+        failedMsg: String,
+    ) {
+        val content = msgs.joinToString("\n\n") { it.text.trim() }.trim().take(4_000)
+        if (content.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                val posted = withContext(ioDispatcher) { conversations().postConversationMessage(targetConversationId, content) }
+                if (posted != null) {
+                    if (sentMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(sentMsg))
+                } else {
+                    if (failedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(failedMsg))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMsg
+                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
+            }
+        }
     }
 
     companion object {

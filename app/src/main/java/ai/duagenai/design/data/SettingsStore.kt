@@ -83,6 +83,9 @@ interface SettingsRepository {
     val profileUsername: Flow<String>
     val profilePhone: Flow<String>
     val profileLinks: Flow<String>
+    val profileLocation: Flow<String> get() = flowOf("")
+    val profileGender: Flow<String> get() = flowOf("")
+    val profileTags: Flow<String> get() = flowOf("")
     val mutedAgents: Flow<Set<String>>
     val pinnedAgents: Flow<Set<String>>
     val postedNotificationIds: Flow<Set<String>>
@@ -95,6 +98,9 @@ interface SettingsRepository {
     suspend fun setProfileUsername(value: String)
     suspend fun setProfilePhone(value: String)
     suspend fun setProfileLinks(value: String)
+    suspend fun setProfileLocation(value: String) {}
+    suspend fun setProfileGender(value: String) {}
+    suspend fun setProfileTags(value: String) {}
     suspend fun saveProfilePhoto(bitmap: Bitmap): String
     suspend fun saveProfilePhotoFromUri(uri: Uri): String?
     suspend fun clearProfilePhoto()
@@ -125,6 +131,9 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     private val usernameKey = stringPreferencesKey("profile_username")
     private val phoneKey = stringPreferencesKey("profile_phone")
     private val linksKey = stringPreferencesKey("profile_links")
+    private val locationKey = stringPreferencesKey("profile_location")
+    private val genderKey = stringPreferencesKey("profile_gender")
+    private val tagsKey = stringPreferencesKey("profile_tags")
     private val photoVersionKey = longPreferencesKey("profile_photo_version")
     private val lookKey = stringPreferencesKey("profile_look")
     private val replyLanguageKey = stringPreferencesKey("reply_language")
@@ -267,11 +276,26 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         prefs[linksKey].orEmpty()
     }
 
+    override val profileLocation: Flow<String> = context.settingsDataStore.data.map { prefs ->
+        prefs[locationKey].orEmpty()
+    }
+
+    override val profileGender: Flow<String> = context.settingsDataStore.data.map { prefs ->
+        prefs[genderKey].orEmpty()
+    }
+
+    override val profileTags: Flow<String> = context.settingsDataStore.data.map { prefs ->
+        prefs[tagsKey].orEmpty()
+    }
+
     override suspend fun setProfileName(value: String) = setProfileField(nameKey, value)
     override suspend fun setProfileAbout(value: String) = setProfileField(aboutKey, value)
     override suspend fun setProfileUsername(value: String) = setProfileField(usernameKey, value)
     override suspend fun setProfilePhone(value: String) = setProfileField(phoneKey, value)
     override suspend fun setProfileLinks(value: String) = setProfileField(linksKey, value)
+    override suspend fun setProfileLocation(value: String) = setProfileField(locationKey, value)
+    override suspend fun setProfileGender(value: String) = setProfileField(genderKey, value)
+    override suspend fun setProfileTags(value: String) = setProfileField(tagsKey, value)
 
     private suspend fun setProfileField(key: Preferences.Key<String>, value: String) {
         context.settingsDataStore.edit { prefs ->

@@ -1,5 +1,9 @@
 package ai.duagenai.design.feature.settings
 
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SettingsRepository
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.screens.NotificationSetting
@@ -122,6 +126,60 @@ class SettingsViewModelTest {
         assertEquals(SettingsStore.CLEARED_STORAGE_USED_GB, vm.uiState.value.storageUsedGb, 0.0)
         assertEquals("0.4 GB of 15 GB", vm.uiState.value.storageLabel)
     }
+
+    @Test
+    fun profileFieldsHydrateFromRemoteAndSyncOnEdit() = runTest(dispatcher) {
+        ApiConfig.overrideBaseUrl = "https://api.example"
+        val requests = mutableListOf<Triple<String, String, String?>>()
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String {
+                requests += Triple(method, url, body)
+                return when {
+                    url.endsWith("/api/account/session") -> """
+                        {
+                          "user": {
+                            "id": "u-1",
+                            "displayName": "Dua Friend",
+                            "about": "Remote bio",
+                            "username": "duafriend",
+                            "location": "Mumbai",
+                            "gender": "Female",
+                            "tags": ["android", "ai"]
+                          }
+                        }
+                    """.trimIndent()
+                    url.endsWith("/api/account/profile") -> """{"user":{"id":"u-1","location":"Pune","tags":["kotlin","ui"]}}"""
+                    else -> """{"ok":true}"""
+                }
+            }
+        }
+        val remoteAccount = RemoteAccountDataSource(
+            client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
+            ioDispatcher = dispatcher,
+        )
+        val repo = FakeSettingsRepository()
+        val vm = SettingsViewModel(
+            initialSettings = repo,
+            initialAccount = remoteAccount,
+            initialIsSignedIn = { true },
+        )
+        advanceUntilIdle()
+
+        vm.hydrateRemoteProfile()
+        advanceUntilIdle()
+
+        assertEquals("Mumbai", vm.uiState.value.profileLocation)
+        assertEquals("Female", vm.uiState.value.profileGender)
+        assertEquals("android, ai", vm.uiState.value.profileTags)
+
+        vm.setProfileLocation("Pune", "sync failed")
+        vm.setProfileTags("kotlin, ui", "sync failed")
+        advanceUntilIdle()
+
+        assertEquals("Pune", repo.profileLocation.value)
+        assertEquals("kotlin, ui", repo.profileTags.value)
+        assertTrue(requests.any { it.first == "PUT" && it.second.endsWith("/api/account/profile") })
+    }
 }
 
 private class FakeSettingsRepository(
@@ -143,6 +201,9 @@ private class FakeSettingsRepository(
     override val profileUsername = MutableStateFlow("")
     override val profilePhone = MutableStateFlow("")
     override val profileLinks = MutableStateFlow("")
+    override val profileLocation = MutableStateFlow("")
+    override val profileGender = MutableStateFlow("")
+    override val profileTags = MutableStateFlow("")
     override val mutedAgents = MutableStateFlow<Set<String>>(emptySet())
     override val pinnedAgents = MutableStateFlow<Set<String>>(emptySet())
 
@@ -170,6 +231,9 @@ private class FakeSettingsRepository(
     override suspend fun setProfileUsername(value: String) { throwIfNeeded(); profileUsername.value = value }
     override suspend fun setProfilePhone(value: String) { throwIfNeeded(); profilePhone.value = value }
     override suspend fun setProfileLinks(value: String) { throwIfNeeded(); profileLinks.value = value }
+    override suspend fun setProfileLocation(value: String) { throwIfNeeded(); profileLocation.value = value }
+    override suspend fun setProfileGender(value: String) { throwIfNeeded(); profileGender.value = value }
+    override suspend fun setProfileTags(value: String) { throwIfNeeded(); profileTags.value = value }
     override suspend fun saveProfilePhoto(bitmap: Bitmap): String { throwIfNeeded(); return "/tmp/photo" }
     override suspend fun saveProfilePhotoFromUri(uri: Uri): String? {
         failPhoto?.let { failPhoto = null; throw it }

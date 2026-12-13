@@ -141,6 +141,7 @@ fun ProfileRoute(
     bottomBar: @Composable () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val syncFailedMessage = stringResource(R.string.profile_sync_failed)
     ProfileScreen(
         modifier = modifier,
         photoPath = uiState.profilePhotoPath,
@@ -150,15 +151,21 @@ fun ProfileRoute(
         username = uiState.profileUsername,
         phone = uiState.profilePhone,
         links = uiState.profileLinks,
+        location = uiState.profileLocation,
+        gender = uiState.profileGender,
+        tags = uiState.profileTags,
         onBack = onBack,
         onPhotoChosen = { bitmap: Bitmap -> viewModel.saveProfilePhoto(bitmap) },
         onPhotoUriChosen = { uri -> viewModel.saveProfilePhotoFromUri(uri) },
         onClearPhoto = viewModel::clearProfilePhoto,
         onSaveName = { value -> viewModel.setProfileName(value, nameSyncFailedMessage) },
-        onSaveAbout = viewModel::setProfileAbout,
-        onSaveUsername = viewModel::setProfileUsername,
-        onSavePhone = viewModel::setProfilePhone,
-        onSaveLinks = viewModel::setProfileLinks,
+        onSaveAbout = { value -> viewModel.setProfileAbout(value, syncFailedMessage) },
+        onSaveUsername = { value -> viewModel.setProfileUsername(value, syncFailedMessage) },
+        onSavePhone = { value -> viewModel.setProfilePhone(value, syncFailedMessage) },
+        onSaveLinks = { value -> viewModel.setProfileLinks(value, syncFailedMessage) },
+        onSaveLocation = { value -> viewModel.setProfileLocation(value, syncFailedMessage) },
+        onSaveGender = { value -> viewModel.setProfileGender(value, syncFailedMessage) },
+        onSaveTags = { value -> viewModel.setProfileTags(value, syncFailedMessage) },
         signedIn = uiState.signedIn,
         chatCount = chatCount,
         agentCount = agentCount,
