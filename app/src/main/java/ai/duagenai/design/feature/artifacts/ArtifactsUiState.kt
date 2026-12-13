@@ -1,9 +1,11 @@
 package ai.duagenai.design.feature.artifacts
 
 import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.PagingState
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.screens.ArtifactFilter
 import ai.duagenai.design.screens.ArtifactPane
+import ai.duagenai.design.screens.ArtifactSourceFilter
 import ai.duagenai.design.screens.ArtifactViewMode
 import ai.duagenai.design.screens.matchesArtifactQuery
 import androidx.compose.runtime.Immutable
@@ -32,7 +34,15 @@ data class ArtifactsUiState(
     val hasUnreadSpace: Boolean = false,
     /** True while a Space file upload is in progress. */
     val isUploading: Boolean = false,
-)
+    /** The Agent / User source filter (Space Phase 1). */
+    val sourceFilter: ArtifactSourceFilter = ArtifactSourceFilter.All,
+    /** The list's cursor state: more pages, a load-more in flight, or its inline error. */
+    val paging: PagingState = PagingState(),
+) {
+    /** How many filters are on, for the badge on the filter button. */
+    val activeFilterCount: Int
+        get() = (if (filter != ArtifactFilter.All) 1 else 0) + (if (sourceFilter != ArtifactSourceFilter.All) 1 else 0)
+}
 
 sealed interface ArtifactsUiEvent {
     data class Deleted(val message: String, val undoLabel: String = "Undo") : ArtifactsUiEvent
@@ -44,8 +54,11 @@ internal fun visibleArtifacts(
     query: String,
     filter: ArtifactFilter,
     bookmarkedIds: Set<String> = emptySet(),
+    sourceFilter: ArtifactSourceFilter = ArtifactSourceFilter.All,
 ): List<ArtifactItem> = artifacts.filter {
-    filter.matches(it, bookmarked = it.saved || it.id in bookmarkedIds) && matchesArtifactQuery(it, query)
+    filter.matches(it, bookmarked = it.saved || it.id in bookmarkedIds) &&
+        sourceFilter.matches(it) &&
+        matchesArtifactQuery(it, query)
 }
 
 /**

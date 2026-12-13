@@ -13,6 +13,7 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.screens.ArtifactFilter
+import ai.duagenai.design.screens.ArtifactSourceFilter
 import ai.duagenai.design.screens.readBoundedUploadBytes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -205,5 +206,53 @@ class ArtifactsV2ViewModelTest {
             ApiConfig.overrideBaseUrl = null
             TokenStore.clear()
         }
+    }
+
+
+    // ------------------------------------------------------------ Space Phase 1
+
+    /** A server that is there but failing (503): every update fails, retryably. */
+    private class FlakyUpdateSource(
+        private val inner: InMemoryArtifactsDataSource,
+    ) : ArtifactsDataSource by inner {
+        override suspend fun update(id: String, title: String?, saved: Boolean?): ArtifactItem =
+            throw ApiError(status = 503, retryable = true, userMessage = "Server busy.")
+    }
+
+    @Test
+    fun `a failed bookmark rolls back the optimistic flip and shows a snackbar`() = runTest(dispatcher) {
+        val repo = ArtifactsRepository(dataSource = FlakyUpdateSource(InMemoryArtifactsDataSource(seed = seed, loadDelayMs = 0)))
+        val vm = remember { ArtifactsViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        vm.toggleBookmark("old", syncFailedMessage = "Sirf phone par.", failedMessage = "Bookmark save nahi hua.")
+        advanceUntilIdle()
+        assertFalse("old" in vm.uiState.value.bookmarkedIds)
+        assertFalse(vm.uiState.value.artifacts.first { it.id == "old" }.saved)
+        assertEquals(ArtifactsUiEvent.ShowSnackbar("Bookmark save nahi hua."), vm.events.first())
+
+        // Removing a server bookmark that fails puts it back.
+        vm.toggleBookmark("doc", failedMessage = "Bookmark save nahi hua.")
+        advanceUntilIdle()
+        assertTrue("doc" in vm.uiState.value.bookmarkedIds)
+        assertTrue(vm.uiState.value.artifacts.first { it.id == "doc" }.saved)
+    }
+
+    @Test
+    fun `the source filter keeps Agent or User rows and counts as an active filter`() = runTest(dispatcher) {
+        val vm = remember { ArtifactsViewModel(initialRepository = ArtifactsRepository(seed = seed, loadDelayMs = 0)) }
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(0, vm.uiState.value.activeFilterCount)
+
+        vm.setSourceFilter(ArtifactSourceFilter.Agent)
+        assertEquals(listOf("web"), vm.uiState.value.visibleArtifacts.map { it.id })
+        assertEquals(1, vm.uiState.value.activeFilterCount)
+
+        vm.setSourceFilter(ArtifactSourceFilter.User)
+        vm.setFilter(ArtifactFilter.Document)
+        assertEquals(listOf("doc", "old"), vm.uiState.value.visibleArtifacts.map { it.id })
+        assertEquals(2, vm.uiState.value.activeFilterCount)
     }
 }

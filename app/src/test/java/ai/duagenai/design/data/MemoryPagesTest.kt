@@ -267,4 +267,91 @@ class MemoryPagesTest {
         assertEquals(WriteResult.Failure("Memory history yahan available nahi hai."), result)
         assertEquals(WriteResult.Failure("Memory history yahan available nahi hai."), repo.restoreVersion("m1", 1))
     }
+
+
+    // ------------------------------------------------------------ Space Phase 1
+
+    private fun pagedSource(server: FakeServer) = RemoteMemoryDataSource(
+        baseUrl = ApiConfig.url("/api/memories"),
+        client = JsonHttpClient(transport = server, tokenProvider = TokenStore.provider, retryPolicy = RetryPolicy.None),
+    )
+
+    private val unreadJson = """
+        {"memories":[
+          {"id":"m1","title":"One","summary":"s","timestamp":"","category":"Note","is_new":true,"importance":80,"readAt":null},
+          {"id":"m2","title":"Two","summary":"s","timestamp":"","category":"Note","is_new":true},
+          {"id":"m3","title":"Three","summary":"s","timestamp":"","category":"Note","is_new":false,"readAt":"2026-12-14T10:00:00Z"}
+        ],"has_more":false,"next_cursor":null,"unread_count":5}
+    """.trimIndent()
+
+    private fun memories(repo: MemoryRepository) = (repo.state.value as MemoryUiState.Loaded).memories
+
+    @Test
+    fun `a page reads is_new, importance, readAt and the server unread_count`() = runBlocking {
+        val server = FakeServer { unreadJson }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        repo.load()
+        assertEquals(5, repo.unreadCount.value)
+        val one = memories(repo).first { it.id == "m1" }
+        assertEquals(true, one.isNew)
+        assertEquals(80, one.importance)
+        assertNull(one.readAt)
+        assertEquals("2026-12-14T10:00:00Z", memories(repo).first { it.id == "m3" }.readAt)
+        assertTrue(server.calls.single().url.contains("limit=50"))
+
+        // An old row without read state keeps the time-based badge path.
+        val old = source(FakeServer { listJson }).fetch().first { it.id == "mem_old" }
+        assertNull(old.isNew)
+        assertEquals(50, old.importance)
+    }
+
+    @Test
+    fun `opening a memory posts read and the unread count drops at once`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.url.endsWith("/m1/read") -> """{"memory":{"id":"m1","title":"One","summary":"s","category":"Note","is_new":false,"readAt":"2026-12-14T11:00:00Z"}}"""
+                else -> unreadJson
+            }
+        }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        repo.load()
+        assertEquals(WriteResult.Success, repo.markRead("m1"))
+        assertEquals("POST", server.calls.last().method)
+        assertEquals("https://api.example/api/memories/m1/read", server.calls.last().url)
+        assertEquals(4, repo.unreadCount.value)
+        val one = memories(repo).first { it.id == "m1" }
+        assertEquals(false, one.isNew)
+        assertEquals("2026-12-14T11:00:00Z", one.readAt)
+
+        // Already read: no request, no change.
+        val calls = server.calls.size
+        repo.markRead("m3")
+        assertEquals(calls, server.calls.size)
+        assertEquals(4, repo.unreadCount.value)
+    }
+
+    @Test
+    fun `mark all read zeroes the count and a failure rolls it back`() = runBlocking {
+        var fail = false
+        val server = FakeServer { call ->
+            when {
+                call.url.endsWith("/read-all") -> if (fail) throw HttpStatusException(500) else """{"updated":5,"unread_count":0}"""
+                else -> unreadJson
+            }
+        }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        repo.load()
+
+        fail = true
+        val failed = repo.markAllRead()
+        assertTrue(failed is WriteResult.Failure)
+        assertEquals(5, repo.unreadCount.value)
+        assertEquals(listOf(true, true, false), memories(repo).map { it.isNew })
+
+        fail = false
+        assertEquals(WriteResult.Success, repo.markAllRead())
+        assertEquals("https://api.example/api/memories/read-all", server.calls.last().url)
+        assertEquals(0, repo.unreadCount.value)
+        assertTrue(memories(repo).none { it.isNew == true })
+    }
 }

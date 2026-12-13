@@ -254,5 +254,158 @@ class ArtifactsV2Test {
         assertEquals("audio/mp4", transcribePayload.getString("mimeType"))
         assertEquals(4L, transcribePayload.getLong("size"))
     }
-}
 
+
+    // ------------------------------------------------------------ Space Phase 1
+
+    private fun pagedSource(server: FakeServer) = RemoteArtifactsDataSource(
+        baseUrl = ApiConfig.url("/api/artifacts"),
+        client = JsonHttpClient(transport = server, tokenProvider = TokenStore.provider, retryPolicy = RetryPolicy.None),
+    )
+
+    private fun row(id: String) = """{"id":"$id","title":"T $id","type":"Document","timestamp":"","sizeBytes":1}"""
+
+    private val pageOne = """{"artifacts":[${row("a")},${row("b")}],"has_more":true,"next_cursor":"c2"}"""
+    private val pageTwo = """{"artifacts":[${row("b")},${row("c")}],"has_more":false,"next_cursor":null}"""
+
+    private fun ids(repo: ArtifactsRepository) = (repo.state.value as ArtifactsUiState.Loaded).artifacts.map { it.id }
+
+    @Test
+    fun `cursor pages append without duplicates and stop on the last page`() = runBlocking {
+        val server = FakeServer { call -> if (call.url.contains("cursor=c2")) pageTwo else pageOne }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+        assertEquals(listOf("a", "b"), ids(repo))
+        assertTrue(repo.paging.value.hasMore)
+        assertEquals("c2", repo.paging.value.nextCursor)
+        assertTrue(server.calls.first().url.contains("limit=20"))
+        assertFalse(server.calls.first().url.contains("cursor="))
+
+        repo.loadNextPage()
+        assertEquals(listOf("a", "b", "c"), ids(repo))
+        assertFalse(repo.paging.value.hasMore)
+        assertNull(repo.paging.value.nextCursor)
+
+        // The last page: another call is a no-op.
+        repo.loadNextPage()
+        assertEquals(2, server.calls.size)
+    }
+
+    @Test
+    fun `an old server shape is one last page`() = runBlocking {
+        val repo = ArtifactsRepository(dataSource = pagedSource(FakeServer { listJson }))
+        repo.load()
+        assertEquals(2, ids(repo).size)
+        assertFalse(repo.paging.value.hasMore)
+        assertNull(repo.paging.value.nextCursor)
+
+        val bare = parseCursorPage("""[${row("x")}]""", "artifacts", "Artifacts request") { parseArtifactObject(it) }
+        assertEquals(listOf("x"), bare.items.map { it.id })
+        assertFalse(bare.hasMore)
+
+        // has_more missing: a cursor alone means more.
+        val noFlag = parseCursorPage("""{"artifacts":[],"next_cursor":"n1"}""", "artifacts", "Artifacts request") { parseArtifactObject(it) }
+        assertTrue(noFlag.hasMore)
+        assertEquals("n1", noFlag.nextCursor)
+    }
+
+    @Test
+    fun `INVALID_CURSOR silently resets the cursor and reloads page 1`() = runBlocking {
+        var stale = true
+        val server = FakeServer { call ->
+            if (call.url.contains("cursor=c2") && stale) {
+                stale = false
+                throw HttpStatusException(400, """{"error":"Invalid cursor.","code":"INVALID_CURSOR"}""")
+            }
+            pageOne
+        }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+        val result = repo.loadNextPage()
+        assertEquals(WriteResult.Success, result)
+        assertEquals(listOf("a", "b"), ids(repo))
+        assertNull("no inline error for a recovered cursor", repo.paging.value.loadMoreError)
+        assertEquals("c2", repo.paging.value.nextCursor)
+        assertEquals(3, server.calls.size)
+        assertFalse("page 1 again, without the stale cursor", server.calls.last().url.contains("cursor="))
+    }
+
+    @Test
+    fun `a failed next page keeps the loaded rows and the retry row appends it`() = runBlocking {
+        var down = true
+        val server = FakeServer { call ->
+            if (call.url.contains("cursor=c2")) {
+                if (down) throw HttpStatusException(503) else pageTwo
+            } else {
+                pageOne
+            }
+        }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+        val failed = repo.loadNextPage()
+        assertTrue(failed is WriteResult.Failure)
+        assertEquals(listOf("a", "b"), ids(repo))
+        assertTrue(repo.paging.value.loadMoreError != null)
+        assertFalse(repo.paging.value.loadingMore)
+
+        down = false
+        repo.retryNextPage()
+        assertEquals(listOf("a", "b", "c"), ids(repo))
+        assertNull(repo.paging.value.loadMoreError)
+    }
+
+    @Test
+    fun `the list query sends search from 2 characters and the filters`() = runBlocking {
+        val server = FakeServer { pageOne }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        assertTrue(repo.setListQuery(ArtifactListQuery(q = "b", type = "website", source = "chat", bookmarked = true)))
+        repo.load()
+        val first = server.calls.last().url
+        assertFalse(first.contains("q="))
+        assertTrue(first.contains("type=website"))
+        assertTrue(first.contains("source=chat"))
+        assertTrue(first.contains("bookmarked=true"))
+
+        repo.setListQuery(ArtifactListQuery(q = "bread page"))
+        repo.load()
+        assertTrue(server.calls.last().url.contains("q=bread%20page"))
+        assertFalse(repo.setListQuery(ArtifactListQuery(q = "bread page")))
+    }
+
+    @Test
+    fun `bookmark PATCH is optimistic, rolls back on a real failure and falls back to PUT on an old server`() = runBlocking {
+        var patchAnswer: (Call) -> String = { call ->
+            val sent = JSONObject(call.body!!)
+            """{"artifact":{"id":"a","title":"T a","type":"Document","saved":${sent.getBoolean("is_bookmarked")}}}"""
+        }
+        val server = FakeServer { call ->
+            when (call.method) {
+                "PATCH" -> patchAnswer(call)
+                "PUT" -> """{"artifact":{"id":"b","title":"T b","type":"Document","saved":true}}"""
+                else -> pageOne
+            }
+        }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+
+        assertEquals(ArtifactsRepository.BookmarkResult.Saved, repo.setBookmarked("a", true))
+        val patch = server.calls.last()
+        assertEquals("PATCH", patch.method)
+        assertEquals("https://api.example/api/artifacts/a", patch.url)
+        assertTrue(JSONObject(patch.body!!).getBoolean("is_bookmarked"))
+        assertTrue((repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "a" }.saved)
+
+        // A 503 rolls the row back.
+        patchAnswer = { throw HttpStatusException(503) }
+        val failed = repo.setBookmarked("a", false)
+        assertTrue(failed is ArtifactsRepository.BookmarkResult.Failed)
+        assertTrue((repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "a" }.saved)
+
+        // No PATCH route (405): the bookmark travels on the old PUT.
+        patchAnswer = { throw HttpStatusException(405) }
+        assertEquals(ArtifactsRepository.BookmarkResult.Saved, repo.setBookmarked("b", true))
+        assertEquals("PUT", server.calls.last().method)
+        assertTrue(JSONObject(server.calls.last().body!!).getBoolean("saved"))
+        assertTrue((repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "b" }.saved)
+    }
+}

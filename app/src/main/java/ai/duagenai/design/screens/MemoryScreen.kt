@@ -377,6 +377,16 @@ fun MemoryScreen(
     onNew: () -> Unit = {},
     /** Creates a new memory page from the Memory `+` button. */
     onCreatePage: ((title: String, topic: String, body: String, failureMessage: String) -> Unit)? = null,
+    /** Appends the next page (the Load more button and the bottom-of-list trigger). */
+    onLoadMore: () -> Unit = {},
+    /** The inline retry row after a failed next page. */
+    onRetryLoadMore: () -> Unit = {},
+    /** Opening a memory: clears its NEW badge (`POST /api/memories/:id/read`). */
+    onMarkRead: (MemoryItem) -> Unit = {},
+    /** The Memory header's "Mark all memories read"; the argument is the failure snackbar text. */
+    onMarkAllRead: (String) -> Unit = {},
+    /** Opens the chat a memory came from; null hides "Open source chat". */
+    onOpenSourceChat: ((MemoryItem) -> Unit)? = null,
 ) {
     // The share seam. The default is the platform share sheet; a test injects
     // its own to observe the payload.
@@ -498,6 +508,11 @@ fun MemoryScreen(
                 },
             )
 
+            // Space Phase 1: the Memory screen's own header row (unread count and
+            // "Mark all memories read"), under the frozen Space header.
+            if (uiState.unreadCount > 0) {
+                MemoryUnreadHeader(unreadCount = uiState.unreadCount, onMarkAllRead = onMarkAllRead)
+            }
             // Pull-to-refresh. The box wraps the whole content area, so the
             // gesture works over the list AND over the empty / error /
             // no-match states (each of which is scrollable — see
@@ -625,6 +640,7 @@ fun MemoryScreen(
                                                 badge = memoryBadge(memory, nowMs),
                                                 onEditPage = {
                                                     menuFor = null
+                                                    onMarkRead(memory)
                                                     onOpenPage(memory)
                                                 },
                                                 onSwipeDelete = { pendingDeleteId = memory.id },
@@ -637,6 +653,7 @@ fun MemoryScreen(
                                                 // never a silent no-op.
                                                 onOpen = {
                                                     menuFor = null
+                                                    onMarkRead(memory)
                                                     if (!urlOpener.open(memory.url)) detailFor = memory
                                                 },
                                                 // Delete: the SAME pending-delete state
@@ -653,10 +670,21 @@ fun MemoryScreen(
                                                 // A plain tap opens the detail dialog,
                                                 // which is where the "Open source" button
                                                 // lives when the memory has a URL.
-                                                onOpenDetail = { detailFor = memory },
+                                                onOpenDetail = {
+                                                    onMarkRead(memory)
+                                                    detailFor = memory
+                                                },
                                             )
                                         }
                                     }
+                                }
+                                item(key = "memory_paging_footer") {
+                                    SpacePagingFooter(
+                                        paging = uiState.paging,
+                                        loadedCount = all.size,
+                                        onLoadMore = onLoadMore,
+                                        onRetry = onRetryLoadMore,
+                                    )
                                 }
                             }
                         }
@@ -821,6 +849,33 @@ fun MemoryScreen(
                     ) {
                         Text(stringResource(R.string.memory_action_share), style = DuaGenAITextStyles.button)
                     }
+                    if (onOpenSourceChat != null && !memory.sourceConversationId.isNullOrBlank()) {
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            onClick = {
+                                detailFor = null
+                                onOpenSourceChat(memory)
+                            },
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .testTag("memory_open_source_chat"),
+                        ) {
+                            Text(stringResource(R.string.space_open_source_chat), style = DuaGenAITextStyles.button)
+                        }
+                    }
+                    DuaButton(
+                        variant = DuaButtonVariant.Destructive,
+                        onClick = {
+                            // The same confirmation the swipe and the menu open.
+                            detailFor = null
+                            pendingDeleteId = memory.id
+                        },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("memory_detail_delete"),
+                    ) {
+                        Text(stringResource(R.string.action_delete), style = DuaGenAITextStyles.button)
+                    }
                     TextButton(
                         onClick = { detailFor = null },
                         modifier = Modifier.minTouchTarget(),
@@ -926,9 +981,7 @@ private fun ScrollableCentered(content: @Composable () -> Unit) {
 /** The first-load state: a centred spinner. */
 @Composable
 private fun MemoryLoading(modifier: Modifier = Modifier) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-    }
+    SpaceListSkeleton(modifier = modifier)
 }
 
 /** The error state: the message plus the action that can actually help. */
@@ -1415,7 +1468,11 @@ private fun MemoryCard(
                     Spacer(Modifier.width(spacing.sm))
                     Text(
                         text = stringResource(
-                            if (badge == MemoryBadge.New) R.string.memory_badge_new else R.string.memory_badge_updated,
+                            when (badge) {
+                                MemoryBadge.Unread -> R.string.memory_badge_unread
+                                MemoryBadge.New -> R.string.memory_badge_new
+                                MemoryBadge.Updated -> R.string.memory_badge_updated
+                            },
                         ),
                         style = DuaGenAITextStyles.eyebrow,
                         color = teamilyPalette().accentText,
@@ -1442,7 +1499,7 @@ private fun MemoryCard(
                 )
                 Spacer(Modifier.width(spacing.xs))
                 // Time, category and tags as separate labels on one line.
-                listOf(memory.timestamp, memory.category)
+                listOf(memoryRelativeTime(memory), memory.category)
                     .plus(memory.tags.map { "#$it" })
                     .filter { it.isNotBlank() }
                     .forEachIndexed { index, label ->
@@ -1797,4 +1854,48 @@ private fun MemoryErrorPreview() = DuaGenAITheme(darkTheme = false) {
 @Composable
 private fun MemoryErrorDark() = DuaGenAITheme(darkTheme = true) {
     MemoryScreen(repository = MemoryRepository(seed = sampleMemories, failOnLoad = true, loadDelayMs = 0))
+}
+
+/**
+ * The Memory screen's own header row (Space Phase 1): how many memories are
+ * unread and "Mark all memories read". It sits under the frozen Space header and
+ * only shows while something is unread.
+ */
+@Composable
+private fun MemoryUnreadHeader(unreadCount: Int, onMarkAllRead: (String) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val failedText = stringResource(R.string.memory_mark_all_read_failed)
+    Row(
+        modifier = Modifier
+            .widthIn(max = MaxContentWidth)
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg)
+            .testTag("memory_unread_header"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = pluralStringResource(R.plurals.memory_unread_count, unreadCount, unreadCount),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = { onMarkAllRead(failedText) },
+            modifier = Modifier
+                .minTouchTarget()
+                .testTag("memory_mark_all_read"),
+        ) {
+            Text(text = stringResource(R.string.memory_mark_all_read), style = DuaGenAITextStyles.button)
+        }
+    }
+}
+
+/** A memory's time as "5 min ago" from the server row time, else the server's own label. */
+private fun memoryRelativeTime(memory: MemoryItem): String {
+    val at = memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 } ?: return memory.timestamp
+    return android.text.format.DateUtils.getRelativeTimeSpanString(
+        at,
+        System.currentTimeMillis(),
+        android.text.format.DateUtils.MINUTE_IN_MILLIS,
+    ).toString()
 }

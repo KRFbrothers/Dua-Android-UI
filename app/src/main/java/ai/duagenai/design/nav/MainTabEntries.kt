@@ -172,12 +172,14 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             bottomBar = tabDock,
             onSelectArtifact = navigator::openArtifacts,
             onNew = { navigator.openNewDuaChat() },
+            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
         )
     }
 
     entry<DuaNavKey.Artifacts> {
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val conversationsState = homeState.conversationsState
+        val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
         ArtifactsRoute(
             viewModel = artifactsViewModel,
             onSignIn = { navigator.navigate(DuaNavKey.Settings) },
@@ -188,6 +190,8 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             shareGroups = (conversationsState as? ConversationsUiState.Loaded)
                 ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
             groupsDataSource = groupsDataSource,
+            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            memoryUnreadCount = memoryState.unreadCount,
         )
     }
 

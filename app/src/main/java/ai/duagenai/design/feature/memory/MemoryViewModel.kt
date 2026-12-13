@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.memory
 
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryListQuery
 import ai.duagenai.design.data.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
@@ -16,6 +17,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +57,7 @@ class MemoryViewModel(
     private var bound: MemoryRepository? = null
     private var collectJob: Job? = null
     private var pendingRestore: MemoryItem? = null
+    private var serverQueryJob: Job? = null
 
     init {
         initialRepository?.let { bind(it) }
@@ -65,10 +68,11 @@ class MemoryViewModel(
         bound = repository
         pendingRestore = null
         collectJob?.cancel()
+        repository.setListQuery(listQueryOf(_uiState.value))
         collectJob = viewModelScope.launch {
-            combine(repository.state, repository.isRefreshing) { state, refreshing ->
-                state to refreshing
-            }.collect { (state, refreshing) ->
+            combine(repository.state, repository.isRefreshing, repository.paging, repository.unreadCount) { state, refreshing, paging, unread ->
+                MemoryRepoSnapshot(state, refreshing, paging, unread)
+            }.collect { (state, refreshing, paging, unread) ->
                 val memories = (state as? MemoryLoadState.Loaded)?.memories.orEmpty()
                 _uiState.update {
                     val topics = memoryTopics(memories)
@@ -81,6 +85,8 @@ class MemoryViewModel(
                         topic = topic,
                         visibleMemories = visibleMemories(memories, it.searchQuery, it.category, topic),
                         isRefreshing = refreshing,
+                        paging = paging,
+                        unreadCount = unread,
                     )
                 }
             }
@@ -95,7 +101,50 @@ class MemoryViewModel(
                 visibleMemories = visibleMemories(it.memories, query, it.category, it.topic),
             )
         }
+        scheduleServerQuery()
     }
+
+    /** The bottom-of-list trigger and the Load more button: appends the next page. */
+    fun loadMore() {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.loadNextPage() }
+    }
+
+    /** The inline retry row under the loaded rows. */
+    fun retryLoadMore() {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.retryNextPage() }
+    }
+
+    /** Opening a memory: clears its NEW badge and the unread count at once. */
+    fun markRead(id: String) {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.markRead(id) }
+    }
+
+    /** The Memory header's "Mark all memories read". A failure rolls back and shows a snackbar. */
+    fun markAllRead(failedMessage: String = "") {
+        val repo = bound ?: return
+        viewModelScope.launch {
+            val result = repo.markAllRead()
+            if (result is WriteResult.Failure) {
+                _events.send(MemoryUiEvent.ShowSnackbar(failedMessage.ifEmpty { result.message }))
+            }
+        }
+    }
+
+    /** Debounced server search from 2 characters; an in-memory source needs no reload. */
+    private fun scheduleServerQuery() {
+        val repo = bound ?: return
+        serverQueryJob?.cancel()
+        serverQueryJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            if (repo.setListQuery(listQueryOf(_uiState.value))) repo.refresh()
+        }
+    }
+
+    private fun listQueryOf(state: MemoryUiState): MemoryListQuery =
+        MemoryListQuery(q = state.searchQuery.trim().takeIf { it.length >= 2 }.orEmpty())
 
     fun setCategory(category: MemoryCategory) {
         saved[KEY_CATEGORY] = category.name
@@ -122,6 +171,7 @@ class MemoryViewModel(
     fun openPage(id: String) {
         saved[KEY_PAGE] = id
         _uiState.update { it.copy(openPageId = id) }
+        markRead(id)
     }
 
     /** Closes the page editor without saving. */
@@ -309,6 +359,9 @@ class MemoryViewModel(
         private const val KEY_CATEGORY = "memory_category"
         private const val KEY_TOPIC = "memory_topic"
         private const val KEY_PAGE = "memory_open_page"
+
+        /** How long typing must pause before the search goes to the server. */
+        const val SEARCH_DEBOUNCE_MS: Long = 300L
         val REPOSITORY_KEY = object : CreationExtras.Key<MemoryRepository> {}
 
         fun create(extras: CreationExtras): MemoryViewModel = MemoryViewModel(
@@ -321,3 +374,11 @@ class MemoryViewModel(
         }
     }
 }
+
+/** One emission of the repository flows the Memory tab follows. */
+private data class MemoryRepoSnapshot(
+    val state: MemoryLoadState,
+    val refreshing: Boolean,
+    val paging: ai.duagenai.design.data.PagingState,
+    val unread: Int,
+)

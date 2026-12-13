@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.memory
 
+import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.screens.MemoryScreen
 import androidx.compose.material3.SnackbarDuration
@@ -34,6 +35,8 @@ fun MemoryRoute(
     onSelectArtifact: () -> Unit = {},
     /** The Space header `+`: starts a new chat. */
     onNew: () -> Unit = {},
+    /** Opens a chat (id, title): the detail's "Open source chat". Null hides it. */
+    onOpenChat: ((String, String) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(repository) {
@@ -92,5 +95,15 @@ fun MemoryRoute(
         onCreatePage = viewModel::createPage,
         onSelectArtifact = onSelectArtifact,
         onNew = onNew,
+        onLoadMore = viewModel::loadMore,
+        onRetryLoadMore = viewModel::retryLoadMore,
+        onMarkRead = { viewModel.markRead(it.id) },
+        onMarkAllRead = viewModel::markAllRead,
+        onOpenSourceChat = onOpenChat?.let { open ->
+            { memory: MemoryItem ->
+                val chatId = memory.sourceConversationId
+                if (chatId != null) open(chatId, memory.title)
+            }
+        },
     )
 }

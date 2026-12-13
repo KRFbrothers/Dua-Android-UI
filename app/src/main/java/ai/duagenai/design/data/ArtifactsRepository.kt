@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /* ============================================================================
@@ -87,7 +88,31 @@ data class ArtifactItem(
     val preview: String = "",
     /** A short-lived image link for the card, on the list response only. */
     val thumbnailUrl: String? = null,
+    /** Space Phase 1 labels. Empty from an older server. */
+    val tags: List<String> = emptyList(),
+    /** When the owner last opened it (ISO 8601), or null. */
+    val openedAt: String? = null,
+    /** The server row's creation time (ISO 8601); empty from an older server. */
+    val createdAt: String = "",
 ) : Identifiable
+
+/** How many artifacts one page asks for (the backend default; its maximum is 50). */
+const val ARTIFACTS_PAGE_SIZE: Int = 20
+
+/**
+ * The server-side half of the Space list query (Space Phase 1).
+ *
+ * @param q search text; only sent at 2 or more characters, like the backend.
+ * @param type a fixed artifact kind (`website`, `document`, `image`, `code`, ...).
+ * @param source `chat` (Agent) or `manual` (User).
+ * @param bookmarked true for the Saved filter.
+ */
+data class ArtifactListQuery(
+    val q: String = "",
+    val type: String? = null,
+    val source: String? = null,
+    val bookmarked: Boolean? = null,
+)
 
 /** Reads the Artifacts v2 fields of one artifact JSON object onto [base]. */
 internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactItem = base.copy(
@@ -101,6 +126,15 @@ internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactIt
     preview = o.optString("preview", "").takeIf { it != "null" }?.trim()?.ifBlank { null } ?: base.preview,
     // Only https: the card loads it without credentials, and a plain-http link is never fetched.
     thumbnailUrl = o.optString("thumbnailUrl", "").takeIf { it.startsWith("https://") } ?: base.thumbnailUrl,
+    tags = o.optJSONArray("tags")?.let { array ->
+        (0 until array.length()).mapNotNull { i -> array.optString(i, "").trim().takeIf { it.isNotEmpty() && it != "null" } }
+    } ?: base.tags,
+    openedAt = if (o.has("openedAt")) {
+        o.optString("openedAt", "").takeIf { !o.isNull("openedAt") && it.isNotBlank() && it != "null" }
+    } else {
+        base.openedAt
+    },
+    createdAt = o.optString("createdAt", "").takeIf { it.isNotBlank() && it != "null" } ?: base.createdAt,
 )
 
 /**
@@ -230,6 +264,40 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
      */
     suspend fun update(id: String, title: String? = null, saved: Boolean? = null): ArtifactItem =
         throw ApiError(status = 503, retryable = true, userMessage = "Artifact update abhi available nahi hai.")
+
+    /** True when [getArtifacts] searches and filters on the server, so a filter change reloads page 1. */
+    val supportsServerQuery: Boolean get() = false
+
+    /** True when [patchArtifact] reaches `PATCH /api/artifacts/:id`, so tags can be saved too. */
+    val supportsPatch: Boolean get() = false
+
+    /**
+     * One page of `GET /api/artifacts?limit=&cursor=&q=&type=&source=&bookmarked=`.
+     *
+     * The default is the whole [fetch] as one last page: what an in-memory
+     * source, and a server from before Space Phase 1, give. Throws on failure;
+     * a stale [cursor] throws an [ApiError] whose [isInvalidCursor] is true.
+     */
+    suspend fun getArtifacts(
+        q: String? = null,
+        type: String? = null,
+        source: String? = null,
+        bookmarked: Boolean? = null,
+        cursor: String? = null,
+        limit: Int = ARTIFACTS_PAGE_SIZE,
+    ): CursorPage<ArtifactItem> = CursorPage(fetch())
+
+    /**
+     * `PATCH /api/artifacts/:id`: bookmark, rename and/or retag one artifact and
+     * return the stored row. A null field is left unchanged. The default goes
+     * through [update] (title and bookmark only).
+     */
+    suspend fun patchArtifact(
+        id: String,
+        isBookmarked: Boolean? = null,
+        title: String? = null,
+        tags: List<String>? = null,
+    ): ArtifactItem = update(id, title = title, saved = isBookmarked)
 }
 
 /**
@@ -436,6 +504,68 @@ class RemoteArtifactsDataSource(
             ),
             o,
         )
+    }
+
+    override val supportsServerQuery: Boolean get() = true
+
+    override val supportsPatch: Boolean get() = true
+
+    override suspend fun getArtifacts(
+        q: String?,
+        type: String?,
+        source: String?,
+        bookmarked: Boolean?,
+        cursor: String?,
+        limit: Int,
+    ): CursorPage<ArtifactItem> = withContext(Dispatchers.IO) {
+        val url = withQuery(
+            baseUrl,
+            listOf(
+                "limit" to limit.coerceIn(1, 50).toString(),
+                "cursor" to cursor,
+                "q" to q?.trim()?.takeIf { it.length >= 2 },
+                "type" to type,
+                "source" to source,
+                "bookmarked" to bookmarked?.toString(),
+            ),
+        )
+        parseCursorPage(
+            client.requestOrThrow("GET", url, label = "Artifacts request"),
+            key = "artifacts",
+            label = "Artifacts request",
+        ) { parseArtifactObject(it) }
+    }
+
+    override suspend fun patchArtifact(
+        id: String,
+        isBookmarked: Boolean?,
+        title: String?,
+        tags: List<String>?,
+    ): ArtifactItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            title?.let { put("title", it) }
+            tags?.let { put("tags", JSONArray(it)) }
+            isBookmarked?.let { put("is_bookmarked", it) }
+        }.toString()
+        val response = try {
+            client.requestOrThrow(
+                "PATCH",
+                "$baseUrl/${encodePathSegment(id)}",
+                payload,
+                label = "Artifacts request",
+            )
+        } catch (e: ApiError) {
+            // A server from before Space Phase 1 has no PATCH route (405), and a
+            // platform HTTP stack that refuses the verb fails before any response
+            // (no status). Title and bookmark also travel on the existing PUT.
+            if (tags == null && (e.status == 405 || e.status == null)) {
+                return@withContext update(id, title, isBookmarked)
+            }
+            throw e
+        }
+        val o = runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
+            ?: throw ApiError.forMalformedResponse("Artifacts request")
+        parseArtifactObject(o) ?: throw ApiError.forMalformedResponse("Artifacts request")
     }
 
     override suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> = withContext(Dispatchers.IO) {
@@ -661,6 +791,99 @@ class ArtifactsRepository(
         } catch (e: Exception) {
             WriteResult.Failure((e as? ApiError)?.userMessage ?: updateFailureFallback)
         }
+    }
+
+    /**
+     * The server-side list query (search, type, source, bookmarked). Set through
+     * [setListQuery]; every page-1 load and next page uses it.
+     */
+    var listQuery: ArtifactListQuery = ArtifactListQuery()
+        private set
+
+    /**
+     * Sets the list query. True when the data source filters on the server, so
+     * the caller must reload page 1; false for an in-memory source, where the
+     * ViewModel's own filter already covers the loaded rows.
+     */
+    fun setListQuery(query: ArtifactListQuery): Boolean {
+        if (query == listQuery) return false
+        listQuery = query
+        return (source as ArtifactsDataSource).supportsServerQuery
+    }
+
+    override suspend fun fetchPage(cursor: String?): CursorPage<ArtifactItem> =
+        (source as ArtifactsDataSource).getArtifacts(
+            q = listQuery.q.trim().takeIf { it.length >= 2 },
+            type = listQuery.type,
+            source = listQuery.source,
+            bookmarked = listQuery.bookmarked,
+            cursor = cursor,
+            limit = ARTIFACTS_PAGE_SIZE,
+        )
+
+    /** How [setBookmarked] ended. */
+    sealed interface BookmarkResult {
+        /** The server stored it. */
+        data object Saved : BookmarkResult
+
+        /** The server cannot store bookmarks (an older backend): the caller keeps it on this device. */
+        data class Unsupported(val message: String) : BookmarkResult
+
+        /** A real failure (offline, 5xx): the row was rolled back. */
+        data class Failed(val message: String) : BookmarkResult
+    }
+
+    /**
+     * Optimistic bookmark: the row flips at once, then `PATCH` (or `PUT` on a
+     * source without PATCH) stores it. Any failure rolls the row back; the result
+     * says whether the server lacks the feature or the call failed.
+     */
+    suspend fun setBookmarked(id: String, bookmarked: Boolean): BookmarkResult {
+        val before = itemsOf(_state.value)?.firstOrNull { it.id == id }
+        if (before != null) replaceRow(id) { it.copy(saved = bookmarked) }
+        return try {
+            val src = source as ArtifactsDataSource
+            val stored = if (src.supportsPatch) {
+                src.patchArtifact(id, isBookmarked = bookmarked)
+            } else {
+                src.update(id, saved = bookmarked)
+            }
+            replaceRow(id) { stored }
+            BookmarkResult.Saved
+        } catch (e: CancellationException) {
+            if (before != null) replaceRow(id) { it.copy(saved = before.saved) }
+            throw e
+        } catch (e: Exception) {
+            if (before != null) replaceRow(id) { it.copy(saved = before.saved) }
+            val message = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: updateFailureFallback
+            if (e is ApiError && (e.status == null || e.retryable)) {
+                BookmarkResult.Failed(message)
+            } else {
+                BookmarkResult.Unsupported(message)
+            }
+        }
+    }
+
+    /** Renames and/or retags [id] through `PATCH` and puts the stored row in place. */
+    suspend fun patch(id: String, title: String? = null, tags: List<String>? = null): WriteResult {
+        val trimmed = title?.trim()
+        if (trimmed != null && (trimmed.isEmpty() || trimmed.length > 200)) {
+            return WriteResult.Failure("Naam 1 se 200 characters ka rakho.")
+        }
+        return try {
+            val stored = (source as ArtifactsDataSource).patchArtifact(id, title = trimmed, tags = tags)
+            replaceRow(id) { stored }
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WriteResult.Failure((e as? ApiError)?.userMessage ?: updateFailureFallback)
+        }
+    }
+
+    private fun replaceRow(id: String, change: (ArtifactItem) -> ArtifactItem) {
+        val current = itemsOf(_state.value) ?: return
+        _state.value = loadedState(current.map { if (it.id == id) change(it) else it })
     }
 
     /** Fetches version history for an artifact. */

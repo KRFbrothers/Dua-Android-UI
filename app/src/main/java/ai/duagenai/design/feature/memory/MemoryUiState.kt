@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.memory
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryVersion
 import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.data.PagingState
 import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.isGeneratedPage
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
@@ -40,6 +41,10 @@ data class MemoryUiState(
     val history: List<MemoryVersion> = emptyList(),
     /** True while a restore runs, so Restore cannot be tapped twice. */
     val restoring: Boolean = false,
+    /** The list's cursor state: more pages, a load-more in flight, or its inline error. */
+    val paging: PagingState = PagingState(),
+    /** Unread memories, for the Memory header and the Space toggle badge. */
+    val unreadCount: Int = 0,
 ) {
     /** The Profile page the reorganize pass wrote, or null before the first pass. */
     val profilePage: MemoryItem? get() = memories.firstOrNull { it.id == PROFILE_MEMORY_ID }
@@ -56,7 +61,7 @@ data class MemoryUiState(
 data class MemoryTopicCount(val topic: String, val count: Int)
 
 /** Whether a memory is new or recently changed, for the badge on its card. */
-enum class MemoryBadge { New, Updated }
+enum class MemoryBadge { New, Updated, Unread }
 
 /** How long a memory keeps its New or Updated badge after the change. */
 const val MEMORY_BADGE_WINDOW_MS: Long = 24L * 60 * 60 * 1000
@@ -67,7 +72,10 @@ const val MEMORY_BADGE_WINDOW_MS: Long = 24L * 60 * 60 * 1000
  * an older backend (times 0) never gets a badge.
  */
 fun memoryBadge(item: MemoryItem, nowMs: Long, windowMs: Long = MEMORY_BADGE_WINDOW_MS): MemoryBadge? = when {
-    item.createdAtMs > 0 && nowMs - item.createdAtMs in 0..windowMs -> MemoryBadge.New
+    // The server's read state wins: unread is "• NEW" until opened, and a read
+    // memory never shows the time-based New again.
+    item.isNew == true -> MemoryBadge.Unread
+    item.isNew == null && item.createdAtMs > 0 && nowMs - item.createdAtMs in 0..windowMs -> MemoryBadge.New
     item.updatedAtMs > 0 && nowMs - item.updatedAtMs in 0..windowMs &&
         item.updatedAtMs - item.createdAtMs >= 60_000 -> MemoryBadge.Updated
     else -> null

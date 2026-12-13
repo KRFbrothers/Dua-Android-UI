@@ -273,4 +273,57 @@ class MemoryPagesViewModelTest {
         assertEquals(listOf(0.5f to 0.5f), memoryGraphPositions(1))
         assertTrue(memoryGraphPositions(0).isEmpty())
     }
+
+
+    // ------------------------------------------------------------ Space Phase 1
+
+    private val unreadSeed = listOf(
+        MemoryItem("u1", "Unread one", "s", "", "Note", isNew = true),
+        MemoryItem("u2", "Unread two", "s", "", "Note", isNew = true),
+        MemoryItem("r1", "Read", "s", "", "Note", isNew = false),
+    )
+
+    @Test
+    fun `opening a memory clears NEW and the unread count, and mark all read zeroes it`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = unreadSeed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.unreadCount)
+        assertEquals(MemoryBadge.Unread, memoryBadge(vm.uiState.value.memories.first { it.id == "u1" }, 0L))
+
+        vm.openPage("u1")
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.unreadCount)
+        val opened = vm.uiState.value.memories.first { it.id == "u1" }
+        assertEquals(false, opened.isNew)
+        assertNull(memoryBadge(opened, 0L))
+
+        vm.markAllRead()
+        advanceUntilIdle()
+        assertEquals(0, vm.uiState.value.unreadCount)
+        assertTrue(vm.uiState.value.memories.none { it.isNew == true })
+    }
+
+    /** A server that fails read-all (503). */
+    private class FailingReadAllSource(
+        private val inner: InMemoryMemoryDataSource,
+    ) : MemoryDataSource by inner {
+        override suspend fun markAllMemoriesRead(): Int =
+            throw ApiError(status = 503, retryable = true, userMessage = "Server busy.")
+    }
+
+    @Test
+    fun `a failed mark all read rolls back and shows a snackbar`() = runTest(dispatcher) {
+        val repo = MemoryRepository(dataSource = FailingReadAllSource(InMemoryMemoryDataSource(seed = unreadSeed, loadDelayMs = 0)))
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        vm.markAllRead("Read mark nahi hua.")
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.unreadCount)
+        assertEquals(listOf(true, true, false), vm.uiState.value.memories.map { it.isNew })
+        assertEquals(MemoryUiEvent.ShowSnackbar("Read mark nahi hua."), vm.events.first())
+    }
 }
