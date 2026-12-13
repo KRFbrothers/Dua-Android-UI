@@ -387,7 +387,7 @@ class FriendInvitesTest {
     }
 
     @Test
-    fun `defaultReconnectDelayMs grows exponentially with jitter within 1s..30s`() {
+    fun `defaultReconnectDelayMs grows exponentially with jitter within 1s to 30s`() {
         assertEquals(1_000L, SupabaseRealtimeClient.defaultReconnectDelayMs(1, randomUnit = 0.0))
         assertTrue(SupabaseRealtimeClient.defaultReconnectDelayMs(1, randomUnit = 0.99) in 1_000L..1_250L)
         assertTrue(SupabaseRealtimeClient.defaultReconnectDelayMs(2, randomUnit = 0.5) in 2_000L..2_500L)
