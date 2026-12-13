@@ -80,6 +80,10 @@ data class ChatUiState(
     /** Recent owner tasks loaded for the chat header Task History drawer. */
     val taskHistory: List<DuaTask> = emptyList(),
     val taskHistoryLoading: Boolean = false,
+    /** Audio voice-note transcripts keyed by audioPath, plus in-flight keys and upload indicator. */
+    val audioTranscripts: Map<String, String> = emptyMap(),
+    val transcribingAudioPaths: Set<String> = emptySet(),
+    val voiceNoteUploading: Boolean = false,
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming

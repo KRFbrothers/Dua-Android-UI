@@ -6,8 +6,10 @@ import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.data.artifactTypeAndKindFromMime
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
 import ai.duagenai.design.screens.ArtifactFilter
@@ -42,6 +44,7 @@ class ArtifactsViewModel(
     initialRepository: ArtifactsRepository? = null,
     private val settings: SettingsStore? = null,
     savedState: SavedStateHandle? = null,
+    private val filesDataSource: RemoteFilesDataSource = RemoteFilesDataSource(),
 ) : ViewModel() {
 
     private val saved = Handle(savedState)
@@ -249,6 +252,69 @@ class ArtifactsViewModel(
         throw e
     } catch (e: Exception) {
         null
+    }
+
+    /** Uploads a local file up to 50 MB via `/api/files/sign` + signed PUT, then registers an artifact. */
+    fun uploadFile(
+        name: String,
+        mimeType: String,
+        sizeBytes: Long,
+        bytesLoader: suspend () -> ByteArray?,
+        tooLargeMessage: String,
+        failureMessage: String,
+        successMessage: String,
+    ) {
+        val repo = bound ?: return
+        if (_uiState.value.isUploading) return
+        if (sizeBytes > RemoteFilesDataSource.MAX_UPLOAD_BYTES) {
+            viewModelScope.launch {
+                _events.send(ArtifactsUiEvent.ShowSnackbar(tooLargeMessage, longDuration = true))
+            }
+            return
+        }
+        _uiState.update { it.copy(isUploading = true) }
+        viewModelScope.launch {
+            try {
+                val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { bytesLoader() }
+                if (bytes == null || bytes.isEmpty()) {
+                    _events.send(ArtifactsUiEvent.ShowSnackbar(failureMessage, longDuration = true))
+                    return@launch
+                }
+                if (bytes.size.toLong() > RemoteFilesDataSource.MAX_UPLOAD_BYTES) {
+                    _events.send(ArtifactsUiEvent.ShowSnackbar(tooLargeMessage, longDuration = true))
+                    return@launch
+                }
+                val cleanName = name.trim().ifBlank { "file" }.take(200)
+                val cleanMime = mimeType.trim().ifBlank { "application/octet-stream" }
+                val signed = filesDataSource.signUpload(cleanName, cleanMime, bytes.size.toLong())
+                filesDataSource.uploadSignedBytes(signed.uploadUrl, signed.headers, bytes)
+                val (typeLabel, kindLabel) = artifactTypeAndKindFromMime(signed.mimeType, cleanName)
+                val item = ArtifactItem(
+                    id = "art_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24),
+                    title = cleanName,
+                    type = typeLabel,
+                    timestamp = "Just now",
+                    sizeBytes = bytes.size.toLong(),
+                    kind = kindLabel,
+                    filePath = signed.path,
+                    mimeType = signed.mimeType,
+                )
+                when (val result = repo.add(item)) {
+                    is WriteResult.Success -> _events.send(ArtifactsUiEvent.ShowSnackbar(successMessage))
+                    is WriteResult.Failure -> _events.send(
+                        ArtifactsUiEvent.ShowSnackbar(result.message.ifBlank { failureMessage }, longDuration = true),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = (e as? ai.duagenai.design.data.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+                    ?: failureMessage
+                _events.send(ArtifactsUiEvent.ShowSnackbar(msg, longDuration = true))
+            } finally {
+                _uiState.update { it.copy(isUploading = false) }
+            }
+        }
     }
 
     companion object {

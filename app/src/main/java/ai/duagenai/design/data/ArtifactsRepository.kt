@@ -2,6 +2,9 @@ package ai.duagenai.design.data
 
 import ai.duagenai.design.screens.nowLabel
 
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -720,6 +723,168 @@ class ArtifactsRepository(
         } catch (e: Exception) {
             delete(stored.id)
             WriteResult.Failure(writeFailureMessage(e, deleting = false))
+        }
+    }
+}
+
+/** Response from `POST /api/files/sign` for owner-only 50 MB private storage upload. */
+data class SignedFileUpload(
+    val path: String,
+    val uploadUrl: String,
+    val headers: Map<String, String>,
+    val kind: String,
+    val mimeType: String,
+    val maxBytes: Long = RemoteFilesDataSource.MAX_UPLOAD_BYTES,
+)
+
+/** Parses `POST /api/files/sign` response; rejects non-HTTPS upload URLs. */
+fun parseSignedFileUpload(body: String, fallbackMimeType: String = "application/octet-stream"): SignedFileUpload {
+    val root = runCatching { JSONObject(body.trim()) }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("File upload")
+    val path = root.optString("path", "").trim()
+    val uploadUrl = root.optString("uploadUrl", "").trim()
+    if (path.isEmpty() || !uploadUrl.startsWith("https://")) {
+        throw ApiError.forMalformedResponse("File upload")
+    }
+    val headersObj = root.optJSONObject("headers")
+    val headers = linkedMapOf<String, String>()
+    if (headersObj != null) {
+        val keys = headersObj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = headersObj.optString(k, "").trim()
+            if (k.isNotBlank() && v.isNotBlank()) headers[k] = v
+        }
+    }
+    val mime = root.optString("mimeType", "").trim().ifBlank { fallbackMimeType }
+    return SignedFileUpload(
+        path = path,
+        uploadUrl = uploadUrl,
+        headers = headers,
+        kind = root.optString("kind", "").trim(),
+        mimeType = mime,
+        maxBytes = root.optLong("maxBytes", RemoteFilesDataSource.MAX_UPLOAD_BYTES)
+            .takeIf { it > 0L } ?: RemoteFilesDataSource.MAX_UPLOAD_BYTES,
+    )
+}
+
+/** Parses `{ "transcript": "..." }` from `POST /api/files/transcribe`. */
+fun parseTranscribedAudio(body: String): String {
+    val root = runCatching { JSONObject(body.trim()) }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("Audio transcription")
+    return root.optString("transcript", "").trim()
+}
+
+/** Maps a stored MIME type and filename to (ArtifactItem.type, ArtifactItem.kind). */
+internal fun artifactTypeAndKindFromMime(mimeType: String, name: String): Pair<String, String> {
+    val mime = mimeType.lowercase()
+    val ext = name.substringAfterLast('.', "").lowercase()
+    return when {
+        mime.startsWith("image/") -> "Image" to "image"
+        mime.startsWith("video/") -> "Video" to "other"
+        mime == "text/html" || ext in setOf("html", "htm") -> "Webpage" to "website"
+        mime.startsWith("text/csv") || ext in setOf("csv", "xlsx", "xls", "ods") -> "Spreadsheet" to "data"
+        mime == "application/json" || ext in setOf("kt", "js", "ts", "py", "java", "json", "yaml", "yml", "xml") ->
+            "Code" to "code"
+        mime == "application/pdf" || mime.startsWith("text/") || ext in setOf("pdf", "txt", "md") ->
+            "Document" to "document"
+        mime.startsWith("audio/") -> "Audio" to "other"
+        else -> "File" to "other"
+    }
+}
+
+/**
+ * Owner storage & transcription client (`POST /api/files/sign`, `PUT uploadUrl`,
+ * `POST /api/files/url`, `POST /api/files/transcribe`).
+ */
+class RemoteFilesDataSource(
+    private val client: JsonHttpClient = HttpClientProvider.client,
+    private val putUploader: (String, Map<String, String>, ByteArray) -> Unit = ::defaultBinaryPut,
+) {
+    suspend fun signUpload(name: String, mimeType: String, sizeBytes: Long): SignedFileUpload =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject()
+                .put("name", name.trim().take(200))
+                .put("mimeType", mimeType.trim())
+                .put("size", sizeBytes)
+                .toString()
+            val body = client.requestOrThrow(
+                "POST",
+                ApiConfig.url("/api/files/sign"),
+                body = payload,
+                label = "File upload",
+            )
+            parseSignedFileUpload(body, fallbackMimeType = mimeType)
+        }
+
+    suspend fun uploadSignedBytes(
+        uploadUrl: String,
+        headers: Map<String, String>,
+        bytes: ByteArray,
+    ) = withContext(Dispatchers.IO) {
+        if (!uploadUrl.startsWith("https://")) {
+            throw ApiError.forMalformedResponse("File upload")
+        }
+        putUploader(uploadUrl, headers, bytes)
+    }
+
+    suspend fun signedDownloadUrl(path: String): String = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "POST",
+            ApiConfig.url("/api/files/url"),
+            body = JSONObject().put("path", path).toString(),
+            label = "File download",
+        )
+        runCatching { JSONObject(body.trim()).optString("url", "") }.getOrNull()
+            ?.takeIf { it.startsWith("https://") }
+            ?: throw ApiError.forMalformedResponse("File download")
+    }
+
+    suspend fun transcribeAudio(
+        path: String,
+        name: String,
+        mimeType: String,
+        sizeBytes: Long,
+    ): String = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("path", path)
+            .put("name", name.trim().take(200))
+            .put("mimeType", mimeType.trim())
+            .put("size", sizeBytes)
+            .toString()
+        val body = client.requestOrThrow(
+            "POST",
+            ApiConfig.url("/api/files/transcribe"),
+            body = payload,
+            label = "Audio transcription",
+        )
+        parseTranscribedAudio(body)
+    }
+
+    companion object {
+        const val MAX_UPLOAD_BYTES: Long = 50L * 1024L * 1024L
+
+        private fun defaultBinaryPut(url: String, headers: Map<String, String>, bytes: ByteArray) {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                instanceFollowRedirects = false
+                doOutput = true
+                connectTimeout = 20_000
+                readTimeout = 60_000
+                setFixedLengthStreamingMode(bytes.size)
+                headers.forEach { (k, v) -> setRequestProperty(k, v) }
+            }
+            try {
+                conn.outputStream.use { it.write(bytes) }
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    throw ApiError(status = code, retryable = code >= 500, userMessage = "An error occurred while uploading the file.")
+                }
+            } catch (e: IOException) {
+                throw ApiError.forNetworkFailure("File upload", timedOut = false)
+            } finally {
+                conn.disconnect()
+            }
         }
     }
 }

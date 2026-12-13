@@ -7,6 +7,7 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.data.WorkflowExecutionItem
 import ai.duagenai.design.feature.agents.AgentsSort
 import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.data.AgentsUiState
@@ -148,6 +149,9 @@ fun AgentsScreen(
     onToggleListedTrigger: (AgentTriggerItem) -> Unit = {},
     /** A starter template's prompt: opens a new schedule with it. */
     onStartTemplate: (String) -> Unit = {},
+    onLoadWorkflowRuns: () -> Unit = {},
+    onCancelWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
+    onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
 ) {
     if (automations != null) {
         AgentAutomationsScreen(
@@ -382,6 +386,9 @@ fun AgentsScreen(
                                         onOpenAgent = onOpenAutomations,
                                         onToggle = onToggleListedTrigger,
                                         onStartTemplate = onStartTemplate,
+                                        onLoadWorkflowRuns = onLoadWorkflowRuns,
+                                        onCancelWorkflowRun = onCancelWorkflowRun,
+                                        onRetryWorkflowRun = onRetryWorkflowRun,
                                         modifier = Modifier.weight(1f).fillMaxWidth(),
                                     )
                                 } else {

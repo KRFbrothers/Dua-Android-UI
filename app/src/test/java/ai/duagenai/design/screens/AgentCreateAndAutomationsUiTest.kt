@@ -172,4 +172,13 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithText("Schedules load nahi ho paye.").assertExists()
         assertTrue(compose.onAllNodes(hasText("Morning summary")).fetchSemanticsNodes().isEmpty())
     }
+
+    @Test
+    fun `nextRunSummary formats common cron presets and ignores invalid expressions`() {
+        assertEquals("Daily at 08:00", nextRunSummary("0 8 * * *"))
+        assertEquals("Every 30 min", nextRunSummary("*/30 * * * *"))
+        assertEquals("0 8 * * 1-5", nextRunSummary("0 8 * * 1-5"))
+        assertEquals(null, nextRunSummary("0 8 * *"))
+        assertEquals(null, nextRunSummary(null))
+    }
 }

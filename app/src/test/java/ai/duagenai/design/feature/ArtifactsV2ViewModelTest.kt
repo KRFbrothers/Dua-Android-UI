@@ -1,10 +1,15 @@
 package ai.duagenai.design.feature
 
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ApiConfig
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.RemoteFilesDataSource
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.screens.ArtifactFilter
@@ -131,5 +136,66 @@ class ArtifactsV2ViewModelTest {
         assertTrue("old" in vm.uiState.value.bookmarkedIds)
         assertFalse(vm.uiState.value.artifacts.first { it.id == "old" }.saved)
         assertEquals(ArtifactsUiEvent.ShowSnackbar("Bookmark sirf is phone par save hua."), vm.events.first())
+    }
+
+    @Test
+    fun `uploadFile rejects files over 50 MB and uploads smaller files cleanly`() = runTest(dispatcher) {
+        ApiConfig.overrideBaseUrl = "https://api.example"
+        TokenStore.clear()
+        try {
+            var putSize = 0
+            val transport = HttpTransport { method, url, _, _ ->
+                if (method == "POST" && url.endsWith("/api/files/sign")) {
+                    """{"path":"u1/report.pdf","uploadUrl":"https://proj.supabase.co/upload","headers":{"x-test":"1"},"kind":"document","mimeType":"application/pdf"}"""
+                } else {
+                    "{}"
+                }
+            }
+            val files = RemoteFilesDataSource(
+                client = JsonHttpClient(transport = transport, tokenProvider = TokenStore.provider),
+                putUploader = { _, _, bytes -> putSize = bytes.size },
+            )
+            val repo = ArtifactsRepository(seed = seed, loadDelayMs = 0)
+            val vm = remember { ArtifactsViewModel(initialRepository = repo, filesDataSource = files) }
+            vm.retry()
+            advanceUntilIdle()
+
+            vm.uploadFile(
+                name = "huge.zip",
+                mimeType = "application/zip",
+                sizeBytes = RemoteFilesDataSource.MAX_UPLOAD_BYTES + 1L,
+                bytesLoader = { error("Should not load oversized file") },
+                tooLargeMessage = "Too large",
+                failureMessage = "Failed",
+                successMessage = "Uploaded",
+            )
+            advanceUntilIdle()
+            assertEquals(ArtifactsUiEvent.ShowSnackbar("Too large", longDuration = true), vm.events.first())
+
+            vm.uploadFile(
+                name = "report.pdf",
+                mimeType = "application/pdf",
+                sizeBytes = 6L,
+                bytesLoader = { byteArrayOf(1, 2, 3, 4, 5, 6) },
+                tooLargeMessage = "Too large",
+                failureMessage = "Failed",
+                successMessage = "Uploaded",
+            )
+            var ticks = 0
+            while (ticks < 200 && vm.uiState.value.artifacts.none { it.title == "report.pdf" }) {
+                advanceUntilIdle()
+                Thread.sleep(10)
+                ticks++
+            }
+            advanceUntilIdle()
+            assertEquals(6, putSize)
+            assertFalse(vm.uiState.value.isUploading)
+            val added = vm.uiState.value.artifacts.first { it.title == "report.pdf" }
+            assertEquals("u1/report.pdf", added.filePath)
+            assertEquals("document", added.kind)
+        } finally {
+            ApiConfig.overrideBaseUrl = null
+            TokenStore.clear()
+        }
     }
 }

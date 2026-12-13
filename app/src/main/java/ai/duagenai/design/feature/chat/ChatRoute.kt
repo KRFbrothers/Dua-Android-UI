@@ -255,5 +255,10 @@ fun ChatRoute(
         onOpenTasks = onOpenTasks,
         onRateFeedback = viewModel::submitFeedback,
         onRegenerateMessage = { msg -> viewModel.regenerateReply(msg, skills) },
+        onSendVoiceNote = { localPath, fileName, bytes, transcribeFailedMsg ->
+            viewModel.sendVoiceNote(localPath, fileName, bytes, skills, transcribeFailedMsg)
+        },
+        onTranscribeVoiceNote = viewModel::transcribeVoiceNote,
+        onResolveAudioSource = viewModel::resolvePlayableAudioSource,
     )
 }

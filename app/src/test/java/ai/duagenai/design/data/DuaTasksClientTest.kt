@@ -3,6 +3,7 @@ package ai.duagenai.design.data
 import ai.duagenai.design.screens.DuaTaskState
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -111,5 +112,41 @@ class DuaTasksClientTest {
         assertEquals(DuaTaskState.Queued, tasks.retry("t10").state)
         assertEquals(5, server.calls.size)
         assertEquals("POST", server.calls[0].method)
+    }
+
+    @Test
+    fun `workflow execution parser and RemoteWorkflowsDataSource support list, cancel, and retry`() = runBlocking {
+        val runsJson = """
+            {"runs":[
+              {"id":"run_1","workflowId":"wf_daily","title":"Morning brief","status":"running","attempt":2,"cancelRequested":false,"createdAt":"2026-12-13T08:00:00Z"},
+              {"id":"run_2","workflowId":"wf_daily","title":"Morning brief","status":"failed","attempt":1,"error":"Timeout"}
+            ]}
+        """.trimIndent()
+        val parsed = parseWorkflowExecutions(runsJson)
+        assertEquals(2, parsed.size)
+        assertEquals("run_1", parsed[0].id)
+        assertEquals("running", parsed[0].status)
+        assertEquals(2, parsed[0].attempt)
+        assertEquals("Timeout", parsed[1].error)
+
+        val server = FakeServer { call ->
+            when {
+                call.url.endsWith("/api/workflow-executions") && call.method == "GET" -> runsJson
+                call.url.endsWith("/api/workflow-executions/run_1/cancel") ->
+                    """{"run":{"id":"run_1","workflowId":"wf_daily","title":"Morning brief","status":"cancelled","attempt":2,"cancelRequested":true}}"""
+                call.url.endsWith("/api/workflow-executions/run_2/retry") ->
+                    """{"run":{"id":"run_2","workflowId":"wf_daily","title":"Morning brief","status":"queued","attempt":2}}"""
+                else -> """{"runs":[]}"""
+            }
+        }
+        val workflows = RemoteWorkflowsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+        assertEquals(2, workflows.fetchExecutions().size)
+        val cancelled = workflows.cancel("run_1", expectedAttempt = 2)
+        assertEquals("cancelled", cancelled.status)
+        assertEquals(2, JSONObject(server.calls[1].body!!).getInt("expectedAttempt"))
+        val retried = workflows.retry("run_2", expectedAttempt = 1)
+        assertEquals("queued", retried.status)
+        assertEquals(2, retried.attempt)
+        assertEquals(1, JSONObject(server.calls[2].body!!).getInt("expectedAttempt"))
     }
 }

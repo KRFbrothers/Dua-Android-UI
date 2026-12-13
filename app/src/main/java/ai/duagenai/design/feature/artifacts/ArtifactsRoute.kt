@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.artifacts
 
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.screens.ArtifactPane
 import ai.duagenai.design.screens.ArtifactsScreen
 import androidx.compose.material3.SnackbarDuration
@@ -42,6 +43,7 @@ fun ArtifactsRoute(
     groupsDataSource: RemoteGroupsDataSource? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val bookmarkSyncFailed = stringResource(R.string.artifacts_bookmark_sync_failed)
@@ -83,6 +85,7 @@ fun ArtifactsRoute(
         onFetchVersions = viewModel::fetchVersions,
         onRevise = viewModel::reviseArtifact,
         onFetchFileUrl = viewModel::fileUrl,
+        onUploadFile = if (sessionToken != null) viewModel::uploadFile else null,
         onRename = viewModel::rename,
         onSelectPane = { pane ->
             viewModel.selectPane(pane)

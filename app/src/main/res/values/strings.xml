@@ -1345,4 +1345,27 @@
     <string name="artifacts_download_failed">No downloadable file for this artifact.</string>
     <string name="memory_deleted_toast">Memory page deleted</string>
     <string name="memory_undo_failed_toast">Could not undo memory delete</string>
+    <!-- Phase 2A: 50 MB File Upload, Workflows & Run History, Voice Note Record/Play/Transcribe -->
+    <string name="artifacts_upload_cd">Upload file</string>
+    <string name="artifacts_upload_success">Uploaded to Space</string>
+    <string name="artifacts_upload_too_large">You can\'t upload files larger than 50 MB</string>
+    <string name="artifacts_upload_failed">An error occurred while uploading the file.</string>
+    <string name="artifacts_uploading">Uploading\u2026</string>
+    <string name="automations_seg_history">Runs</string>
+    <string name="automations_next_run">Next: %1$s</string>
+    <string name="automations_last_run">Last: %1$s</string>
+    <string name="automations_runs_empty">No workflow runs yet.</string>
+    <string name="automations_run_cancel">Cancel</string>
+    <string name="automations_run_retry">Retry</string>
+    <string name="automations_runs_retry_cd">Retry loading workflow runs</string>
+    <string name="quick_actions_voice_note">Voice note</string>
+    <string name="voice_note_recording">Recording\u2026 %1$s</string>
+    <string name="voice_note_send_cd">Send voice note</string>
+    <string name="voice_note_cancel_cd">Cancel recording</string>
+    <string name="voice_note_play">Play voice note</string>
+    <string name="voice_note_pause">Pause playback</string>
+    <string name="voice_note_transcribe">Transcribe</string>
+    <string name="voice_note_transcribing">Transcribing\u2026</string>
+    <string name="voice_note_record_failed">Could not record voice note. Check microphone access.</string>
+    <string name="voice_note_transcribe_failed">Could not transcribe voice note.</string>
 </resources>
