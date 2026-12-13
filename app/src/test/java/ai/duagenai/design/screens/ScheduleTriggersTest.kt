@@ -3,6 +3,11 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AgentTriggerItem
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
@@ -168,5 +173,75 @@ class ScheduleTriggersTest {
             }
         }
         compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 Not scheduled yet")
+    }
+
+    @Test
+    fun `today's schedules are daily ones plus weekly ones for today, earliest first`() {
+        val friday6pm = AgentTriggerItem("w", "dua-ai", cronExpr = "0 18 * * 5", prompt = "Weekly summary")
+        val daily9 = AgentTriggerItem("d9", "dua-ai", cronExpr = "0 9 * * *", prompt = "Check backups")
+        val off = AgentTriggerItem("d7", "dua-ai", cronExpr = "0 7 * * *", prompt = "Early", enabled = false)
+        val hourly = AgentTriggerItem("h", "dua-ai", cronExpr = "0 * * * *", prompt = "Every hour")
+        val late = AgentTriggerItem("d22", "dua-ai", cronExpr = "30 22 * * *", prompt = "Night")
+        // Friday is 5: the weekly one joins, the switched-off and hourly ones stay out.
+        assertEquals(
+            listOf("d9", "t1", "w"),
+            pickTodaySchedule(listOf(friday6pm, hourly, off, late, daily9, brief), todayDay = 5).map { it.trigger.id },
+        )
+        // Monday: no weekly one, so the late daily one fills the third row.
+        assertEquals(
+            listOf("d9", "t1", "d22"),
+            pickTodaySchedule(listOf(friday6pm, hourly, off, late, daily9, brief), todayDay = 1).map { it.trigger.id },
+        )
+        assertEquals(TodayItem(11, 0, brief), pickTodaySchedule(listOf(brief), todayDay = 0).single())
+        assertEquals(emptyList<TodayItem>(), pickTodaySchedule(listOf(off, hourly), todayDay = 3))
+    }
+
+    @Test
+    fun `the cron day for today counts Sunday as 0`() {
+        val sunday = java.util.Calendar.getInstance().apply { set(2026, java.util.Calendar.DECEMBER, 13) }
+        val monday = java.util.Calendar.getInstance().apply { set(2026, java.util.Calendar.DECEMBER, 14) }
+        assertEquals(0, todayCronDay(sunday))
+        assertEquals(1, todayCronDay(monday))
+    }
+
+    @Test
+    fun `the Today card shows today's real schedules`() {
+        val plants = AgentTriggerItem("p", "dua-ai", cronExpr = "45 16 * * *", prompt = "Water the plants")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    today = TodaySchedule.Loaded(listOf(TodayItem(16, 45, plants))),
+                )
+            }
+        }
+        compose.onAllNodesWithTag("dua_home_today_row").assertCountEquals(1)
+        compose.onNodeWithText("4:45 PM").assertExists()
+        compose.onNodeWithText("Water the plants").assertExists()
+        compose.onNodeWithText("Midday check-in").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the Today card says when nothing is scheduled or the load failed`() {
+        var today by mutableStateOf<TodaySchedule>(TodaySchedule.Loaded(emptyList()))
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, today = today)
+            }
+        }
+        compose.onNodeWithText("Nothing scheduled for today").assertExists()
+        today = TodaySchedule.Failed
+        compose.onNodeWithText("Couldn't load today's schedule").assertExists()
+    }
+
+    @Test
+    fun `signed out the Today card keeps the demo rows`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua)
+            }
+        }
+        compose.onAllNodesWithTag("dua_home_today_row").assertCountEquals(3)
+        compose.onNodeWithText("Midday check-in").assertExists()
     }
 }

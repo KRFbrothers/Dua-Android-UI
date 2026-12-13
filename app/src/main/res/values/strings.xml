@@ -54,6 +54,9 @@
     <string name="dua_home_today_time_midday">12:30 PM</string>
     <string name="dua_home_today_time_evening">6:00 PM</string>
     <string name="dua_home_today_midday">Midday check-in</string>
+    <string name="dua_home_today_none">Nothing scheduled for today</string>
+    <string name="dua_home_today_loading">Loading today\'s schedule</string>
+    <string name="dua_home_today_failed">Couldn\'t load today\'s schedule</string>
     <string name="dua_home_suggests_title">Dua AI suggests</string>
     <string name="dua_home_suggests_body">Turn your recent notes into a clean brief, sheet, or web page.</string>
     <string name="dua_home_try_it">Try it</string>
