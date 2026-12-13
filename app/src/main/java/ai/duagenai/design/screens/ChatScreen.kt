@@ -3839,7 +3839,7 @@ private fun MultiSelectMessageBar(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.chat_selected_count, count),
+                    text = androidx.compose.ui.res.pluralStringResource(R.plurals.chat_selected_count, count, count),
                     style = DuaGenAITextStyles.rowTitle,
                     color = scheme.onSurface,
                 )
@@ -3901,8 +3901,9 @@ private fun PinnedMessagesBanner(
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                text = stringResource(
-                    R.string.chat_pinned_banner,
+                text = androidx.compose.ui.res.pluralStringResource(
+                    R.plurals.chat_pinned_banner,
+                    count,
                     count,
                     preview.replace('\n', ' ').trim().take(60),
                 ),

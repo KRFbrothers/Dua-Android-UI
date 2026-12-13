@@ -1385,7 +1385,10 @@
     <string name="chat_copied">Copied message</string>
     <string name="chat_saved_to_space">Saved to Space</string>
     <string name="chat_save_space_failed">Could not save to Space</string>
-    <string name="chat_pinned_banner">%1$d pinned · %2$s</string>
+    <plurals name="chat_pinned_banner">
+        <item quantity="one">%1$d pinned · %2$s</item>
+        <item quantity="other">%1$d pinned · %2$s</item>
+    </plurals>
     <string name="chat_pinned_sheet_title">Pinned messages</string>
     <string name="chat_pin_failed">Could not update pin</string>
     <string name="chat_delete_msg_failed">Could not delete message</string>
@@ -1393,7 +1396,10 @@
     <string name="chat_forward_empty">No other conversations yet</string>
     <string name="chat_forward_sent">Forwarded message</string>
     <string name="chat_forward_failed">Could not forward message</string>
-    <string name="chat_selected_count">%1$d selected</string>
+    <plurals name="chat_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="chat_select_cancel_cd">Cancel selection</string>
     <string name="chat_message_more_cd">Message actions</string>
     <string name="realtime_artifacts_updated">Space updated with a new artifact</string>
