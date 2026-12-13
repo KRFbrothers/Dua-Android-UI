@@ -66,6 +66,7 @@ sealed interface DuaNavKey : NavKey {
         val chatId: String,
         val title: String = DUA_THREAD_TITLE,
         val initialMessage: String? = null,
+        val highlightText: String? = null,
     ) : DuaNavKey
 
     @Serializable
@@ -98,6 +99,7 @@ sealed interface DuaNavKey : NavKey {
     @Serializable data object Login : DuaNavKey
     @Serializable data object NotificationInbox : DuaNavKey
     @Serializable data object FriendGroups : DuaNavKey
+    @Serializable data object Friends : DuaNavKey
     @Serializable data object AgentCatalog : DuaNavKey
     @Serializable data object CreateAgent : DuaNavKey
 
@@ -230,12 +232,18 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
         }
     }
 
-    fun openChat(chatId: String, title: String, initialMessage: String? = null) {
+    fun openChat(
+        chatId: String,
+        title: String,
+        initialMessage: String? = null,
+        highlightText: String? = null,
+    ) {
         navigate(
             DuaNavKey.Chat(
                 chatId = chatId,
                 title = title,
                 initialMessage = initialMessage?.takeIf { it.isNotBlank() },
+                highlightText = highlightText?.takeIf { it.isNotBlank() },
             ),
         )
     }

@@ -29,6 +29,7 @@ import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.feature.voice.VoiceLiveRoute
 import ai.duagenai.design.screens.AgentCatalogScreen
@@ -49,6 +50,7 @@ import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.madeAgentLine
+import ai.duagenai.design.screens.nextActionsFromMemoryBody
 import ai.duagenai.design.screens.plusLine
 import ai.duagenai.design.screens.sampleMeetingNote
 import ai.duagenai.design.screens.sampleNextActions
@@ -83,6 +85,7 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
+    memoryViewModel: MemoryViewModel? = null,
     agentsRepository: AgentsRepository,
     conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
@@ -99,18 +102,19 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val enabledSkills = enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
         val mcpEnabled = mcpEnabledState.value == "1"
-        val friendGroup = (conversationsState as? ConversationsUiState.Loaded)
-            ?.conversations?.firstOrNull { it.id == chatId }?.takeIf { it.isFriendGroup }
-        if (friendGroup != null) {
+        val friendThread = (conversationsState as? ConversationsUiState.Loaded)
+            ?.conversations?.firstOrNull { it.id == chatId }?.takeIf { it.isFriendGroup || it.isDm }
+        if (friendThread != null) {
             FriendGroupScreen(
                 conversationId = chatId,
-                title = friendGroup.title,
+                title = friendThread.title,
                 dataSource = groupsDataSource,
                 onBack = navigator::popBack,
                 onLeft = {
                     scope.launch { conversationsRepository.refresh() }
                     navigator.popBack()
                 },
+                isDirectMessage = friendThread.isDm,
             )
         } else {
             ChatRoute(
@@ -152,6 +156,8 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                 mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
                 skillsRepository = skillsRepository,
                 onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
+                highlightText = key.highlightText,
+                onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
             )
         }
     }
@@ -370,9 +376,21 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
 
     entry<DuaNavKey.NextActions> {
         val addPrompt = stringResource(R.string.next_actions_add_prompt)
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val memoryState = memoryViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+        val signedIn = sessionToken != null
+        val liveActions = remember(signedIn, memoryState?.nextActionsPage) {
+            if (!signedIn) {
+                sampleNextActions
+            } else {
+                memoryState?.nextActionsPage?.let { page ->
+                    nextActionsFromMemoryBody(page.body.ifBlank { page.summary }, page.title)
+                }.orEmpty()
+            }
+        }
         NextActionsScreen(
-            actions = sampleNextActions,
-            isSample = true,
+            actions = liveActions,
+            isSample = !signedIn,
             onBack = navigator::popBack,
             onAdd = { navigator.openNewDuaChat(initialMessage = addPrompt) },
         )

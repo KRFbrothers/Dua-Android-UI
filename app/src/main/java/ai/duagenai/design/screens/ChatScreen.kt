@@ -1,6 +1,9 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.interaction.DragInteraction
@@ -86,23 +89,32 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -128,6 +140,7 @@ import ai.duagenai.design.core.designsystem.TeamilyMotion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -318,6 +331,7 @@ data class SavedMessage(
     val agentId: String? = null,
     val agentName: String? = null,
     val thinking: String = "",
+    val serverId: String? = null,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -327,6 +341,7 @@ data class SavedMessage(
         dest.writeString(time)
         dest.writeString(agentId)
         dest.writeString(agentName)
+        dest.writeString(serverId)
     }
 
     companion object {
@@ -342,6 +357,7 @@ data class SavedMessage(
                     time = source.readString().orEmpty(),
                     agentId = source.readString(),
                     agentName = source.readString(),
+                    serverId = source.readString(),
                 )
 
                 override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)
@@ -750,6 +766,7 @@ fun ChatScreen(
      */
     seed: List<Message> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
+    highlightText: String? = null,
 ) {
     // Backward-compatible entry point: every existing caller (the @Previews,
     // ChatTranscriptStoreTest) keeps this signature. The work happens in
@@ -781,6 +798,7 @@ fun ChatScreen(
         initialMessage = initialMessage,
         seed = seed.map { it.toSaved() },
         dynamicSkills = dynamicSkills,
+        highlightText = highlightText,
     )
 }
 
@@ -833,6 +851,12 @@ fun ChatScreen(
     dynamicSkills: List<SkillItem>? = null,
     skillsRepository: SkillsRepository? = null,
     onOpenSkillLibrary: (() -> Unit)? = null,
+    highlightText: String? = null,
+    onLoadTaskHistory: () -> Unit = {},
+    onStartNewTask: (String) -> Unit = {},
+    onOpenTasks: (() -> Unit)? = null,
+    onRateFeedback: (SavedMessage, String) -> Unit = { _, _ -> },
+    onRegenerateMessage: (SavedMessage) -> Unit = {},
 ) {
     val chatId = uiState.chatId
     val chatTitle = uiState.chatTitle
@@ -865,6 +889,18 @@ fun ChatScreen(
 
     // Composer sheets (+ / Skills / MCP).
     var sheet by rememberSaveable(chatId) { mutableStateOf(ComposerSheet.None) }
+    var searchOpen by rememberSaveable(chatId) { mutableStateOf(!highlightText.isNullOrBlank()) }
+    var inChatQuery by rememberSaveable(chatId) { mutableStateOf(highlightText.orEmpty()) }
+    var activeMatchPos by rememberSaveable(chatId) { mutableIntStateOf(0) }
+    var taskHistoryOpen by rememberSaveable(chatId) { mutableStateOf(false) }
+    val searchNeedle = inChatQuery.trim()
+    val matchingIndices = remember(messages, searchNeedle) {
+        if (searchNeedle.isEmpty()) emptyList()
+        else messages.indices.filter { messages[it].text.contains(searchNeedle, ignoreCase = true) }
+    }
+    val focusedMatchIndex = matchingIndices.getOrNull(
+        activeMatchPos.coerceIn(0, (matchingIndices.size - 1).coerceAtLeast(0)),
+    )
     val comingSoon = stringResource(R.string.composer_coming_soon)
     val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
     val agentModeOptions = listOf(
@@ -1071,10 +1107,16 @@ fun ChatScreen(
             .collect { atBottom -> if (atBottom) followBottom = true }
     }
     LaunchedEffect(rows, errorText) {
-        if (rows > 0) {
+        if (rows > 0 && highlightText.isNullOrBlank()) {
             followBottom = true
             listState.animateScrollToItem(rows - 1)
             listState.scrollBy(SCROLL_TO_END_PX)
+        }
+    }
+    LaunchedEffect(focusedMatchIndex, messages.size) {
+        if (focusedMatchIndex != null && focusedMatchIndex in messages.indices) {
+            followBottom = false
+            listState.animateScrollToItem(focusedMatchIndex)
         }
     }
     // A streaming reply grows without adding a row.
@@ -1101,7 +1143,7 @@ fun ChatScreen(
             // Every thread (Dua AI, agents, people, groups) uses the same
             // ChatTopBar: Back, name pill, More. Only the name changes. The
             // band is opaque so the list cannot show through the pill.
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(canvas),
@@ -1113,7 +1155,42 @@ fun ChatScreen(
                     onOpenProfile = onOpenAgentProfile,
                     onOpenWorkspace = if (onOpenAgentProfile != null) onOpenWorkspace else null,
                     verified = onOpenAgentProfile != null && isOfficialAgentThread(chatId),
+                    onToggleSearch = {
+                        searchOpen = !searchOpen
+                        if (!searchOpen) inChatQuery = ""
+                    },
+                    onOpenTaskHistory = if (isOfficialAgent) {
+                        {
+                            taskHistoryOpen = true
+                            onLoadTaskHistory()
+                        }
+                    } else null,
                 )
+                if (searchOpen) {
+                    InChatSearchBar(
+                        query = inChatQuery,
+                        matchCount = matchingIndices.size,
+                        activeIndex = activeMatchPos.coerceIn(0, (matchingIndices.size - 1).coerceAtLeast(0)),
+                        onQueryChange = {
+                            inChatQuery = it
+                            activeMatchPos = 0
+                        },
+                        onPrev = {
+                            if (matchingIndices.isNotEmpty()) {
+                                activeMatchPos = if (activeMatchPos <= 0) matchingIndices.lastIndex else activeMatchPos - 1
+                            }
+                        },
+                        onNext = {
+                            if (matchingIndices.isNotEmpty()) {
+                                activeMatchPos = (activeMatchPos + 1) % matchingIndices.size
+                            }
+                        },
+                        onClose = {
+                            searchOpen = false
+                            inChatQuery = ""
+                        },
+                    )
+                }
             }
         },
         // The composer card. The page's own glow sits behind it, so the bar
@@ -1232,6 +1309,7 @@ fun ChatScreen(
                 }
                 itemsIndexed(messages) { index, msg ->
                     val isLatest = index == messages.lastIndex
+                    val isSearchMatch = index == focusedMatchIndex
                     when (msg.who) {
                         SavedMessage.AGENT -> {
                             // Teamily shows the avatar and name once per run of
@@ -1240,14 +1318,24 @@ fun ChatScreen(
                             val continues = previous != null &&
                                 previous.who == SavedMessage.AGENT &&
                                 previous.agentName == msg.agentName
+                            val msgId = msg.serverId
                             AgentBubble(
                                 msg,
                                 chatTitle,
                                 isLatest = isLatest && !agentTyping,
                                 showHeader = !continues,
+                                searchHighlighted = isSearchMatch,
+                                feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
+                                feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
+                                onFeedback = if (!msgId.isNullOrBlank()) { rating ->
+                                    onRateFeedback(msg, rating)
+                                } else null,
+                                onRegenerate = if (isLatest && !agentTyping && msg.text != AGENT_REPLY) {
+                                    { onRegenerateMessage(msg) }
+                                } else null,
                             )
                         }
-                        else -> UserBubble(msg, isLatest = isLatest)
+                        else -> UserBubble(msg, isLatest = isLatest, searchHighlighted = isSearchMatch)
                     }
                 }
                 items(pendingApprovals, key = { it.id }) { approval ->
@@ -1415,6 +1503,22 @@ fun ChatScreen(
             onSelectThinkingLevel = onSelectThinkingLevel,
         )
         ComposerSheet.None -> Unit
+    }
+
+    if (taskHistoryOpen) {
+        ChatTaskHistorySheet(
+            tasks = uiState.taskHistory,
+            loading = uiState.taskHistoryLoading,
+            onDismiss = { taskHistoryOpen = false },
+            onStartNewTask = { prompt ->
+                onStartNewTask(prompt)
+                taskHistoryOpen = false
+            },
+            onOpenAllTasks = {
+                taskHistoryOpen = false
+                onOpenTasks?.invoke()
+            },
+        )
     }
 }
 
@@ -2083,6 +2187,11 @@ private fun AgentBubble(
     chatTitle: String,
     isLatest: Boolean = false,
     showHeader: Boolean = true,
+    searchHighlighted: Boolean = false,
+    feedbackRating: String? = null,
+    feedbackBusy: Boolean = false,
+    onFeedback: ((String) -> Unit)? = null,
+    onRegenerate: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val effectiveTitle = msg.agentName?.takeIf { it.isNotBlank() } ?: chatTitle
@@ -2117,7 +2226,11 @@ private fun AgentBubble(
                 shape = DuaGenAITheme.shapes.agentBubble,
                 color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                border = if (searchHighlighted) {
+                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                },
                 modifier = Modifier
                     .widthIn(max = 296.dp)
                     .then(
@@ -2134,10 +2247,73 @@ private fun AgentBubble(
                     )
                 }
             }
+            if ((onFeedback != null || onRegenerate != null) && msg.text.isNotBlank() && msg.text != AGENT_REPLY) {
+                MessageFeedbackBar(
+                    rating = feedbackRating,
+                    busy = feedbackBusy,
+                    onFeedback = onFeedback,
+                    onRegenerate = onRegenerate,
+                )
+            }
             // The offline canned reply is not a real answer: say so.
             if (msg.text == AGENT_REPLY) {
                 Spacer(Modifier.height(spacing.xs))
                 DemoBadge()
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageFeedbackBar(
+    rating: String?,
+    busy: Boolean,
+    onFeedback: ((String) -> Unit)?,
+    onRegenerate: (() -> Unit)?,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (onFeedback != null) {
+            IconButton(
+                onClick = { onFeedback("up") },
+                enabled = !busy,
+                modifier = Modifier.minTouchTarget().testTag("chat_feedback_up"),
+            ) {
+                Icon(
+                    imageVector = if (rating == "up") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                    contentDescription = stringResource(R.string.chat_feedback_up_cd),
+                    tint = if (rating == "up") scheme.primary else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            IconButton(
+                onClick = { onFeedback("down") },
+                enabled = !busy,
+                modifier = Modifier.minTouchTarget().testTag("chat_feedback_down"),
+            ) {
+                Icon(
+                    imageVector = if (rating == "down") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                    contentDescription = stringResource(R.string.chat_feedback_down_cd),
+                    tint = if (rating == "down") scheme.error else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        if (onRegenerate != null) {
+            IconButton(
+                onClick = onRegenerate,
+                enabled = !busy,
+                modifier = Modifier.minTouchTarget().testTag("chat_feedback_regenerate"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = stringResource(R.string.chat_feedback_regen_cd),
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }
@@ -2148,7 +2324,11 @@ private fun AgentBubble(
  * the right, the text and a small sent tick inside it.
  */
 @Composable
-private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
+private fun UserBubble(
+    msg: SavedMessage,
+    isLatest: Boolean = false,
+    searchHighlighted: Boolean = false,
+) {
     val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -2158,6 +2338,7 @@ private fun UserBubble(msg: SavedMessage, isLatest: Boolean = false) {
         Surface(
             shape = TeamilyShapes.userBubble,
             color = MaterialTheme.colorScheme.primaryContainer,
+            border = if (searchHighlighted) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
             modifier = Modifier
                 .widthIn(max = 296.dp)
                 .then(
@@ -2212,6 +2393,171 @@ private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modif
         Icon(Icons.Rounded.KeyboardDoubleArrowDown, contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }
+
+@Composable
+private fun InChatSearchBar(
+    query: String,
+    matchCount: Int,
+    activeIndex: Int,
+    onQueryChange: (String) -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.gutter, vertical = spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        DuaSearchField(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = stringResource(R.string.chat_search_hint),
+            modifier = Modifier.weight(1f),
+            inputTestTag = "in_chat_search_field",
+        )
+        if (query.isNotBlank()) {
+            Text(
+                text = if (matchCount == 0) {
+                    stringResource(R.string.chat_search_no_match)
+                } else {
+                    stringResource(R.string.chat_search_count, activeIndex + 1, matchCount)
+                },
+                style = DuaGenAITextStyles.meta,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            DuaIconButton(onClick = onPrev, contentDescription = stringResource(R.string.chat_search_prev_cd)) {
+                Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            DuaIconButton(onClick = onNext, contentDescription = stringResource(R.string.chat_search_next_cd)) {
+                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+        }
+        DuaIconButton(onClick = onClose, contentDescription = stringResource(R.string.chat_search_close_cd)) {
+            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatTaskHistorySheet(
+    tasks: List<DuaTask>,
+    loading: Boolean,
+    onDismiss: () -> Unit,
+    onStartNewTask: (String) -> Unit,
+    onOpenAllTasks: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    var draft by rememberSaveable { mutableStateOf("") }
+    DuaSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.gutter, vertical = spacing.md)
+                .windowInsetsPadding(WindowInsets.navigationBars),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_task_history_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onSurface,
+                )
+                TextButton(
+                    onClick = onOpenAllTasks,
+                    modifier = Modifier.minTouchTarget().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.tasks_title), style = DuaGenAITextStyles.button)
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuaTextField(
+                    value = draft,
+                    onValueChange = { draft = it.take(500) },
+                    label = { Text(stringResource(R.string.tasks_add_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                DuaButton(
+                    onClick = {
+                        val trimmed = draft.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onStartNewTask(trimmed)
+                            draft = ""
+                        }
+                    },
+                    enabled = draft.isNotBlank(),
+                    modifier = Modifier.minTouchTarget().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.tasks_action_new_task), style = DuaGenAITextStyles.button)
+                }
+            }
+            when {
+                loading -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                tasks.isEmpty() -> Text(
+                    text = stringResource(R.string.chat_task_history_empty),
+                    style = DuaGenAITextStyles.snippet,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = spacing.md),
+                )
+                else -> Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    tasks.take(6).forEach { task ->
+                        Surface(
+                            onClick = onOpenAllTasks,
+                            shape = TeamilyShapes.md,
+                            color = scheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Column(Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {
+                                Text(
+                                    text = task.title,
+                                    style = DuaGenAITextStyles.chatBody.copy(fontWeight = FontWeight.Medium),
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = taskStatusLabel(task.state),
+                                    style = DuaGenAITextStyles.meta,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun taskStatusLabel(state: DuaTaskState): String = stringResource(
+    when (state) {
+        DuaTaskState.Queued -> R.string.tasks_status_queued
+        DuaTaskState.Running -> R.string.tasks_status_running
+        DuaTaskState.Completed -> R.string.tasks_status_done
+        DuaTaskState.Failed -> R.string.tasks_status_failed
+        DuaTaskState.Stopped -> R.string.tasks_status_stopped
+        DuaTaskState.TimedOut -> R.string.tasks_status_timed_out
+    },
+)
 
 /**
  * Three airy floating starter suggestion chips for empty chat threads.

@@ -83,12 +83,13 @@ enum class SearchKind { Chat, Agent, Space }
  * Agents, Artifacts, Files, Docs, Media, Links. Every tab but [All] is also a
  * card on the All tab, in [allOrder].
  */
-enum class SearchScope { All, Chats, Agents, Artifacts, Files, Docs, Media, Links }
+enum class SearchScope { All, Chats, Messages, Agents, Artifacts, Files, Docs, Media, Links }
 
 /** The All tab's cards, top to bottom, as the canvas orders them. */
 private val allOrder = listOf(
     SearchScope.Agents,
     SearchScope.Chats,
+    SearchScope.Messages,
     SearchScope.Artifacts,
     SearchScope.Files,
     SearchScope.Docs,
@@ -114,6 +115,8 @@ data class SearchResult(
     val meta: String = "",
     val scopes: Set<SearchScope> = setOf(kind.defaultScope()),
     val badge: String = "",
+    val conversationId: String? = null,
+    val highlightText: String? = null,
 )
 
 private fun SearchKind.defaultScope(): SearchScope = when (this) {
@@ -161,6 +164,7 @@ fun SearchScreen(
     onBack: () -> Unit = {},
     onCommand: (SearchCommand) -> Unit = {},
     onOpen: (SearchResult) -> Unit = {},
+    onQueryChange: ((String) -> Unit)? = null,
 ) {
     val space = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -190,7 +194,10 @@ fun SearchScreen(
             }
             DuaSearchField(
                 query = query,
-                onQueryChange = { query = it },
+                onQueryChange = {
+                    query = it
+                    onQueryChange?.invoke(it)
+                },
                 placeholder = stringResource(R.string.search_placeholder),
                 modifier = Modifier.weight(1f),
                 inputTestTag = "search_field",
@@ -274,6 +281,7 @@ private fun scopeLabel(scope: SearchScope): String = stringResource(
     when (scope) {
         SearchScope.All -> R.string.search_scope_all
         SearchScope.Chats -> R.string.search_scope_chats
+        SearchScope.Messages -> R.string.search_scope_messages
         SearchScope.Agents -> R.string.search_scope_agents
         SearchScope.Artifacts -> R.string.search_scope_artifacts
         SearchScope.Files -> R.string.search_scope_files

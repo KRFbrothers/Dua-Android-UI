@@ -211,6 +211,28 @@ class SettingsViewModel(
         }
     }
 
+    /** Resets onboarding so MainActivity replays the first-run tour. */
+    fun replayOnboarding() = launchWrite { it.clearOnboardingDone() }
+
+    /**
+     * Permanently deletes the signed-in account (`DELETE /api/account/delete`).
+     * Clears session and emits [SettingsUiEvent.AccountDeleted] on success.
+     */
+    fun deleteAccount(failedMessage: String) {
+        viewModelScope.launch {
+            try {
+                (account ?: RemoteAccountDataSource()).deleteAccount()
+                clearSession?.invoke()
+                _events.send(SettingsUiEvent.AccountDeleted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = e.message?.takeIf { it.isNotBlank() } ?: failedMessage
+                _events.send(SettingsUiEvent.ShowMessage(msg))
+            }
+        }
+    }
+
     /**
      * Password reset. [onResult] receives the success or failure message so the
      * existing SignInDialog can show it in place. [CancellationException] is

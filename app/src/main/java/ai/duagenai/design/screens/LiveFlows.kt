@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -552,6 +553,8 @@ internal fun PublicProfileScreen(
     onOpenContacts: () -> Unit = {},
     /** Opens the notifications inbox from the bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
+    /** Opens My Friends (1:1 circle DMs). Null hides the shortcut. */
+    onOpenFriends: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -657,6 +660,16 @@ internal fun PublicProfileScreen(
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (onOpenFriends != null) {
+                    IconButton(onClick = onOpenFriends) {
+                        Icon(
+                            Icons.Outlined.Person,
+                            contentDescription = stringResource(R.string.me_contacts_friends),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    }
                 }
                 IconButton(onClick = onOpenContacts) {
                     Icon(
@@ -841,6 +854,9 @@ internal fun SettingsDirectory(
     onOpenNotifications: () -> Unit,
     /** Shows the one "Sign out" row. Only true while a session exists. */
     signedIn: Boolean,
+    /** Persisted task-completion notification toggle. */
+    taskCompletionAlerts: Boolean = true,
+    onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
     /** Confirmed sign-out: the caller ends the server session and goes Home. */
     onSignOut: () -> Unit,
     /** App-bar search icon focuses this field. */
@@ -849,7 +865,6 @@ internal fun SettingsDirectory(
     val spacing = LocalDuaGenAISpacing.current
     var query by rememberSaveable { mutableStateOf("") }
     var linkPreviews by rememberSaveable { mutableStateOf(true) }
-    var taskAlerts by rememberSaveable { mutableStateOf(true) }
     var folding by rememberSaveable { mutableStateOf("Off") }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val needle = query.trim().lowercase()
@@ -862,7 +877,7 @@ internal fun SettingsDirectory(
         DirRow("AI & Agent Setup", "Channels for Dua AI", "Where Dua AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels),
         DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi),
         DirRow("Preferences & Security", "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }),
-        DirRow("Preferences & Security", "Task completion alerts", checked = taskAlerts, onClick = { taskAlerts = !taskAlerts }),
+        DirRow("Preferences & Security", "Task completion alerts", checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),
         DirRow("Preferences & Security", "Message folding", trailing = folding, onClick = { folding = if (folding == "Off") "On" else "Off" }),
         DirRow("Profile & Device", "Appearance", trailing = themeLabel, icon = Icons.Filled.DarkMode, onClick = onOpenAppearance),
         DirRow("Profile & Device", "Storage", trailing = storageLabel, icon = Icons.Outlined.Storage, onClick = onOpenStorage),
@@ -2266,6 +2281,14 @@ internal fun CreateKindScreen(
                     onOpenLibrary = onOpenLibrary,
                     onSignIn = onSignIn,
                 )
+            } else if (kind == "video" && imagine != null) {
+                ImagineVideoStudioPanel(
+                    prompt = draft,
+                    signedIn = signedIn,
+                    imagine = imagine,
+                    onOpenLibrary = onOpenLibrary,
+                    onSignIn = onSignIn,
+                )
             } else {
                 Text(
                     text = stringResource(R.string.create_navigation_only),
@@ -2459,6 +2482,110 @@ private fun ImagineStudioPanel(
             modifier = Modifier.fillMaxWidth(),
             contentScale = ContentScale.Fit,
         )
+        TextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.imagine_open_library))
+        }
+    }
+    Text(
+        text = error ?: stringResource(R.string.imagine_save_hint),
+        style = DuaGenAITextStyles.meta,
+        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
+}
+
+/** Imagine Video Studio: queues video generation via POST /api/imagine/video and polls status. */
+@Composable
+private fun ImagineVideoStudioPanel(
+    prompt: String,
+    signedIn: Boolean,
+    imagine: ImagineApi,
+    onOpenLibrary: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val opener = rememberUrlOpener()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var videoUrl by remember { mutableStateOf<String?>(null) }
+    var progress by remember { mutableStateOf<Int?>(null) }
+    val failed = stringResource(R.string.create_video_failed)
+    if (!signedIn) {
+        Text(
+            text = stringResource(R.string.imagine_sign_in),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        DuaButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
+            Text(stringResource(R.string.sign_in_title))
+        }
+        return
+    }
+    val generateLabel = stringResource(R.string.create_video_generate)
+    DuaButton(
+        onClick = {
+            val text = prompt.trim()
+            if (text.isEmpty() || busy) return@DuaButton
+            busy = true
+            error = null
+            videoUrl = null
+            progress = 0
+            scope.launch {
+                try {
+                    val job = imagine.generateVideo(text.take(ImagineApi.MAX_PROMPT_CHARS))
+                    var currentStatus = imagine.pollVideoStatus(job.jobId)
+                    progress = currentStatus.progress
+                    var attempts = 0
+                    while (
+                        currentStatus.videoUrl.isNullOrBlank() &&
+                        currentStatus.status !in setOf("succeeded", "completed", "failed", "error") &&
+                        attempts < 40
+                    ) {
+                        attempts += 1
+                        delay(currentStatus.pollAfterSeconds.coerceIn(1, 15) * 1000L)
+                        currentStatus = imagine.pollVideoStatus(job.jobId)
+                        progress = currentStatus.progress
+                    }
+                    val resolvedUrl = currentStatus.videoUrl
+                    if (!resolvedUrl.isNullOrBlank()) {
+                        videoUrl = resolvedUrl
+                    } else {
+                        error = failed
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = (e as? ApiError)?.userMessage ?: failed
+                } finally {
+                    busy = false
+                }
+            }
+        },
+        enabled = prompt.isNotBlank() && !busy,
+        modifier = Modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 48.dp)
+            .semantics { contentDescription = generateLabel },
+    ) {
+        val label = if (busy) {
+            val pct = progress?.takeIf { it > 0 }?.let { " ($it%)" }.orEmpty()
+            stringResource(R.string.create_video_generating) + pct
+        } else {
+            generateLabel
+        }
+        Text(label)
+    }
+    videoUrl?.let { url ->
+        Text(
+            text = stringResource(R.string.create_video_ready),
+            style = DuaGenAITextStyles.rowTitle,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        DuaButton(
+            onClick = { opener.open(url) },
+            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+        ) {
+            Text(stringResource(R.string.create_video_open))
+        }
         TextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.imagine_open_library))
         }

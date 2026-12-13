@@ -6,6 +6,7 @@ import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.REPLY_LANGUAGES
 import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.screens.DuaTask
 import ai.duagenai.design.screens.SavedMessage
 import androidx.compose.runtime.Immutable
 
@@ -72,6 +73,13 @@ data class ChatUiState(
     val connectors: List<String>? = null,
     /** The chat info drawer's reply language (one of [ChatReplyLanguages.all]); null = follow the user's language. */
     val replyLanguage: String? = null,
+    /** Server-saved rating (`"up"`, `"down"`) keyed by message [SavedMessage.serverId]. */
+    val feedbackRatings: Map<String, String> = emptyMap(),
+    /** Message IDs whose feedback submission is currently in flight. */
+    val feedbackBusyIds: Set<String> = emptySet(),
+    /** Recent owner tasks loaded for the chat header Task History drawer. */
+    val taskHistory: List<DuaTask> = emptyList(),
+    val taskHistoryLoading: Boolean = false,
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming

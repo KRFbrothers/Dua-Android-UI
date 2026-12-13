@@ -82,6 +82,55 @@ val sampleNextActions = listOf(
     NextAction("n4", "Sync repo indexing rules", "Agents · Completed", NextActionDue.Upcoming, byAgent = true, done = true),
 )
 
+/** Parses markdown bullets from `mem_next_actions` into [NextAction] rows. */
+internal fun nextActionsFromMemoryBody(body: String, sourceLabel: String = "Memory"): List<NextAction> {
+    if (body.isBlank()) return emptyList()
+    val lines = body.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+    var index = 0
+    var sectionDue: NextActionDue? = null
+    val out = mutableListOf<NextAction>()
+    for (line in lines) {
+        if (line.startsWith("#")) {
+            val heading = line.trimStart('#').trim().lowercase()
+            sectionDue = when {
+                heading.contains("upcoming") || heading.contains("later") || heading.contains("tomorrow") ->
+                    NextActionDue.Upcoming
+                heading.contains("today") -> NextActionDue.Today
+                else -> sectionDue
+            }
+            continue
+        }
+        val cleaned = when {
+            line.startsWith("- ") || line.startsWith("* ") -> line.drop(2).trim()
+            line.matches(Regex("^\\d+[.)]\\s+.*")) -> line.replaceFirst(Regex("^\\d+[.)]\\s+"), "").trim()
+            else -> continue
+        }
+        val done = cleaned.startsWith("[x]", ignoreCase = true)
+        val rawText = cleaned
+            .removePrefix("[x]").removePrefix("[X]").removePrefix("[ ]")
+            .trim()
+        val agentSuffix = when {
+            rawText.endsWith("(Dua AI)", ignoreCase = true) -> rawText.length - "(Dua AI)".length
+            rawText.endsWith("(agent)", ignoreCase = true) -> rawText.length - "(agent)".length
+            else -> -1
+        }
+        val byAgent = agentSuffix >= 0
+        val title = if (byAgent) rawText.substring(0, agentSuffix).trim() else rawText
+        if (title.isNotEmpty()) {
+            out += NextAction(
+                id = "mem_na_$index",
+                title = title,
+                source = sourceLabel,
+                due = sectionDue ?: if (index < 3) NextActionDue.Today else NextActionDue.Upcoming,
+                byAgent = byAgent,
+                done = done,
+            )
+            index++
+        }
+    }
+    return out
+}
+
 /**
  * Next Actions: All / Due Today / Agent Tasks chips over
  * Today and Upcoming cards of checkbox rows. Checking and filtering are local

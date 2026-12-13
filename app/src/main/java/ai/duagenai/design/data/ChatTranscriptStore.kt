@@ -116,6 +116,41 @@ class ChatTranscriptStore : ViewModel() {
         }
     }
 
+    /**
+     * Backfills missing [SavedMessage.serverId] values in [chatId] from a fresh server fetch
+     * without overwriting streamed `thinking` text or disrupting in-memory messages.
+     */
+    fun mergeServerMessageIds(chatId: String, fetched: List<SavedMessage>) {
+        if (fetched.isEmpty()) return
+        _threads.update { current ->
+            val existing = current[chatId] ?: return@update current
+            if (existing.isEmpty()) return@update current + (chatId to fetched)
+            var changed = false
+            val usedFetched = HashSet<Int>()
+            val merged = existing.map { local ->
+                if (!local.serverId.isNullOrBlank()) {
+                    local
+                } else {
+                    val matchIndex = fetched.indices.firstOrNull { remoteIdx ->
+                        val remote = fetched[remoteIdx]
+                        remoteIdx !in usedFetched &&
+                            remote.who == local.who &&
+                            !remote.serverId.isNullOrBlank() &&
+                            remote.text.trim() == local.text.trim()
+                    } ?: -1
+                    if (matchIndex >= 0) {
+                        usedFetched += matchIndex
+                        changed = true
+                        local.copy(serverId = fetched[matchIndex].serverId)
+                    } else {
+                        local
+                    }
+                }
+            }
+            if (changed) current + (chatId to merged) else current
+        }
+    }
+
     /** Appends one message to [chatId]. */
     fun append(chatId: String, message: SavedMessage) {
         _threads.update { current ->

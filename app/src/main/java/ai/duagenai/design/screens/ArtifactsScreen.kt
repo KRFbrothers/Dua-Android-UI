@@ -33,7 +33,12 @@ import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsUiState as ArtifactsTabState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.border
 
@@ -349,6 +354,63 @@ fun ArtifactsScreen(
     // launcher; the null/blank guard and the "did it open?" answer live in
     // UrlOpener, not here.
     val urlOpener = rememberUrlOpener(onOpenInNewTab?.let { launcher -> UrlLauncher(launcher) })
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val downloadStartedText = stringResource(R.string.artifacts_download_started)
+    val downloadFailedText = stringResource(R.string.artifacts_download_failed)
+    val shareSubjectLabel = stringResource(R.string.artifacts_action_share)
+    val shareArtifact: (ArtifactItem) -> Unit = { item ->
+        scope.launch {
+            val resolvedUrl = item.url ?: if (!item.filePath.isNullOrBlank()) onFetchFileUrl(item.id) else null
+            val shareBody = buildString {
+                append(item.title)
+                if (!resolvedUrl.isNullOrBlank()) {
+                    append("\n")
+                    append(resolvedUrl)
+                } else if (item.preview.isNotBlank()) {
+                    append("\n")
+                    append(item.preview)
+                }
+            }
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, item.title)
+                putExtra(Intent.EXTRA_TEXT, shareBody)
+            }
+            runCatching {
+                context.startActivity(
+                    Intent.createChooser(sendIntent, shareSubjectLabel)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
+    }
+    val downloadArtifact: (ArtifactItem) -> Unit = { item ->
+        scope.launch {
+            val url = item.url ?: if (!item.filePath.isNullOrBlank()) onFetchFileUrl(item.id) else null
+            if (url.isNullOrBlank()) {
+                snackbarHostState.showSnackbar(downloadFailedText)
+            } else {
+                val enqueued = runCatching {
+                    val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
+                    if (dm != null) {
+                        val req = DownloadManager.Request(url.toUri())
+                            .setTitle(item.title)
+                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        dm.enqueue(req)
+                        true
+                    } else {
+                        false
+                    }
+                }.getOrDefault(false)
+                if (enqueued) {
+                    snackbarHostState.showSnackbar(downloadStartedText)
+                } else {
+                    urlOpener.open(url)
+                }
+            }
+        }
+    }
     val state = uiState.loadState
     val isRefreshing = uiState.isRefreshing
     val all = uiState.artifacts
@@ -530,6 +592,14 @@ fun ArtifactsScreen(
                                                 menuFor = null
                                                 revisionSubject = artifact
                                             },
+                                            onShare = {
+                                                menuFor = null
+                                                shareArtifact(artifact)
+                                            },
+                                            onDownload = {
+                                                menuFor = null
+                                                downloadArtifact(artifact)
+                                            },
                                             onDelete = {
                                                 menuFor = null
                                                 pendingDeleteId = artifact.id
@@ -572,6 +642,14 @@ fun ArtifactsScreen(
                                             onRevise = {
                                                 menuFor = null
                                                 revisionSubject = artifact
+                                            },
+                                            onShare = {
+                                                menuFor = null
+                                                shareArtifact(artifact)
+                                            },
+                                            onDownload = {
+                                                menuFor = null
+                                                downloadArtifact(artifact)
                                             },
                                             onDelete = {
                                                 menuFor = null
@@ -669,6 +747,9 @@ fun ArtifactsScreen(
             },
             onOpenFile = if (artifact.filePath != null) {
                 { onFetchFileUrl(artifact.id)?.let { urlOpener.open(it) } == true }
+            } else null,
+            onDownload = if (!artifact.filePath.isNullOrBlank() || !artifact.url.isNullOrBlank()) {
+                { downloadArtifact(artifact) }
             } else null,
             sharePanel = if (groupsDataSource != null && shareGroups.isNotEmpty()) {
                 { ArtifactSharePanel(artifactId = artifact.id, groups = shareGroups, dataSource = groupsDataSource) }
@@ -1061,6 +1142,8 @@ private fun SwipeToDeleteArtifactRow(
     onOpenInNewTab: () -> Unit,
     onRevise: () -> Unit = {},
     onRename: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onDownload: () -> Unit = {},
     onDelete: () -> Unit,
     onSwipeDelete: () -> Unit,
 ) {
@@ -1116,6 +1199,8 @@ private fun SwipeToDeleteArtifactRow(
                 onOpenInNewTab = onOpenInNewTab,
                 onRevise = onRevise,
                 onRename = onRename,
+                onShare = onShare,
+                onDownload = onDownload,
                 onDelete = onDelete,
             )
         }
@@ -1247,6 +1332,8 @@ private fun SwipeToDeleteArtifactCard(
     onOpenInNewTab: () -> Unit,
     onRevise: () -> Unit = {},
     onRename: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onDownload: () -> Unit = {},
     onDelete: () -> Unit,
     onSwipeDelete: () -> Unit,
 ) {
@@ -1295,6 +1382,8 @@ private fun SwipeToDeleteArtifactCard(
                 onOpenInNewTab = onOpenInNewTab,
                 onRevise = onRevise,
                 onRename = onRename,
+                onShare = onShare,
+                onDownload = onDownload,
                 onDelete = onDelete,
             )
         }
@@ -1324,10 +1413,13 @@ private fun ArtifactContextMenu(
     onOpenInNewTab: () -> Unit,
     onRevise: () -> Unit = {},
     onRename: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onDownload: () -> Unit = {},
     onDelete: () -> Unit,
 ) {
     // The URL is the item's own precondition: no URL, no enabled action.
     val hasUrl = !artifact.url.isNullOrBlank()
+    val hasFile = hasUrl || !artifact.filePath.isNullOrBlank()
     val openCd = stringResource(R.string.artifacts_open_cd, artifact.title)
     val openNewTabCd = stringResource(R.string.artifacts_open_new_tab_cd, artifact.title)
     val revisionsCd = stringResource(R.string.artifacts_revisions_cd, artifact.title)
@@ -1409,31 +1501,39 @@ private fun ArtifactContextMenu(
                 .minTouchTarget()
                 .semantics { contentDescription = revisionsCd },
         )
-        // Share is inert in this build: there is no share sheet wired to it, so
-        // it is DISABLED with a helper line rather than a live-looking tap that
-        // swallows the press. Same rule as "Open in new tab" above.
         DropdownMenuItem(
             text = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.artifacts_action_share),
-                        style = DuaGenAITextStyles.rowTitle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(R.string.artifacts_share_unavailable),
-                        style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.artifacts_action_share),
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             },
-            onClick = {},
-            enabled = false,
+            onClick = onShare,
             modifier = Modifier
                 .minTouchTarget()
                 .semantics {
                     contentDescription = shareCd
-                    disabled()
+                },
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(R.string.artifacts_action_download),
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = if (hasFile) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            },
+            onClick = onDownload,
+            enabled = hasFile,
+            modifier = Modifier
+                .minTouchTarget()
+                .semantics {
+                    if (!hasFile) disabled()
                 },
         )
         // The destructive action is separated from the safe ones, per M3.
@@ -1731,6 +1831,8 @@ internal fun ArtifactRevisionSheet(
     onRevise: suspend (String) -> Pair<ArtifactItem, ArtifactVersionItem>?,
     /** Opens the stored file; true when a link was opened. Null when the artifact has no file. */
     onOpenFile: (suspend () -> Boolean)? = null,
+    /** Downloads the artifact file when available. */
+    onDownload: (() -> Unit)? = null,
     /** Share to groups plus comments, when the owner has friend groups. */
     sharePanel: (@Composable () -> Unit)? = null,
 ) {
@@ -1797,16 +1899,39 @@ internal fun ArtifactRevisionSheet(
 
             onOpenFile?.let { open ->
                 val fileFailedText = stringResource(R.string.artifacts_open_file_failed)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = {
+                            scope.launch {
+                                if (!open()) errorText = fileFailedText
+                            }
+                        },
+                        modifier = Modifier.minTouchTarget().testTag("artifact_open_file"),
+                    ) {
+                        Text(text = stringResource(R.string.artifacts_open_file), style = DuaGenAITextStyles.button)
+                    }
+                    onDownload?.let { download ->
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            onClick = download,
+                            modifier = Modifier.minTouchTarget().testTag("artifact_download_file"),
+                        ) {
+                            Text(text = stringResource(R.string.artifacts_action_download), style = DuaGenAITextStyles.button)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(spacing.sm))
+            }
+            if (onOpenFile == null && onDownload != null) {
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
-                    onClick = {
-                        scope.launch {
-                            if (!open()) errorText = fileFailedText
-                        }
-                    },
-                    modifier = Modifier.minTouchTarget().testTag("artifact_open_file"),
+                    onClick = onDownload,
+                    modifier = Modifier.minTouchTarget().testTag("artifact_download_file"),
                 ) {
-                    Text(text = stringResource(R.string.artifacts_open_file), style = DuaGenAITextStyles.button)
+                    Text(text = stringResource(R.string.artifacts_action_download), style = DuaGenAITextStyles.button)
                 }
                 Spacer(modifier = Modifier.height(spacing.sm))
             }

@@ -18,6 +18,7 @@ import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
+import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.chatHistoryBefore
@@ -27,6 +28,7 @@ import ai.duagenai.design.data.safeChatErrorMessage
 import ai.duagenai.design.data.serverConversationId
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AGENT_REPLY
+import ai.duagenai.design.screens.DuaTask
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.screens.nowLabel
@@ -95,6 +97,10 @@ data class ChatStrings(
     val liveUpdateComplete: String = "",
     val liveUpdateStopped: String = "",
     val liveUpdateFailed: String = "",
+    val feedbackSaved: String = "",
+    val feedbackFailed: String = "",
+    val taskCreated: String = "",
+    val taskFailed: String = "",
 )
 
 /**
@@ -150,6 +156,7 @@ class ChatViewModel(
     /** Reads the configured MCP server names (`GET /api/agent/connectors`); tests inject a fake. */
     private val fetchConnectors: suspend () -> List<String> = { fetchAgentConnectors() },
     private val liveUpdateHandler: AgentLiveUpdateHandler? = null,
+    private val tasksDataSource: RemoteTasksDataSource = RemoteTasksDataSource(),
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -586,6 +593,17 @@ class ChatViewModel(
                 // would drop the fetched history.
                 if (saved.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, saved)
                 syncMessages()
+                val latestAgentMsgId = saved.lastOrNull { it.who == SavedMessage.AGENT }?.serverId
+                if (!latestAgentMsgId.isNullOrBlank()) {
+                    val existingRating = runCatching {
+                        withContext(ioDispatcher) { conversations().fetchMessageFeedback(latestAgentMsgId) }
+                    }.getOrNull()
+                    if (existingRating != null) {
+                        _uiState.update {
+                            it.copy(feedbackRatings = it.feedbackRatings + (latestAgentMsgId to existingRating))
+                        }
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -899,6 +917,13 @@ class ChatViewModel(
                 // never shown; the generic strings.xml sentence is.
                 if (!streamedAny) setFailure(strings.replyFailed, text)
             } finally {
+                if (!failedRun && !cancelledByUser && streamedAny && !serverId.isNullOrBlank()) {
+                    runCatching {
+                        val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
+                        transcriptStore.mergeServerMessageIds(chatId, saved)
+                        syncMessages()
+                    }
+                }
                 setStreaming(false)
                 if (postedLiveUpdate) {
                     val doneLabel = when {
@@ -916,6 +941,112 @@ class ChatViewModel(
                         chatId = chatId,
                     )
                 }
+            }
+        }
+    }
+
+    /** Submits thumbs up/down (or clears) for one persisted assistant message (`POST /api/messages/:id/feedback`). */
+    fun submitFeedback(message: SavedMessage, targetRating: String) {
+        val messageId = message.serverId?.takeIf { it.isNotBlank() } ?: return
+        if (messageId in _uiState.value.feedbackBusyIds) return
+        val currentRating = _uiState.value.feedbackRatings[messageId]
+        val nextRating = if (currentRating == targetRating) null else targetRating
+        val wireKind = when (nextRating) {
+            "up" -> "thumbs_up"
+            "down" -> "thumbs_down"
+            else -> "thumbs_cleared"
+        }
+        _uiState.update { state ->
+            val nextMap = if (nextRating == null) state.feedbackRatings - messageId else state.feedbackRatings + (messageId to nextRating)
+            state.copy(
+                feedbackRatings = nextMap,
+                feedbackBusyIds = state.feedbackBusyIds + messageId,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                withContext(ioDispatcher) {
+                    conversations().submitMessageFeedback(messageId, wireKind)
+                }
+                if (strings.feedbackSaved.isNotEmpty() && nextRating != null) {
+                    _events.trySend(ChatUiEvent.ShowSnackbar(strings.feedbackSaved))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { state ->
+                    val reverted = if (currentRating == null) state.feedbackRatings - messageId else state.feedbackRatings + (messageId to currentRating)
+                    state.copy(feedbackRatings = reverted)
+                }
+                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                    ?: strings.feedbackFailed.ifEmpty { strings.replyFailed }
+                _events.trySend(ChatUiEvent.ShowSnackbar(msg))
+            } finally {
+                _uiState.update { state -> state.copy(feedbackBusyIds = state.feedbackBusyIds - messageId) }
+            }
+        }
+    }
+
+    /** Marks a reply as regenerated (`POST /api/messages/:id/feedback`) and resends the preceding prompt. */
+    fun regenerateReply(message: SavedMessage, skills: Set<String>) {
+        if (_uiState.value.isStreaming) return
+        val msgs = _uiState.value.messages
+        val msgIndex = msgs.indexOf(message)
+        val prompt = msgs.take(if (msgIndex >= 0) msgIndex else msgs.size)
+            .lastOrNull { it.who == SavedMessage.USER }?.text?.trim().orEmpty()
+        if (prompt.isEmpty()) return
+        val messageId = message.serverId?.takeIf { it.isNotBlank() }
+        if (messageId != null && sessionToken() != null) {
+            viewModelScope.launch {
+                runCatching {
+                    withContext(ioDispatcher) { conversations().submitMessageFeedback(messageId, "regenerate") }
+                }
+            }
+        }
+        launchReply(prompt, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions)
+    }
+
+    /** Loads the owner's recent Dua AI tasks for the header Task History drawer (`GET /api/tasks`). */
+    fun loadTaskHistory() {
+        if (sessionToken() == null) return
+        _uiState.update { it.copy(taskHistoryLoading = true) }
+        viewModelScope.launch {
+            try {
+                val tasks = withContext(ioDispatcher) { tasksDataSource.fetchAll() }
+                _uiState.update { it.copy(taskHistory = tasks, taskHistoryLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(taskHistoryLoading = false) }
+            }
+        }
+    }
+
+    /** Creates and starts a fresh background Dua AI task (`POST /api/tasks` + `/start`). */
+    fun startNewTask(prompt: String) {
+        val trimmed = prompt.trim()
+        if (trimmed.isEmpty() || sessionToken() == null) return
+        _uiState.update { it.copy(taskHistoryLoading = true) }
+        viewModelScope.launch {
+            try {
+                val created = withContext(ioDispatcher) { tasksDataSource.create(trimmed) }
+                val started = runCatching {
+                    withContext(ioDispatcher) { tasksDataSource.start(created.id) }
+                }.getOrDefault(created)
+                _uiState.update { state ->
+                    state.copy(
+                        taskHistory = listOf(started) + state.taskHistory.filterNot { it.id == started.id },
+                        taskHistoryLoading = false,
+                    )
+                }
+                if (strings.taskCreated.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(strings.taskCreated))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(taskHistoryLoading = false) }
+                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                    ?: strings.taskFailed.ifEmpty { strings.replyFailed }
+                _events.trySend(ChatUiEvent.ShowSnackbar(msg))
             }
         }
     }

@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.settings
 
+import ai.duagenai.design.R
 import ai.duagenai.design.screens.AppearanceScreen
+import ai.duagenai.design.screens.NotificationSetting
 import ai.duagenai.design.screens.NotificationsScreen
 import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.SettingsScreen
@@ -9,6 +11,7 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteInvitesDataSource
@@ -40,6 +43,7 @@ fun SettingsRoute(
     invitesDataSource: RemoteInvitesDataSource? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val deleteFailedMsg = stringResource(R.string.settings_delete_account_failed)
     SettingsScreen(
         modifier = modifier,
         photoPath = uiState.profilePhotoPath,
@@ -66,6 +70,12 @@ fun SettingsRoute(
         onOpenFriendGroups = onOpenFriendGroups,
         invitesDataSource = invitesDataSource,
         onPerformSignOut = { viewModel.signOut() },
+        onReplayOnboarding = viewModel::replayOnboarding,
+        onDeleteAccount = { viewModel.deleteAccount(deleteFailedMsg) },
+        taskCompletionAlerts = uiState.notifications[NotificationSetting.TaskUpdates] != false,
+        onToggleTaskCompletionAlerts = { enabled ->
+            viewModel.setNotification(NotificationSetting.TaskUpdates, enabled)
+        },
     )
 }
 

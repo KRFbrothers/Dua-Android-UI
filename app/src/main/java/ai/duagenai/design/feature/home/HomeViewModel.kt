@@ -4,6 +4,7 @@ import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.screens.HomeMode
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -14,11 +15,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
@@ -51,6 +54,9 @@ class HomeViewModel(
         ),
     )
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<String>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     private var bound: ConversationsRepository? = null
     private var boundAgents: AgentsRepository? = null
@@ -197,6 +203,24 @@ class HomeViewModel(
     fun retry() {
         val repo = bound ?: return
         viewModelScope.launch { repo.load() }
+    }
+
+    fun togglePin(item: ConversationItem, failureMessage: String) {
+        val repo = bound ?: return
+        viewModelScope.launch {
+            if (repo.togglePin(item.id, !item.pinned) is WriteResult.Failure) {
+                _events.trySend(failureMessage)
+            }
+        }
+    }
+
+    fun deleteConversation(item: ConversationItem, failureMessage: String) {
+        val repo = bound ?: return
+        viewModelScope.launch {
+            if (repo.delete(item.id) is WriteResult.Failure) {
+                _events.trySend(failureMessage)
+            }
+        }
     }
 
     companion object {

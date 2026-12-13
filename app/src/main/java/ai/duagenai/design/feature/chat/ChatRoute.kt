@@ -81,6 +81,8 @@ fun ChatRoute(
     /** With [onOpenSkillLibrary], shows the ChatBar skills icon and its Quick Skills sheet. */
     skillsRepository: SkillsRepository? = null,
     onOpenSkillLibrary: (() -> Unit)? = null,
+    highlightText: String? = null,
+    onOpenTasks: (() -> Unit)? = null,
 ) {
     val strings = ChatStrings(
         timeout = stringResource(R.string.chat_request_timeout),
@@ -96,6 +98,10 @@ fun ChatRoute(
         liveUpdateComplete = stringResource(R.string.notif_live_complete),
         liveUpdateStopped = stringResource(R.string.notif_live_stopped),
         liveUpdateFailed = stringResource(R.string.notif_live_failed),
+        feedbackSaved = stringResource(R.string.chat_feedback_saved),
+        feedbackFailed = stringResource(R.string.chat_feedback_failed),
+        taskCreated = stringResource(R.string.tasks_created),
+        taskFailed = stringResource(R.string.tasks_action_failed),
     )
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as? DuaGenAIApplication }
@@ -243,5 +249,11 @@ fun ChatRoute(
         dynamicSkills = dynamicSkills,
         skillsRepository = skillsRepository,
         onOpenSkillLibrary = onOpenSkillLibrary,
+        highlightText = highlightText,
+        onLoadTaskHistory = viewModel::loadTaskHistory,
+        onStartNewTask = viewModel::startNewTask,
+        onOpenTasks = onOpenTasks,
+        onRateFeedback = viewModel::submitFeedback,
+        onRegenerateMessage = { msg -> viewModel.regenerateReply(msg, skills) },
     )
 }

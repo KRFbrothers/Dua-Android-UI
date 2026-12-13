@@ -4,6 +4,7 @@ import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.duaavatar.AvatarEditorScreen
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.AppearanceRoute
@@ -21,6 +22,7 @@ import ai.duagenai.design.screens.ConnectorRow
 import ai.duagenai.design.screens.ConnectorsScreen
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.FriendGroupsScreen
+import ai.duagenai.design.screens.FriendsListScreen
 import ai.duagenai.design.screens.LanguageScreen
 import ai.duagenai.design.screens.LoginScreen
 import ai.duagenai.design.screens.NotificationsInboxScreen
@@ -37,9 +39,11 @@ import ai.duagenai.design.screens.profileArtifactRows
 import ai.duagenai.design.screens.profileChatRows
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.launch
 
 /**
  * Registers Settings, Profile, ProfileList, SettingsSection sub-pages, Login,
@@ -233,6 +237,18 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
                 conversationsRepository.refresh()
                 group
             },
+        )
+    }
+
+    entry<DuaNavKey.Friends> {
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val friendsScope = rememberCoroutineScope()
+        FriendsListScreen(
+            dataSource = groupsDataSource,
+            signedIn = sessionToken != null,
+            onBack = navigator::popBack,
+            onConversationSaved = { friendsScope.launch { conversationsRepository.refresh() } },
+            onOpenDm = { dm -> navigator.openChat(dm.id, dm.title) },
         )
     }
 

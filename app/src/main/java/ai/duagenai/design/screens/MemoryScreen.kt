@@ -5,6 +5,7 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryReorganizeResult
@@ -374,7 +375,14 @@ fun MemoryScreen(
     onSelectArtifact: () -> Unit = {},
     /** The Space header `+`: starts a new chat. */
     onNew: () -> Unit = {},
+    /** Creates a new memory page from the Memory `+` button. */
+    onCreatePage: ((title: String, topic: String, body: String, failureMessage: String) -> Unit)? = null,
 ) {
+    // The share seam. The default is the platform share sheet; a test injects
+    // its own to observe the payload.
+    val memorySharer = rememberMemorySharer(onShare?.let { MemorySharer(it) })
+    val deletedToastText = stringResource(R.string.memory_deleted_toast)
+    val undoFailedToastText = stringResource(R.string.memory_undo_failed_toast)
     // The memory page replaces the list in the same window while it is open.
     uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
         val savedMessage = stringResource(R.string.memory_page_saved)
@@ -395,6 +403,20 @@ fun MemoryScreen(
             onOpenHistory = { onOpenHistory(page) },
             onCloseHistory = onCloseHistory,
             onRestore = { version -> onRestoreVersion(page, version, restoredMessage) },
+            onExport = {
+                val exported = buildString {
+                    append("# ").append(page.title)
+                    if (page.topic.isNotBlank()) append("\nTopic: ").append(page.topic)
+                    if (page.tags.isNotEmpty()) append("\nTags: ").append(page.tags.joinToString(", "))
+                    val content = page.body.ifBlank { page.summary }
+                    if (content.isNotBlank()) append("\n\n").append(content)
+                }
+                memorySharer.share(exported, page.url)
+            },
+            onDelete = {
+                onClosePage()
+                onDelete(page, deletedToastText, undoFailedToastText)
+            },
         )
         return
     }
@@ -404,9 +426,6 @@ fun MemoryScreen(
     // The shared opener. The null/blank guard and the "did it open?" answer live
     // in UrlOpener, not here.
     val urlOpener = rememberUrlOpener(onOpenInNewTab?.let { launcher -> UrlLauncher(launcher) })
-    // The share seam. The default is the platform share sheet; a test injects
-    // its own to observe the payload.
-    val memorySharer = rememberMemorySharer(onShare?.let { MemorySharer(it) })
     val state = uiState.loadState
     val isRefreshing = uiState.isRefreshing
     val all = uiState.memories
@@ -434,6 +453,7 @@ fun MemoryScreen(
     // List (shortcut cards + topic groups) or Overview (counts, Reorganize, graph).
     var overview by rememberSaveable { mutableStateOf(false) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var createOpen by rememberSaveable { mutableStateOf(false) }
     // Topic groups the owner folded away, by topic name.
     var collapsed by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val unfiltered = query.isEmpty() && category == MemoryCategory.All && uiState.topic == null
@@ -458,7 +478,7 @@ fun MemoryScreen(
             SpaceHeader(
                 pane = ArtifactPane.Memory,
                 onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
-                onNew = onNew,
+                onNew = if (onCreatePage != null) { { createOpen = true } } else onNew,
                 query = query,
                 onQueryChange = onQueryChange,
                 searchHint = stringResource(R.string.memory_search_placeholder),
@@ -807,6 +827,59 @@ fun MemoryScreen(
                     ) {
                         Text(stringResource(R.string.memory_action_close))
                     }
+                }
+            },
+        )
+    }
+
+    if (createOpen && onCreatePage != null) {
+        var newTitle by rememberSaveable { mutableStateOf("") }
+        var newTopic by rememberSaveable { mutableStateOf("") }
+        var newBody by rememberSaveable { mutableStateOf("") }
+        val createFailedMsg = stringResource(R.string.memory_create_failed)
+        DuaAlertDialog(
+            onDismissRequest = { createOpen = false },
+            title = { Text(stringResource(R.string.memory_create_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    DuaTextField(
+                        value = newTitle,
+                        onValueChange = { newTitle = it.take(120) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.memory_create_title_label)) },
+                        modifier = Modifier.fillMaxWidth().testTag("memory_create_title"),
+                    )
+                    DuaTextField(
+                        value = newTopic,
+                        onValueChange = { newTopic = it.take(40) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.memory_create_topic_label)) },
+                        modifier = Modifier.fillMaxWidth().testTag("memory_create_topic"),
+                    )
+                    DuaTextField(
+                        value = newBody,
+                        onValueChange = { newBody = it.take(4000) },
+                        minLines = 3,
+                        label = { Text(stringResource(R.string.memory_create_body_label)) },
+                        modifier = Modifier.fillMaxWidth().testTag("memory_create_body"),
+                    )
+                }
+            },
+            confirmButton = {
+                DuaButton(
+                    enabled = newTitle.isNotBlank(),
+                    onClick = {
+                        createOpen = false
+                        onCreatePage(newTitle, newTopic, newBody, createFailedMsg)
+                    },
+                    modifier = Modifier.testTag("memory_create_submit"),
+                ) {
+                    Text(stringResource(R.string.memory_create_submit))
+                }
+            },
+            dismissButton = {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { createOpen = false }) {
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

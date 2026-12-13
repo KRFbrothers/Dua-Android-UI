@@ -262,6 +262,140 @@ fun FriendGroupsScreen(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun FriendsListScreen(
+    dataSource: RemoteGroupsDataSource,
+    signedIn: Boolean,
+    onBack: () -> Unit,
+    onOpenDm: (ConversationItem) -> Unit,
+    onConversationSaved: () -> Unit = {},
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scope = rememberCoroutineScope()
+    var friends by remember { mutableStateOf<List<CircleProfile>>(emptyList()) }
+    var loading by remember { mutableStateOf(signedIn) }
+    var busyUserId by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val dmFailedText = stringResource(R.string.friends_dm_failed)
+    val loadFailedText = stringResource(R.string.friend_groups_load_failed)
+
+    LaunchedEffect(signedIn) {
+        if (!signedIn) {
+            loading = false
+            friends = emptyList()
+            return@LaunchedEffect
+        }
+        loading = true
+        error = null
+        try {
+            val myId = bestEffort { dataSource.accountId() }
+            val circle = dataSource.circle()
+            friends = if (myId != null) circle.filterNot { it.userId == myId } else circle
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            error = e.userMessage
+        } catch (_: Exception) {
+            error = loadFailedText
+        } finally {
+            loading = false
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            DuaSubScreenTopBar(
+                title = stringResource(R.string.friends_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.back),
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            item {
+                Text(
+                    text = stringResource(if (signedIn) R.string.friends_subtitle else R.string.friends_sign_in),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                )
+            }
+            if (loading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(spacing.gutter), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                }
+            } else if (error != null) {
+                item {
+                    Text(
+                        text = error.orEmpty(),
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = spacing.gutter),
+                    )
+                }
+            } else if (signedIn && friends.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.friends_empty),
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = spacing.gutter),
+                    )
+                }
+            }
+            items(friends, key = { it.userId }) { friend ->
+                val busy = busyUserId == friend.userId
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable(enabled = !busy) {
+                            busyUserId = friend.userId
+                            error = null
+                            scope.launch {
+                                try {
+                                    val dm = dataSource.openOrCreateDm(friend.userId)
+                                    onConversationSaved()
+                                    onOpenDm(dm.copy(title = friend.displayName.ifBlank { dm.title }))
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: ApiError) {
+                                    error = e.userMessage
+                                } catch (_: Exception) {
+                                    error = dmFailedText
+                                } finally {
+                                    busyUserId = null
+                                }
+                            }
+                        }
+                        .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
+                    Icon(Icons.Outlined.Group, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = friend.displayName.ifBlank { friend.userId },
+                        style = DuaGenAITextStyles.rowTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(R.string.friends_chat_action),
+                        style = DuaGenAITextStyles.button,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun FriendGroupScreen(
     conversationId: String,
     title: String,
@@ -269,6 +403,7 @@ fun FriendGroupScreen(
     onBack: () -> Unit,
     /** After this account left the group. */
     onLeft: () -> Unit = onBack,
+    isDirectMessage: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
@@ -292,7 +427,9 @@ fun FriendGroupScreen(
     suspend fun reload() {
         try {
             messages = dataSource.messages(conversationId)
-            members = dataSource.members(conversationId)
+            if (!isDirectMessage) {
+                members = dataSource.members(conversationId)
+            }
             error = null
         } catch (e: CancellationException) {
             throw e
@@ -337,23 +474,25 @@ fun FriendGroupScreen(
                 onBack = ::back,
                 backContentDescription = stringResource(R.string.friend_groups_back),
                 action = {
-                    Row(
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        DuaIconButton(
-                            onClick = { showShared = true },
-                            contentDescription = stringResource(R.string.friend_group_shared_artifacts),
-                            modifier = Modifier.testTag("friend_group_shared"),
+                    if (!isDirectMessage) {
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(Icons.Outlined.Folder, contentDescription = null)
-                        }
-                        DuaIconButton(
-                            onClick = { showMembers = true },
-                            contentDescription = stringResource(R.string.friend_group_members),
-                            modifier = Modifier.testTag("friend_group_members"),
-                        ) {
-                            Icon(Icons.Outlined.Group, contentDescription = null)
+                            DuaIconButton(
+                                onClick = { showShared = true },
+                                contentDescription = stringResource(R.string.friend_group_shared_artifacts),
+                                modifier = Modifier.testTag("friend_group_shared"),
+                            ) {
+                                Icon(Icons.Outlined.Folder, contentDescription = null)
+                            }
+                            DuaIconButton(
+                                onClick = { showMembers = true },
+                                contentDescription = stringResource(R.string.friend_group_members),
+                                modifier = Modifier.testTag("friend_group_members"),
+                            ) {
+                                Icon(Icons.Outlined.Group, contentDescription = null)
+                            }
                         }
                     }
                 },
@@ -467,7 +606,7 @@ fun FriendGroupScreen(
         }
     }
 
-    if (showMembers) {
+    if (showMembers && !isDirectMessage) {
         GroupMembersDialog(
             conversationId = conversationId,
             dataSource = dataSource,

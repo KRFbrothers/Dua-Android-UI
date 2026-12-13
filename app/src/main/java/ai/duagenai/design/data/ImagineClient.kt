@@ -20,6 +20,22 @@ import org.json.JSONObject
 /** One generated image: a short-lived signed link plus its type. */
 data class ImagineImage(val url: String, val mimeType: String)
 
+/** Video generation job from `POST /api/imagine/video`. */
+data class ImagineVideoJob(
+    val jobId: String,
+    val status: String,
+    val pollAfterSeconds: Int = 3,
+)
+
+/** Status update from `POST /api/imagine/status`. */
+data class ImagineVideoStatus(
+    val status: String,
+    val progress: Int = 0,
+    val pollAfterSeconds: Int = 3,
+    val videoUrl: String? = null,
+    val mimeType: String = "video/mp4",
+)
+
 /** What the Imagine Studio screen needs from the server. */
 interface ImagineApi {
     suspend fun generateImage(prompt: String, aspectRatio: String = ASPECT_AUTO): ImagineImage
@@ -27,10 +43,57 @@ interface ImagineApi {
     /** Raw bytes of a signed image link, for the preview. */
     suspend fun download(url: String): ByteArray
 
+    suspend fun generateVideo(prompt: String, duration: Int = 6, aspectRatio: String = "16:9", resolution: String = "480p"): ImagineVideoJob =
+        throw ApiError.forMalformedResponse(IMAGINE_LABEL)
+
+    suspend fun pollVideoStatus(jobId: String): ImagineVideoStatus =
+        throw ApiError.forMalformedResponse(IMAGINE_LABEL)
+
     companion object {
         const val ASPECT_AUTO = "auto"
         const val MAX_PROMPT_CHARS = 2000
     }
+}
+
+/** Parses `POST /api/imagine/video` response. */
+fun parseImagineVideoJob(body: String): ImagineVideoJob {
+    val root = try {
+        JSONObject(body.trim())
+    } catch (_: JSONException) {
+        throw ApiError.forMalformedResponse(IMAGINE_LABEL)
+    }
+    root.optString("error", "").takeIf { it.isNotBlank() }?.let {
+        throw ApiError.forMalformedResponse(IMAGINE_LABEL, it)
+    }
+    val jobId = root.optString("jobId", "").trim()
+    if (jobId.isEmpty()) throw ApiError.forMalformedResponse(IMAGINE_LABEL)
+    return ImagineVideoJob(
+        jobId = jobId,
+        status = root.optString("status", "pending").ifBlank { "pending" },
+        pollAfterSeconds = root.optInt("pollAfterSeconds", 3).coerceIn(1, 30),
+    )
+}
+
+/** Parses `POST /api/imagine/status` response. */
+fun parseImagineVideoStatus(body: String): ImagineVideoStatus {
+    val root = try {
+        JSONObject(body.trim())
+    } catch (_: JSONException) {
+        throw ApiError.forMalformedResponse(IMAGINE_LABEL)
+    }
+    root.optString("error", "").takeIf { it.isNotBlank() }?.let {
+        throw ApiError.forMalformedResponse(IMAGINE_LABEL, it)
+    }
+    val status = root.optString("status", "pending").ifBlank { "pending" }
+    val videoUrl = root.optJSONObject("video")?.optString("url", "")?.takeIf { it.startsWith("https://") }
+    val mimeType = root.optJSONObject("video")?.optString("mimeType", "video/mp4").orEmpty().ifBlank { "video/mp4" }
+    return ImagineVideoStatus(
+        status = status,
+        progress = root.optInt("progress", 0),
+        pollAfterSeconds = root.optInt("pollAfterSeconds", 3).coerceIn(1, 30),
+        videoUrl = videoUrl,
+        mimeType = mimeType,
+    )
 }
 
 /** Parses the `POST /api/imagine/image` body; the first image wins. */
@@ -61,6 +124,26 @@ class RemoteImagineApi(
         val body = JSONObject().put("prompt", prompt).put("n", 1).put("aspectRatio", aspectRatio).toString()
         // POST is never retried by the client's policy, so one tap is one billed image.
         parseImagineImage(http.requestOrThrow("POST", urlOf("/api/imagine/image"), body, label = IMAGINE_LABEL))
+    }
+
+    override suspend fun generateVideo(
+        prompt: String,
+        duration: Int,
+        aspectRatio: String,
+        resolution: String,
+    ): ImagineVideoJob = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+            .put("prompt", prompt)
+            .put("duration", duration)
+            .put("aspectRatio", aspectRatio)
+            .put("resolution", resolution)
+            .toString()
+        parseImagineVideoJob(http.requestOrThrow("POST", urlOf("/api/imagine/video"), body, label = IMAGINE_LABEL))
+    }
+
+    override suspend fun pollVideoStatus(jobId: String): ImagineVideoStatus = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("jobId", jobId).toString()
+        parseImagineVideoStatus(http.requestOrThrow("POST", urlOf("/api/imagine/status"), body, label = IMAGINE_LABEL))
     }
 
     override suspend fun download(url: String): ByteArray = withContext(Dispatchers.IO) {

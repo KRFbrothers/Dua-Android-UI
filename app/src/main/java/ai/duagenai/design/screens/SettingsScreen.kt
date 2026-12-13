@@ -152,6 +152,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaButton
@@ -159,6 +160,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -224,6 +226,10 @@ fun SettingsScreen(
     invitesDataSource: RemoteInvitesDataSource? = null,
     /** Settings → Friend groups (signed in only). */
     onOpenFriendGroups: () -> Unit = {},
+    onReplayOnboarding: (() -> Unit)? = null,
+    onDeleteAccount: (() -> Unit)? = null,
+    taskCompletionAlerts: Boolean = true,
+    onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -234,6 +240,10 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var showSignIn by rememberSaveable { mutableStateOf(false) }
     var showEmbeddedLogin by rememberSaveable { mutableStateOf(false) }
+    var showDeleteAccount by rememberSaveable { mutableStateOf(false) }
+    var deleteConfirmationText by rememberSaveable { mutableStateOf("") }
+    var deletingAccount by remember { mutableStateOf(false) }
+    var deleteAccountError by remember { mutableStateOf<String?>(null) }
     val searchFocus = remember { FocusRequester() }
     val scroll = rememberScrollState()
 
@@ -406,8 +416,20 @@ fun SettingsScreen(
                                     subtitle = stringResource(R.string.settings_token_manage_subtitle),
                                     icon = Icons.Outlined.VpnKey,
                                     onClick = openTokenLoginAction,
-                                    position = SegmentedItemPosition.Last,
+                                    position = SegmentedItemPosition.Middle,
                                     modifier = Modifier.testTag("settings_token_login_row"),
+                                )
+                                SettingsRow(
+                                    title = stringResource(R.string.settings_delete_account_title),
+                                    subtitle = stringResource(R.string.settings_delete_account_subtitle),
+                                    icon = Icons.Outlined.Delete,
+                                    onClick = {
+                                        deleteConfirmationText = ""
+                                        deleteAccountError = null
+                                        showDeleteAccount = true
+                                    },
+                                    position = SegmentedItemPosition.Last,
+                                    modifier = Modifier.testTag("settings_delete_account_row"),
                                 )
                             }
                         }
@@ -436,6 +458,16 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                        if (onReplayOnboarding != null) {
+                            SettingsRow(
+                                title = stringResource(R.string.settings_replay_onboarding_title),
+                                subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
+                                icon = Icons.Outlined.Info,
+                                onClick = onReplayOnboarding,
+                                position = SegmentedItemPosition.Single,
+                                modifier = Modifier.testTag("settings_replay_onboarding_row"),
+                            )
+                        }
 
                         SettingsDirectory(
                             connectorSummary = connectorSummary,
@@ -453,6 +485,8 @@ fun SettingsScreen(
                             onOpenStorage = onOpenStorage,
                             onOpenNotifications = onOpenNotifications,
                             signedIn = signedIn,
+                            taskCompletionAlerts = taskCompletionAlerts,
+                            onToggleTaskCompletionAlerts = onToggleTaskCompletionAlerts,
                             onSignOut = {
                                 if (onPerformSignOut != null) {
                                     onPerformSignOut()
@@ -481,6 +515,76 @@ fun SettingsScreen(
         FriendCircleDialog(
             invitesDataSource = invites,
             onDismiss = { showFriendCircle = false },
+        )
+    }
+    if (showDeleteAccount && signedIn) {
+        val deleteFailed = stringResource(R.string.settings_delete_account_failed)
+        DuaAlertDialog(
+            onDismissRequest = { if (!deletingAccount) showDeleteAccount = false },
+            title = { Text(stringResource(R.string.settings_delete_account_confirm_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    Text(
+                        text = stringResource(R.string.settings_delete_account_confirm_body),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    DuaTextField(
+                        value = deleteConfirmationText,
+                        onValueChange = {
+                            deleteConfirmationText = it
+                            deleteAccountError = null
+                        },
+                        singleLine = true,
+                        enabled = !deletingAccount,
+                        label = { Text(stringResource(R.string.settings_delete_account_hint)) },
+                        modifier = Modifier.fillMaxWidth().testTag("delete_account_confirm_field"),
+                    )
+                    deleteAccountError?.let {
+                        Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    enabled = !deletingAccount && deleteConfirmationText.trim() == "DELETE MY ACCOUNT",
+                    onClick = {
+                        if (onDeleteAccount != null) {
+                            showDeleteAccount = false
+                            onDeleteAccount()
+                        } else {
+                            deletingAccount = true
+                            scope.launch {
+                                try {
+                                    accountDataSource.deleteAccount()
+                                    TokenStore.clearEncryptedToken(context)
+                                    showDeleteAccount = false
+                                    onSignedOut()
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    deleteAccountError = e.message?.takeIf { it.isNotBlank() } ?: deleteFailed
+                                } finally {
+                                    deletingAccount = false
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("delete_account_confirm_button"),
+                ) {
+                    Text(stringResource(R.string.settings_delete_account_action))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    enabled = !deletingAccount,
+                    onClick = { showDeleteAccount = false },
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
         )
     }
 }
