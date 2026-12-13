@@ -1247,6 +1247,26 @@
     <string name="schedule_upcoming">Upcoming</string>
     <string name="schedule_new">New schedule</string>
     <string name="schedule_demo_notice">Schedules are demo. What Dua AI can schedule is NOT RECORDED.</string>
+    <string name="schedule_live_notice">Times are India time (IST). Each run is one Dua AI reply, so it uses model credits.</string>
+    <string name="schedule_load_error">Schedules could not load.</string>
+    <string name="schedule_toggle_error">Could not change this schedule. Try again.</string>
+    <string name="schedule_retry">Try again</string>
+    <string name="schedule_empty">No Dua AI schedules yet. Tap New schedule to add one, like a Morning brief at 11:00 AM.</string>
+    <string name="schedule_untitled">Dua AI schedule</string>
+    <string name="schedule_when_none">No time set</string>
+    <string name="schedule_when_daily">Every day, %1$s</string>
+    <string name="schedule_when_weekly">Every %1$s, %2$s</string>
+    <string name="schedule_when_hourly">Every hour at :%1$s</string>
+    <string name="schedule_when_custom">Custom time: %1$s</string>
+    <string-array name="schedule_weekdays">
+        <item>Sunday</item>
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+    </string-array>
     <string name="schedule_weekly_title">Weekly summary</string>
     <string name="schedule_weekly_when">Every Friday, 6:00 PM</string>
     <string name="schedule_morning_title">Morning brief</string>
