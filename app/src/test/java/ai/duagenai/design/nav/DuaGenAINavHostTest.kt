@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.isOff
@@ -481,7 +482,6 @@ private const val MENU_OPEN_NEW_TAB_NOTES = "Open Meeting Notes in new tab"
 private const val MENU_OPEN_NEW_TAB_HELPER = "No link for this artifact"
 private const val MENU_SHARE_IMAGE = "Share Brand Hero Banner"
 private const val MENU_DELETE_IMAGE = "Delete Brand Hero Banner"
-private const val MENU_SHARE_HELPER = "Not available in this build"
 
 // Memory swipe-to-delete.
 private const val MEMORY_DELETE_DIALOG_TITLE = "Delete memory?"
@@ -2536,14 +2536,10 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The context menu's Share item is DISABLED and says why.
-     *
-     * A real share sheet is not available in this build, so the item must not
-     * look live and swallow the tap — it publishes `disabled()` semantics and
-     * carries a helper line. This is audit fix #9's rule applied to a menu item.
+     * The context menu's Share item is ENABLED now that Android ACTION_SEND sharing is wired.
      */
     @Test
-    fun theContextMenuShareItemIsDisabled() {
+    fun theContextMenuShareItemIsEnabled() {
         launch()
         switchTo(HomeMode.Agent)
         compose.onNodeWithText(HomeTab.Space.label).performClick()
@@ -2553,13 +2549,10 @@ class DuaGenAINavHostTest {
             .performTouchInput { longClick() }
         compose.waitForIdle()
 
-        val disabled = compose.onAllNodes(
-            hasContentDescription(MENU_SHARE_IMAGE) and isNotEnabled(),
+        val enabled = compose.onAllNodes(
+            hasContentDescription(MENU_SHARE_IMAGE) and isEnabled(),
         ).fetchSemanticsNodes().count { isOnScreen(it) }
-        assertTrue("the Share item must be announced as disabled", disabled >= 1)
-
-        // The reason is on screen, not left to the user to guess.
-        assertVisible(MENU_SHARE_HELPER)
+        assertTrue("the Share item must be announced as enabled", enabled >= 1)
     }
 
     /**
