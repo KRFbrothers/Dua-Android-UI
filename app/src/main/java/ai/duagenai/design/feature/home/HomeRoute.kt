@@ -5,7 +5,10 @@ import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MorningBriefTime
+import ai.duagenai.design.screens.TodaySchedule
 import ai.duagenai.design.screens.pickMorningBrief
+import ai.duagenai.design.screens.pickTodaySchedule
+import ai.duagenai.design.screens.todayCronDay
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +55,7 @@ fun HomeRoute(
     userPhotoPath: String? = null,
     userName: String = "",
     onSignIn: () -> Unit = {},
-    /** Signed in: reads Dua AI's schedules for the Morning brief time. Null (signed out) keeps the demo time. */
+    /** Signed in: reads Dua AI's schedules for the Morning brief time and the Today card. Null (signed out) keeps the demo copy. */
     loadBriefTriggers: (suspend () -> List<AgentTriggerItem>)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,14 +69,21 @@ fun HomeRoute(
     var morningBrief by remember(signedIn) {
         mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.Demo)
     }
+    var today by remember(signedIn) {
+        mutableStateOf<TodaySchedule>(if (signedIn) TodaySchedule.Loading else TodaySchedule.Demo)
+    }
     if (loadBriefTriggers != null) {
         LaunchedEffect(signedIn) {
-            morningBrief = try {
-                pickMorningBrief(loadBriefTriggers())?.let { MorningBriefTime.At(it) } ?: MorningBriefTime.NotScheduled
+            // One read of Dua AI's schedules feeds both the Morning brief time and the Today card.
+            try {
+                val triggers = loadBriefTriggers()
+                morningBrief = pickMorningBrief(triggers)?.let { MorningBriefTime.At(it) } ?: MorningBriefTime.NotScheduled
+                today = TodaySchedule.Loaded(pickTodaySchedule(triggers, todayCronDay()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                MorningBriefTime.Unknown
+                morningBrief = MorningBriefTime.Unknown
+                today = TodaySchedule.Failed
             }
         }
     }
@@ -96,6 +106,7 @@ fun HomeRoute(
         onOpenCode = onOpenCode,
         onOpenComputers = onOpenComputers,
         morningBrief = morningBrief,
+        today = today,
         onNewThread = onNewThread,
         onCreateAgent = onCreateAgent,
         onNewGroup = onNewGroup,

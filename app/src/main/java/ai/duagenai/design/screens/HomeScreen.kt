@@ -313,6 +313,8 @@ fun HomeScreen(
     onOpenComputers: () -> Unit = {},
     /** The time line on the Morning brief card. Demo (signed out) keeps the canvas copy. */
     morningBrief: MorningBriefTime = MorningBriefTime.Demo,
+    /** The rows on the Today card. Demo (signed out) keeps the canvas copy. */
+    today: TodaySchedule = TodaySchedule.Demo,
     @Suppress("UNUSED_PARAMETER")
     onNewThread: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
@@ -438,6 +440,7 @@ fun HomeScreen(
                         onOpenCode = onOpenCode,
                         onOpenComputers = onOpenComputers,
                         morningBrief = morningBrief,
+                        today = today,
                         modifier = Modifier.fillMaxSize(),
                     )
                     HomeBottomNav(
@@ -672,6 +675,7 @@ private fun DuaHomeFeed(
     onOpenCode: () -> Unit,
     onOpenComputers: () -> Unit,
     morningBrief: MorningBriefTime,
+    today: TodaySchedule,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -710,7 +714,7 @@ private fun DuaHomeFeed(
             actionLabel = stringResource(R.string.dua_home_see_schedule),
             onAction = onOpenSchedule,
         )
-        DuaTodayCard(onOpenSchedule = onOpenSchedule)
+        DuaTodayCard(today = today, onOpenSchedule = onOpenSchedule)
         DuaHomeSectionHeader(title = stringResource(R.string.dua_home_suggests_title))
         DuaSuggestsCard(onTryIt = onOpenMake)
     }
@@ -1175,16 +1179,30 @@ private fun DuaJumpBackInTile(
 }
 
 @Composable
-private fun DuaTodayCard(onOpenSchedule: () -> Unit) {
+private fun DuaTodayCard(today: TodaySchedule, onOpenSchedule: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
-    val rows = listOf(
-        R.string.dua_home_today_time_morning to R.string.schedule_morning_title,
-        R.string.dua_home_today_time_midday to R.string.dua_home_today_midday,
-        R.string.dua_home_today_time_evening to R.string.schedule_weekly_title,
-    )
+    // Each row is (time, title). A row with an empty time is a one-line status message.
+    val untitled = stringResource(R.string.schedule_untitled)
+    val rows: List<Pair<String, String>> = when (today) {
+        TodaySchedule.Demo -> listOf(
+            stringResource(R.string.dua_home_today_time_morning) to stringResource(R.string.schedule_morning_title),
+            stringResource(R.string.dua_home_today_time_midday) to stringResource(R.string.dua_home_today_midday),
+            stringResource(R.string.dua_home_today_time_evening) to stringResource(R.string.schedule_weekly_title),
+        )
+        TodaySchedule.Loading -> listOf("" to stringResource(R.string.dua_home_today_loading))
+        TodaySchedule.Failed -> listOf("" to stringResource(R.string.dua_home_today_failed))
+        is TodaySchedule.Loaded ->
+            if (today.items.isEmpty()) {
+                listOf("" to stringResource(R.string.dua_home_today_none))
+            } else {
+                today.items.map { item ->
+                    formatClock12(item.hour, item.minute) to item.trigger.prompt.trim().ifEmpty { untitled }
+                }
+            }
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = DuaHomeCardShape,
@@ -1192,18 +1210,19 @@ private fun DuaTodayCard(onOpenSchedule: () -> Unit) {
         border = BorderStroke(sizes.strokeThin, palette.listCardEdge),
     ) {
         Column(modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm)) {
-            rows.forEachIndexed { index, (timeRes, titleRes) ->
+            rows.forEachIndexed { index, (time, title) ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("dua_home_today_row")
                         .clickable(role = Role.Button, onClick = onOpenSchedule)
                         .heightIn(min = sizes.touchTarget)
                         .padding(vertical = spacing.s12),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.s14),
                 ) {
-                    Text(
-                        text = stringResource(timeRes),
+                    if (time.isNotEmpty()) Text(
+                        text = time,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1213,9 +1232,11 @@ private fun DuaTodayCard(onOpenSchedule: () -> Unit) {
                         modifier = Modifier.width(64.dp),
                     )
                     Text(
-                        text = stringResource(titleRes),
+                        text = title,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurface,
+                        color = if (time.isNotEmpty()) scheme.onSurface else scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                 }
