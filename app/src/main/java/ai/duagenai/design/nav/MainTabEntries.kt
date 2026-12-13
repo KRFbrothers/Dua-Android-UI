@@ -7,12 +7,14 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteImagineApi
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
+import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
@@ -234,7 +236,37 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Schedule> {
-        DuaScheduleRoute(onBack = navigator::popBack)
+        // Signed in: the owner's Dua AI schedules (`/api/agents/dua-ai/triggers`, owner-only on the server).
+        // Signed out: the demo copy, no call.
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val signedIn = sessionToken != null
+        DuaScheduleRoute(
+            onBack = navigator::popBack,
+            load = if (signedIn) {
+                { agentsRepository.fetchTriggers(OFFICIAL_AGENT_ID) }
+            } else {
+                null
+            },
+            setEnabled = if (signedIn) {
+                { trigger, on ->
+                    agentsRepository.updateTrigger(
+                        OFFICIAL_AGENT_ID, trigger.id, trigger.triggerType, trigger.cronExpr,
+                        trigger.prompt, trigger.conversationId, on,
+                    )
+                }
+            } else {
+                null
+            },
+            onNewSchedule = if (signedIn) {
+                {
+                    agentsViewModel.selectTab(AgentsTab.Automations)
+                    agentsViewModel.openAutomations(OFFICIAL_AGENT_ID)
+                    navigator.navigateToTab(HomeTab.Managed)
+                }
+            } else {
+                null
+            },
+        )
     }
 
     entry<DuaNavKey.Tasks> {
