@@ -159,6 +159,34 @@ class ChatTranscriptStore : ViewModel() {
         }
     }
 
+    /** Removes a message from [chatId], matching [target.serverId] or object equality. */
+    fun removeMessage(chatId: String, target: SavedMessage) {
+        _threads.update { current ->
+            val existing = current[chatId] ?: return@update current
+            val updated = existing.filterNot { row ->
+                if (!target.serverId.isNullOrBlank()) row.serverId == target.serverId
+                else row == target
+            }
+            if (updated.size == existing.size) current else current + (chatId to updated)
+        }
+    }
+
+    /** Marks one server message [messageId] in [chatId] as pinned/unpinned. */
+    fun setMessagePinned(chatId: String, messageId: String, pinned: Boolean) {
+        if (messageId.isBlank()) return
+        _threads.update { current ->
+            val existing = current[chatId] ?: return@update current
+            var changed = false
+            val updated = existing.map { row ->
+                if (row.serverId == messageId && row.pinned != pinned) {
+                    changed = true
+                    row.copy(pinned = pinned)
+                } else row
+            }
+            if (changed) current + (chatId to updated) else current
+        }
+    }
+
     /**
      * Appends a chunk to the active streaming agent message for [agentId], or starts a new
      * message if the last message in the thread is from another role or a different agent.

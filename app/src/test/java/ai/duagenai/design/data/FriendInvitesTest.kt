@@ -172,4 +172,93 @@ class FriendInvitesTest {
         assertNull(parseFriendCircle("""{"ok":true}"""))
         assertNull(parseFriendCircle("not json"))
     }
+
+    @Test
+    fun `parseAccountSession extracts profile fields and realtime config`() {
+        val body = """
+            {
+              "user": {
+                "id": "u-1",
+                "email": "dua@example.com",
+                "displayName": "Dua User",
+                "about": "Builder",
+                "username": "duauser",
+                "phoneNumber": "+919876543210",
+                "links": "https://duagenai.ai",
+                "location": "Bengaluru",
+                "gender": "Non-binary",
+                "tags": ["kotlin", "compose"]
+              },
+              "realtime": {
+                "enabled": true,
+                "url": "https://proj.supabase.co",
+                "anonKey": "anon-123",
+                "tables": ["dua_artifacts", "dua_messages"]
+              }
+            }
+        """.trimIndent()
+        val snap = parseAccountSession(body)
+        assertEquals("Dua User", snap.user?.displayName)
+        assertEquals("Bengaluru", snap.user?.location)
+        assertEquals("Non-binary", snap.user?.gender)
+        assertEquals(listOf("kotlin", "compose"), snap.user?.tags)
+        assertTrue(snap.realtime?.enabled == true)
+        assertEquals("https://proj.supabase.co", snap.realtime?.url)
+        assertEquals(listOf("dua_artifacts", "dua_messages"), snap.realtime?.tables)
+    }
+
+    @Test
+    fun `updateProfile sends extended fields and savePhoneNumber puts phone`() = runBlocking {
+        val server = FakeServer { call ->
+            if (call.url.endsWith("/api/account/profile")) {
+                """{"user":{"id":"u-1","displayName":"Dua","location":"Delhi","gender":"Male","tags":["ai","mobile"]}}"""
+            } else {
+                """{"ok":true,"phoneNumber":"+911234567890"}"""
+            }
+        }
+        val account = RemoteAccountDataSource(JsonHttpClient(transport = server, authToken = { "tok" }))
+
+        val profile = account.updateProfile(
+            location = "Delhi",
+            gender = "Male",
+            tags = listOf("ai", "mobile"),
+        )
+        assertEquals("Delhi", profile.location)
+        assertEquals("Male", profile.gender)
+        assertEquals(listOf("ai", "mobile"), profile.tags)
+        assertEquals("PUT", server.calls[0].method)
+
+        val phone = account.savePhoneNumber("+911234567890")
+        assertEquals("+911234567890", phone)
+        assertTrue(server.calls[1].url.endsWith("/api/account/phone"))
+    }
+
+    @Test
+    fun `SupabaseRealtimeClient builds websocket url, join frame, and parses events`() {
+        assertEquals(
+            "wss://proj.supabase.co/realtime/v1/websocket?apikey=anon-1&vsn=1.0.0",
+            SupabaseRealtimeClient.buildRealtimeWebSocketUrl("https://proj.supabase.co/", "anon-1"),
+        )
+        assertNull(SupabaseRealtimeClient.buildRealtimeWebSocketUrl("http://localhost:54321", "anon-1"))
+
+        val joinJson = JSONObject(
+            SupabaseRealtimeClient.buildPhoenixJoinMessage(
+                userToken = "jwt-tok",
+                tables = listOf("dua_messages", "dua_artifacts"),
+                ref = "1",
+            ),
+        )
+        assertEquals("realtime:public", joinJson.getString("topic"))
+        assertEquals("phx_join", joinJson.getString("event"))
+        val changes = joinJson.getJSONObject("payload").getJSONObject("config").getJSONArray("postgres_changes")
+        assertEquals(2, changes.length())
+
+        val parsed = SupabaseRealtimeClient.parseRealtimeTableEvent(
+            """{"topic":"realtime:public","event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"conv-1"}}}}""",
+        )
+        assertEquals("dua_messages", parsed?.table)
+        assertEquals("INSERT", parsed?.eventType)
+        assertEquals("conv-1", parsed?.conversationId)
+        assertNull(SupabaseRealtimeClient.parseRealtimeTableEvent("""{"event":"phx_reply"}"""))
+    }
 }

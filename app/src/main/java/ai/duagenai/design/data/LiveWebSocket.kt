@@ -358,3 +358,152 @@ class RfcLiveSocket private constructor(
         }
     }
 }
+
+/** One Supabase Realtime postgres change event received over Phoenix channels. */
+data class RealtimeTableEvent(
+    val table: String,
+    val eventType: String,
+    val conversationId: String? = null,
+    val recordId: String? = null,
+)
+
+/**
+ * Lightweight Supabase Realtime client over [RfcLiveSocket] (Phoenix v1 WebSocket).
+ * Zero external dependencies; subscribes to `dua_artifacts`, `dua_artifact_versions`,
+ * `dua_messages`, and `dua_conversations` using the user's JWT so RLS isolates every event.
+ */
+class SupabaseRealtimeClient(
+    private val socketFactory: LiveSocketFactory = LiveSocketFactory.Default,
+) {
+    private var socket: LiveSocket? = null
+    private var heartbeatThread: Thread? = null
+    private val stopped = AtomicBoolean(false)
+
+    @Volatile
+    private var lastConfigKey: String? = null
+
+    fun connect(
+        supabaseUrl: String,
+        anonKey: String,
+        userToken: String,
+        tables: List<String>,
+        onEvent: (RealtimeTableEvent) -> Unit,
+    ) {
+        if (!supabaseUrl.startsWith("https://") || anonKey.isBlank() || userToken.isBlank() || tables.isEmpty()) {
+            disconnect()
+            return
+        }
+        val key = "$supabaseUrl|${userToken.hashCode()}|${tables.joinToString(",")}"
+        if (lastConfigKey == key && socket != null && !stopped.get()) return
+        disconnect()
+        lastConfigKey = key
+        stopped.set(false)
+        val wsUrl = buildRealtimeWebSocketUrl(supabaseUrl, anonKey) ?: return
+        var refCounter = 1
+        socket = socketFactory.connect(
+            wsUrl,
+            object : LiveSocketListener {
+                override fun onOpen(socket: LiveSocket) {
+                    if (stopped.get()) {
+                        socket.close(1000)
+                        return
+                    }
+                    socket.send(buildPhoenixJoinMessage(userToken, tables, refCounter++))
+                    startHeartbeat(socket) { refCounter++ }
+                }
+
+                override fun onMessage(text: String) {
+                    parseRealtimeTableEvent(text)?.let(onEvent)
+                }
+
+                override fun onClosed(code: Int) {
+                    heartbeatThread?.interrupt()
+                }
+
+                override fun onFailure(error: Throwable) {
+                    heartbeatThread?.interrupt()
+                }
+            },
+        )
+    }
+
+    private fun startHeartbeat(activeSocket: LiveSocket, nextRef: () -> Int) {
+        heartbeatThread?.interrupt()
+        val t = Thread({
+            while (!stopped.get() && !Thread.currentThread().isInterrupted) {
+                try {
+                    Thread.sleep(HEARTBEAT_MS)
+                } catch (_: InterruptedException) {
+                    return@Thread
+                }
+                if (stopped.get()) return@Thread
+                val payload = """{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"${nextRef()}"}"""
+                if (!activeSocket.send(payload)) return@Thread
+            }
+        }, "supabase-rt-heartbeat").apply { isDaemon = true }
+        heartbeatThread = t
+        t.start()
+    }
+
+    fun disconnect() {
+        stopped.set(true)
+        lastConfigKey = null
+        heartbeatThread?.interrupt()
+        heartbeatThread = null
+        socket?.close(1000)
+        socket = null
+    }
+
+    companion object {
+        private const val HEARTBEAT_MS = 25_000L
+
+        internal fun buildRealtimeWebSocketUrl(supabaseUrl: String, anonKey: String): String? {
+            val trimmed = supabaseUrl.trim().trimEnd('/')
+            if (!trimmed.startsWith("https://") || anonKey.isBlank()) return null
+            val wssBase = "wss://" + trimmed.removePrefix("https://")
+            val encodedKey = java.net.URLEncoder.encode(anonKey.trim(), "UTF-8")
+            return "$wssBase/realtime/v1/websocket?apikey=$encodedKey&vsn=1.0.0"
+        }
+
+        internal fun buildPhoenixJoinMessage(userToken: String, tables: List<String>, ref: Int = 1): String {
+            val changes = org.json.JSONArray()
+            tables.forEach { tbl ->
+                changes.put(
+                    org.json.JSONObject()
+                        .put("event", "*")
+                        .put("schema", "public")
+                        .put("table", tbl),
+                )
+            }
+            val config = org.json.JSONObject()
+                .put("broadcast", org.json.JSONObject().put("self", false))
+                .put("presence", org.json.JSONObject().put("key", ""))
+                .put("postgres_changes", changes)
+            val payload = org.json.JSONObject()
+                .put("config", config)
+                .put("access_token", userToken)
+            return org.json.JSONObject()
+                .put("topic", "realtime:public")
+                .put("event", "phx_join")
+                .put("payload", payload)
+                .put("ref", ref.toString())
+                .toString()
+        }
+
+        internal fun parseRealtimeTableEvent(raw: String): RealtimeTableEvent? = runCatching {
+            val root = org.json.JSONObject(raw)
+            if (root.optString("event") != "postgres_changes") return@runCatching null
+            val data = root.optJSONObject("payload")?.optJSONObject("data") ?: return@runCatching null
+            val table = data.optString("table", "").trim()
+            val type = data.optString("type", "").trim()
+            if (table.isEmpty() || type.isEmpty()) return@runCatching null
+            val record = data.optJSONObject("record") ?: data.optJSONObject("old_record")
+            RealtimeTableEvent(
+                table = table,
+                eventType = type,
+                conversationId = record?.optString("conversation_id", "")?.takeIf { it.isNotBlank() && it != "null" },
+                recordId = record?.optString("id", "")?.takeIf { it.isNotBlank() && it != "null" },
+            )
+        }.getOrNull()
+    }
+}

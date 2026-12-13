@@ -6,11 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import ai.duagenai.design.DuaGenAIApplication
 import kotlinx.coroutines.launch
 import ai.duagenai.design.screens.OnboardingScreen
 import androidx.compose.ui.platform.LocalContext
@@ -53,7 +55,15 @@ class MainActivity : ComponentActivity() {
         splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
         setContent {
             val context = LocalContext.current
+            val appContainer = remember(context) {
+                (context.applicationContext as? DuaGenAIApplication)?.containerOrNull
+            }
             val settings = remember(context) { SettingsStore(context.applicationContext) }
+            LaunchedEffect(appContainer) {
+                TokenStore.session.collect { token ->
+                    appContainer?.syncRealtimeConnection(token)
+                }
+            }
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(ThemeMode.System)
             val isDark = when (themeMode) {
                 ThemeMode.Light -> false

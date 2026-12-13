@@ -43,8 +43,10 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +89,7 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Close
@@ -98,17 +101,23 @@ import ai.duagenai.design.feature.voice.AudioNotePlayer
 import ai.duagenai.design.feature.voice.AudioNoteRecorder
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Cameraswitch
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -339,6 +348,7 @@ data class SavedMessage(
     val thinking: String = "",
     val serverId: String? = null,
     val audioPath: String? = null,
+    val pinned: Boolean = false,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -350,6 +360,7 @@ data class SavedMessage(
         dest.writeString(agentName)
         dest.writeString(serverId)
         dest.writeString(audioPath)
+        dest.writeInt(if (pinned) 1 else 0)
     }
 
     companion object {
@@ -367,6 +378,7 @@ data class SavedMessage(
                     agentName = source.readString(),
                     serverId = source.readString(),
                     audioPath = source.readString(),
+                    pinned = source.readInt() == 1,
                 )
 
                 override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)
@@ -869,6 +881,11 @@ fun ChatScreen(
     onSendVoiceNote: (localPath: String, fileName: String, bytes: ByteArray, transcribeFailedMsg: String) -> Unit = { _, _, _, _ -> },
     onTranscribeVoiceNote: (audioPath: String, failedMessage: String) -> Unit = { _, _ -> },
     onResolveAudioSource: suspend (audioPath: String) -> String? = { null },
+    onTogglePinMessage: (SavedMessage, String) -> Unit = { _, _ -> },
+    onDeleteMessage: (SavedMessage, String) -> Unit = { _, _ -> },
+    onSaveMessagesToSpace: (List<SavedMessage>, String, String) -> Unit = { _, _, _ -> },
+    onLoadForwardTargets: () -> Unit = {},
+    onForwardMessages: (String, List<SavedMessage>, String, String) -> Unit = { _, _, _, _ -> },
 ) {
     val chatId = uiState.chatId
     val chatTitle = uiState.chatTitle
@@ -905,6 +922,31 @@ fun ChatScreen(
     var inChatQuery by rememberSaveable(chatId) { mutableStateOf(highlightText.orEmpty()) }
     var activeMatchPos by rememberSaveable(chatId) { mutableIntStateOf(0) }
     var taskHistoryOpen by rememberSaveable(chatId) { mutableStateOf(false) }
+    var actionMessage by remember { mutableStateOf<SavedMessage?>(null) }
+    var selectedIndices by remember(chatId) { mutableStateOf<Set<Int>>(emptySet()) }
+    var pinnedSheetOpen by remember { mutableStateOf(false) }
+    var forwardMessagesPending by remember { mutableStateOf<List<SavedMessage>?>(null) }
+    val copiedMsg = stringResource(R.string.chat_copied)
+    val savedToSpaceMsg = stringResource(R.string.chat_saved_to_space)
+    val saveSpaceFailedMsg = stringResource(R.string.chat_save_space_failed)
+    val pinFailedMsg = stringResource(R.string.chat_pin_failed)
+    val deleteFailedMsg = stringResource(R.string.chat_delete_msg_failed)
+    val forwardSentMsg = stringResource(R.string.chat_forward_sent)
+    val forwardFailedMsg = stringResource(R.string.chat_forward_failed)
+    val copyMessagesText: (List<SavedMessage>) -> Unit = { list ->
+        val plain = list.joinToString("\n\n") { it.text }.trim()
+        if (plain.isNotEmpty()) {
+            context.getSystemService(android.content.ClipboardManager::class.java)
+                ?.setPrimaryClip(android.content.ClipData.newPlainText(copiedMsg, plain))
+            onShowSnackbar(copiedMsg)
+        }
+    }
+    val openForwardPicker: (List<SavedMessage>) -> Unit = { list ->
+        if (list.isNotEmpty()) {
+            onLoadForwardTargets()
+            forwardMessagesPending = list
+        }
+    }
     val searchNeedle = inChatQuery.trim()
     val matchingIndices = remember(messages, searchNeedle) {
         if (searchNeedle.isEmpty()) emptyList()
@@ -1211,24 +1253,46 @@ fun ChatScreen(
                     .fillMaxWidth()
                     .background(canvas),
             ) {
-                AgentChatHeaderPill(
-                    agentId = chatId,
-                    name = chatTitle,
-                    onBack = onBack,
-                    onOpenProfile = onOpenAgentProfile,
-                    onOpenWorkspace = if (onOpenAgentProfile != null) onOpenWorkspace else null,
-                    verified = onOpenAgentProfile != null && isOfficialAgentThread(chatId),
-                    onToggleSearch = {
-                        searchOpen = !searchOpen
-                        if (!searchOpen) inChatQuery = ""
-                    },
-                    onOpenTaskHistory = if (isOfficialAgent) {
-                        {
-                            taskHistoryOpen = true
-                            onLoadTaskHistory()
-                        }
-                    } else null,
-                )
+                if (selectedIndices.isNotEmpty()) {
+                    MultiSelectMessageBar(
+                        count = selectedIndices.size,
+                        onCancel = { selectedIndices = emptySet() },
+                        onCopy = {
+                            val chosen = selectedIndices.sorted().mapNotNull { messages.getOrNull(it) }
+                            copyMessagesText(chosen)
+                            selectedIndices = emptySet()
+                        },
+                        onSaveToSpace = {
+                            val chosen = selectedIndices.sorted().mapNotNull { messages.getOrNull(it) }
+                            onSaveMessagesToSpace(chosen, savedToSpaceMsg, saveSpaceFailedMsg)
+                            selectedIndices = emptySet()
+                        },
+                        onForward = {
+                            val chosen = selectedIndices.sorted().mapNotNull { messages.getOrNull(it) }
+                            selectedIndices = emptySet()
+                            openForwardPicker(chosen)
+                        },
+                    )
+                } else {
+                    AgentChatHeaderPill(
+                        agentId = chatId,
+                        name = chatTitle,
+                        onBack = onBack,
+                        onOpenProfile = onOpenAgentProfile,
+                        onOpenWorkspace = if (onOpenAgentProfile != null) onOpenWorkspace else null,
+                        verified = onOpenAgentProfile != null && isOfficialAgentThread(chatId),
+                        onToggleSearch = {
+                            searchOpen = !searchOpen
+                            if (!searchOpen) inChatQuery = ""
+                        },
+                        onOpenTaskHistory = if (isOfficialAgent) {
+                            {
+                                taskHistoryOpen = true
+                                onLoadTaskHistory()
+                            }
+                        } else null,
+                    )
+                }
                 if (searchOpen) {
                     InChatSearchBar(
                         query = inChatQuery,
@@ -1252,6 +1316,13 @@ fun ChatScreen(
                             searchOpen = false
                             inChatQuery = ""
                         },
+                    )
+                }
+                if (uiState.pinnedMessages.isNotEmpty()) {
+                    PinnedMessagesBanner(
+                        count = uiState.pinnedMessages.size,
+                        preview = uiState.pinnedMessages.first().text,
+                        onClick = { pinnedSheetOpen = true },
                     )
                 }
             }
@@ -1405,6 +1476,11 @@ fun ChatScreen(
                 itemsIndexed(messages) { index, msg ->
                     val isLatest = index == messages.lastIndex
                     val isSearchMatch = index == focusedMatchIndex
+                    val selectionActive = selectedIndices.isNotEmpty()
+                    val isSelected = index in selectedIndices
+                    val toggleSelected = {
+                        selectedIndices = if (isSelected) selectedIndices - index else selectedIndices + index
+                    }
                     when (msg.who) {
                         SavedMessage.AGENT -> {
                             // Teamily shows the avatar and name once per run of
@@ -1420,6 +1496,7 @@ fun ChatScreen(
                                 isLatest = isLatest && !agentTyping,
                                 showHeader = !continues,
                                 searchHighlighted = isSearchMatch,
+                                selected = isSelected,
                                 feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
                                 feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
                                 onFeedback = if (!msgId.isNullOrBlank()) { rating ->
@@ -1428,12 +1505,17 @@ fun ChatScreen(
                                 onRegenerate = if (isLatest && !agentTyping && msg.text != AGENT_REPLY) {
                                     { onRegenerateMessage(msg) }
                                 } else null,
+                                onMoreClick = {
+                                    if (selectionActive) toggleSelected() else actionMessage = msg
+                                },
+                                onRowClick = if (selectionActive) toggleSelected else null,
                             )
                         }
                         else -> UserBubble(
                             msg = msg,
                             isLatest = isLatest,
                             searchHighlighted = isSearchMatch,
+                            selected = isSelected,
                             isPlayingAudio = msg.audioPath != null && playingAudioPath == msg.audioPath,
                             audioTranscript = msg.audioPath?.let { uiState.audioTranscripts[it] },
                             transcribingAudio = msg.audioPath != null && msg.audioPath in uiState.transcribingAudioPaths,
@@ -1458,6 +1540,10 @@ fun ChatScreen(
                             onTranscribeAudio = msg.audioPath?.let { path ->
                                 { onTranscribeVoiceNote(path, voiceTranscribeFailedMsg) }
                             },
+                            onMoreClick = {
+                                if (selectionActive) toggleSelected() else actionMessage = msg
+                            },
+                            onRowClick = if (selectionActive) toggleSelected else null,
                         )
                     }
                 }
@@ -1644,6 +1730,72 @@ fun ChatScreen(
             onOpenAllTasks = {
                 taskHistoryOpen = false
                 onOpenTasks?.invoke()
+            },
+        )
+    }
+
+    val sheetTarget = actionMessage
+    if (sheetTarget != null) {
+        val targetIndex = messages.indexOf(sheetTarget)
+        MessageActionsSheet(
+            msg = sheetTarget,
+            isPinned = sheetTarget.pinned || (!sheetTarget.serverId.isNullOrBlank() && uiState.pinnedMessages.any { it.serverId == sheetTarget.serverId }),
+            pinBusy = !sheetTarget.serverId.isNullOrBlank() && sheetTarget.serverId in uiState.pinBusyIds,
+            onDismiss = { actionMessage = null },
+            onCopy = {
+                copyMessagesText(listOf(sheetTarget))
+                actionMessage = null
+            },
+            onTogglePin = if (!sheetTarget.serverId.isNullOrBlank()) {
+                {
+                    onTogglePinMessage(sheetTarget, pinFailedMsg)
+                    actionMessage = null
+                }
+            } else null,
+            onSaveToSpace = {
+                onSaveMessagesToSpace(listOf(sheetTarget), savedToSpaceMsg, saveSpaceFailedMsg)
+                actionMessage = null
+            },
+            onForward = {
+                actionMessage = null
+                openForwardPicker(listOf(sheetTarget))
+            },
+            onSelect = if (targetIndex >= 0) {
+                {
+                    selectedIndices = setOf(targetIndex)
+                    actionMessage = null
+                }
+            } else null,
+            onDelete = {
+                onDeleteMessage(sheetTarget, deleteFailedMsg)
+                actionMessage = null
+            },
+        )
+    }
+
+    if (pinnedSheetOpen) {
+        PinnedMessagesSheet(
+            pinned = uiState.pinnedMessages,
+            onDismiss = { pinnedSheetOpen = false },
+            onJump = { pinMsg ->
+                pinnedSheetOpen = false
+                val idx = messages.indexOfFirst { it.serverId == pinMsg.serverId }
+                if (idx in messages.indices) {
+                    attachmentScope.launch { listState.animateScrollToItem(idx) }
+                }
+            },
+            onUnpin = { pinMsg -> onTogglePinMessage(pinMsg, pinFailedMsg) },
+        )
+    }
+
+    val forwarding = forwardMessagesPending
+    if (forwarding != null) {
+        ForwardTargetsSheet(
+            targets = uiState.forwardTargets,
+            onDismiss = { forwardMessagesPending = null },
+            onPick = { target ->
+                forwardMessagesPending = null
+                onForwardMessages(target.id, forwarding, forwardSentMsg, forwardFailedMsg)
             },
         )
     }
@@ -2308,6 +2460,7 @@ private fun ChatErrorBubble(
  * name. Consecutive messages from the same agent drop the avatar and name
  * ([showHeader] false) and keep the card on the same left edge.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AgentBubble(
     msg: SavedMessage,
@@ -2315,14 +2468,26 @@ private fun AgentBubble(
     isLatest: Boolean = false,
     showHeader: Boolean = true,
     searchHighlighted: Boolean = false,
+    selected: Boolean = false,
     feedbackRating: String? = null,
     feedbackBusy: Boolean = false,
     onFeedback: ((String) -> Unit)? = null,
     onRegenerate: (() -> Unit)? = null,
+    onMoreClick: (() -> Unit)? = null,
+    onRowClick: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val effectiveTitle = msg.agentName?.takeIf { it.isNotBlank() } ?: chatTitle
-    Row(verticalAlignment = Alignment.Top) {
+    val rowClickModifier = if (onRowClick != null || onMoreClick != null) {
+        Modifier.combinedClickable(
+            onClick = { onRowClick?.invoke() },
+            onLongClick = { onMoreClick?.invoke() },
+        )
+    } else Modifier
+    Row(
+        modifier = rowClickModifier,
+        verticalAlignment = Alignment.Top,
+    ) {
         if (showHeader) {
             DuaMark(
                 size = AGENT_AVATAR_SIZE,
@@ -2353,10 +2518,9 @@ private fun AgentBubble(
                 shape = DuaGenAITheme.shapes.agentBubble,
                 color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = if (searchHighlighted) {
-                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                } else {
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                border = when {
+                    selected || searchHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 },
                 modifier = Modifier
                     .widthIn(max = 296.dp)
@@ -2374,12 +2538,14 @@ private fun AgentBubble(
                     )
                 }
             }
-            if ((onFeedback != null || onRegenerate != null) && msg.text.isNotBlank() && msg.text != AGENT_REPLY) {
+            if ((onFeedback != null || onRegenerate != null || onMoreClick != null) && msg.text.isNotBlank()) {
                 MessageFeedbackBar(
                     rating = feedbackRating,
                     busy = feedbackBusy,
-                    onFeedback = onFeedback,
+                    pinned = msg.pinned,
+                    onFeedback = if (msg.text != AGENT_REPLY) onFeedback else null,
                     onRegenerate = onRegenerate,
+                    onMoreClick = onMoreClick,
                 )
             }
             // The offline canned reply is not a real answer: say so.
@@ -2395,8 +2561,10 @@ private fun AgentBubble(
 private fun MessageFeedbackBar(
     rating: String?,
     busy: Boolean,
+    pinned: Boolean = false,
     onFeedback: ((String) -> Unit)?,
     onRegenerate: (() -> Unit)?,
+    onMoreClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -2443,6 +2611,27 @@ private fun MessageFeedbackBar(
                 )
             }
         }
+        if (pinned) {
+            Icon(
+                imageVector = Icons.Outlined.PushPin,
+                contentDescription = stringResource(R.string.chat_action_pin),
+                tint = scheme.primary,
+                modifier = Modifier.padding(horizontal = 4.dp).size(16.dp),
+            )
+        }
+        if (onMoreClick != null) {
+            IconButton(
+                onClick = onMoreClick,
+                modifier = Modifier.minTouchTarget().testTag("chat_message_more"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.chat_message_more_cd),
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
     }
 }
 
@@ -2450,27 +2639,50 @@ private fun MessageFeedbackBar(
  * A user message: a primaryContainer 18dp pill on
  * the right, the text and a small sent tick inside it.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun UserBubble(
     msg: SavedMessage,
     isLatest: Boolean = false,
     searchHighlighted: Boolean = false,
+    selected: Boolean = false,
     isPlayingAudio: Boolean = false,
     audioTranscript: String? = null,
     transcribingAudio: Boolean = false,
     onToggleAudio: (() -> Unit)? = null,
     onTranscribeAudio: (() -> Unit)? = null,
+    onMoreClick: (() -> Unit)? = null,
+    onRowClick: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val interactionModifier = if (onRowClick != null || onMoreClick != null) {
+        Modifier.combinedClickable(
+            onClick = { onRowClick?.invoke() },
+            onLongClick = { onMoreClick?.invoke() },
+        )
+    } else Modifier
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(interactionModifier),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.Bottom,
     ) {
+        if (onMoreClick != null) {
+            IconButton(
+                onClick = onMoreClick,
+                modifier = Modifier.minTouchTarget().testTag("chat_user_message_more"),
+            ) {
+                Icon(
+                    imageVector = if (msg.pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.chat_message_more_cd),
+                    tint = if (msg.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
         Surface(
             shape = TeamilyShapes.userBubble,
             color = MaterialTheme.colorScheme.primaryContainer,
-            border = if (searchHighlighted) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+            border = if (selected || searchHighlighted) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
             modifier = Modifier
                 .widthIn(max = 296.dp)
                 .then(
@@ -3590,6 +3802,324 @@ private fun MentionSuggestions(agents: List<AgentItem>, draftState: TextFieldSta
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MultiSelectMessageBar(
+    count: Int,
+    onCancel: () -> Unit,
+    onCopy: () -> Unit,
+    onSaveToSpace: () -> Unit,
+    onForward: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        color = scheme.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .testTag("chat_multiselect_bar"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.sm, vertical = spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onCancel, modifier = Modifier.minTouchTarget()) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.chat_select_cancel_cd),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.chat_selected_count, count),
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = scheme.onSurface,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onCopy, modifier = Modifier.minTouchTarget()) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.chat_action_copy),
+                    )
+                }
+                IconButton(onClick = onSaveToSpace, modifier = Modifier.minTouchTarget()) {
+                    Icon(
+                        imageVector = Icons.Outlined.BookmarkBorder,
+                        contentDescription = stringResource(R.string.chat_action_save_space),
+                    )
+                }
+                IconButton(onClick = onForward, modifier = Modifier.minTouchTarget()) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Send,
+                        contentDescription = stringResource(R.string.chat_action_forward),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PinnedMessagesBanner(
+    count: Int,
+    preview: String,
+    onClick: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.md, vertical = spacing.xs)
+            .minTouchTarget()
+            .testTag("chat_pinned_banner"),
+        shape = TeamilyShapes.card,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PushPin,
+                contentDescription = null,
+                tint = scheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = stringResource(
+                    R.string.chat_pinned_banner,
+                    count,
+                    preview.replace('\n', ' ').trim().take(60),
+                ),
+                style = DuaGenAITextStyles.meta,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MessageActionsSheet(
+    msg: SavedMessage,
+    isPinned: Boolean,
+    pinBusy: Boolean,
+    onDismiss: () -> Unit,
+    onCopy: () -> Unit,
+    onTogglePin: (() -> Unit)?,
+    onSaveToSpace: () -> Unit,
+    onForward: () -> Unit,
+    onSelect: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    DuaSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.gutter, vertical = spacing.md)
+                .windowInsetsPadding(WindowInsets.navigationBars),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Text(
+                text = msg.text.replace('\n', ' ').trim().take(80),
+                style = DuaGenAITextStyles.meta,
+                color = scheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = spacing.xs),
+            )
+            MessageActionRow(
+                icon = Icons.Outlined.ContentCopy,
+                label = stringResource(R.string.chat_action_copy),
+                onClick = onCopy,
+            )
+            if (onTogglePin != null) {
+                MessageActionRow(
+                    icon = Icons.Outlined.PushPin,
+                    label = stringResource(if (isPinned) R.string.chat_action_unpin else R.string.chat_action_pin),
+                    enabled = !pinBusy,
+                    onClick = onTogglePin,
+                )
+            }
+            MessageActionRow(
+                icon = Icons.Outlined.BookmarkBorder,
+                label = stringResource(R.string.chat_action_save_space),
+                onClick = onSaveToSpace,
+            )
+            MessageActionRow(
+                icon = Icons.AutoMirrored.Outlined.Send,
+                label = stringResource(R.string.chat_action_forward),
+                onClick = onForward,
+            )
+            if (onSelect != null) {
+                MessageActionRow(
+                    icon = Icons.Outlined.CheckCircle,
+                    label = stringResource(R.string.chat_action_select),
+                    onClick = onSelect,
+                )
+            }
+            MessageActionRow(
+                icon = Icons.Outlined.Delete,
+                label = stringResource(R.string.chat_action_delete),
+                tint = scheme.error,
+                onClick = onDelete,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = TeamilyShapes.card,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().minTouchTarget(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.sm, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Text(text = label, style = DuaGenAITextStyles.rowTitle, color = tint)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PinnedMessagesSheet(
+    pinned: List<SavedMessage>,
+    onDismiss: () -> Unit,
+    onJump: (SavedMessage) -> Unit,
+    onUnpin: (SavedMessage) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    DuaSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.gutter, vertical = spacing.md)
+                .windowInsetsPadding(WindowInsets.navigationBars),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.chat_pinned_sheet_title),
+                style = DuaGenAITextStyles.sectionTitle,
+                color = scheme.onSurface,
+            )
+            pinned.forEach { msg ->
+                Surface(
+                    onClick = { onJump(msg) },
+                    shape = TeamilyShapes.card,
+                    color = scheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth().minTouchTarget(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.md, vertical = spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = msg.text.replace('\n', ' ').trim(),
+                            style = DuaGenAITextStyles.snippet,
+                            color = scheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { onUnpin(msg) }, modifier = Modifier.minTouchTarget()) {
+                            Text(stringResource(R.string.chat_action_unpin))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ForwardTargetsSheet(
+    targets: List<ai.duagenai.design.data.ConversationItem>,
+    onDismiss: () -> Unit,
+    onPick: (ai.duagenai.design.data.ConversationItem) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    DuaSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.gutter, vertical = spacing.md)
+                .windowInsetsPadding(WindowInsets.navigationBars),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.chat_forward_title),
+                style = DuaGenAITextStyles.sectionTitle,
+                color = scheme.onSurface,
+            )
+            if (targets.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.chat_forward_empty),
+                    style = DuaGenAITextStyles.meta,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = spacing.md),
+                )
+            } else {
+                targets.take(20).forEach { target ->
+                    Surface(
+                        onClick = { onPick(target) },
+                        shape = TeamilyShapes.card,
+                        color = scheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth().minTouchTarget(),
+                    ) {
+                        Text(
+                            text = target.title,
+                            style = DuaGenAITextStyles.rowTitle,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
+                        )
+                    }
+                }
             }
         }
     }

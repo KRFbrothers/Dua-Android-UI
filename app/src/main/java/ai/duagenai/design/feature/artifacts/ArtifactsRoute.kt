@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.artifacts
 
+import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.TokenStore
@@ -47,6 +48,22 @@ fun ArtifactsRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val bookmarkSyncFailed = stringResource(R.string.artifacts_bookmark_sync_failed)
+    val realtimeUpdatedMsg = stringResource(R.string.realtime_artifacts_updated)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val realtimeEvents = remember(context) {
+        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.realtimeEvents
+    }
+    LaunchedEffect(realtimeEvents) {
+        realtimeEvents?.collect { event ->
+            if ((event.table == "dua_artifacts" || event.table == "dua_artifact_versions") &&
+                event.eventType.equals("INSERT", ignoreCase = true)
+            ) {
+                viewModel.refresh()
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(realtimeUpdatedMsg)
+            }
+        }
+    }
     LaunchedEffect(uiState.artifacts) {
         val ids = uiState.artifacts.map { it.id }
         if (ids.isNotEmpty()) viewModel.markLoadedSeen()

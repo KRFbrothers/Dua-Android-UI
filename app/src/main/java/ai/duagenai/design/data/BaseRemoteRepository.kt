@@ -488,6 +488,10 @@ interface ConversationsDataSource : RemoteDataSource<ConversationItem> {
     suspend fun removeAgent(id: String, agentId: String)
     suspend fun submitMessageFeedback(messageId: String, kind: String) {}
     suspend fun fetchMessageFeedback(messageId: String): String? = null
+    suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> = emptyList()
+    suspend fun pinMessage(conversationId: String, messageId: String, pinned: Boolean): Boolean = false
+    suspend fun deleteMessage(conversationId: String, messageId: String) {}
+    suspend fun postConversationMessage(conversationId: String, content: String): SavedMessage? = null
 }
 
 class InMemoryConversationsDataSource(
@@ -496,6 +500,7 @@ class InMemoryConversationsDataSource(
     private val items = seed.toMutableList()
     private val messages = mutableMapOf<String, MutableList<SavedMessage>>()
     private val agents = mutableMapOf<String, MutableList<ConversationAgentItem>>()
+    private val pinnedMessageIds = mutableMapOf<String, MutableSet<String>>()
 
     override suspend fun fetch(): List<ConversationItem> = items.toList()
     override suspend fun fetch(query: String?): List<ConversationItem> =
@@ -539,6 +544,37 @@ class InMemoryConversationsDataSource(
 
     override suspend fun removeAgent(id: String, agentId: String) {
         agents[id]?.removeAll { it.agentId == agentId }
+    }
+
+    override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> {
+        val ids = pinnedMessageIds[conversationId].orEmpty()
+        return messages[conversationId].orEmpty().filter { it.serverId in ids }.map { it.copy(pinned = true) }
+    }
+
+    override suspend fun pinMessage(conversationId: String, messageId: String, pinned: Boolean): Boolean {
+        val set = pinnedMessageIds.getOrPut(conversationId) { mutableSetOf() }
+        if (pinned) set += messageId else set -= messageId
+        val list = messages[conversationId] ?: return true
+        for (i in list.indices) {
+            if (list[i].serverId == messageId) list[i] = list[i].copy(pinned = pinned)
+        }
+        return true
+    }
+
+    override suspend fun deleteMessage(conversationId: String, messageId: String) {
+        pinnedMessageIds[conversationId]?.remove(messageId)
+        messages[conversationId]?.removeAll { it.serverId == messageId }
+    }
+
+    override suspend fun postConversationMessage(conversationId: String, content: String): SavedMessage {
+        val msg = SavedMessage(
+            who = SavedMessage.USER,
+            text = content.trim(),
+            time = nowLabel(),
+            serverId = java.util.UUID.randomUUID().toString(),
+        )
+        messages.getOrPut(conversationId) { mutableListOf() }.add(msg)
+        return msg
     }
 }
 
@@ -621,6 +657,51 @@ class RemoteConversationsDataSource(
             rating.takeIf { it == "up" || it == "down" }
         }.getOrNull()
     }
+
+    override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/pins"),
+            label = "Pinned messages",
+        )
+        parseMessages(body)
+    }
+
+    override suspend fun pinMessage(conversationId: String, messageId: String, pinned: Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("pinned", pinned).toString()
+            val body = client.requestOrThrow(
+                "PUT",
+                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages/${encodePathSegment(messageId)}/pin"),
+                body = payload,
+                label = "Pin message",
+            )
+            runCatching { JSONObject(body).optJSONObject("message")?.optBoolean("pinned", pinned) ?: pinned }.getOrDefault(pinned)
+        }
+
+    override suspend fun deleteMessage(conversationId: String, messageId: String) = withContext(Dispatchers.IO) {
+        client.requestOrThrow(
+            "DELETE",
+            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages/${encodePathSegment(messageId)}"),
+            label = "Delete message",
+        )
+        Unit
+    }
+
+    override suspend fun postConversationMessage(conversationId: String, content: String): SavedMessage? =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("content", content.trim()).toString()
+            val body = client.requestOrThrow(
+                "POST",
+                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages"),
+                body = payload,
+                label = "Forward message",
+            )
+            runCatching {
+                val obj = JSONObject(body).optJSONObject("message") ?: return@runCatching null
+                parseSingleMessageObject(obj)
+            }.getOrNull()
+        }
 }
 
 fun parseConversations(body: String): List<ConversationItem> {
@@ -676,29 +757,34 @@ fun parseSingleConversation(body: String, fallback: ConversationItem? = null): C
     )
 }.getOrNull()
 
+fun parseSingleMessageObject(obj: JSONObject): SavedMessage {
+    val role = obj.optString("role", "user")
+    val content = obj.optString("content", "")
+    val createdAt = obj.optString("createdAt", "")
+    val agentId = obj.optString("agentId").takeIf { it.isNotBlank() && it != "null" }
+    val agentName = when {
+        isOfficialAgentId(agentId) -> DUA_AI_TITLE
+        else -> agentId
+    }
+    val msgId = obj.optString("id").takeIf { it.isNotBlank() && it != "null" }
+    val who = if (role.equals("user", ignoreCase = true)) SavedMessage.USER else SavedMessage.AGENT
+    return SavedMessage(
+        who = who,
+        text = content,
+        time = formatIsoTime(createdAt),
+        agentId = agentId,
+        agentName = agentName,
+        serverId = msgId,
+        pinned = obj.optBoolean("pinned", false),
+    )
+}
+
 fun parseMessages(body: String): List<SavedMessage> {
     val arr = unwrapList(body, "messages", "Messages")
     val list = ArrayList<SavedMessage>(arr.length())
     for (i in 0 until arr.length()) {
         val obj = arr.optJSONObject(i) ?: continue
-        val role = obj.optString("role", "user")
-        val content = obj.optString("content", "")
-        val createdAt = obj.optString("createdAt", "")
-        val agentId = obj.optString("agentId").takeIf { it.isNotBlank() && it != "null" }
-        val agentName = when {
-            isOfficialAgentId(agentId) -> DUA_AI_TITLE
-            else -> agentId
-        }
-        val msgId = obj.optString("id").takeIf { it.isNotBlank() && it != "null" }
-        val who = if (role.equals("user", ignoreCase = true)) SavedMessage.USER else SavedMessage.AGENT
-        list += SavedMessage(
-            who = who,
-            text = content,
-            time = formatIsoTime(createdAt),
-            agentId = agentId,
-            agentName = agentName,
-            serverId = msgId,
-        )
+        list += parseSingleMessageObject(obj)
     }
     return list
 }
@@ -2234,18 +2320,128 @@ class RemoteAccountDataSource(
      *
      * @return the name the server stored (spaces collapsed, trimmed).
      */
-    suspend fun saveDisplayName(name: String): String = withContext(Dispatchers.IO) {
+data class AccountProfile(
+    val id: String = "",
+    val email: String = "",
+    val displayName: String = "",
+    val avatarUrl: String = "",
+    val phoneNumber: String = "",
+    val about: String = "",
+    val username: String = "",
+    val links: String = "",
+    val location: String = "",
+    val gender: String = "",
+    val tags: List<String> = emptyList(),
+)
+
+data class RealtimeConfig(
+    val enabled: Boolean = false,
+    val url: String = "",
+    val anonKey: String = "",
+    val tables: List<String> = emptyList(),
+)
+
+data class AccountSessionSnapshot(
+    val configured: Boolean = false,
+    val user: AccountProfile? = null,
+    val aiAccess: Boolean = false,
+    val realtime: RealtimeConfig = RealtimeConfig(),
+)
+
+fun parseAccountProfile(obj: JSONObject): AccountProfile {
+    val rawTags = obj.optJSONArray("tags")
+    val tags = if (rawTags != null) {
+        (0 until rawTags.length()).mapNotNull { rawTags.optString(it).trim().takeIf { s -> s.isNotEmpty() } }
+    } else emptyList()
+    return AccountProfile(
+        id = obj.optString("id", "").trim(),
+        email = obj.optString("email", "").trim(),
+        displayName = obj.optString("displayName", "").trim(),
+        avatarUrl = obj.optString("avatarUrl", "").trim(),
+        phoneNumber = obj.optString("phoneNumber", "").trim(),
+        about = obj.optString("about", "").trim(),
+        username = obj.optString("username", "").trim(),
+        links = obj.optString("links", "").trim(),
+        location = obj.optString("location", "").trim(),
+        gender = obj.optString("gender", "").trim(),
+        tags = tags,
+    )
+}
+
+fun parseAccountSession(body: String): AccountSessionSnapshot = runCatching {
+    val root = JSONObject(body.trim())
+    val userObj = root.optJSONObject("user")
+    val rtObj = root.optJSONObject("realtime")
+    val tablesArr = rtObj?.optJSONArray("tables")
+    val tables = if (tablesArr != null) {
+        (0 until tablesArr.length()).mapNotNull { tablesArr.optString(it).trim().takeIf { t -> t.isNotEmpty() } }
+    } else emptyList()
+    AccountSessionSnapshot(
+        configured = root.optBoolean("configured", false),
+        user = userObj?.let(::parseAccountProfile),
+        aiAccess = root.optBoolean("ai_access", false),
+        realtime = RealtimeConfig(
+            enabled = rtObj?.optBoolean("enabled", false) ?: false,
+            url = rtObj?.optString("url", "")?.trim().orEmpty(),
+            anonKey = rtObj?.optString("anonKey", "")?.trim().orEmpty(),
+            tables = tables,
+        ),
+    )
+}.getOrDefault(AccountSessionSnapshot())
+
+    suspend fun saveDisplayName(name: String): String =
+        updateProfile(displayName = name).displayName.ifBlank { name.trim() }
+
+    /** Reads full session snapshot including extended profile metadata and Realtime config. */
+    suspend fun fetchSessionSnapshot(): AccountSessionSnapshot = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Session")
+        parseAccountSession(body)
+    }
+
+    /** Updates one or more extended profile fields via `PUT /api/account/profile`. */
+    suspend fun updateProfile(
+        displayName: String? = null,
+        about: String? = null,
+        username: String? = null,
+        links: String? = null,
+        location: String? = null,
+        gender: String? = null,
+        tags: List<String>? = null,
+        avatarUrl: String? = null,
+    ): AccountProfile = withContext(Dispatchers.IO) {
         val session = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Profile")
         val accountId = runCatching { JSONObject(session).optJSONObject("user")?.optString("id") }
             .getOrNull()?.trim().orEmpty()
         if (accountId.isEmpty()) throw ApiError(status = 401, retryable = false, userMessage = "Profile: sign-in required.")
+        val payload = JSONObject().apply {
+            put("expectedAccountId", accountId)
+            if (displayName != null) put("displayName", displayName.trim())
+            if (about != null) put("about", about.trim())
+            if (username != null) put("username", username.trim())
+            if (links != null) put("links", links.trim())
+            if (location != null) put("location", location.trim())
+            if (gender != null) put("gender", gender.trim())
+            if (tags != null) put("tags", JSONArray(tags))
+            if (avatarUrl != null) put("avatarUrl", avatarUrl.trim())
+        }.toString()
+        val body = client.requestOrThrow("PUT", ApiConfig.url("/api/account/profile"), body = payload, label = "Profile")
+        val userObj = runCatching { JSONObject(body).optJSONObject("user") }.getOrNull()
+        userObj?.let(::parseAccountProfile) ?: AccountProfile(id = accountId, displayName = displayName?.trim().orEmpty())
+    }
+
+    /** Saves phone number via `PUT /api/account/phone` (empty clears). */
+    suspend fun savePhoneNumber(phone: String): String = withContext(Dispatchers.IO) {
+        val session = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Phone")
+        val accountId = runCatching { JSONObject(session).optJSONObject("user")?.optString("id") }
+            .getOrNull()?.trim().orEmpty()
+        if (accountId.isEmpty()) throw ApiError(status = 401, retryable = false, userMessage = "Profile: sign-in required.")
         val payload = JSONObject()
-            .put("displayName", name.trim())
+            .put("phoneNumber", phone.trim())
             .put("expectedAccountId", accountId)
             .toString()
-        val body = client.requestOrThrow("PUT", ApiConfig.url("/api/account/profile"), body = payload, label = "Profile")
-        runCatching { JSONObject(body).optJSONObject("user")?.optString("displayName") }
-            .getOrNull()?.takeIf { it.isNotBlank() } ?: name.trim()
+        val body = client.requestOrThrow("PUT", ApiConfig.url("/api/account/phone"), body = payload, label = "Phone")
+        runCatching { JSONObject(body).optJSONObject("user")?.optString("phoneNumber") }
+            .getOrNull()?.trim() ?: phone.trim()
     }
 
     /** Stores the access and refresh tokens of a `{ session: {...} }` body and returns the access token. */

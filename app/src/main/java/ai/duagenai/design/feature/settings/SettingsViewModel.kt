@@ -81,6 +81,7 @@ class SettingsViewModel(
             sessionJob = viewModelScope.launch {
                 TokenStore.session.collect { token ->
                     _uiState.update { it.copy(signedIn = token != null) }
+                    if (token != null) hydrateRemoteProfile()
                 }
             }
         }
@@ -106,6 +107,9 @@ class SettingsViewModel(
             launch { store.profileUsername.collect { v -> _uiState.update { it.copy(profileUsername = v) } } }
             launch { store.profilePhone.collect { v -> _uiState.update { it.copy(profilePhone = v) } } }
             launch { store.profileLinks.collect { v -> _uiState.update { it.copy(profileLinks = v) } } }
+            launch { store.profileLocation.collect { v -> _uiState.update { it.copy(profileLocation = v) } } }
+            launch { store.profileGender.collect { v -> _uiState.update { it.copy(profileGender = v) } } }
+            launch { store.profileTags.collect { v -> _uiState.update { it.copy(profileTags = v) } } }
             launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
             launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
             launch { refreshGooglePhoto(store) }
@@ -160,10 +164,97 @@ class SettingsViewModel(
         }
     }
 
-    fun setProfileAbout(value: String) = launchWrite { it.setProfileAbout(value) }
-    fun setProfileUsername(value: String) = launchWrite { it.setProfileUsername(value) }
-    fun setProfilePhone(value: String) = launchWrite { it.setProfilePhone(value) }
-    fun setProfileLinks(value: String) = launchWrite { it.setProfileLinks(value) }
+    private suspend fun hydrateRemoteProfile() {
+        val store = settings ?: return
+        try {
+            val remote = (account ?: RemoteAccountDataSource()).fetchSessionSnapshot().user ?: return
+            if (remote.displayName.isNotBlank()) store.setProfileName(remote.displayName)
+            if (remote.about.isNotBlank()) store.setProfileAbout(remote.about)
+            if (remote.username.isNotBlank()) store.setProfileUsername(remote.username)
+            if (remote.phoneNumber.isNotBlank()) store.setProfilePhone(remote.phoneNumber)
+            if (remote.links.isNotBlank()) store.setProfileLinks(remote.links)
+            if (remote.location.isNotBlank()) store.setProfileLocation(remote.location)
+            if (remote.gender.isNotBlank()) store.setProfileGender(remote.gender)
+            if (remote.tags.isNotEmpty()) store.setProfileTags(remote.tags.joinToString(", "))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
+    fun setProfileAbout(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileAbout(value) },
+        remoteWrite = { it.updateProfile(about = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileUsername(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileUsername(value) },
+        remoteWrite = { it.updateProfile(username = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfilePhone(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfilePhone(value) },
+        remoteWrite = { it.savePhoneNumber(value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileLinks(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileLinks(value) },
+        remoteWrite = { it.updateProfile(links = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileLocation(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileLocation(value) },
+        remoteWrite = { it.updateProfile(location = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileGender(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileGender(value) },
+        remoteWrite = { it.updateProfile(gender = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileTags(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileTags(value) },
+        remoteWrite = { source ->
+            val tags = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(8)
+            source.updateProfile(tags = tags)
+        },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    private fun launchProfileFieldSync(
+        localWrite: suspend (SettingsRepository) -> Unit,
+        remoteWrite: suspend (RemoteAccountDataSource) -> Unit,
+        syncFailedMessage: String,
+    ) {
+        val store = settings ?: return
+        viewModelScope.launch {
+            try {
+                localWrite(store)
+                if (isSignedIn()) {
+                    try {
+                        remoteWrite(account ?: RemoteAccountDataSource())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val msg = (e as? ai.duagenai.design.data.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+                            ?: syncFailedMessage
+                        if (msg.isNotEmpty()) _events.send(SettingsUiEvent.ShowMessage(msg))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = e.message?.takeIf { it.isNotBlank() } ?: return@launch
+                _events.send(SettingsUiEvent.ShowMessage(msg))
+            }
+        }
+    }
 
     fun saveProfilePhoto(bitmap: Bitmap) = launchWrite { it.saveProfilePhoto(bitmap) }
 
