@@ -222,7 +222,8 @@ fun DuaGenAINavHost(
             when (event) {
                 is SettingsUiEvent.ShowMessage ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
-                SettingsUiEvent.SignedOut -> navigator.resetToHome()
+                SettingsUiEvent.SignedOut,
+                SettingsUiEvent.AccountDeleted -> navigator.resetToHome()
             }
         }
     }
@@ -367,11 +368,13 @@ fun DuaGenAINavHost(
                                 memoryViewModel = memoryViewModel,
                                 artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
+                                memoryViewModel = memoryViewModel,
                                 agentsRepository = agentsRepository,
                                 artifactsRepository = artifactsRepository,
                                 conversationsRepository = conversationsRepository,
                                 groupsDataSource = groupsDataSource,
                                 accountDataSource = accountDataSource,
+                                transcriptStore = transcriptStore,
                             )
                             agentEntries(
                                 navigator = navigator,
@@ -385,6 +388,7 @@ fun DuaGenAINavHost(
                                 agentsViewModel = agentsViewModel,
                                 artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
+                                memoryViewModel = memoryViewModel,
                                 agentsRepository = agentsRepository,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,

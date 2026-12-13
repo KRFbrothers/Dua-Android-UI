@@ -9,6 +9,8 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryPageRules
 import ai.duagenai.design.data.MemoryVersion
+import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.cleanMemoryTopic
 import ai.duagenai.design.data.parseMemoryTags
 import androidx.activity.compose.BackHandler
@@ -26,7 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
@@ -109,13 +114,20 @@ fun MemoryPageScreen(
     onOpenHistory: () -> Unit = {},
     onCloseHistory: () -> Unit = {},
     onRestore: (MemoryVersion) -> Unit = {},
+    onExport: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val readOnly = memory.id == PROFILE_MEMORY_ID ||
+        memory.id == NEXT_ACTIONS_MEMORY_ID ||
+        memory.category == "profile" ||
+        memory.category == "next_actions"
     var topic by rememberSaveable(memory.id) { mutableStateOf(memory.topic) }
     var tagsText by rememberSaveable(memory.id) { mutableStateOf(memory.tags.joinToString(", ")) }
     var body by rememberSaveable(memory.id) { mutableStateOf(memory.body) }
+    var confirmDelete by rememberSaveable(memory.id) { mutableStateOf(false) }
     val parsedTags = parseMemoryTags(tagsText)
-    val edit = memoryPageEdit(memory, body, tagsText, topic)
+    val edit = if (readOnly) null else memoryPageEdit(memory, body, tagsText, topic)
 
     // Back from the history returns to the editor, with everything typed still there.
     BackHandler(onBack = if (history.open) onCloseHistory else onBack)
@@ -135,6 +147,22 @@ fun MemoryPageScreen(
                             modifier = Modifier.align(Alignment.CenterEnd),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            if (onExport != null) {
+                                DuaIconButton(
+                                    onClick = onExport,
+                                    contentDescription = stringResource(R.string.memory_export_action),
+                                ) {
+                                    Icon(Icons.Outlined.Share, contentDescription = null)
+                                }
+                            }
+                            if (onDelete != null && !readOnly) {
+                                DuaIconButton(
+                                    onClick = { confirmDelete = true },
+                                    contentDescription = stringResource(R.string.action_delete),
+                                ) {
+                                    Icon(Icons.Outlined.Delete, contentDescription = null)
+                                }
+                            }
                             TextButton(
                                 onClick = onOpenHistory,
                                 modifier = Modifier
@@ -143,14 +171,16 @@ fun MemoryPageScreen(
                             ) {
                                 Text(stringResource(R.string.memory_page_history), style = DuaGenAITextStyles.button)
                             }
-                            TextButton(
-                                onClick = { edit?.let(onSave) },
-                                enabled = edit != null && !saving,
-                                modifier = Modifier
-                                    .minTouchTarget()
-                                    .testTag("memory_page_save"),
-                            ) {
-                                Text(stringResource(R.string.memory_page_save), style = DuaGenAITextStyles.button)
+                            if (!readOnly) {
+                                TextButton(
+                                    onClick = { edit?.let(onSave) },
+                                    enabled = edit != null && !saving,
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("memory_page_save"),
+                                ) {
+                                    Text(stringResource(R.string.memory_page_save), style = DuaGenAITextStyles.button)
+                                }
                             }
                         }
                     }
@@ -207,67 +237,100 @@ fun MemoryPageScreen(
                         }
                     }
                 }
-                DuaCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(spacing.md),
-                    ) {
-                    DuaTextField(
-                        value = topic,
-                        onValueChange = { topic = it.take(MemoryPageRules.TOPIC_MAX) },
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.memory_page_topic_label)) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("memory_page_topic"),
-                    )
-                    DuaTextField(
-                        value = tagsText,
-                        onValueChange = { tagsText = it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2)) },
-                        singleLine = true,
-                        isError = parsedTags == null,
-                        label = { Text(stringResource(R.string.memory_page_tags_label)) },
-                        supportingText = {
-                            if (parsedTags == null) Text(stringResource(R.string.memory_page_tags_error))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("memory_page_tags"),
-                    )
-                    if (!parsedTags.isNullOrEmpty()) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    if (readOnly) {
+                        Text(
+                            text = stringResource(R.string.memory_readonly_note),
+                            style = DuaGenAITextStyles.eyebrow,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = spacing.xs),
+                        )
+                    }
+                    DuaCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(spacing.md),
                         ) {
-                            parsedTags.forEach { tag ->
-                                Text(
-                                    text = tag,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
+                        DuaTextField(
+                            value = topic,
+                            onValueChange = { if (!readOnly) topic = it.take(MemoryPageRules.TOPIC_MAX) },
+                            readOnly = readOnly,
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.memory_page_topic_label)) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("memory_page_topic"),
+                        )
+                        DuaTextField(
+                            value = tagsText,
+                            onValueChange = { if (!readOnly) tagsText = it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2)) },
+                            readOnly = readOnly,
+                            singleLine = true,
+                            isError = parsedTags == null,
+                            label = { Text(stringResource(R.string.memory_page_tags_label)) },
+                            supportingText = {
+                                if (parsedTags == null) Text(stringResource(R.string.memory_page_tags_error))
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("memory_page_tags"),
+                        )
+                        if (!parsedTags.isNullOrEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                            ) {
+                                parsedTags.forEach { tag ->
+                                    Text(
+                                        text = tag,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                         }
-                    }
-                    DuaTextField(
-                        value = body,
-                        onValueChange = { body = it.take(MemoryPageRules.BODY_MAX) },
-                        minLines = 10,
-                        label = { Text(stringResource(R.string.memory_page_body_label)) },
-                        supportingText = {
-                            Text(stringResource(R.string.memory_page_body_count, body.length, MemoryPageRules.BODY_MAX))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("memory_page_body"),
-                    )
+                        DuaTextField(
+                            value = body,
+                            onValueChange = { if (!readOnly) body = it.take(MemoryPageRules.BODY_MAX) },
+                            readOnly = readOnly,
+                            minLines = 10,
+                            label = { Text(stringResource(R.string.memory_page_body_label)) },
+                            supportingText = {
+                                Text(stringResource(R.string.memory_page_body_count, body.length, MemoryPageRules.BODY_MAX))
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("memory_page_body"),
+                        )
+                        }
                     }
                 }
             }
         }
+    }
+    if (confirmDelete && onDelete != null) {
+        DuaAlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.memory_delete_title)) },
+            text = { Text(stringResource(R.string.memory_delete_body, memory.title)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        confirmDelete = false
+                        onDelete()
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirmDelete = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 

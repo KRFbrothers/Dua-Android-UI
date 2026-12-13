@@ -29,6 +29,7 @@ import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaBadgedAvatar
 import ai.duagenai.design.core.ui.DuaButton
@@ -56,6 +57,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -111,6 +113,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -351,10 +355,14 @@ fun HomeScreen(
     /** Pull-to-refresh state and callback for refreshing the agent & conversation list. */
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    onTogglePinConversation: (ConversationItem) -> Unit = {},
+    onDeleteConversation: (ConversationItem) -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var localSearchQuery by rememberSaveable { mutableStateOf("") }
     var localFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
     var filterSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeQuery = if (onSearchQueryChange != null) searchQuery else localSearchQuery
     val activeFilter = if (onFilterChange != null) filter else localFilter
     val updateQuery: (String) -> Unit = { query ->
@@ -503,6 +511,8 @@ fun HomeScreen(
                                     updateFilter(HomeFilter.All)
                                 },
                                 onOpenListedChat = onOpenListedChat,
+                                onTogglePinConversation = onTogglePinConversation,
+                                onRequestDeleteConversation = { item -> pendingDeleteId = item.id },
                                 onStartChat = onNewChat,
                                 onRetry = onRetryConversations,
                                 onSignIn = onSignIn,
@@ -540,6 +550,37 @@ fun HomeScreen(
                 )
             }
         }
+        val pendingDelete = loadedConversations.firstOrNull { it.id == pendingDeleteId }
+        pendingDelete?.let { item ->
+            DuaAlertDialog(
+                onDismissRequest = { pendingDeleteId = null },
+                title = { Text(stringResource(R.string.home_chat_delete_title)) },
+                text = { Text(stringResource(R.string.home_chat_delete_body, homeChatRowTitle(item))) },
+                confirmButton = {
+                    DuaButton(
+                        variant = DuaButtonVariant.Destructive,
+                        onClick = {
+                            pendingDeleteId = null
+                            onDeleteConversation(item)
+                        },
+                    ) {
+                        Text(stringResource(R.string.action_delete))
+                    }
+                },
+                dismissButton = {
+                    DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingDeleteId = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = spacing.s80),
+        )
     }
 }
 
@@ -1564,15 +1605,31 @@ private fun CanvasChatRow(
     modifier: Modifier = Modifier,
     verified: Boolean = false,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     avatar: @Composable () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
-    val rowModifier = modifier
+    val baseModifier = modifier
         .fillMaxWidth()
         .teamilyPressScale(interactionSource, targetScale = 0.97f)
-        .clickable(
+    val clickModifier = if (onLongClick != null) {
+        baseModifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            role = Role.Button,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
+            onLongClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onLongClick()
+            },
+        )
+    } else {
+        baseModifier.clickable(
             interactionSource = interactionSource,
             indication = LocalIndication.current,
             role = Role.Button,
@@ -1581,6 +1638,8 @@ private fun CanvasChatRow(
                 onClick()
             },
         )
+    }
+    val rowModifier = clickModifier
         .padding(horizontal = spacing.homeGutter, vertical = spacing.s14)
     Row(
         modifier = rowModifier,
@@ -1770,6 +1829,8 @@ private fun AgentHomeList(
     activeFilter: HomeFilter = HomeFilter.All,
     onClearFilter: () -> Unit = {},
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    onTogglePinConversation: (ConversationItem) -> Unit = {},
+    onRequestDeleteConversation: (ConversationItem) -> Unit = {},
     /** The empty state's "Start a chat" button. Same action as the header's "+". */
     onStartChat: () -> Unit = {},
     onRetry: () -> Unit = {},
@@ -1777,7 +1838,6 @@ private fun AgentHomeList(
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     var pinnedExpanded by rememberSaveable { mutableStateOf(true) }
     var chatsExpanded by rememberSaveable { mutableStateOf(true) }
@@ -1864,6 +1924,8 @@ private fun AgentHomeList(
                     onTogglePinned = { pinnedExpanded = !pinnedExpanded },
                     onToggleChats = { chatsExpanded = !chatsExpanded },
                     onOpenListedChat = onOpenListedChat,
+                    onTogglePinConversation = onTogglePinConversation,
+                    onRequestDeleteConversation = onRequestDeleteConversation,
                 )
             }
             if (chatsExpanded) {
@@ -1888,25 +1950,80 @@ private fun AgentHomeList(
                 } else {
                     items(regularChats.size, key = { regularChats[it].id }) { index ->
                         val item = regularChats[index]
-                        CanvasChatRow(
-                            title = homeChatRowTitle(item),
+                        ListedConversationRow(
+                            item = item,
                             subtitle = homeChatRowSubtitle(item, tapToOpen),
-                            time = formatChatTime(item.lastMessageAt),
-                            onClick = { onOpenListedChat(item.id, item.title) },
-                        ) {
-                            DuaBadgedAvatar(
-                                ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
-                                miniBadge = false,
-                                size = sizes.avatarList,
-                            ) {
-                                DuaMark(
-                                    size = sizes.avatarList,
-                                    contentDescription = item.title,
-                                )
-                            }
-                        }
+                            onOpen = { onOpenListedChat(item.id, item.title) },
+                            onTogglePin = { onTogglePinConversation(item) },
+                            onRequestDelete = { onRequestDeleteConversation(item) },
+                        )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListedConversationRow(
+    item: ConversationItem,
+    subtitle: String,
+    onOpen: () -> Unit,
+    onTogglePin: () -> Unit,
+    onRequestDelete: () -> Unit,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        CanvasChatRow(
+            title = homeChatRowTitle(item),
+            subtitle = subtitle,
+            time = formatChatTime(item.lastMessageAt),
+            onClick = onOpen,
+            onLongClick = { menuOpen = true },
+        ) {
+            DuaBadgedAvatar(
+                ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
+                miniBadge = false,
+                size = sizes.avatarList,
+            ) {
+                DuaMark(
+                    size = sizes.avatarList,
+                    contentDescription = item.title,
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(
+                            if (item.pinned) R.string.home_chat_unpin else R.string.home_chat_pin,
+                        ),
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onTogglePin()
+                },
+            )
+            if (item.mine) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(R.string.home_chat_delete),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onRequestDelete()
+                    },
+                )
             }
         }
     }
@@ -1929,10 +2046,11 @@ private fun AgentHomeHeaderBlock(
     onTogglePinned: () -> Unit,
     onToggleChats: () -> Unit,
     onOpenListedChat: (chatId: String, title: String) -> Unit,
+    onTogglePinConversation: (ConversationItem) -> Unit = {},
+    onRequestDeleteConversation: (ConversationItem) -> Unit = {},
 ) {
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     // One root Column: a LazyColumn `item {}` places its content in a single
     // slot, so emitting three siblings here would stack them on top of each
@@ -1947,23 +2065,13 @@ private fun AgentHomeHeaderBlock(
             )
             if (pinnedExpanded) {
                 pinnedChats.forEach { item ->
-                    CanvasChatRow(
-                        title = homeChatRowTitle(item),
+                    ListedConversationRow(
+                        item = item,
                         subtitle = homeChatRowSubtitle(item, tapToOpen),
-                        time = formatChatTime(item.lastMessageAt),
-                        onClick = { onOpenListedChat(item.id, item.title) },
-                    ) {
-                        DuaBadgedAvatar(
-                            ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
-                            miniBadge = false,
-                            size = sizes.avatarList,
-                        ) {
-                            DuaMark(
-                                size = sizes.avatarList,
-                                contentDescription = item.title,
-                            )
-                        }
-                    }
+                        onOpen = { onOpenListedChat(item.id, item.title) },
+                        onTogglePin = { onTogglePinConversation(item) },
+                        onRequestDelete = { onRequestDeleteConversation(item) },
+                    )
                 }
             }
             // The divider belongs to the Pinned block. With nothing pinned it

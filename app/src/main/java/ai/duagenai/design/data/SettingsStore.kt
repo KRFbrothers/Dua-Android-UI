@@ -111,6 +111,7 @@ interface SettingsRepository {
     suspend fun setAgentPinned(agentId: String, on: Boolean)
     suspend fun forgetAgent(agentId: String)
     suspend fun markNotificationIdsPosted(ids: Collection<String>) {}
+    suspend fun clearOnboardingDone() {}
 }
 
 class SettingsStore(private val context: Context) : SettingsRepository {
@@ -158,6 +159,11 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     /** Stores that the first-run tour was finished or skipped, so it never shows again. */
     suspend fun setOnboardingDone() {
         context.settingsDataStore.edit { it[onboardingDoneKey] = true }
+    }
+
+    /** Clears the onboarding completion flag so the user can replay OnboardingScreen. */
+    override suspend fun clearOnboardingDone() {
+        context.settingsDataStore.edit { it[onboardingDoneKey] = false }
     }
 
     /** The saved theme mode. Unknown / missing values fall back to System. */

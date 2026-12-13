@@ -450,11 +450,18 @@ data class ConversationItem(
     val ownerId: String = "",
     /** False for a friend group someone else shared with this account. */
     val mine: Boolean = true,
+    /** Backend conversation kind: `"chat"` (default) or `"dm"` (1:1 circle DM). */
+    val kind: String = "chat",
+    /** For a DM (`kind == "dm"`), the other user's id. */
+    val peerId: String? = null,
 ) : Identifiable {
     fun toChatRow(): ChatRow = ChatRow(chatId = id, name = title)
 
     /** A friend group (Phase 2): made as one, or shared with this account by someone else. */
-    val isFriendGroup: Boolean get() = agentId == FRIEND_GROUP_AGENT_ID || !mine
+    val isFriendGroup: Boolean get() = kind != "dm" && (agentId == FRIEND_GROUP_AGENT_ID || !mine)
+
+    /** A 1:1 direct message between two circle members (`kind == "dm"`). */
+    val isDm: Boolean get() = kind == "dm"
 }
 
 /** The `agentId` a friend group is created with, so its owner can tell it from an AI chat. */
@@ -479,6 +486,8 @@ interface ConversationsDataSource : RemoteDataSource<ConversationItem> {
     suspend fun fetchAgents(id: String): List<ConversationAgentItem>
     suspend fun addAgent(id: String, agentId: String): ConversationAgentItem
     suspend fun removeAgent(id: String, agentId: String)
+    suspend fun submitMessageFeedback(messageId: String, kind: String) {}
+    suspend fun fetchMessageFeedback(messageId: String): String? = null
 }
 
 class InMemoryConversationsDataSource(
@@ -598,6 +607,20 @@ class RemoteConversationsDataSource(
         client.requestOrThrow("DELETE", ApiConfig.url("/api/conversations/${encodePathSegment(id)}/agents/${encodePathSegment(agentId)}"), label = "Remove conversation agent")
         Unit
     }
+
+    override suspend fun submitMessageFeedback(messageId: String, kind: String) = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("kind", kind).toString()
+        client.requestOrThrow("POST", ApiConfig.url("/api/messages/${encodePathSegment(messageId)}/feedback"), payload, label = "Feedback")
+        Unit
+    }
+
+    override suspend fun fetchMessageFeedback(messageId: String): String? = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow("GET", ApiConfig.url("/api/messages/${encodePathSegment(messageId)}/feedback"), label = "Feedback")
+        runCatching {
+            val rating = JSONObject(body).optString("rating", "")
+            rating.takeIf { it == "up" || it == "down" }
+        }.getOrNull()
+    }
 }
 
 fun parseConversations(body: String): List<ConversationItem> {
@@ -615,6 +638,8 @@ fun parseConversations(body: String): List<ConversationItem> {
             createdAt = obj.optString("createdAt", ""),
             ownerId = obj.optString("ownerId").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
             mine = obj.optBoolean("mine", true),
+            kind = obj.optString("kind", "chat").ifBlank { "chat" },
+            peerId = obj.optString("peerId").takeIf { it.isNotBlank() && it != "null" },
         )
     }
     return list
@@ -646,6 +671,8 @@ fun parseSingleConversation(body: String, fallback: ConversationItem? = null): C
         createdAt = text("createdAt") ?: fallback?.createdAt.orEmpty(),
         ownerId = text("ownerId") ?: fallback?.ownerId.orEmpty(),
         mine = if (obj.has("mine")) obj.optBoolean("mine", true) else fallback?.mine ?: true,
+        kind = text("kind") ?: fallback?.kind ?: "chat",
+        peerId = text("peerId") ?: fallback?.peerId,
     )
 }.getOrNull()
 
@@ -662,6 +689,7 @@ fun parseMessages(body: String): List<SavedMessage> {
             isOfficialAgentId(agentId) -> DUA_AI_TITLE
             else -> agentId
         }
+        val msgId = obj.optString("id").takeIf { it.isNotBlank() && it != "null" }
         val who = if (role.equals("user", ignoreCase = true)) SavedMessage.USER else SavedMessage.AGENT
         list += SavedMessage(
             who = who,
@@ -669,6 +697,7 @@ fun parseMessages(body: String): List<SavedMessage> {
             time = formatIsoTime(createdAt),
             agentId = agentId,
             agentName = agentName,
+            serverId = msgId,
         )
     }
     return list
@@ -1931,28 +1960,91 @@ internal fun parseDuaTasks(body: String): List<DuaTask> {
     val out = ArrayList<DuaTask>(arr.length())
     for (i in 0 until arr.length()) {
         val o = arr.optJSONObject(i) ?: continue
-        val id = o.optString("id", "").takeIf { it.isNotBlank() && it != "null" } ?: continue
-        val title = o.optString("title", "").takeIf { it.isNotBlank() && it != "null" }
-            ?: o.optString("prompt", "").takeIf { it.isNotBlank() && it != "null" }
-            ?: continue
-        val lifecycle = o.optString("lifecycleStatus", "").takeIf { it.isNotBlank() && it != "null" }
-        val state = when (lifecycle ?: o.optString("status", "")) {
-            "queued", "waiting" -> DuaTaskState.Queued
-            "running", "approval_needed" -> DuaTaskState.Running
-            "completed" -> DuaTaskState.Completed
-            "stopped", "cancelled" -> DuaTaskState.Stopped
-            "timed_out" -> DuaTaskState.TimedOut
-            else -> DuaTaskState.Failed
-        }
-        out += DuaTask(
-            id = id,
-            title = title,
-            state = state,
-            createdAtMs = o.optLong("createdAtMs", 0L),
-            error = o.optString("error", "").takeIf { it.isNotBlank() && it != "null" },
-        )
+        parseDuaTaskObject(o)?.let { out += it }
     }
     return out
+}
+
+internal fun parseSingleDuaTask(body: String): DuaTask? = runCatching {
+    val root = JSONObject(body)
+    val o = root.optJSONObject("task") ?: root
+    parseDuaTaskObject(o)
+}.getOrNull()
+
+private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
+    val id = o.optString("id", "").takeIf { it.isNotBlank() && it != "null" } ?: return null
+    val title = o.optString("title", "").takeIf { it.isNotBlank() && it != "null" }
+        ?: o.optString("prompt", "").takeIf { it.isNotBlank() && it != "null" }
+        ?: return null
+    val lifecycle = o.optString("lifecycleStatus", "").takeIf { it.isNotBlank() && it != "null" }
+    val statusStr = lifecycle ?: o.optString("status", "")
+    val state = when (statusStr) {
+        "queued", "waiting" -> DuaTaskState.Queued
+        "running", "approval_needed" -> DuaTaskState.Running
+        "completed" -> DuaTaskState.Completed
+        "stopped", "cancelled" -> DuaTaskState.Stopped
+        "timed_out" -> DuaTaskState.TimedOut
+        else -> DuaTaskState.Failed
+    }
+    val artifactObj = o.optJSONObject("artifact")
+    val artifactId = artifactObj?.optString("id", "")?.takeIf { it.isNotBlank() && it != "null" }
+    val artifactUrl = artifactObj?.optString("url", "")?.takeIf { it.isNotBlank() && it != "null" }
+    val stepsArr = o.optJSONArray("steps")
+    val thoughts = if (stepsArr != null && stepsArr.length() > 0) {
+        (0 until stepsArr.length()).mapNotNull { idx ->
+            val stepObj = stepsArr.optJSONObject(idx) ?: return@mapNotNull null
+            val stepTitle = stepObj.optString("title").ifBlank { stepObj.optString("agent") }
+            val stepStatus = stepObj.optString("status")
+            if (stepTitle.isBlank()) null else if (stepStatus.isNotBlank()) "$stepTitle ($stepStatus)" else stepTitle
+        }.joinToString(" · ")
+    } else ""
+    return DuaTask(
+        id = id,
+        title = title,
+        state = state,
+        createdAtMs = o.optLong("createdAtMs", 0L),
+        error = o.optString("error", "").takeIf { it.isNotBlank() && it != "null" },
+        prompt = o.optString("prompt", title).ifBlank { title },
+        artifactId = artifactId,
+        artifactUrl = artifactUrl,
+        thoughtsSummary = thoughts,
+    )
+}
+
+/**
+ * Full lifecycle client for `/api/tasks*` (`GET`, `POST`, `start`, `continue`, `cancel`, `retry`).
+ */
+class RemoteTasksDataSource(
+    private val client: JsonHttpClient = HttpClientProvider.client,
+) {
+    suspend fun fetchAll(): List<DuaTask> = withContext(Dispatchers.IO) {
+        parseDuaTasks(client.requestOrThrow("GET", ApiConfig.url("/api/tasks"), label = "Tasks"))
+    }
+
+    suspend fun create(prompt: String, requestId: String = java.util.UUID.randomUUID().toString()): DuaTask = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("prompt", prompt.trim())
+            .put("team", JSONObject.NULL)
+            .put("requestId", requestId)
+            .toString()
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/tasks"), body = payload, label = "Create task")
+        parseSingleDuaTask(body) ?: throw ApiError.forMalformedResponse("Create task")
+    }
+
+    suspend fun start(taskId: String): DuaTask = action(taskId, "start", "Start task")
+    suspend fun continueTask(taskId: String): DuaTask = action(taskId, "continue", "Continue task")
+    suspend fun cancel(taskId: String): DuaTask = action(taskId, "cancel", "Cancel task")
+    suspend fun retry(taskId: String): DuaTask = action(taskId, "retry", "Retry task")
+
+    private suspend fun action(taskId: String, suffix: String, label: String): DuaTask = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "POST",
+            ApiConfig.url("/api/tasks/${encodePathSegment(taskId)}/$suffix"),
+            body = "{}",
+            label = label,
+        )
+        parseSingleDuaTask(body) ?: throw ApiError.forMalformedResponse(label)
+    }
 }
 
 data class BackendConfig(
@@ -2139,6 +2231,30 @@ class RemoteAccountDataSource(
             label = "Password reset",
         )
         runCatching { JSONObject(body).optBoolean("ok", true) }.getOrDefault(true)
+    }
+
+    /**
+     * Permanently deletes the signed-in account (`DELETE /api/account/delete`).
+     * Clears [TokenStore.token] on success.
+     */
+    suspend fun deleteAccount(): Boolean = withContext(Dispatchers.IO) {
+        val session = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Delete account")
+        val accountId = runCatching { JSONObject(session).optJSONObject("user")?.optString("id") }
+            .getOrNull()?.trim().orEmpty()
+        if (accountId.isEmpty()) throw ApiError(status = 401, retryable = false, userMessage = "Sign-in required.")
+        val payload = JSONObject()
+            .put("expectedAccountId", accountId)
+            .put("confirmation", "DELETE MY ACCOUNT")
+            .toString()
+        val body = client.requestOrThrow(
+            method = "DELETE",
+            url = ApiConfig.url("/api/account/delete"),
+            body = payload,
+            label = "Delete account",
+        )
+        val deleted = runCatching { JSONObject(body).optBoolean("deleted", true) }.getOrDefault(true)
+        if (deleted) TokenStore.token = null
+        deleted
     }
 
     /** Registers a device push token (FCM). */
@@ -2417,6 +2533,14 @@ class RemoteGroupsDataSource(
         val body = client.requestOrThrow("POST", ApiConfig.url("/api/conversations"), body = payload, label = "New group")
         parseSingleConversation(body, fallback = sent)?.takeIf { it.id.isNotBlank() }
             ?: throw ApiError.forMalformedResponse("New group")
+    }
+
+    /** `POST /api/conversations/dms`: creates or returns a 1:1 DM with [userId] from the circle. */
+    suspend fun openOrCreateDm(userId: String): ConversationItem = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("userId", userId.trim()).toString()
+        val body = client.requestOrThrow("POST", ApiConfig.url("/api/conversations/dms"), body = payload, label = "Direct message")
+        parseSingleConversation(body)?.takeIf { it.id.isNotBlank() }
+            ?: throw ApiError.forMalformedResponse("Direct message")
     }
 
     /** `GET /api/conversations/:id/messages`, oldest first. */

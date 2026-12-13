@@ -48,6 +48,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -432,6 +434,8 @@ fun AgentChatHeaderPill(
     onOpenWorkspace: (() -> Unit)?,
     modifier: Modifier = Modifier,
     verified: Boolean = isOfficialAgentThread(agentId),
+    onToggleSearch: (() -> Unit)? = null,
+    onOpenTaskHistory: (() -> Unit)? = null,
 ) {
     val palette = teamilyPalette()
     val backLabel = stringResource(R.string.back)
@@ -477,6 +481,22 @@ fun AgentChatHeaderPill(
         }
         }
         Spacer(Modifier.width(8.dp))
+        if (onToggleSearch != null) {
+            DuaIconButton(
+                onClick = onToggleSearch,
+                contentDescription = stringResource(R.string.chat_search_cd),
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            }
+        }
+        if (onOpenTaskHistory != null) {
+            DuaIconButton(
+                onClick = onOpenTaskHistory,
+                contentDescription = stringResource(R.string.chat_task_history_cd),
+            ) {
+                Icon(Icons.Outlined.History, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            }
+        }
         // The 3-dot button opens this agent's workspace. Invite (New Group) and
         // Chat info (reply language) live on the agent's profile.
         if (onOpenWorkspace != null) {

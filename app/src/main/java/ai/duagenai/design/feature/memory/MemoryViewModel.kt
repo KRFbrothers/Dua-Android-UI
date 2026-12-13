@@ -230,6 +230,33 @@ class MemoryViewModel(
         viewModelScope.launch { repo.add(item) }
     }
 
+    /** Creates a new memory page (`POST /api/memories`) from the Memory screen `+` dialog. */
+    fun createPage(title: String, topic: String, body: String, failureMessage: String) {
+        val repo = bound ?: return
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        val item = MemoryItem(
+            id = "mem_" + java.util.UUID.randomUUID().toString().replace("-", "").take(20),
+            title = cleanTitle,
+            summary = body.trim().lineSequence().firstOrNull().orEmpty().take(120).ifBlank { cleanTitle },
+            timestamp = "Just now",
+            category = "Note",
+            body = body.trim(),
+            topic = topic.trim(),
+        )
+        viewModelScope.launch {
+            when (val result = repo.add(item)) {
+                is WriteResult.Success -> {
+                    val created = (repo.state.value as? MemoryUiState.Loaded)?.memories?.firstOrNull()
+                    if (created != null) openPage(created.id)
+                }
+                is WriteResult.Failure -> {
+                    _events.send(MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failureMessage }, longDuration = true))
+                }
+            }
+        }
+    }
+
     fun toggleScope(item: MemoryItem) {
         val repo = bound ?: return
         viewModelScope.launch { repo.toggleScope(item.id, item.scope) }

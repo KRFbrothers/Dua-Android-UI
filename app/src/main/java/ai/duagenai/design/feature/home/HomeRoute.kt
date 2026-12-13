@@ -1,10 +1,12 @@
 package ai.duagenai.design.feature.home
 
+import ai.duagenai.design.R
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MorningBriefTime
 import ai.duagenai.design.screens.pickMorningBrief
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 
@@ -53,6 +56,12 @@ fun HomeRoute(
     loadBriefTriggers: (suspend () -> List<AgentTriggerItem>)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val pinFailedMsg = stringResource(R.string.home_chat_pin_failed)
+    val deleteFailedMsg = stringResource(R.string.home_chat_delete_failed)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { message -> snackbarHostState.showSnackbar(message) }
+    }
     val signedIn = loadBriefTriggers != null
     var morningBrief by remember(signedIn) {
         mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.Demo)
@@ -104,5 +113,8 @@ fun HomeRoute(
         onSignIn = onSignIn,
         isRefreshing = uiState.isRefreshing,
         onRefresh = viewModel::refresh,
+        onTogglePinConversation = { item -> viewModel.togglePin(item, pinFailedMsg) },
+        onDeleteConversation = { item -> viewModel.deleteConversation(item, deleteFailedMsg) },
+        snackbarHostState = snackbarHostState,
     )
 }

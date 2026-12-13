@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,14 +69,21 @@ import kotlinx.coroutines.launch
 /** What a task is doing. */
 enum class DuaTaskState { Queued, Running, Completed, Failed, Stopped, TimedOut }
 
-/** One row of the Tasks screen. The screen has no backend yet: tasks live in memory only. */
+/** One row of the Tasks screen. Backed by `/api/tasks*` when signed in, or in-memory in previews. */
 data class DuaTask(
     val id: String,
     val title: String,
     val state: DuaTaskState,
     val createdAtMs: Long,
     val error: String? = null,
+    val prompt: String = title,
+    val artifactId: String? = null,
+    val artifactUrl: String? = null,
+    val thoughtsSummary: String = "",
 )
+
+/** Action available from a task card row. */
+enum class DuaTaskAction { Start, Continue, Cancel, Retry }
 
 /** The two list filters of the Tasks screen. */
 enum class TasksFilter { Today, All }
@@ -114,6 +123,9 @@ fun DuaTasksScreen(
     nowMs: Long = System.currentTimeMillis(),
     adding: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    busyTaskIds: Set<String> = emptySet(),
+    onTaskAction: ((DuaTask, DuaTaskAction) -> Unit)? = null,
+    onOpenStudio: ((DuaTask) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
@@ -174,7 +186,15 @@ fun DuaTasksScreen(
                                 verticalArrangement = Arrangement.spacedBy(20.dp),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                             ) {
-                                items(shown, key = { it.id }) { task -> TaskRow(task, nowMs) }
+                                items(shown, key = { it.id }) { task ->
+                                    TaskRow(
+                                        task = task,
+                                        nowMs = nowMs,
+                                        busy = task.id in busyTaskIds,
+                                        onAction = onTaskAction?.let { handler -> { action -> handler(task, action) } },
+                                        onOpenStudio = onOpenStudio?.let { handler -> { handler(task) } },
+                                    )
+                                }
                             }
                         }
                     }
@@ -227,8 +247,15 @@ fun DuaTasksScreen(
 
 private const val TASK_PROMPT_MAX = 4000
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TaskRow(task: DuaTask, nowMs: Long) {
+private fun TaskRow(
+    task: DuaTask,
+    nowMs: Long,
+    busy: Boolean = false,
+    onAction: ((DuaTaskAction) -> Unit)? = null,
+    onOpenStudio: (() -> Unit)? = null,
+) {
     val scheme = MaterialTheme.colorScheme
     val (icon, label) = when (task.state) {
         DuaTaskState.Queued -> Icons.Outlined.RadioButtonUnchecked to stringResource(R.string.tasks_status_queued)
@@ -263,6 +290,53 @@ private fun TaskRow(task: DuaTask, nowMs: Long) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (task.thoughtsSummary.isNotBlank()) {
+                Text(
+                    text = task.thoughtsSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (onAction != null || (onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank()))) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (onAction != null) {
+                        when (task.state) {
+                            DuaTaskState.Queued -> TextButton(
+                                onClick = { onAction(DuaTaskAction.Start) },
+                                enabled = !busy,
+                                modifier = Modifier.sizeIn(minHeight = 48.dp),
+                            ) { Text(stringResource(R.string.tasks_action_start), color = scheme.primary) }
+                            DuaTaskState.Running -> TextButton(
+                                onClick = { onAction(DuaTaskAction.Cancel) },
+                                enabled = !busy,
+                                modifier = Modifier.sizeIn(minHeight = 48.dp),
+                            ) { Text(stringResource(R.string.tasks_action_cancel), color = scheme.error) }
+                            DuaTaskState.Failed, DuaTaskState.Stopped, DuaTaskState.TimedOut -> {
+                                TextButton(
+                                    onClick = { onAction(DuaTaskAction.Retry) },
+                                    enabled = !busy,
+                                    modifier = Modifier.sizeIn(minHeight = 48.dp),
+                                ) { Text(stringResource(R.string.tasks_action_retry), color = scheme.primary) }
+                                TextButton(
+                                    onClick = { onAction(DuaTaskAction.Continue) },
+                                    enabled = !busy,
+                                    modifier = Modifier.sizeIn(minHeight = 48.dp),
+                                ) { Text(stringResource(R.string.tasks_action_continue), color = scheme.primary) }
+                            }
+                            DuaTaskState.Completed -> Unit
+                        }
+                    }
+                    if (onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank())) {
+                        TextButton(
+                            onClick = onOpenStudio,
+                            enabled = !busy,
+                            modifier = Modifier.sizeIn(minHeight = 48.dp),
+                        ) { Text(stringResource(R.string.tasks_action_open_studio), color = scheme.primary) }
+                    }
+                }
+            }
         }
     }
 }
@@ -291,12 +365,21 @@ fun DuaTasksRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     load: (suspend () -> List<DuaTask>)? = null,
+    createAndStart: (suspend (String) -> DuaTask)? = null,
+    onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
+    onOpenStudio: ((DuaTask) -> Unit)? = null,
 ) {
     var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
     var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
     var reloads by remember { mutableIntStateOf(0) }
+    var adding by remember { mutableStateOf(false) }
+    var busyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var filter by rememberSaveable { mutableStateOf(TasksFilter.Today) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val fallbackError = stringResource(R.string.tasks_load_error)
+    val actionFailed = stringResource(R.string.tasks_action_failed)
+    val createdMsg = stringResource(R.string.tasks_created)
     if (load != null) {
         LaunchedEffect(reloads) {
             remote = TasksLoad.Loading
@@ -319,8 +402,52 @@ fun DuaTasksRoute(
         onFilterChange = { filter = it },
         onBack = onBack,
         onRetry = { reloads++ },
+        adding = adding,
+        snackbar = snackbar,
+        busyTaskIds = busyIds,
+        onOpenStudio = onOpenStudio,
+        onTaskAction = if (onAction != null) { task, action ->
+            scope.launch {
+                busyIds = busyIds + task.id
+                try {
+                    val updated = onAction(task, action)
+                    val cur = remote
+                    if (cur is TasksLoad.Loaded) {
+                        remote = TasksLoad.Loaded(cur.tasks.map { if (it.id == updated.id) updated else it })
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    snackbar.showSnackbar(e.message?.takeIf { it.isNotBlank() } ?: actionFailed)
+                } finally {
+                    busyIds = busyIds - task.id
+                }
+            }
+        } else null,
         onAdd = { prompt ->
-            localTasks = listOf(DuaTask(id = "local-${localTasks.size}-${System.nanoTime()}", title = prompt, state = DuaTaskState.Queued, createdAtMs = System.currentTimeMillis())) + localTasks
+            if (createAndStart != null) {
+                scope.launch {
+                    adding = true
+                    try {
+                        val task = createAndStart(prompt)
+                        val cur = remote
+                        remote = if (cur is TasksLoad.Loaded) {
+                            TasksLoad.Loaded(listOf(task) + cur.tasks.filterNot { it.id == task.id })
+                        } else {
+                            TasksLoad.Loaded(listOf(task))
+                        }
+                        snackbar.showSnackbar(createdMsg)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(e.message?.takeIf { it.isNotBlank() } ?: actionFailed)
+                    } finally {
+                        adding = false
+                    }
+                }
+            } else {
+                localTasks = listOf(DuaTask(id = "local-${localTasks.size}-${System.nanoTime()}", title = prompt, state = DuaTaskState.Queued, createdAtMs = System.currentTimeMillis())) + localTasks
+            }
         },
         modifier = modifier,
     )

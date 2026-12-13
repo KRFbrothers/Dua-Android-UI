@@ -40,6 +40,7 @@ data class SettingsUiState(
 sealed interface SettingsUiEvent {
     data class ShowMessage(val message: String) : SettingsUiEvent
     data object SignedOut : SettingsUiEvent
+    data object AccountDeleted : SettingsUiEvent
 }
 
 /**

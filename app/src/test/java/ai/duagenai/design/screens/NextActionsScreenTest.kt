@@ -70,4 +70,30 @@ class NextActionsScreenTest {
         assertFalse(human.matches(NextActionFilter.AgentTasks))
         assertTrue(human.matches(NextActionFilter.All))
     }
+
+    @Test
+    fun parsesMarkdownMemoryBodyIntoLiveActions() {
+        val md = """
+            # Next Actions
+            ## Today
+            - [ ] Review PR diff (Dua AI)
+            - [x] Sync repo changes
+
+            ## Upcoming
+            - [ ] Test video generation
+        """.trimIndent()
+        val parsed = nextActionsFromMemoryBody(md)
+        assertEquals(3, parsed.size)
+        assertEquals("Review PR diff", parsed[0].title)
+        assertTrue(parsed[0].byAgent)
+        assertEquals(NextActionDue.Today, parsed[0].due)
+        assertFalse(parsed[0].done)
+
+        assertEquals("Sync repo changes", parsed[1].title)
+        assertTrue(parsed[1].done)
+
+        assertEquals("Test video generation", parsed[2].title)
+        assertEquals(NextActionDue.Upcoming, parsed[2].due)
+        assertTrue(nextActionsFromMemoryBody("").isEmpty())
+    }
 }

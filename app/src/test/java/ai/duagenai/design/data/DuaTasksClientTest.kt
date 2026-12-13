@@ -85,4 +85,31 @@ class DuaTasksClientTest {
     fun `an empty list is an empty list`() {
         assertEquals(emptyList<Any>(), parseDuaTasks("""{"tasks":[]}"""))
     }
+
+    @Test
+    fun `RemoteTasksDataSource supports create start continue cancel and retry`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.url.endsWith("/api/tasks") && call.method == "POST" ->
+                    """{"task":{"id":"t10","title":"Write doc","prompt":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
+                call.url.endsWith("/api/tasks/t10/start") ->
+                    """{"task":{"id":"t10","title":"Write doc","prompt":"Write doc","status":"running","lifecycleStatus":"running","createdAtMs":10}}"""
+                call.url.endsWith("/api/tasks/t10/continue") ->
+                    """{"task":{"id":"t10","title":"Write doc","prompt":"Add summary","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
+                call.url.endsWith("/api/tasks/t10/cancel") ->
+                    """{"task":{"id":"t10","title":"Write doc","status":"cancelled","lifecycleStatus":"stopped","createdAtMs":10}}"""
+                call.url.endsWith("/api/tasks/t10/retry") ->
+                    """{"task":{"id":"t10","title":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
+                else -> """{"tasks":[]}"""
+            }
+        }
+        val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+        assertEquals("t10", tasks.create(title = "Write doc", prompt = "Write doc", conversationId = "dua-ai").id)
+        assertEquals(DuaTaskState.Running, tasks.start("t10").state)
+        assertEquals(DuaTaskState.Queued, tasks.continueTask("t10", "Add summary").state)
+        assertEquals(DuaTaskState.Stopped, tasks.cancel("t10").state)
+        assertEquals(DuaTaskState.Queued, tasks.retry("t10").state)
+        assertEquals(5, server.calls.size)
+        assertEquals("POST", server.calls[0].method)
+    }
 }
