@@ -918,13 +918,18 @@ fun ChatScreen(
     val voiceNoteRecorder = remember(context) { AudioNoteRecorder(context.cacheDir) }
     val audioNotePlayer = remember { AudioNotePlayer() }
     var recordingVoiceNote by remember { mutableStateOf(false) }
+    var pendingVoiceNote by remember { mutableStateOf<Pair<java.io.File, ByteArray>?>(null) }
     var recordingSeconds by remember { mutableIntStateOf(0) }
     var playingAudioPath by remember { mutableStateOf<String?>(null) }
     val voiceRecordFailedMsg = stringResource(R.string.voice_note_record_failed)
     val voiceTranscribeFailedMsg = stringResource(R.string.voice_note_transcribe_failed)
+    val voiceNoteBusyMsg = stringResource(R.string.voice_note_busy)
+    val voiceNoteSendEnabled = !uiState.isStreaming && !uiState.voiceNoteUploading
     DisposableEffect(Unit) {
         onDispose {
             voiceNoteRecorder.cancel()
+            pendingVoiceNote?.first?.delete()
+            pendingVoiceNote = null
             audioNotePlayer.stop()
         }
     }
@@ -947,6 +952,8 @@ fun ChatScreen(
         }
     }
     val startVoiceNoteRecording: () -> Unit = {
+        pendingVoiceNote?.first?.delete()
+        pendingVoiceNote = null
         val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         if (granted) {
@@ -1266,22 +1273,34 @@ fun ChatScreen(
                         draftState = draftState,
                     )
                 }
-                if (recordingVoiceNote || uiState.voiceNoteUploading) {
+                if (recordingVoiceNote || pendingVoiceNote != null || uiState.voiceNoteUploading) {
                     VoiceNoteRecorderBar(
                         seconds = recordingSeconds,
                         uploading = uiState.voiceNoteUploading,
+                        sendEnabled = voiceNoteSendEnabled,
+                        readyToSend = pendingVoiceNote != null && !recordingVoiceNote,
                         onCancel = {
                             recordingVoiceNote = false
                             voiceNoteRecorder.cancel()
+                            pendingVoiceNote?.first?.delete()
+                            pendingVoiceNote = null
                         },
                         onSend = {
-                            recordingVoiceNote = false
-                            val recorded = voiceNoteRecorder.stop()
-                            if (recorded != null) {
+                            val recorded = if (recordingVoiceNote) {
+                                recordingVoiceNote = false
+                                voiceNoteRecorder.stop()
+                            } else {
+                                pendingVoiceNote
+                            }
+                            if (recorded == null) {
+                                onShowSnackbar(voiceRecordFailedMsg)
+                            } else if (uiState.isStreaming || uiState.voiceNoteUploading) {
+                                pendingVoiceNote = recorded
+                                onShowSnackbar(voiceNoteBusyMsg)
+                            } else {
+                                pendingVoiceNote = null
                                 val (file, bytes) = recorded
                                 onSendVoiceNote(file.absolutePath, file.name, bytes, voiceTranscribeFailedMsg)
-                            } else {
-                                onShowSnackbar(voiceRecordFailedMsg)
                             }
                         },
                     )
@@ -2536,6 +2555,8 @@ private fun UserBubble(
 private fun VoiceNoteRecorderBar(
     seconds: Int,
     uploading: Boolean,
+    sendEnabled: Boolean,
+    readyToSend: Boolean,
     onCancel: () -> Unit,
     onSend: () -> Unit,
 ) {
@@ -2571,17 +2592,18 @@ private fun VoiceNoteRecorderBar(
                 )
             }
             Text(
-                text = if (uploading) {
-                    stringResource(R.string.artifacts_uploading)
-                } else {
-                    stringResource(R.string.voice_note_recording, formatted)
+                text = when {
+                    uploading -> stringResource(R.string.artifacts_uploading)
+                    readyToSend -> stringResource(R.string.voice_note_ready, formatted)
+                    else -> stringResource(R.string.voice_note_recording, formatted)
                 },
                 style = DuaGenAITextStyles.rowTitle,
                 color = scheme.onSurface,
             )
             DuaIconButton(
-                onClick = { if (!uploading) onSend() },
+                onClick = onSend,
                 primary = true,
+                enabled = sendEnabled && !uploading,
                 contentDescription = stringResource(R.string.voice_note_send_cd),
             ) {
                 Icon(

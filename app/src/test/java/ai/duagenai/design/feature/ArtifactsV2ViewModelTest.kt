@@ -13,6 +13,7 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.screens.ArtifactFilter
+import ai.duagenai.design.screens.readBoundedUploadBytes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -193,6 +194,13 @@ class ArtifactsV2ViewModelTest {
             val added = vm.uiState.value.artifacts.first { it.title == "report.pdf" }
             assertEquals("u1/report.pdf", added.filePath)
             assertEquals("document", added.kind)
+
+            // Bounded stream reader stops at maxBytes + 1 so multi-MB oversized files never load in full.
+            val oversized = ByteArray(100_000) { 7 }
+            val bounded = readBoundedUploadBytes(oversized.inputStream(), maxBytes = 1_024L)
+            assertEquals(1_025, bounded.size)
+            val exact = readBoundedUploadBytes(ByteArray(512) { 3 }.inputStream(), maxBytes = 1_024L)
+            assertEquals(512, exact.size)
         } finally {
             ApiConfig.overrideBaseUrl = null
             TokenStore.clear()

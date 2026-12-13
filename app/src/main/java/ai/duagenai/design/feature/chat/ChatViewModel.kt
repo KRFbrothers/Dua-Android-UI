@@ -102,6 +102,7 @@ data class ChatStrings(
     val feedbackFailed: String = "",
     val taskCreated: String = "",
     val taskFailed: String = "",
+    val voiceNoteBusy: String = "",
 )
 
 /**
@@ -1062,11 +1063,19 @@ class ChatViewModel(
         bytes: ByteArray,
         skills: Set<String>,
         transcribeFailedMsg: String,
-    ) {
-        if (_uiState.value.isStreaming || _uiState.value.voiceNoteUploading || bytes.isEmpty()) return
+    ): Boolean {
+        if (_uiState.value.isStreaming || _uiState.value.voiceNoteUploading) {
+            val busyMsg = strings.voiceNoteBusy.ifEmpty { transcribeFailedMsg }
+            if (busyMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(busyMsg))
+            return false
+        }
+        if (bytes.isEmpty()) {
+            if (transcribeFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(transcribeFailedMsg))
+            return false
+        }
         if (sessionToken() == null) {
             launchReply("[Voice note]", recordUser = true, skills = skills, userAudioPath = localPath)
-            return
+            return true
         }
         _uiState.update { it.copy(voiceNoteUploading = true) }
         viewModelScope.launch {
@@ -1096,6 +1105,7 @@ class ChatViewModel(
             val turnText = if (transcript.isNotBlank()) "[Voice note]\n$transcript" else "[Voice note]"
             launchReply(turnText, recordUser = true, skills = skills, userAudioPath = localPath)
         }
+        return true
     }
 
     /** Calls `POST /api/files/transcribe` for a previously recorded voice note. */

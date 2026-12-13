@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ArtifactVersionItem
@@ -395,7 +397,7 @@ fun ArtifactsScreen(
             fileSize.coerceAtLeast(0L),
             {
                 runCatching {
-                    resolver.openInputStream(uri)?.use { it.readBytes() }
+                    resolver.openInputStream(uri)?.use { readBoundedUploadBytes(it, RemoteFilesDataSource.MAX_UPLOAD_BYTES) }
                 }.getOrNull()
             },
             uploadTooLargeText,
@@ -826,6 +828,25 @@ internal fun matchesArtifactQuery(item: ArtifactItem, query: String): Boolean {
  * `+`, the Artifact | Memory control, then the search field, the filter button
  * and the pane's view toggle, on the `listHeader` band above a divider.
  */
+/** Reads at most [maxBytes] + 1 bytes so oversized streams fail cleanly before full allocation. */
+internal fun readBoundedUploadBytes(
+    stream: InputStream,
+    maxBytes: Long = RemoteFilesDataSource.MAX_UPLOAD_BYTES,
+): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    val cap = maxBytes + 1L
+    while (total < cap) {
+        val remaining = (cap - total).coerceAtMost(buffer.size.toLong()).toInt()
+        val read = stream.read(buffer, 0, remaining)
+        if (read <= 0) break
+        out.write(buffer, 0, read)
+        total += read
+    }
+    return out.toByteArray()
+}
+
 @Composable
 internal fun SpaceHeader(
     pane: ArtifactPane,

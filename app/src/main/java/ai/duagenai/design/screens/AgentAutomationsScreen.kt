@@ -787,6 +787,7 @@ private fun WorkflowRunRow(
 internal fun nextRunSummary(cronExpr: String?): String? {
     val parts = cronExpr?.trim()?.split(Regex("\\s+")) ?: return null
     if (parts.size != 5) return null
+    if (parts[2] != "*" || parts[3] != "*" || parts[4] != "*") return null
     val min = parts[0].toIntOrNull()
     val hour = parts[1].toIntOrNull()
     return when {

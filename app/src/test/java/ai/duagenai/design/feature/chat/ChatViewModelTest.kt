@@ -70,6 +70,7 @@ class ChatViewModelTest {
         recallChip = "Recall",
         memorySaved = "saved sentence",
         memorySaveFailed = "save failed sentence",
+        voiceNoteBusy = "voice note busy sentence",
     )
 
     @Before
@@ -967,5 +968,28 @@ class ChatViewModelTest {
         assertFalse(settled.submitting)
         assertEquals("done", settled.resolutionStatus)
         assertEquals("Applied update to README.md", settled.resolutionText)
+    }
+
+    @Test
+    fun `sendVoiceNote returns false and emits busy snackbar instead of dropping while streaming`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<String>()
+        val source = FakeSource { gate.await() }
+        val vm = viewModel(source = source)
+        assertTrue(vm.send("hold", emptySet()))
+        runCurrent()
+        assertTrue(vm.uiState.value.isStreaming)
+
+        val accepted = vm.sendVoiceNote(
+            localPath = "/tmp/v.m4a",
+            fileName = "v.m4a",
+            bytes = byteArrayOf(1, 2, 3),
+            skills = emptySet(),
+            transcribeFailedMsg = "transcribe failed",
+        )
+        assertFalse(accepted)
+        assertEquals(ChatUiEvent.ShowSnackbar("voice note busy sentence"), vm.events.first())
+
+        gate.complete("done")
+        advanceUntilIdle()
     }
 }

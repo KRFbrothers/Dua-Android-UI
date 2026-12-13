@@ -16,6 +16,7 @@ import ai.duagenai.design.duaavatar.LocalProfileLook
 import android.graphics.Bitmap
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -95,6 +96,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -707,6 +709,7 @@ fun DuaIconButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     selected: Boolean = false,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -718,9 +721,11 @@ fun DuaIconButton(
     }
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .minTouchTarget()
             .size(sizes.controlButton)
+            .alpha(if (enabled) 1f else 0.38f)
             .semantics {
                 this.contentDescription = contentDescription
                 if (selected) this.selected = true

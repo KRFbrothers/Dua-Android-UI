@@ -1368,4 +1368,6 @@
     <string name="voice_note_transcribing">Transcribing\u2026</string>
     <string name="voice_note_record_failed">Could not record voice note. Check microphone access.</string>
     <string name="voice_note_transcribe_failed">Could not transcribe voice note.</string>
+    <string name="voice_note_busy">Wait for the current message to finish, then send again.</string>
+    <string name="voice_note_ready">Recording ready (%1$s)</string>
 </resources>
