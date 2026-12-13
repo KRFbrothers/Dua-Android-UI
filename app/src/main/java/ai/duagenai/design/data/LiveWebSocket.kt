@@ -388,7 +388,8 @@ fun interface RealtimeScheduler {
 
         val Default: RealtimeScheduler = RealtimeScheduler { delayMs, task ->
             val future = executor.schedule(task, delayMs, TimeUnit.MILLISECONDS)
-            { future.cancel(false) }
+            val cancel: () -> Unit = { future.cancel(false) }
+            cancel
         }
     }
 }
