@@ -104,9 +104,9 @@ class DuaTasksClientTest {
             }
         }
         val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
-        assertEquals("t10", tasks.create(title = "Write doc", prompt = "Write doc", conversationId = "dua-ai").id)
+        assertEquals("t10", tasks.create(prompt = "Write doc", requestId = "req-10").id)
         assertEquals(DuaTaskState.Running, tasks.start("t10").state)
-        assertEquals(DuaTaskState.Queued, tasks.continueTask("t10", "Add summary").state)
+        assertEquals(DuaTaskState.Queued, tasks.continueTask("t10").state)
         assertEquals(DuaTaskState.Stopped, tasks.cancel("t10").state)
         assertEquals(DuaTaskState.Queued, tasks.retry("t10").state)
         assertEquals(5, server.calls.size)
