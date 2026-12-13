@@ -607,6 +607,9 @@ class ChatViewModel(
                 // Not `ensure`: the thread was already seeded, so `ensure`
                 // would drop the fetched history.
                 if (enriched.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, enriched)
+                saved.forEach { msg ->
+                    msg.serverId?.let { id -> transcriptStore.setMessagePinned(chatId, id, id in pinIds) }
+                }
                 syncMessages()
                 _uiState.update { it.copy(pinnedMessages = pins) }
                 val latestAgentMsgId = saved.lastOrNull { it.who == SavedMessage.AGENT }?.serverId
@@ -1233,17 +1236,42 @@ class ChatViewModel(
 
     /** Deletes a message from this conversation (`DELETE /api/conversations/:id/messages/:msgId`). */
     fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) {
-        val convId = activeServerConversationId()
-        val msgId = msg.serverId
-        if (convId.isNullOrBlank() || msgId.isNullOrBlank() || sessionToken() == null) {
+        if (sessionToken() == null) {
             transcriptStore.removeMessage(chatId, msg)
             syncMessages()
             return
         }
+        val convId = activeServerConversationId()
+        if (convId.isNullOrBlank()) {
+            if (deleteFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(deleteFailedMsg))
+            return
+        }
         viewModelScope.launch {
             try {
+                var msgId = msg.serverId?.takeIf { it.isNotBlank() }
+                if (msgId == null) {
+                    val threadBefore = transcriptStore.threads.value[chatId].orEmpty()
+                    val indexBefore = threadBefore.indexOfFirst { it == msg }
+                    val remote = withContext(ioDispatcher) { conversations().fetchMessages(convId) }
+                    transcriptStore.mergeServerMessageIds(chatId, remote)
+                    syncMessages()
+                    val updatedThread = transcriptStore.threads.value[chatId].orEmpty()
+                    msgId = if (indexBefore in updatedThread.indices) {
+                        updatedThread[indexBefore].serverId?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
+                    } ?: updatedThread.firstOrNull { row ->
+                        !row.serverId.isNullOrBlank() &&
+                            row.who == msg.who &&
+                            row.text.trim() == msg.text.trim()
+                    }?.serverId
+                }
+                if (msgId.isNullOrBlank()) {
+                    if (deleteFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(deleteFailedMsg))
+                    return@launch
+                }
                 withContext(ioDispatcher) { conversations().deleteMessage(convId, msgId) }
-                transcriptStore.removeMessage(chatId, msg)
+                transcriptStore.removeMessage(chatId, msg.copy(serverId = msgId))
                 _uiState.update { state ->
                     state.copy(pinnedMessages = state.pinnedMessages.filterNot { it.serverId == msgId })
                 }

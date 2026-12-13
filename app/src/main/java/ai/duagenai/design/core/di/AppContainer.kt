@@ -73,6 +73,9 @@ interface AppContainer {
     /** Connects or disconnects Supabase Realtime for the current session token. */
     suspend fun syncRealtimeConnection(token: String?) {}
 
+    /** Emits a foreground refresh signal so open screens catch events missed in background. */
+    fun notifyForegroundResume() {}
+
     /** Factory for feature ViewModels; Phase 2+ registers its ViewModels here. */
     val viewModelFactory: ViewModelProvider.Factory
 }
@@ -126,6 +129,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
         } catch (_: Exception) {
             // Keep polling fallback cleanly when Realtime handshake config is unreachable.
         }
+    }
+
+    override fun notifyForegroundResume() {
+        if (TokenStore.token.isNullOrBlank()) return
+        _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_messages", eventType = "SYNC"))
+        _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_artifacts", eventType = "SYNC"))
+        realtimeScope.launch { runCatching { artifactsRepository.load() } }
+        realtimeScope.launch { runCatching { conversationsRepository.load() } }
     }
 
     /** The repositories built for one session token (null = signed out). */

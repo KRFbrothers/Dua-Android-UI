@@ -12,6 +12,10 @@ import java.net.Socket
 import java.net.URI
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ThreadLocalRandom
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocket
@@ -372,15 +376,46 @@ data class RealtimeTableEvent(
  * Zero external dependencies; subscribes to `dua_artifacts`, `dua_artifact_versions`,
  * `dua_messages`, and `dua_conversations` using the user's JWT so RLS isolates every event.
  */
+fun interface RealtimeScheduler {
+    fun schedule(delayMs: Long, task: Runnable): () -> Unit
+
+    companion object {
+        private val executor: ScheduledExecutorService by lazy {
+            Executors.newSingleThreadScheduledExecutor { r ->
+                Thread(r, "supabase-rt-reconnect").apply { isDaemon = true }
+            }
+        }
+
+        val Default: RealtimeScheduler = RealtimeScheduler { delayMs, task ->
+            val future = executor.schedule(task, delayMs, TimeUnit.MILLISECONDS)
+            { future.cancel(false) }
+        }
+    }
+}
+
 class SupabaseRealtimeClient(
     private val socketFactory: LiveSocketFactory = LiveSocketFactory.Default,
+    private val scheduler: RealtimeScheduler = RealtimeScheduler.Default,
+    private val delayProvider: (attempt: Int) -> Long = { attempt -> defaultReconnectDelayMs(attempt) },
 ) {
-    private var socket: LiveSocket? = null
-    private var heartbeatThread: Thread? = null
-    private val stopped = AtomicBoolean(false)
+    private data class ActiveConfig(
+        val url: String,
+        val anonKey: String,
+        val userToken: String,
+        val tables: List<String>,
+        val onEvent: (RealtimeTableEvent) -> Unit,
+    )
 
-    @Volatile
+    private val lock = Any()
+    private var socket: LiveSocket? = null
+    private var socketAlive: Boolean = false
+    private var connectionGeneration: Long = 0L
+    private var heartbeatThread: Thread? = null
+    private var cancelReconnect: (() -> Unit)? = null
+    private var stopped: Boolean = true
     private var lastConfigKey: String? = null
+    private var activeConfig: ActiveConfig? = null
+    private var reconnectAttempt: Int = 0
 
     fun connect(
         supabaseUrl: String,
@@ -394,49 +429,126 @@ class SupabaseRealtimeClient(
             return
         }
         val key = "$supabaseUrl|${userToken.hashCode()}|${tables.joinToString(",")}"
-        if (lastConfigKey == key && socket != null && !stopped.get()) return
-        disconnect()
-        lastConfigKey = key
-        stopped.set(false)
-        val wsUrl = buildRealtimeWebSocketUrl(supabaseUrl, anonKey) ?: return
+        val cfg = ActiveConfig(supabaseUrl, anonKey, userToken, tables, onEvent)
+        val gen: Long
+        val oldSocket: LiveSocket?
+        synchronized(lock) {
+            if (!stopped && lastConfigKey == key && (socketAlive || cancelReconnect != null)) {
+                return
+            }
+            oldSocket = teardownSocketLocked(clearConfig = false)
+            stopped = false
+            lastConfigKey = key
+            activeConfig = cfg
+            reconnectAttempt = 0
+            gen = ++connectionGeneration
+        }
+        runCatching { oldSocket?.close(1000) }
+        openConnection(gen, cfg)
+    }
+
+    private fun openConnection(gen: Long, cfg: ActiveConfig) {
+        val wsUrl = buildRealtimeWebSocketUrl(cfg.url, cfg.anonKey) ?: return
         var refCounter = 1
-        socket = socketFactory.connect(
+        val created = socketFactory.connect(
             wsUrl,
             object : LiveSocketListener {
                 override fun onOpen(socket: LiveSocket) {
-                    if (stopped.get()) {
-                        socket.close(1000)
-                        return
+                    val hbSocket: LiveSocket
+                    synchronized(lock) {
+                        if (stopped || connectionGeneration != gen) {
+                            // Superseded or stopped; close outside the lock below.
+                            hbSocket = socket
+                        } else {
+                            this@SupabaseRealtimeClient.socket = socket
+                            socketAlive = true
+                            reconnectAttempt = 0
+                            cancelReconnect = null
+                            socket.send(buildPhoenixJoinMessage(cfg.userToken, cfg.tables, refCounter++))
+                            startHeartbeatLocked(socket) { refCounter++ }
+                            return
+                        }
                     }
-                    socket.send(buildPhoenixJoinMessage(userToken, tables, refCounter++))
-                    startHeartbeat(socket) { refCounter++ }
+                    runCatching { hbSocket.close(1000) }
                 }
 
                 override fun onMessage(text: String) {
-                    parseRealtimeTableEvent(text)?.let(onEvent)
+                    val allow = synchronized(lock) { !stopped && connectionGeneration == gen && socketAlive }
+                    if (allow) {
+                        parseRealtimeTableEvent(text)?.let(cfg.onEvent)
+                    }
                 }
 
                 override fun onClosed(code: Int) {
-                    heartbeatThread?.interrupt()
+                    handleSocketDrop(gen)
                 }
 
                 override fun onFailure(error: Throwable) {
-                    heartbeatThread?.interrupt()
+                    handleSocketDrop(gen)
                 }
             },
         )
+        var closeCreated = false
+        synchronized(lock) {
+            if (stopped || connectionGeneration != gen) {
+                closeCreated = true
+            } else {
+                socket = created
+            }
+        }
+        if (closeCreated) {
+            runCatching { created.close(1000) }
+        }
     }
 
-    private fun startHeartbeat(activeSocket: LiveSocket, nextRef: () -> Int) {
+    private fun handleSocketDrop(gen: Long) {
+        val cfg: ActiveConfig
+        val retryGen: Long
+        val delayMs: Long
+        synchronized(lock) {
+            if (stopped || connectionGeneration != gen) return
+            cfg = activeConfig ?: return
+            heartbeatThread?.interrupt()
+            heartbeatThread = null
+            socket = null
+            socketAlive = false
+            // Bump generation so duplicate/late callbacks from this dead socket are ignored.
+            retryGen = ++connectionGeneration
+            reconnectAttempt += 1
+            delayMs = delayProvider(reconnectAttempt).coerceIn(MIN_RECONNECT_DELAY_MS, MAX_RECONNECT_DELAY_MS)
+            cancelReconnect?.invoke()
+            cancelReconnect = scheduler.schedule(delayMs) {
+                attemptReconnect(retryGen)
+            }
+        }
+    }
+
+    private fun attemptReconnect(expectedGen: Long) {
+        val cfg: ActiveConfig
+        val nextGen: Long
+        synchronized(lock) {
+            if (stopped || connectionGeneration != expectedGen) return
+            cancelReconnect = null
+            cfg = activeConfig ?: return
+            nextGen = ++connectionGeneration
+        }
+        openConnection(nextGen, cfg)
+    }
+
+    private fun startHeartbeatLocked(activeSocket: LiveSocket, nextRef: () -> Int) {
         heartbeatThread?.interrupt()
+        val hbGen = connectionGeneration
         val t = Thread({
-            while (!stopped.get() && !Thread.currentThread().isInterrupted) {
+            while (!Thread.currentThread().isInterrupted) {
+                val active = synchronized(lock) { !stopped && connectionGeneration == hbGen && socketAlive }
+                if (!active) return@Thread
                 try {
                     Thread.sleep(HEARTBEAT_MS)
                 } catch (_: InterruptedException) {
                     return@Thread
                 }
-                if (stopped.get()) return@Thread
+                val stillAlive = synchronized(lock) { !stopped && connectionGeneration == hbGen && socketAlive }
+                if (!stillAlive) return@Thread
                 val payload = """{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"${nextRef()}"}"""
                 if (!activeSocket.send(payload)) return@Thread
             }
@@ -446,16 +558,45 @@ class SupabaseRealtimeClient(
     }
 
     fun disconnect() {
-        stopped.set(true)
-        lastConfigKey = null
+        val oldSocket = synchronized(lock) {
+            stopped = true
+            connectionGeneration += 1
+            teardownSocketLocked(clearConfig = true)
+        }
+        runCatching { oldSocket?.close(1000) }
+    }
+
+    private fun teardownSocketLocked(clearConfig: Boolean): LiveSocket? {
+        if (clearConfig) {
+            lastConfigKey = null
+            activeConfig = null
+            reconnectAttempt = 0
+        }
+        cancelReconnect?.invoke()
+        cancelReconnect = null
         heartbeatThread?.interrupt()
         heartbeatThread = null
-        socket?.close(1000)
+        val old = socket
         socket = null
+        socketAlive = false
+        return old
     }
 
     companion object {
         private const val HEARTBEAT_MS = 25_000L
+        internal const val MIN_RECONNECT_DELAY_MS = 1_000L
+        internal const val MAX_RECONNECT_DELAY_MS = 30_000L
+
+        internal fun defaultReconnectDelayMs(
+            attempt: Int,
+            randomUnit: Double = ThreadLocalRandom.current().nextDouble(),
+        ): Long {
+            val exp = (attempt - 1).coerceIn(0, 5)
+            val base = minOf(MAX_RECONNECT_DELAY_MS, MIN_RECONNECT_DELAY_MS shl exp)
+            val maxJitter = minOf(MAX_RECONNECT_DELAY_MS - base, base / 4)
+            val jitter = if (maxJitter > 0L) (randomUnit.coerceIn(0.0, 0.9999) * maxJitter).toLong() else 0L
+            return (base + jitter).coerceIn(MIN_RECONNECT_DELAY_MS, MAX_RECONNECT_DELAY_MS)
+        }
 
         internal fun buildRealtimeWebSocketUrl(supabaseUrl: String, anonKey: String): String? {
             val trimmed = supabaseUrl.trim().trimEnd('/')

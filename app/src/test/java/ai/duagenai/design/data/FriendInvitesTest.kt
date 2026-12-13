@@ -262,4 +262,137 @@ class FriendInvitesTest {
         assertEquals("conv-1", parsed?.conversationId)
         assertNull(SupabaseRealtimeClient.parseRealtimeTableEvent("""{"event":"phx_reply"}"""))
     }
+
+    @Test
+    fun `SupabaseRealtimeClient reconnects after onClosed or onFailure with backoff and ignores superseded sockets`() {
+        val sockets = mutableListOf<Pair<LiveSocketListener, MutableList<String>>>()
+        val closedCounts = mutableListOf<Int>()
+        val factory = LiveSocketFactory { _, listener ->
+            val sent = mutableListOf<String>()
+            val idx = sockets.size
+            closedCounts += 0
+            sockets += listener to sent
+            object : LiveSocket {
+                override fun send(text: String): Boolean {
+                    sent += text
+                    return true
+                }
+                override fun close(code: Int) {
+                    closedCounts[idx] = closedCounts[idx] + 1
+                }
+            }
+        }
+        val scheduled = mutableListOf<Pair<Long, Runnable>>()
+        val cancelledFlags = mutableListOf<Boolean>()
+        val scheduler = RealtimeScheduler { delayMs, task ->
+            val idx = scheduled.size
+            scheduled += delayMs to task
+            cancelledFlags += false
+            { cancelledFlags[idx] = true }
+        }
+        val delays = mutableListOf<Int>()
+        val client = SupabaseRealtimeClient(
+            socketFactory = factory,
+            scheduler = scheduler,
+            delayProvider = { attempt ->
+                delays += attempt
+                SupabaseRealtimeClient.defaultReconnectDelayMs(attempt, randomUnit = 0.5)
+            },
+        )
+        val received = mutableListOf<RealtimeTableEvent>()
+        client.connect("https://proj.supabase.co", "anon-1", "jwt-1", listOf("dua_messages")) {
+            received += it
+        }
+        assertEquals(1, sockets.size)
+        val sock0 = object : LiveSocket {
+            override fun send(text: String) = sockets[0].second.add(text)
+            override fun close(code: Int) {}
+        }
+        sockets[0].first.onOpen(sock0)
+        assertEquals(1, sockets[0].second.size)
+
+        // Drop socket 0 -> schedules attempt 1
+        sockets[0].first.onClosed(1006)
+        assertEquals(listOf(1), delays)
+        assertEquals(1, scheduled.size)
+        assertTrue(scheduled[0].first in 1_000L..1_250L)
+
+        // While socket 0 is dead, calling connect() again is NOT blocked by stale state if not scheduled or if disconnected,
+        // and firing the scheduled reconnect opens socket 1.
+        scheduled[0].second.run()
+        assertEquals(2, sockets.size)
+
+        // Late onFailure from superseded socket 0 is ignored (does not drop socket 1 or schedule another retry)
+        sockets[0].first.onFailure(RuntimeException("late error"))
+        sockets[0].first.onMessage("""{"event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"c-old"}}}}""")
+        assertEquals(1, scheduled.size)
+        assertTrue(received.isEmpty())
+
+        // Socket 1 fails before opening -> schedules attempt 1 (wait: reconnectAttempt was still 1 -> becomes 2 -> 2s..2.5s!)
+        sockets[1].first.onFailure(RuntimeException("network drop"))
+        assertEquals(2, scheduled.size)
+        assertTrue(scheduled[1].first in 2_000L..2_500L)
+
+        // Run retry 2 -> socket 2 opens cleanly and resets attempt counter
+        scheduled[1].second.run()
+        assertEquals(3, sockets.size)
+        val sock2 = object : LiveSocket {
+            override fun send(text: String) = sockets[2].second.add(text)
+            override fun close(code: Int) {}
+        }
+        sockets[2].first.onOpen(sock2)
+        sockets[2].first.onMessage("""{"event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"c-live"}}}}""")
+        assertEquals(listOf("c-live"), received.mapNotNull { it.conversationId })
+
+        client.disconnect()
+    }
+
+    @Test
+    fun `SupabaseRealtimeClient does not reconnect after explicit disconnect`() {
+        val listeners = mutableListOf<LiveSocketListener>()
+        var closes = 0
+        val factory = LiveSocketFactory { _, listener ->
+            listeners += listener
+            object : LiveSocket {
+                override fun send(text: String) = true
+                override fun close(code: Int) { closes++ }
+            }
+        }
+        val scheduled = mutableListOf<Runnable>()
+        var cancelled = 0
+        val scheduler = RealtimeScheduler { _, task ->
+            scheduled += task
+            { cancelled++ }
+        }
+        val client = SupabaseRealtimeClient(socketFactory = factory, scheduler = scheduler)
+
+        client.connect("https://proj.supabase.co", "anon-1", "jwt-1", listOf("dua_messages")) {}
+        assertEquals(1, listeners.size)
+
+        // Drop schedules a retry, then explicit disconnect cancels it and refuses further retries/callbacks
+        listeners[0].onClosed(1006)
+        assertEquals(1, scheduled.size)
+
+        client.disconnect()
+        assertEquals(1, cancelled)
+
+        // Running the already-queued runnable is a no-op
+        scheduled[0].run()
+        assertEquals(1, listeners.size)
+
+        // Late onFailure/onClosed after disconnect schedules nothing
+        listeners[0].onFailure(RuntimeException("after disconnect"))
+        assertEquals(1, scheduled.size)
+        assertTrue(closes >= 0)
+    }
+
+    @Test
+    fun `defaultReconnectDelayMs grows exponentially with jitter within 1s..30s`() {
+        assertEquals(1_000L, SupabaseRealtimeClient.defaultReconnectDelayMs(1, randomUnit = 0.0))
+        assertTrue(SupabaseRealtimeClient.defaultReconnectDelayMs(1, randomUnit = 0.99) in 1_000L..1_250L)
+        assertTrue(SupabaseRealtimeClient.defaultReconnectDelayMs(2, randomUnit = 0.5) in 2_000L..2_500L)
+        assertTrue(SupabaseRealtimeClient.defaultReconnectDelayMs(4, randomUnit = 0.5) in 8_000L..10_000L)
+        assertEquals(30_000L, SupabaseRealtimeClient.defaultReconnectDelayMs(6, randomUnit = 0.5))
+        assertEquals(30_000L, SupabaseRealtimeClient.defaultReconnectDelayMs(10, randomUnit = 0.99))
+    }
 }
