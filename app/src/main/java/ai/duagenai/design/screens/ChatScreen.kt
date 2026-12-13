@@ -3915,7 +3915,7 @@ private fun PinnedMessagesBanner(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun MessageActionsSheet(
     msg: SavedMessage,
@@ -4016,7 +4016,7 @@ private fun MessageActionRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun PinnedMessagesSheet(
     pinned: List<SavedMessage>,
@@ -4036,7 +4036,7 @@ private fun PinnedMessagesSheet(
         ) {
             Text(
                 text = stringResource(R.string.chat_pinned_sheet_title),
-                style = DuaGenAITextStyles.sectionTitle,
+                style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
             )
             pinned.forEach { msg ->
@@ -4072,7 +4072,7 @@ private fun PinnedMessagesSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ForwardTargetsSheet(
     targets: List<ai.duagenai.design.data.ConversationItem>,
@@ -4091,7 +4091,7 @@ private fun ForwardTargetsSheet(
         ) {
             Text(
                 text = stringResource(R.string.chat_forward_title),
-                style = DuaGenAITextStyles.sectionTitle,
+                style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
             )
             if (targets.isEmpty()) {

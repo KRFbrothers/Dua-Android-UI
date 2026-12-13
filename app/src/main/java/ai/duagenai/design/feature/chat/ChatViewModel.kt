@@ -1270,17 +1270,34 @@ class ChatViewModel(
             .removePrefix("#").trim().take(60).ifBlank { chatTitle }
         viewModelScope.launch {
             try {
+                val bytes = content.toByteArray()
+                var filePath: String? = null
+                var mimeType: String? = null
+                if (artifactsDataSource == null && sessionToken() != null) {
+                    val safeName = title.lowercase()
+                        .replace(Regex("[^a-z0-9]+"), "-")
+                        .trim('-')
+                        .ifBlank { "chat-note" } + ".md"
+                    val signed = withContext(ioDispatcher) {
+                        val s = filesDataSource.signUpload(safeName, "text/markdown", bytes.size.toLong())
+                        filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
+                        s
+                    }
+                    filePath = signed.path
+                    mimeType = signed.mimeType.ifBlank { "text/markdown" }
+                }
                 val item = ArtifactItem(
                     id = "art_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24),
                     title = title,
                     type = "Document",
                     timestamp = "Just now",
-                    sizeBytes = content.toByteArray().size.toLong(),
-                    preview = content.take(240),
-                    content = content,
+                    sizeBytes = bytes.size.toLong(),
                     kind = "document",
                     source = "chat",
                     conversationId = activeServerConversationId(),
+                    filePath = filePath,
+                    mimeType = mimeType,
+                    preview = content.take(280),
                 )
                 withContext(ioDispatcher) { source.add(item) }
                 if (savedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(savedMsg))

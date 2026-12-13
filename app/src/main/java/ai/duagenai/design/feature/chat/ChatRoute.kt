@@ -167,7 +167,6 @@ fun ChatRoute(
         factory = factory,
         extras = extras,
     )
-    val context = LocalContext.current
     val realtimeEvents = remember(context) {
         (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.realtimeEvents
     }
