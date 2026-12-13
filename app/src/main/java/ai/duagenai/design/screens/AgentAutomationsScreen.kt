@@ -415,10 +415,10 @@ internal fun AutomationsTabContent(
     onOpenAgent: (AgentItem) -> Unit,
     onToggle: (AgentTriggerItem) -> Unit,
     onStartTemplate: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onLoadWorkflowRuns: () -> Unit = {},
     onCancelWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
     onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var segment by rememberSaveable { mutableStateOf(AutomationsSegment.Mine) }
