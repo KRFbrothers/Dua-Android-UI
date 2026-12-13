@@ -5,6 +5,7 @@ import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsUiState
+import ai.duagenai.design.data.WorkflowExecutionItem
 import androidx.compose.runtime.Immutable
 
 /** The three segments of the Agents tab switcher. */
@@ -46,10 +47,15 @@ data class AgentsUiState(
     val allTriggers: List<AgentTriggerItem>? = null,
     val allTriggersLoading: Boolean = false,
     val allTriggersError: String? = null,
+    /** Workflow execution runs from `GET /api/workflow-executions`. */
+    val workflowRuns: List<WorkflowExecutionItem>? = null,
+    val workflowRunsLoading: Boolean = false,
+    val workflowRunsError: String? = null,
+    val workflowRunBusy: Boolean = false,
 )
 
-/** The three chips of the Automations sub-tab. */
-enum class AutomationsSegment { Mine, Work, Life }
+/** The four chips of the Automations sub-tab. */
+enum class AutomationsSegment { Mine, Work, Life, History }
 
 /** True when [trigger] matches the search [query] by its prompt. */
 internal fun triggerMatches(trigger: AgentTriggerItem, query: String): Boolean {

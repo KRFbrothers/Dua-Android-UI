@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ArtifactVersionItem
@@ -36,9 +38,14 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import androidx.core.net.toUri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.border
 
@@ -333,6 +340,8 @@ fun ArtifactsScreen(
     onRevise: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
     /** A short-lived link to an artifact's stored file (by id), or null when it cannot be fetched. */
     onFetchFileUrl: suspend (String) -> String? = { null },
+    /** Uploads a local file (<= 50 MB) to Space; null hides the header upload button. */
+    onUploadFile: ((name: String, mimeType: String, sizeBytes: Long, bytesLoader: suspend () -> ByteArray?, tooLargeMessage: String, failureMessage: String, successMessage: String) -> Unit)? = null,
     /** Renames one artifact: (id, new title). */
     onRename: (String, String) -> Unit = { _, _ -> },
     onSelectPane: (ArtifactPane) -> Unit = {},
@@ -359,6 +368,43 @@ fun ArtifactsScreen(
     val downloadStartedText = stringResource(R.string.artifacts_download_started)
     val downloadFailedText = stringResource(R.string.artifacts_download_failed)
     val shareSubjectLabel = stringResource(R.string.artifacts_action_share)
+    val uploadTooLargeText = stringResource(R.string.artifacts_upload_too_large)
+    val uploadFailedText = stringResource(R.string.artifacts_upload_failed)
+    val uploadSuccessText = stringResource(R.string.artifacts_upload_success)
+    val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null || onUploadFile == null) return@rememberLauncherForActivityResult
+        val resolver = context.contentResolver
+        var fileName = uri.lastPathSegment?.substringAfterLast('/')?.trim().orEmpty().ifBlank { "file" }
+        var fileSize = -1L
+        runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIdx >= 0 && !cursor.isNull(nameIdx)) {
+                        fileName = cursor.getString(nameIdx)?.trim()?.takeIf { it.isNotEmpty() } ?: fileName
+                    }
+                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                        fileSize = cursor.getLong(sizeIdx)
+                    }
+                }
+            }
+        }
+        val mime = resolver.getType(uri)?.trim().orEmpty().ifBlank { "application/octet-stream" }
+        onUploadFile(
+            fileName,
+            mime,
+            fileSize.coerceAtLeast(0L),
+            {
+                runCatching {
+                    resolver.openInputStream(uri)?.use { readBoundedUploadBytes(it, RemoteFilesDataSource.MAX_UPLOAD_BYTES) }
+                }.getOrNull()
+            },
+            uploadTooLargeText,
+            uploadFailedText,
+            uploadSuccessText,
+        )
+    }
     val shareArtifact: (ArtifactItem) -> Unit = { item ->
         scope.launch {
             val resolvedUrl = item.url ?: if (!item.filePath.isNullOrBlank()) onFetchFileUrl(item.id) else null
@@ -460,6 +506,10 @@ fun ArtifactsScreen(
                 onSelectPane = onSelectPane,
                 onNew = onNew,
                 onOpenNotifications = onOpenNotifications,
+                onUploadClick = if (onUploadFile != null && !uiState.isUploading) {
+                    { uploadLauncher.launch(arrayOf("*/*")) }
+                } else null,
+                isUploading = uiState.isUploading,
                 query = query,
                 onQueryChange = onQueryChange,
                 searchHint = stringResource(R.string.artifacts_search_hint),
@@ -778,6 +828,25 @@ internal fun matchesArtifactQuery(item: ArtifactItem, query: String): Boolean {
  * `+`, the Artifact | Memory control, then the search field, the filter button
  * and the pane's view toggle, on the `listHeader` band above a divider.
  */
+/** Reads at most [maxBytes] + 1 bytes so oversized streams fail cleanly before full allocation. */
+internal fun readBoundedUploadBytes(
+    stream: InputStream,
+    maxBytes: Long = RemoteFilesDataSource.MAX_UPLOAD_BYTES,
+): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    val cap = maxBytes + 1L
+    while (total < cap) {
+        val remaining = (cap - total).coerceAtMost(buffer.size.toLong()).toInt()
+        val read = stream.read(buffer, 0, remaining)
+        if (read <= 0) break
+        out.write(buffer, 0, read)
+        total += read
+    }
+    return out.toByteArray()
+}
+
 @Composable
 internal fun SpaceHeader(
     pane: ArtifactPane,
@@ -791,6 +860,8 @@ internal fun SpaceHeader(
     filterCd: String,
     viewToggle: @Composable () -> Unit,
     onOpenNotifications: (() -> Unit)? = null,
+    onUploadClick: (() -> Unit)? = null,
+    isUploading: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -809,6 +880,21 @@ internal fun SpaceHeader(
                     addCd = stringResource(R.string.space_new_cd),
                     onAdd = onNew,
                 ) {
+                    if (onUploadClick != null) {
+                        val uploadCd = stringResource(R.string.artifacts_upload_cd)
+                        DuaIconButton(
+                            onClick = onUploadClick,
+                            contentDescription = uploadCd,
+                            modifier = Modifier.testTag("space_upload_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CloudUpload,
+                                contentDescription = null,
+                                modifier = Modifier.size(sizes.iconBase),
+                            )
+                        }
+                        Spacer(Modifier.width(spacing.smd))
+                    }
                     if (onOpenNotifications != null) {
                         val bellCd = stringResource(R.string.space_notifications_cd)
                         DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
@@ -820,6 +906,15 @@ internal fun SpaceHeader(
                         }
                         Spacer(Modifier.width(spacing.smd))
                     }
+                }
+                if (isUploading) {
+                    val uploadingCd = stringResource(R.string.artifacts_uploading)
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.lg, vertical = spacing.xxs)
+                            .semantics { contentDescription = uploadingCd },
+                    )
                 }
                 ArtifactPaneToggle(
                     selected = pane,

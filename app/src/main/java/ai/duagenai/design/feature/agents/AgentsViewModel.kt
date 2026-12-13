@@ -4,8 +4,10 @@ import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.data.RemoteWorkflowsDataSource
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.SkillsUiState
+import ai.duagenai.design.data.WorkflowExecutionItem
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
 import androidx.lifecycle.SavedStateHandle
@@ -34,6 +36,7 @@ class AgentsViewModel(
     initialAgents: AgentsRepository? = null,
     initialSkills: SkillsRepository? = null,
     savedState: SavedStateHandle? = null,
+    private val workflowsSource: RemoteWorkflowsDataSource = RemoteWorkflowsDataSource(),
 ) : ViewModel() {
 
     private val saved = Handle(savedState)
@@ -183,6 +186,60 @@ class AgentsViewModel(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, "Schedules load nahi ho paye."))
+                }
+            }
+        }
+    }
+
+    /** Loads workflow execution history (`GET /api/workflow-executions`). */
+    fun loadWorkflowRuns() {
+        if (ai.duagenai.design.data.TokenStore.token == null) {
+            _uiState.update { it.copy(workflowRuns = emptyList(), workflowRunsLoading = false, workflowRunsError = null) }
+            return
+        }
+        _uiState.update { it.copy(workflowRunsLoading = true, workflowRunsError = null) }
+        viewModelScope.launch {
+            try {
+                val runs = workflowsSource.fetchExecutions()
+                _uiState.update { it.copy(workflowRuns = runs, workflowRunsLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(workflowRunsLoading = false, workflowRunsError = triggerErrorText(e, "Workflow runs load nahi ho paye."))
+                }
+            }
+        }
+    }
+
+    fun cancelWorkflowRun(run: WorkflowExecutionItem) = workflowRunAction(run) {
+        workflowsSource.cancel(run.id, run.attempt)
+    }
+
+    fun retryWorkflowRun(run: WorkflowExecutionItem) = workflowRunAction(run) {
+        workflowsSource.retry(run.id, run.attempt)
+    }
+
+    private fun workflowRunAction(
+        run: WorkflowExecutionItem,
+        op: suspend () -> WorkflowExecutionItem,
+    ) {
+        if (_uiState.value.workflowRunBusy) return
+        _uiState.update { it.copy(workflowRunBusy = true, workflowRunsError = null) }
+        viewModelScope.launch {
+            try {
+                val updated = op()
+                _uiState.update { state ->
+                    state.copy(
+                        workflowRunBusy = false,
+                        workflowRuns = state.workflowRuns?.map { if (it.id == updated.id) updated else it },
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(workflowRunBusy = false, workflowRunsError = triggerErrorText(e, "Workflow run update nahi ho paya."))
                 }
             }
         }

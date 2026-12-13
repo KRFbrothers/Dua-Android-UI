@@ -83,14 +83,20 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import ai.duagenai.design.feature.voice.AudioNotePlayer
+import ai.duagenai.design.feature.voice.AudioNoteRecorder
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Cameraswitch
@@ -332,6 +338,7 @@ data class SavedMessage(
     val agentName: String? = null,
     val thinking: String = "",
     val serverId: String? = null,
+    val audioPath: String? = null,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -342,6 +349,7 @@ data class SavedMessage(
         dest.writeString(agentId)
         dest.writeString(agentName)
         dest.writeString(serverId)
+        dest.writeString(audioPath)
     }
 
     companion object {
@@ -358,6 +366,7 @@ data class SavedMessage(
                     agentId = source.readString(),
                     agentName = source.readString(),
                     serverId = source.readString(),
+                    audioPath = source.readString(),
                 )
 
                 override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)
@@ -857,6 +866,9 @@ fun ChatScreen(
     onOpenTasks: (() -> Unit)? = null,
     onRateFeedback: (SavedMessage, String) -> Unit = { _, _ -> },
     onRegenerateMessage: (SavedMessage) -> Unit = {},
+    onSendVoiceNote: (localPath: String, fileName: String, bytes: ByteArray, transcribeFailedMsg: String) -> Unit = { _, _, _, _ -> },
+    onTranscribeVoiceNote: (audioPath: String, failedMessage: String) -> Unit = { _, _ -> },
+    onResolveAudioSource: suspend (audioPath: String) -> String? = { null },
 ) {
     val chatId = uiState.chatId
     val chatTitle = uiState.chatTitle
@@ -903,6 +915,57 @@ fun ChatScreen(
     )
     val comingSoon = stringResource(R.string.composer_coming_soon)
     val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
+    val voiceNoteRecorder = remember(context) { AudioNoteRecorder(context.cacheDir) }
+    val audioNotePlayer = remember { AudioNotePlayer() }
+    var recordingVoiceNote by remember { mutableStateOf(false) }
+    var pendingVoiceNote by remember { mutableStateOf<Pair<java.io.File, ByteArray>?>(null) }
+    var recordingSeconds by remember { mutableIntStateOf(0) }
+    var playingAudioPath by remember { mutableStateOf<String?>(null) }
+    val voiceRecordFailedMsg = stringResource(R.string.voice_note_record_failed)
+    val voiceTranscribeFailedMsg = stringResource(R.string.voice_note_transcribe_failed)
+    val voiceNoteBusyMsg = stringResource(R.string.voice_note_busy)
+    val voiceNoteSendEnabled = !uiState.isStreaming && !uiState.voiceNoteUploading
+    DisposableEffect(Unit) {
+        onDispose {
+            voiceNoteRecorder.cancel()
+            pendingVoiceNote?.first?.delete()
+            pendingVoiceNote = null
+            audioNotePlayer.stop()
+        }
+    }
+    LaunchedEffect(recordingVoiceNote) {
+        if (recordingVoiceNote) {
+            recordingSeconds = 0
+            while (true) {
+                kotlinx.coroutines.delay(1_000L)
+                recordingSeconds += 1
+            }
+        }
+    }
+    val voiceNotePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted && voiceNoteRecorder.start(context)) {
+            recordingVoiceNote = true
+        } else {
+            onShowSnackbar(voiceRecordFailedMsg)
+        }
+    }
+    val startVoiceNoteRecording: () -> Unit = {
+        pendingVoiceNote?.first?.delete()
+        pendingVoiceNote = null
+        val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            if (voiceNoteRecorder.start(context)) {
+                recordingVoiceNote = true
+            } else {
+                onShowSnackbar(voiceRecordFailedMsg)
+            }
+        } else {
+            voiceNotePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
     val agentModeOptions = listOf(
         AgentModeOption(
             ChatModes.AUTO,
@@ -1210,6 +1273,38 @@ fun ChatScreen(
                         draftState = draftState,
                     )
                 }
+                if (recordingVoiceNote || pendingVoiceNote != null || uiState.voiceNoteUploading) {
+                    VoiceNoteRecorderBar(
+                        seconds = recordingSeconds,
+                        uploading = uiState.voiceNoteUploading,
+                        sendEnabled = voiceNoteSendEnabled,
+                        readyToSend = pendingVoiceNote != null && !recordingVoiceNote,
+                        onCancel = {
+                            recordingVoiceNote = false
+                            voiceNoteRecorder.cancel()
+                            pendingVoiceNote?.first?.delete()
+                            pendingVoiceNote = null
+                        },
+                        onSend = {
+                            val recorded = if (recordingVoiceNote) {
+                                recordingVoiceNote = false
+                                voiceNoteRecorder.stop()
+                            } else {
+                                pendingVoiceNote
+                            }
+                            if (recorded == null) {
+                                onShowSnackbar(voiceRecordFailedMsg)
+                            } else if (uiState.isStreaming || uiState.voiceNoteUploading) {
+                                pendingVoiceNote = recorded
+                                onShowSnackbar(voiceNoteBusyMsg)
+                            } else {
+                                pendingVoiceNote = null
+                                val (file, bytes) = recorded
+                                onSendVoiceNote(file.absolutePath, file.name, bytes, voiceTranscribeFailedMsg)
+                            }
+                        },
+                    )
+                }
                 ChatBar(
                     state = draftState,
                     hasMessages = messages.isNotEmpty(),
@@ -1335,7 +1430,35 @@ fun ChatScreen(
                                 } else null,
                             )
                         }
-                        else -> UserBubble(msg, isLatest = isLatest, searchHighlighted = isSearchMatch)
+                        else -> UserBubble(
+                            msg = msg,
+                            isLatest = isLatest,
+                            searchHighlighted = isSearchMatch,
+                            isPlayingAudio = msg.audioPath != null && playingAudioPath == msg.audioPath,
+                            audioTranscript = msg.audioPath?.let { uiState.audioTranscripts[it] },
+                            transcribingAudio = msg.audioPath != null && msg.audioPath in uiState.transcribingAudioPaths,
+                            onToggleAudio = msg.audioPath?.let { path ->
+                                {
+                                    if (playingAudioPath == path) {
+                                        audioNotePlayer.stop()
+                                        playingAudioPath = null
+                                    } else {
+                                        attachmentScope.launch {
+                                            val source = onResolveAudioSource(path)
+                                            if (source != null) {
+                                                playingAudioPath = path
+                                                audioNotePlayer.play(source) {
+                                                    if (playingAudioPath == path) playingAudioPath = null
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            onTranscribeAudio = msg.audioPath?.let { path ->
+                                { onTranscribeVoiceNote(path, voiceTranscribeFailedMsg) }
+                            },
+                        )
                     }
                 }
                 items(pendingApprovals, key = { it.id }) { approval ->
@@ -1445,6 +1568,10 @@ fun ChatScreen(
             onVoiceCall = {
                 sheet = ComposerSheet.None
                 onOpenVoiceLive()
+            },
+            onVoiceNote = {
+                sheet = ComposerSheet.None
+                startVoiceNoteRecording()
             },
             onExploreMore = { sheet = ComposerSheet.None; onOpenDiscover() },
             onAllAutomations = { sheet = ComposerSheet.None; onOpenAutomations() },
@@ -2328,6 +2455,11 @@ private fun UserBubble(
     msg: SavedMessage,
     isLatest: Boolean = false,
     searchHighlighted: Boolean = false,
+    isPlayingAudio: Boolean = false,
+    audioTranscript: String? = null,
+    transcribingAudio: Boolean = false,
+    onToggleAudio: (() -> Unit)? = null,
+    onTranscribeAudio: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Row(
@@ -2346,30 +2478,138 @@ private fun UserBubble(
                     else Modifier,
                 ),
         ) {
-            Row(
+            Column(
                 modifier = Modifier.padding(
                     start = spacing.s12,
                     end = spacing.smd,
                     top = spacing.smd,
                     bottom = spacing.smd,
                 ),
-                verticalAlignment = Alignment.Bottom,
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                Text(
-                    text = msg.text,
-                    style = DuaGenAITextStyles.chatBody,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Spacer(Modifier.width(spacing.xs))
+                if (msg.audioPath != null && onToggleAudio != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        IconButton(
+                            onClick = onToggleAudio,
+                            modifier = Modifier.minTouchTarget().testTag("voice_note_play_toggle"),
+                        ) {
+                            Icon(
+                                imageVector = if (isPlayingAudio) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(
+                                    if (isPlayingAudio) R.string.voice_note_pause else R.string.voice_note_play,
+                                ),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                        if (onTranscribeAudio != null && audioTranscript.isNullOrBlank()) {
+                            TextButton(
+                                onClick = onTranscribeAudio,
+                                enabled = !transcribingAudio,
+                                modifier = Modifier.minTouchTarget(),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (transcribingAudio) R.string.voice_note_transcribing else R.string.voice_note_transcribe,
+                                    ),
+                                    style = DuaGenAITextStyles.meta,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = msg.text,
+                        style = DuaGenAITextStyles.chatBody,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(spacing.xs))
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        // Decorative: every saved user message is a sent one.
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                        modifier = Modifier
+                            .padding(bottom = spacing.xxs)
+                            .size(14.dp),
+                    )
+                }
+                if (!audioTranscript.isNullOrBlank() && !msg.text.contains(audioTranscript)) {
+                    Text(
+                        text = audioTranscript,
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceNoteRecorderBar(
+    seconds: Int,
+    uploading: Boolean,
+    sendEnabled: Boolean,
+    readyToSend: Boolean,
+    onCancel: () -> Unit,
+    onSend: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val mm = seconds / 60
+    val ss = seconds % 60
+    val formatted = String.format(java.util.Locale.US, "%02d:%02d", mm, ss)
+    Surface(
+        shape = TeamilyShapes.card,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.md, vertical = spacing.xs),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.sm, vertical = spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton(
+                onClick = onCancel,
+                enabled = !uploading,
+                modifier = Modifier.minTouchTarget(),
+            ) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
-                    // Decorative: every saved user message is a sent one.
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.voice_note_cancel_cd),
+                    tint = scheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = when {
+                    uploading -> stringResource(R.string.artifacts_uploading)
+                    readyToSend -> stringResource(R.string.voice_note_ready, formatted)
+                    else -> stringResource(R.string.voice_note_recording, formatted)
+                },
+                style = DuaGenAITextStyles.rowTitle,
+                color = scheme.onSurface,
+            )
+            DuaIconButton(
+                onClick = onSend,
+                primary = true,
+                enabled = sendEnabled && !uploading,
+                contentDescription = stringResource(R.string.voice_note_send_cd),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowUpward,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-                    modifier = Modifier
-                        .padding(bottom = spacing.xxs)
-                        .size(14.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

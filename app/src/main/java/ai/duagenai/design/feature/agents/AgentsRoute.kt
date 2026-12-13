@@ -73,9 +73,16 @@ fun AgentsRoute(
             loading = uiState.allTriggersLoading,
             busy = uiState.triggerBusy,
             error = uiState.allTriggersError,
+            workflowRuns = uiState.workflowRuns,
+            workflowRunsLoading = uiState.workflowRunsLoading,
+            workflowRunsError = uiState.workflowRunsError,
+            workflowRunBusy = uiState.workflowRunBusy,
         ),
         onLoadMyAutomations = viewModel::loadAllTriggers,
         onToggleListedTrigger = viewModel::toggleListedTrigger,
         onStartTemplate = viewModel::startTemplate,
+        onLoadWorkflowRuns = viewModel::loadWorkflowRuns,
+        onCancelWorkflowRun = viewModel::cancelWorkflowRun,
+        onRetryWorkflowRun = viewModel::retryWorkflowRun,
     )
 }

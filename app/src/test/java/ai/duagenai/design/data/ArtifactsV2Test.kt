@@ -202,5 +202,57 @@ class ArtifactsV2Test {
         val error = runCatching { source(bad).fileUrl("a1") }.exceptionOrNull()
         assertTrue("expected ApiError, got $error", error is ApiError)
     }
+
+    @Test
+    fun `parseSignedFileUpload, parseTranscribedAudio, and mime mapping validate Phase 2A contracts`() {
+        val signed = parseSignedFileUpload(
+            """{"path":"u1/123-notes.pdf","uploadUrl":"https://proj.supabase.co/signed?t=1","headers":{"x-upsert":"true"},"kind":"document","mimeType":"application/pdf","maxBytes":52428800}""",
+        )
+        assertEquals("u1/123-notes.pdf", signed.path)
+        assertEquals("https://proj.supabase.co/signed?t=1", signed.uploadUrl)
+        assertEquals(mapOf("x-upsert" to "true"), signed.headers)
+        assertEquals("document", signed.kind)
+        assertEquals("application/pdf", signed.mimeType)
+        assertEquals(52_428_800L, signed.maxBytes)
+
+        val nonHttps = runCatching {
+            parseSignedFileUpload("""{"path":"u1/f.pdf","uploadUrl":"http://proj.supabase.co/bad"}""")
+        }.exceptionOrNull()
+        assertTrue(nonHttps is ApiError)
+
+        assertEquals("Hello world", parseTranscribedAudio("""{"transcript":"  Hello world ","provider":"gemini"}"""))
+        assertEquals("Spreadsheet" to "data", artifactTypeAndKindFromMime("text/csv", "budget.csv"))
+        assertEquals("Document" to "document", artifactTypeAndKindFromMime("application/pdf", "spec.pdf"))
+        assertEquals("Audio" to "other", artifactTypeAndKindFromMime("audio/mp4", "voice.m4a"))
+    }
+
+    @Test
+    fun `RemoteFilesDataSource signs upload, uploads bytes to signed URL, and transcribes audio`() = runBlocking {
+        var putCall: Triple<String, Map<String, String>, Int>? = null
+        val server = FakeServer { call ->
+            when {
+                call.url.endsWith("/api/files/sign") ->
+                    """{"path":"u1/voice.m4a","uploadUrl":"https://proj.supabase.co/upload","headers":{"content-type":"audio/mp4"},"kind":"audio","mimeType":"audio/mp4"}"""
+                call.url.endsWith("/api/files/transcribe") ->
+                    """{"transcript":"Assalamu alaikum","provider":"gemini"}"""
+                else -> """{}"""
+            }
+        }
+        val files = RemoteFilesDataSource(
+            client = JsonHttpClient(transport = server, tokenProvider = TokenStore.provider),
+            putUploader = { url, headers, bytes -> putCall = Triple(url, headers, bytes.size) },
+        )
+        val signed = files.signUpload("voice.m4a", "audio/mp4", 4L)
+        files.uploadSignedBytes(signed.uploadUrl, signed.headers, byteArrayOf(1, 2, 3, 4))
+        val transcript = files.transcribeAudio(signed.path, "voice.m4a", "audio/mp4", 4L)
+
+        assertEquals(Triple("https://proj.supabase.co/upload", mapOf("content-type" to "audio/mp4"), 4), putCall)
+        assertEquals("Assalamu alaikum", transcript)
+        val transcribePayload = JSONObject(server.calls.last().body!!)
+        assertEquals("u1/voice.m4a", transcribePayload.getString("path"))
+        assertEquals("voice.m4a", transcribePayload.getString("name"))
+        assertEquals("audio/mp4", transcribePayload.getString("mimeType"))
+        assertEquals(4L, transcribePayload.getLong("size"))
+    }
 }
 

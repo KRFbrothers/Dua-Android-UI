@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -548,7 +549,9 @@ object TokenStore {
                 setToken(saved)
                 if (refreshToken == null) refreshToken = EncryptedTokenStore.readRefreshToken(context)
             }
-            _session.collect { persistence.write(it) }
+            _session.collectLatest {
+                if (normalizeToken(it) == _session.value) persistence.write(it)
+            }
         }
     }
 

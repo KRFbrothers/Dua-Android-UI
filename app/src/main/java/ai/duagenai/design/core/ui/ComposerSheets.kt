@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Notifications
@@ -169,6 +170,7 @@ fun QuickActionSheet(
     onCamera: () -> Unit = onDismiss,
     onVideos: () -> Unit = onDismiss,
     onVoiceCall: () -> Unit = onDismiss,
+    onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
     onExploreMore: () -> Unit = onDismiss,
@@ -192,6 +194,7 @@ fun QuickActionSheet(
             onCamera = onCamera,
             onVideos = onVideos,
             onVoiceCall = onVoiceCall,
+            onVoiceNote = onVoiceNote,
             onAutomate = onAutomate,
             onContext = onContext,
             onExploreMore = onExploreMore,
@@ -214,6 +217,7 @@ fun ComposerPlusSheet(
     onCamera: () -> Unit = onDismiss,
     onVideos: () -> Unit = onDismiss,
     onVoiceCall: () -> Unit = onDismiss,
+    onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
     onExploreMore: () -> Unit = onDismiss,
@@ -228,6 +232,7 @@ fun ComposerPlusSheet(
     onCamera = onCamera,
     onVideos = onVideos,
     onVoiceCall = onVoiceCall,
+    onVoiceNote = onVoiceNote,
     onAutomate = onAutomate,
     onContext = onContext,
     onExploreMore = onExploreMore,
@@ -246,6 +251,7 @@ fun QuickActionsSheet(
     onCamera: () -> Unit = onDismiss,
     onVideos: () -> Unit = onDismiss,
     onVoiceCall: () -> Unit = onDismiss,
+    onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
     onExploreMore: () -> Unit = onDismiss,
@@ -260,6 +266,7 @@ fun QuickActionsSheet(
     onCamera = onCamera,
     onVideos = onVideos,
     onVoiceCall = onVoiceCall,
+    onVoiceNote = onVoiceNote,
     onAutomate = onAutomate,
     onContext = onContext,
     onExploreMore = onExploreMore,
@@ -278,6 +285,7 @@ fun QuickActionSheetContent(
     onCamera: () -> Unit = onDismiss,
     onVideos: () -> Unit = onDismiss,
     onVoiceCall: () -> Unit = onDismiss,
+    onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
     onExploreMore: () -> Unit = onDismiss,
@@ -413,7 +421,12 @@ fun QuickActionSheetContent(
                         onClick = onVoiceCall,
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.weight(1f))
+                    QuickActionRowItem(
+                        icon = Icons.Outlined.Mic,
+                        label = stringResource(R.string.quick_actions_voice_note),
+                        onClick = onVoiceNote,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
 
                 DuaDivider(modifier = Modifier.padding(vertical = 16.dp))

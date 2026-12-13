@@ -30,6 +30,8 @@ data class ArtifactsUiState(
     val seenIds: Set<String> = emptySet(),
     /** Dock Space dot: a loaded artifact the user has not yet looked at. */
     val hasUnreadSpace: Boolean = false,
+    /** True while a Space file upload is in progress. */
+    val isUploading: Boolean = false,
 )
 
 sealed interface ArtifactsUiEvent {

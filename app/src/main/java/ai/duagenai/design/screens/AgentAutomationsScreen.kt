@@ -35,6 +35,7 @@ import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.data.WorkflowExecutionItem
 import ai.duagenai.design.feature.agents.AutomationsNotice
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -375,6 +376,10 @@ data class MyAutomationsUi(
     val loading: Boolean = false,
     val busy: Boolean = false,
     val error: String? = null,
+    val workflowRuns: List<WorkflowExecutionItem>? = null,
+    val workflowRunsLoading: Boolean = false,
+    val workflowRunsError: String? = null,
+    val workflowRunBusy: Boolean = false,
 )
 
 /** A fixed starter template on the Work or Life chip: glyph, title and the prompt it starts. */
@@ -411,10 +416,16 @@ internal fun AutomationsTabContent(
     onToggle: (AgentTriggerItem) -> Unit,
     onStartTemplate: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onLoadWorkflowRuns: () -> Unit = {},
+    onCancelWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
+    onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var segment by rememberSaveable { mutableStateOf(AutomationsSegment.Mine) }
     LaunchedEffect(agents) { onLoad() }
+    LaunchedEffect(segment) {
+        if (segment == AutomationsSegment.History) onLoadWorkflowRuns()
+    }
     LazyColumn(
         modifier = modifier.testTag("automations_tab"),
         contentPadding = contentPadding,
@@ -473,11 +484,56 @@ internal fun AutomationsTabContent(
                     )
                 }
             }
+            AutomationsSegment.History -> {
+                val needle = query.trim()
+                val shownRuns = state.workflowRuns?.filter {
+                    needle.isEmpty() ||
+                        it.title.contains(needle, ignoreCase = true) ||
+                        it.status.contains(needle, ignoreCase = true)
+                }
+                when {
+                    state.workflowRunsError != null -> item(key = "wf_error") {
+                        ListErrorState(
+                            message = state.workflowRunsError,
+                            onRetry = onLoadWorkflowRuns,
+                            retryable = true,
+                            onSignIn = {},
+                            retryContentDescription = stringResource(R.string.automations_runs_retry_cd),
+                            signInContentDescription = stringResource(R.string.automations_runs_retry_cd),
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "workflow_runs_error",
+                        )
+                    }
+                    shownRuns == null || state.workflowRunsLoading -> item(key = "wf_loading") {
+                        ListLoadingState(
+                            contentDescription = stringResource(R.string.automation_loading),
+                            modifier = Modifier.fillMaxWidth().padding(spacing.lg),
+                            testTag = "workflow_runs_loading",
+                        )
+                    }
+                    shownRuns.isEmpty() -> item(key = "wf_empty") {
+                        Text(
+                            text = stringResource(R.string.automations_runs_empty),
+                            style = DuaGenAITextStyles.cardBody,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.smd),
+                        )
+                    }
+                    else -> items(shownRuns, key = { it.id }) { run ->
+                        WorkflowRunRow(
+                            run = run,
+                            busy = state.workflowRunBusy,
+                            onCancel = { onCancelWorkflowRun(run) },
+                            onRetry = { onRetryWorkflowRun(run) },
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/** The My Automations / Work / Life chips: the active one on `navSelected`. */
+/** The My Automations / Work / Life / Runs chips: the active one on `navSelected`. */
 @Composable
 private fun AutomationsSegments(selected: AutomationsSegment, onSelect: (AutomationsSegment) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
@@ -493,6 +549,7 @@ private fun AutomationsSegments(selected: AutomationsSegment, onSelect: (Automat
                         AutomationsSegment.Mine -> R.string.automations_seg_mine
                         AutomationsSegment.Work -> R.string.automations_seg_work
                         AutomationsSegment.Life -> R.string.automations_seg_life
+                        AutomationsSegment.History -> R.string.automations_seg_history
                     },
                 ),
                 selected = option == selected,
@@ -571,6 +628,25 @@ private fun MyAutomationRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val nextRun = if (trigger.enabled) nextRunSummary(trigger.cronExpr) else null
+                if (nextRun != null) {
+                    Text(
+                        text = stringResource(R.string.automations_next_run, nextRun),
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                trigger.lastRunAt?.let { lastRun ->
+                    Text(
+                        text = stringResource(R.string.automations_last_run, lastRun.take(16).replace('T', ' ')),
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             DuaSwitch(
                 checked = trigger.enabled,
@@ -630,5 +706,95 @@ private fun AutomationTemplateRow(template: AutomationTemplate, onPick: (prompt:
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun WorkflowRunRow(
+    run: WorkflowExecutionItem,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val status = run.status.lowercase()
+    val canCancel = status in setOf("queued", "running", "waiting")
+    val canRetry = status in setOf("failed", "cancelled", "stopped", "timed_out")
+    DuaCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("workflow_run_${run.id}"),
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.s14),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = run.title,
+                    style = DuaGenAITextStyles.cardTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = run.status,
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            run.error?.let { err ->
+                Text(
+                    text = err,
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (canCancel || canRetry) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    if (canCancel) {
+                        TextButton(
+                            onClick = onCancel,
+                            enabled = !busy,
+                            modifier = Modifier.minTouchTarget(),
+                        ) {
+                            Text(stringResource(R.string.automations_run_cancel), style = DuaGenAITextStyles.button)
+                        }
+                    }
+                    if (canRetry) {
+                        DuaButton(
+                            onClick = onRetry,
+                            enabled = !busy,
+                            modifier = Modifier.minTouchTarget(),
+                        ) {
+                            Text(stringResource(R.string.automations_run_retry), style = DuaGenAITextStyles.button)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Computes a compact next-run label from a 5-field cron expression (`min hour dom mon dow`). */
+internal fun nextRunSummary(cronExpr: String?): String? {
+    val parts = cronExpr?.trim()?.split(Regex("\\s+")) ?: return null
+    if (parts.size != 5) return null
+    if (parts[2] != "*" || parts[3] != "*" || parts[4] != "*") return null
+    val min = parts[0].toIntOrNull()
+    val hour = parts[1].toIntOrNull()
+    return when {
+        parts[0] == "0" && parts[1] == "*" -> "Next hour (:00)"
+        parts[0].startsWith("*/") && parts[1] == "*" -> "Every ${parts[0].drop(2)}m"
+        min != null && hour != null && hour in 0..23 && min in 0..59 ->
+            String.format(java.util.Locale.US, "%02d:%02d IST", hour, min)
+        else -> null
     }
 }

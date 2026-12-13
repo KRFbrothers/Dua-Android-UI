@@ -2047,6 +2047,90 @@ class RemoteTasksDataSource(
     }
 }
 
+/** One workflow execution from `GET /api/workflow-executions`. */
+data class WorkflowExecutionItem(
+    val id: String,
+    val workflowId: String,
+    val title: String,
+    val status: String,
+    val attempt: Int = 1,
+    val cancelRequested: Boolean = false,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+    val finishedAt: String? = null,
+    val error: String? = null,
+)
+
+internal fun parseWorkflowExecutionObject(obj: JSONObject): WorkflowExecutionItem? {
+    val id = obj.optString("id", "").trim()
+    if (id.isEmpty()) return null
+    val rawTitle = obj.optString("title", "").trim()
+    val wfId = obj.optString("workflowId", obj.optString("workflow_id", "")).trim()
+    return WorkflowExecutionItem(
+        id = id,
+        workflowId = wfId,
+        title = rawTitle.ifBlank { wfId.ifBlank { "Workflow run" } },
+        status = obj.optString("status", "queued").trim().ifBlank { "queued" },
+        attempt = obj.optInt("attempt", 1).coerceAtLeast(1),
+        cancelRequested = obj.optBoolean("cancelRequested", obj.optBoolean("cancel_requested", false)),
+        createdAt = obj.optString("createdAt", obj.optString("created_at", "")).trim(),
+        updatedAt = obj.optString("updatedAt", obj.optString("updated_at", "")).trim(),
+        finishedAt = obj.optString("finishedAt", obj.optString("finished_at", ""))
+            .takeIf { it.isNotBlank() && it != "null" },
+        error = obj.optString("error", "").takeIf { it.isNotBlank() && it != "null" },
+    )
+}
+
+/** Parses `GET /api/workflow-executions` `{ "runs": [...] }`. */
+fun parseWorkflowExecutions(body: String): List<WorkflowExecutionItem> {
+    val arr = runCatching { JSONObject(body.trim()).optJSONArray("runs") }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("Workflows")
+    val out = ArrayList<WorkflowExecutionItem>(arr.length())
+    for (i in 0 until arr.length()) {
+        arr.optJSONObject(i)?.let(::parseWorkflowExecutionObject)?.let { out += it }
+    }
+    return out
+}
+
+/** Parses `{ "run": { ... } }` from workflow execution control routes. */
+fun parseSingleWorkflowExecution(body: String): WorkflowExecutionItem? = runCatching {
+    val root = JSONObject(body.trim())
+    parseWorkflowExecutionObject(root.optJSONObject("run") ?: root)
+}.getOrNull()
+
+/** Client for `/api/workflow-executions` list, cancel, and retry routes. */
+class RemoteWorkflowsDataSource(
+    private val client: JsonHttpClient = HttpClientProvider.client,
+) {
+    suspend fun fetchExecutions(workflowId: String? = null): List<WorkflowExecutionItem> =
+        withContext(Dispatchers.IO) {
+            val suffix = workflowId?.takeIf { it.isNotBlank() }?.let { "?workflowId=${encodePathSegment(it)}" }.orEmpty()
+            val body = client.requestOrThrow("GET", ApiConfig.url("/api/workflow-executions$suffix"), label = "Workflows")
+            parseWorkflowExecutions(body)
+        }
+
+    suspend fun cancel(runId: String, expectedAttempt: Int): WorkflowExecutionItem =
+        control(runId, "cancel", expectedAttempt, "Cancel workflow")
+
+    suspend fun retry(runId: String, expectedAttempt: Int): WorkflowExecutionItem =
+        control(runId, "retry", expectedAttempt, "Retry workflow")
+
+    private suspend fun control(
+        runId: String,
+        action: String,
+        expectedAttempt: Int,
+        label: String,
+    ): WorkflowExecutionItem = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "POST",
+            ApiConfig.url("/api/workflow-executions/${encodePathSegment(runId)}/$action"),
+            body = JSONObject().put("expectedAttempt", expectedAttempt.coerceAtLeast(1)).toString(),
+            label = label,
+        )
+        parseSingleWorkflowExecution(body) ?: throw ApiError.forMalformedResponse(label)
+    }
+}
+
 data class BackendConfig(
     val realtimeEnabled: Boolean = false,
     val passwordResetEnabled: Boolean = true,
