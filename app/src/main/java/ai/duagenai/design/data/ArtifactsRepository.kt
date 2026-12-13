@@ -881,7 +881,7 @@ class RemoteFilesDataSource(
                     throw ApiError(status = code, retryable = code >= 500, userMessage = "An error occurred while uploading the file.")
                 }
             } catch (e: IOException) {
-                throw ApiError.forNetworkFailure("File upload", timedOut = false)
+                throw ApiError.forNetworkFailure("File upload")
             } finally {
                 conn.disconnect()
             }
