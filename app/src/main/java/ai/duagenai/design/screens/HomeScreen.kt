@@ -307,6 +307,8 @@ fun HomeScreen(
     onOpenMake: () -> Unit = {},
     onOpenCode: () -> Unit = {},
     onOpenComputers: () -> Unit = {},
+    /** The time line on the Morning brief card. Demo (signed out) keeps the canvas copy. */
+    morningBrief: MorningBriefTime = MorningBriefTime.Demo,
     @Suppress("UNUSED_PARAMETER")
     onNewThread: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
@@ -427,6 +429,7 @@ fun HomeScreen(
                         onOpenMake = onOpenMake,
                         onOpenCode = onOpenCode,
                         onOpenComputers = onOpenComputers,
+                        morningBrief = morningBrief,
                         modifier = Modifier.fillMaxSize(),
                     )
                     HomeBottomNav(
@@ -627,6 +630,7 @@ private fun DuaHomeFeed(
     onOpenMake: () -> Unit,
     onOpenCode: () -> Unit,
     onOpenComputers: () -> Unit,
+    morningBrief: MorningBriefTime,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -650,6 +654,7 @@ private fun DuaHomeFeed(
             onOpenCode = onOpenCode,
             onStartMyDay = onStartMyDay,
             onReplyToDua = onReplyToDua,
+            morningBrief = morningBrief,
         )
         DuaHomeSectionHeader(title = stringResource(R.string.dua_home_jump_back_in))
         DuaJumpBackInGrid(
@@ -732,6 +737,7 @@ private fun DuaMorningBriefCard(
     onOpenCode: () -> Unit,
     onStartMyDay: () -> Unit,
     onReplyToDua: () -> Unit,
+    morningBrief: MorningBriefTime,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -781,7 +787,13 @@ private fun DuaMorningBriefCard(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = stringResource(R.string.dua_home_brief_subtitle),
+                        text = when (morningBrief) {
+                            MorningBriefTime.Demo -> stringResource(R.string.dua_home_brief_subtitle)
+                            MorningBriefTime.Unknown -> stringResource(R.string.dua_home_brief_subtitle_unknown)
+                            MorningBriefTime.NotScheduled -> stringResource(R.string.dua_home_brief_subtitle_none)
+                            is MorningBriefTime.At -> stringResource(R.string.dua_home_brief_subtitle_at, briefWhenText(morningBrief.trigger))
+                        },
+                        modifier = Modifier.testTag("dua_home_brief_time"),
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                     )
