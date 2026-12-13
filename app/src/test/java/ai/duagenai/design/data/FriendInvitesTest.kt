@@ -210,10 +210,11 @@ class FriendInvitesTest {
     @Test
     fun `updateProfile sends extended fields and savePhoneNumber puts phone`() = runBlocking {
         val server = FakeServer { call ->
-            if (call.url.endsWith("/api/account/profile")) {
-                """{"user":{"id":"u-1","displayName":"Dua","location":"Delhi","gender":"Male","tags":["ai","mobile"]}}"""
-            } else {
-                """{"ok":true,"phoneNumber":"+911234567890"}"""
+            when {
+                call.url.endsWith("/api/account/session") -> """{"user":{"id":"u-1"}}"""
+                call.url.endsWith("/api/account/profile") -> """{"user":{"id":"u-1","displayName":"Dua","location":"Delhi","gender":"Male","tags":["ai","mobile"]}}"""
+                call.url.endsWith("/api/account/phone") -> """{"user":{"id":"u-1","phoneNumber":"+911234567890"}}"""
+                else -> """{"ok":true}"""
             }
         }
         val account = RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = { "tok" }))
@@ -226,11 +227,11 @@ class FriendInvitesTest {
         assertEquals("Delhi", profile.location)
         assertEquals("Male", profile.gender)
         assertEquals(listOf("ai", "mobile"), profile.tags)
-        assertEquals("PUT", server.calls[0].method)
+        assertTrue(server.calls.any { it.method == "PUT" && it.url.endsWith("/api/account/profile") })
 
         val phone = account.savePhoneNumber("+911234567890")
         assertEquals("+911234567890", phone)
-        assertTrue(server.calls[1].url.endsWith("/api/account/phone"))
+        assertTrue(server.calls.any { it.method == "PUT" && it.url.endsWith("/api/account/phone") })
     }
 
     @Test

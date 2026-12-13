@@ -1147,12 +1147,11 @@ class ChatViewModelTest {
     fun `refreshFromRealtime syncs remote messages and pinned flags`() = runTest(dispatcher) {
         val convId = "11111111-1111-4111-8111-111111111114"
         val convSource = InMemoryConversationsDataSource()
-        val posted = convSource.postConversationMessage(convId, "Live update")
-        convSource.pinMessage(convId, posted.serverId!!, true)
+        val initial = convSource.postConversationMessage(convId, "Initial")
         val factory = viewModelFactory {
             initializer {
                 ChatViewModel(
-                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
                     transcriptStore = ChatTranscriptStore(),
                     strings = strings,
                     conversationsSource = convSource,
@@ -1163,12 +1162,17 @@ class ChatViewModelTest {
             }
         }
         val vm = ViewModelProvider(viewModelStore, factory)["vm-rt-${created++}", ChatViewModel::class.java]
+        vm.start(emptySet())
         advanceUntilIdle()
 
+        val posted = convSource.postConversationMessage(convId, "Live update")
+        convSource.pinMessage(convId, posted.serverId!!, true)
         vm.refreshFromRealtime(convId)
         advanceUntilIdle()
 
-        assertEquals(listOf("Live update"), vm.uiState.value.messages.map { it.text })
+        assertEquals(listOf("Initial", "Live update"), vm.uiState.value.messages.map { it.text })
         assertEquals(listOf(posted.serverId), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+        assertFalse(vm.uiState.value.messages.first { it.serverId == initial.serverId }.pinned)
+        assertTrue(vm.uiState.value.messages.first { it.serverId == posted.serverId }.pinned)
     }
 }

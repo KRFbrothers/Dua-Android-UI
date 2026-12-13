@@ -1181,7 +1181,7 @@ class ChatViewModel(
                 val pins = runCatching {
                     withContext(ioDispatcher) { conversations().fetchPinnedMessages(convId) }
                 }.getOrNull()
-                transcriptStore.mergeServerMessageIds(chatId, remote)
+                transcriptStore.mergeRealtimeMessages(chatId, remote)
                 if (pins != null) {
                     val pinIds = pins.mapNotNull { it.serverId }.toSet()
                     remote.forEach { r ->

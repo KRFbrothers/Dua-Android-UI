@@ -151,6 +151,22 @@ class ChatTranscriptStore : ViewModel() {
         }
     }
 
+    /** Syncs fresh server messages from Supabase Realtime into [chatId], appending new server rows. */
+    fun mergeRealtimeMessages(chatId: String, fetched: List<SavedMessage>) {
+        if (fetched.isEmpty()) return
+        mergeServerMessageIds(chatId, fetched)
+        _threads.update { current ->
+            val existing = current[chatId].orEmpty()
+            if (existing.isEmpty()) return@update current + (chatId to fetched)
+            val seenIds = existing.mapNotNull { it.serverId }.toSet()
+            val additions = fetched.filter { msg ->
+                val id = msg.serverId
+                !id.isNullOrBlank() && id !in seenIds
+            }
+            if (additions.isEmpty()) current else current + (chatId to (existing + additions))
+        }
+    }
+
     /** Appends one message to [chatId]. */
     fun append(chatId: String, message: SavedMessage) {
         _threads.update { current ->

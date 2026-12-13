@@ -2299,6 +2299,7 @@ fun parseAccountSession(body: String): AccountSessionSnapshot = runCatching {
  */
 class RemoteAccountDataSource(
     private val client: JsonHttpClient = HttpClientProvider.client,
+    private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
 ) {
 
     /**
@@ -2393,7 +2394,7 @@ class RemoteAccountDataSource(
         updateProfile(displayName = name).displayName.ifBlank { name.trim() }
 
     /** Reads full session snapshot including extended profile metadata and Realtime config. */
-    suspend fun fetchSessionSnapshot(): AccountSessionSnapshot = withContext(Dispatchers.IO) {
+    suspend fun fetchSessionSnapshot(): AccountSessionSnapshot = withContext(ioDispatcher) {
         val body = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Session")
         parseAccountSession(body)
     }
@@ -2408,7 +2409,7 @@ class RemoteAccountDataSource(
         gender: String? = null,
         tags: List<String>? = null,
         avatarUrl: String? = null,
-    ): AccountProfile = withContext(Dispatchers.IO) {
+    ): AccountProfile = withContext(ioDispatcher) {
         val session = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Profile")
         val accountId = runCatching { JSONObject(session).optJSONObject("user")?.optString("id") }
             .getOrNull()?.trim().orEmpty()
@@ -2430,7 +2431,7 @@ class RemoteAccountDataSource(
     }
 
     /** Saves phone number via `PUT /api/account/phone` (empty clears). */
-    suspend fun savePhoneNumber(phone: String): String = withContext(Dispatchers.IO) {
+    suspend fun savePhoneNumber(phone: String): String = withContext(ioDispatcher) {
         val session = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Phone")
         val accountId = runCatching { JSONObject(session).optJSONObject("user")?.optString("id") }
             .getOrNull()?.trim().orEmpty()
