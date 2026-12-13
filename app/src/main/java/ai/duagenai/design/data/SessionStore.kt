@@ -346,6 +346,7 @@ object TokenStore {
     private var appContext: Context? = null
 
     private val refreshLock = Any()
+    internal val persistenceWriteLock = Any()
 
     /**
      * The current token as observable state.
@@ -409,14 +410,16 @@ object TokenStore {
     fun saveEncryptedToken(context: Context, value: String?): String? {
         appContext = context.applicationContext
         val normalized = normalizeToken(value)
-        EncryptedTokenStore.saveToken(context, normalized)
-        if (normalized == null) {
-            refreshToken = null
-        } else {
-            // Sign-in put the refresh token in memory first ([rememberRefreshToken]).
-            EncryptedTokenStore.saveRefreshToken(context, refreshToken)
+        synchronized(persistenceWriteLock) {
+            EncryptedTokenStore.saveToken(context, normalized)
+            if (normalized == null) {
+                refreshToken = null
+            } else {
+                // Sign-in put the refresh token in memory first ([rememberRefreshToken]).
+                EncryptedTokenStore.saveRefreshToken(context, refreshToken)
+            }
+            _session.value = normalized
         }
-        _session.value = normalized
         return normalized
     }
 
@@ -493,9 +496,11 @@ object TokenStore {
 
     /** Clears the token from both [EncryptedSharedPreferences] and in-memory state. */
     fun clearEncryptedToken(context: Context) {
-        EncryptedTokenStore.clearToken(context)
-        refreshToken = null
-        _session.value = null
+        synchronized(persistenceWriteLock) {
+            EncryptedTokenStore.clearToken(context)
+            refreshToken = null
+            _session.value = null
+        }
     }
 
     /** Signs out: clears the token, so every request goes back to anonymous. */
@@ -548,7 +553,7 @@ object TokenStore {
                 setToken(saved)
                 if (refreshToken == null) refreshToken = EncryptedTokenStore.readRefreshToken(context)
             }
-            _session.collect { persistence.write(it) }
+            _session.collect { persistence.writeForSession(it) { _session.value } }
         }
     }
 
@@ -619,6 +624,20 @@ internal class SessionPersistence private constructor(
      * plain-text copy is removed instead — keeping it would make the
      * encryption pointless.
      */
+    suspend fun writeForSession(token: String?, currentSession: () -> String?) = ioMutex.withLock {
+        val normalized = TokenStore.normalizeToken(token)
+        val shouldPersistFallback = synchronized(TokenStore.persistenceWriteLock) {
+            if (normalized != currentSession()) return@withLock
+            EncryptedTokenStore.saveToken(appContext, normalized)
+            normalized == null || EncryptedTokenStore.isEncrypted(appContext)
+        }
+        if (shouldPersistFallback) {
+            store.edit { prefs -> prefs.remove(tokenKey) }
+        } else if (normalized != null) {
+            store.edit { prefs -> prefs[tokenKey] = normalized }
+        }
+    }
+
     suspend fun write(token: String?) = ioMutex.withLock {
         val normalized = TokenStore.normalizeToken(token)
         EncryptedTokenStore.saveToken(appContext, normalized)

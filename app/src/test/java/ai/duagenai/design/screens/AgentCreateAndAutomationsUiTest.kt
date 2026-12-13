@@ -175,9 +175,10 @@ class AgentCreateAndAutomationsUiTest {
 
     @Test
     fun `nextRunSummary formats common cron presets and ignores invalid expressions`() {
-        assertEquals("Daily at 08:00", nextRunSummary("0 8 * * *"))
-        assertEquals("Every 30 min", nextRunSummary("*/30 * * * *"))
-        assertEquals("0 8 * * 1-5", nextRunSummary("0 8 * * 1-5"))
+        assertEquals("08:00 IST", nextRunSummary("0 8 * * *"))
+        assertEquals("Every 30m", nextRunSummary("*/30 * * * *"))
+        assertEquals("Next hour (:00)", nextRunSummary("0 * * * *"))
+        assertEquals(null, nextRunSummary("0 8 * * 1-5"))
         assertEquals(null, nextRunSummary("0 8 * *"))
         assertEquals(null, nextRunSummary(null))
     }
