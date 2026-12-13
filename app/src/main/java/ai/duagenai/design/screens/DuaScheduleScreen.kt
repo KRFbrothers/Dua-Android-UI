@@ -121,6 +121,39 @@ fun formatClock12(hour: Int, minute: Int): String {
     return "%d:%02d %s".format(java.util.Locale.US, h12, minute, suffix)
 }
 
+/** What the home Morning brief card says about its time. */
+sealed interface MorningBriefTime {
+    /** Signed out: the canvas demo time. */
+    data object Demo : MorningBriefTime
+    /** Signed in, still loading or the load failed: no time shown. */
+    data object Unknown : MorningBriefTime
+    /** Signed in, Dua AI has no schedule that reads as a brief. */
+    data object NotScheduled : MorningBriefTime
+    data class At(val trigger: AgentTriggerItem) : MorningBriefTime
+}
+
+/**
+ * The schedule that stands for the Morning brief: an enabled Dua AI schedule whose
+ * prompt says "brief", or else the earliest enabled every-day schedule. Null when none.
+ */
+fun pickMorningBrief(triggers: List<AgentTriggerItem>): AgentTriggerItem? {
+    val enabled = triggers.filter { it.enabled }
+    fun dailyMinute(t: AgentTriggerItem): Int? =
+        (describeCron(t.cronExpr) as? CronSummary.Daily)?.let { it.hour * 60 + it.minute }
+    enabled.filter { it.prompt.contains("brief", ignoreCase = true) }
+        .minByOrNull { dailyMinute(it) ?: Int.MAX_VALUE }
+        ?.let { return it }
+    return enabled.filter { dailyMinute(it) != null }.minByOrNull { dailyMinute(it)!! }
+}
+
+/** "11:00 AM" for an every-day schedule, else the same words the Schedule screen uses. */
+@Composable
+internal fun briefWhenText(trigger: AgentTriggerItem): String =
+    when (val summary = describeCron(trigger.cronExpr)) {
+        is CronSummary.Daily -> formatClock12(summary.hour, summary.minute)
+        else -> cronSummaryText(trigger.cronExpr)
+    }
+
 @Composable
 private fun cronSummaryText(expr: String?): String = when (val summary = describeCron(expr)) {
     null -> stringResource(R.string.schedule_when_none)

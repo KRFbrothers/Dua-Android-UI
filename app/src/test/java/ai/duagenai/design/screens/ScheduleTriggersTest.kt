@@ -5,6 +5,7 @@ import ai.duagenai.design.data.AgentTriggerItem
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -137,5 +138,35 @@ class ScheduleTriggersTest {
         waitForText("Network down")
         compose.onNodeWithText("Try again").performClick()
         waitForText("Morning brief")
+    }
+    @Test
+    fun `the Morning brief is the brief schedule, else the earliest daily one`() {
+        val weekly = AgentTriggerItem("w", "dua-ai", cronExpr = "0 18 * * 5", prompt = "Weekly summary")
+        val daily9 = AgentTriggerItem("d9", "dua-ai", cronExpr = "0 9 * * *", prompt = "Check backups")
+        val daily7off = AgentTriggerItem("d7", "dua-ai", cronExpr = "0 7 * * *", prompt = "Early", enabled = false)
+        assertEquals("t1", pickMorningBrief(listOf(weekly, daily9, brief))?.id)
+        assertEquals("d9", pickMorningBrief(listOf(weekly, daily7off, daily9))?.id)
+        assertNull(pickMorningBrief(listOf(weekly, daily7off)))
+        assertNull(pickMorningBrief(emptyList()))
+    }
+
+    @Test
+    fun `the home card shows the real brief time`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, morningBrief = MorningBriefTime.At(brief))
+            }
+        }
+        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
+    }
+
+    @Test
+    fun `the home card says when no brief is scheduled`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, morningBrief = MorningBriefTime.NotScheduled)
+            }
+        }
+        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 Not scheduled yet")
     }
 }

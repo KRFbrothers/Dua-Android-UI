@@ -1,11 +1,19 @@
 package ai.duagenai.design.feature.home
 
+import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.screens.MorningBriefTime
+import ai.duagenai.design.screens.pickMorningBrief
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
 
 /**
  * Home destination: collects [HomeViewModel.uiState] and renders [HomeScreen].
@@ -41,8 +49,25 @@ fun HomeRoute(
     userPhotoPath: String? = null,
     userName: String = "",
     onSignIn: () -> Unit = {},
+    /** Signed in: reads Dua AI's schedules for the Morning brief time. Null (signed out) keeps the demo time. */
+    loadBriefTriggers: (suspend () -> List<AgentTriggerItem>)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val signedIn = loadBriefTriggers != null
+    var morningBrief by remember(signedIn) {
+        mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.Demo)
+    }
+    if (loadBriefTriggers != null) {
+        LaunchedEffect(signedIn) {
+            morningBrief = try {
+                pickMorningBrief(loadBriefTriggers())?.let { MorningBriefTime.At(it) } ?: MorningBriefTime.NotScheduled
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                MorningBriefTime.Unknown
+            }
+        }
+    }
     HomeScreen(
         modifier = modifier,
         onOpenDrawer = onOpenDrawer,
@@ -61,6 +86,7 @@ fun HomeRoute(
         onOpenMake = onOpenMake,
         onOpenCode = onOpenCode,
         onOpenComputers = onOpenComputers,
+        morningBrief = morningBrief,
         onNewThread = onNewThread,
         onCreateAgent = onCreateAgent,
         onNewGroup = onNewGroup,

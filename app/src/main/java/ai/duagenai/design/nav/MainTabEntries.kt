@@ -79,7 +79,14 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+        // Signed in: the Morning brief card reads its time from Dua AI's schedules. Signed out: demo time, no call.
+        val homeSessionToken by TokenStore.session.collectAsStateWithLifecycle()
         HomeRoute(
+            loadBriefTriggers = if (homeSessionToken != null) {
+                { agentsRepository.fetchTriggers(OFFICIAL_AGENT_ID) }
+            } else {
+                null
+            },
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
