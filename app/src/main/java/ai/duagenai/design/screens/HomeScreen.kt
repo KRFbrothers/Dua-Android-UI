@@ -282,7 +282,7 @@ fun HomeScreen(
     /** Kept for backward compatibility; Me opens from the Sidebar footer. */
     @Suppress("UNUSED_PARAMETER")
     onOpenMe: () -> Unit = {},
-    /** The top bar's right button in Agent mode (the plus) — starts a new chat. */
+    /** Empty Chats list: "Start a chat" opens a new Dua thread. */
     onNewChat: () -> Unit = {},
     /** Bottom navigation. Only Chats / Managed / Discover have screens. */
     onSelectTab: (HomeTab) -> Unit = {},
@@ -315,8 +315,6 @@ fun HomeScreen(
     morningBrief: MorningBriefTime = MorningBriefTime.Demo,
     /** The rows on the Today card. Demo (signed out) keeps the canvas copy. */
     today: TodaySchedule = TodaySchedule.Demo,
-    @Suppress("UNUSED_PARAMETER")
-    onNewThread: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -1852,7 +1850,7 @@ private fun AgentHomeList(
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     onTogglePinConversation: (ConversationItem) -> Unit = {},
     onRequestDeleteConversation: (ConversationItem) -> Unit = {},
-    /** The empty state's "Start a chat" button. Same action as the header's "+". */
+    /** The empty state's "Start a chat" button. Opens a new Dua thread. */
     onStartChat: () -> Unit = {},
     onRetry: () -> Unit = {},
     onSignIn: () -> Unit = {},

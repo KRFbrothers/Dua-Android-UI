@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -570,10 +572,12 @@ private fun AgentAppBar(
     titleColor: Color = c.ink,
     trailing: (@Composable BoxScope.() -> Unit)? = null,
 ) {
+    val backCd = stringResource(R.string.back)
+    val closeCd = stringResource(R.string.close)
     Box(Modifier.fillMaxWidth().height(56.dp)) {
         Box(
             Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(48.dp).clip(CircleShape).clickable(onClick = onBack)
-                .semantics { contentDescription = if (close) "Close" else "Back"; role = Role.Button },
+                .semantics { contentDescription = if (close) closeCd else backCd; role = Role.Button },
             contentAlignment = Alignment.Center,
         ) {
             if (close) {
@@ -931,23 +935,16 @@ fun DuaAgentProfileScreen(
                         .padding(top = 10.dp, bottom = 40.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    var historyQuery by rememberSaveable { mutableStateOf("") }
-                    DuaSearchField(
-                        query = historyQuery,
-                        onQueryChange = { historyQuery = it },
-                        placeholder = stringResource(R.string.agent_search_chat_history),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
                     // One surface-card with hairline; every row is a muted tile + label (Dua Warm AgentProfileScreen).
                     DuaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                             ProfileRow(c, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight, onClick = onOpenVoiceCall)
                             ProfileRow(
-                                c, "translate", stringResource(R.string.agent_auto_translation),
-                                subtitle = stringResource(R.string.agent_auto_translation_subtitle), link = stringResource(R.string.agent_change_language),
-                                trail = Trail.Toggle, checked = on("translate"), onToggle = { toggles["translate"] = it },
+                                c, "channels", stringResource(R.string.agent_channels),
+                                subtitle = stringResource(R.string.agent_channels_zero_connected),
+                                trail = Trail.ChevRight,
+                                onClick = onOpenConnectApp,
                             )
-                            ProfileRow(c, "channels", stringResource(R.string.agent_channels), subtitle = stringResource(R.string.agent_channels_zero_connected), trail = Trail.ChevDown)
                             val skillCount = skillsList.size
                             ProfileRow(
                                 c, "puzzle", stringResource(R.string.agent_skills),
@@ -1455,7 +1452,14 @@ fun DuaAgentWorkspaceScreen(
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
             )
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+        LazyColumn(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            item(key = "workspace_header") {
+            Column {
             Spacer(Modifier.height(10.dp))
             DuaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
                 Row(
@@ -1481,12 +1485,12 @@ fun DuaAgentWorkspaceScreen(
             Text(stringResource(R.string.agent_workspace_manage), style = t(10, 14, true), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
             Spacer(Modifier.height(5.dp))
             val tiles = listOf(
-                Triple("bars", "Overview", AgentWorkspaceDestination.Overview),
-                Triple("channels", "Channels", AgentWorkspaceDestination.Channels),
-                Triple("window", "Live Sites", AgentWorkspaceDestination.LiveSites),
-                Triple("mail", "Mail", AgentWorkspaceDestination.Mail),
-                Triple("layers", "Artifacts", AgentWorkspaceDestination.Artifacts),
-                Triple("api", "Agent API", AgentWorkspaceDestination.AgentApi),
+                Triple("bars", stringResource(R.string.agent_overview_title), AgentWorkspaceDestination.Overview),
+                Triple("channels", stringResource(R.string.agent_channels), AgentWorkspaceDestination.Channels),
+                Triple("window", stringResource(R.string.agent_live_sites_title), AgentWorkspaceDestination.LiveSites),
+                Triple("mail", stringResource(R.string.agent_mail_title), AgentWorkspaceDestination.Mail),
+                Triple("layers", stringResource(R.string.agent_artifacts_title), AgentWorkspaceDestination.Artifacts),
+                Triple("api", stringResource(R.string.agent_api_title), AgentWorkspaceDestination.AgentApi),
                 Triple("book", stringResource(R.string.meeting_notes_title), AgentWorkspaceDestination.MeetingNotes),
                 Triple("check", stringResource(R.string.next_actions_title), AgentWorkspaceDestination.NextActions),
             )
@@ -1526,21 +1530,25 @@ fun DuaAgentWorkspaceScreen(
                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
             )
             Spacer(Modifier.height(6.dp))
+            }
+            }
             if (shown.isEmpty()) {
-                Text(
-                    stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-                )
+                item(key = "workspace_empty") {
+                    Text(
+                        stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+                    )
+                }
             } else {
-                shown.forEach { item ->
+                items(shown, key = { it.id }) { row ->
                     ConversationRow(
                         c = c,
-                        title = item.title,
-                        subtitle = chatRowSubtitle(item, tapToOpen),
-                        time = formatChatTime(item.lastMessageAt),
-                        onClick = { onOpenConversation(item.id, item.title) },
-                        avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
+                        title = row.title,
+                        subtitle = chatRowSubtitle(row, tapToOpen),
+                        time = formatChatTime(row.lastMessageAt),
+                        onClick = { onOpenConversation(row.id, row.title) },
+                        avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, row.title)) },
                     )
                 }
             }
@@ -1622,7 +1630,14 @@ fun DuaAgentOverviewScreen(
                     AgentAppBar(stringResource(R.string.agent_overview_title), c, onBack, center = true, icon = "bars")
                 }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            LazyColumn(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+            ) {
+                item(key = "overview_header") {
+                Column {
                 Spacer(Modifier.height(15.dp))
                 Box(
                     Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(TeamilyShapes.card)
@@ -1720,21 +1735,25 @@ fun DuaAgentOverviewScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+                }
+                }
                 if (conversations.isEmpty()) {
-                    Text(
-                        stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-                    )
+                    item(key = "overview_empty") {
+                        Text(
+                            stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+                        )
+                    }
                 } else {
-                    conversations.forEach { item ->
+                    items(conversations, key = { it.id }) { row ->
                         ConversationRow(
                             c = c,
-                            title = item.title,
-                            subtitle = chatRowSubtitle(item, tapToOpen),
-                            time = formatChatTime(item.lastMessageAt),
-                            onClick = { onOpenConversation(item.id, item.title) },
-                            avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
+                            title = row.title,
+                            subtitle = chatRowSubtitle(row, tapToOpen),
+                            time = formatChatTime(row.lastMessageAt),
+                            onClick = { onOpenConversation(row.id, row.title) },
+                            avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, row.title)) },
                         )
                     }
                 }

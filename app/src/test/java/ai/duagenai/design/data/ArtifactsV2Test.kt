@@ -165,16 +165,18 @@ class ArtifactsV2Test {
         val items = source(FakeServer {
             """{"artifacts":[
               {"id":"a_img","title":"Cat","type":"Image","kind":"image","filePath":"u1/f.png","mimeType":"image/png",
-               "preview":"","thumbnailUrl":"https://proj.supabase.co/storage/v1/object/sign/dua-files/u1/f.png?token=t"},
-              {"id":"a_doc","title":"Notes","type":"Document","preview":"First lines","thumbnailUrl":null},
+               "preview":"","thumbnailUrl":"https://proj.supabase.co/storage/v1/object/sign/dua-files/u1/f.png?token=t","altText":"A cat on a sill"},
+              {"id":"a_doc","title":"Notes","type":"Document","preview":"First lines","thumbnailUrl":null,"altText":"null"},
               {"id":"a_http","title":"Dog","type":"Image","thumbnailUrl":"http://img.example/dog.png"}]}"""
         }).fetch()
         val img = items.first { it.id == "a_img" }
         assertEquals("u1/f.png", img.filePath)
         assertEquals("image/png", img.mimeType)
+        assertEquals("A cat on a sill", img.altText)
         assertTrue(img.thumbnailUrl!!.startsWith("https://proj.supabase.co/"))
         val doc = items.first { it.id == "a_doc" }
         assertEquals("First lines", doc.preview)
+        assertNull(doc.altText)
         assertNull(doc.thumbnailUrl)
         assertNull(doc.filePath)
         assertNull("a plain-http link is never loaded", items.first { it.id == "a_http" }.thumbnailUrl)

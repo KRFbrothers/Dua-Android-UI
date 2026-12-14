@@ -666,11 +666,8 @@
     <string name="create_document_writing">Likh raha hai…</string>
     <string name="create_document_save_hint">Banao dabane par yeh page Artifacts mein save hoga.</string>
     <!-- Dua AI Agent Screens -->
-    <string name="agent_search_chat_history">Search chat history</string>
+
     <string name="agent_voice_call">Voice call</string>
-    <string name="agent_auto_translation">Auto-translation</string>
-    <string name="agent_auto_translation_subtitle">Messages will be translated into English.</string>
-    <string name="agent_change_language">Change language</string>
     <string name="agent_channels">Channels</string>
     <string name="agent_channels_zero_connected">0 connected</string>
     <string name="agent_skills">Skills</string>
@@ -876,6 +873,7 @@
     <string name="agent_ai_badge">AI</string>
     <string name="artifacts_filter_chip_cd">Filter: %1$s</string>
     <string name="artifacts_row_cd">%1$s, %2$s</string>
+    <string name="artifacts_row_alt_cd">%1$s, %2$s. %3$s</string>
     <string name="artifacts_open_cd">Open %1$s</string>
     <string name="artifacts_open_new_tab_cd">Open %1$s in new tab</string>
     <string name="artifacts_revisions_cd">View revisions for %1$s</string>
@@ -1054,7 +1052,9 @@
     <string name="imagine_sign_in">Image banane ke liye pehle sign in karo.</string>
     <string name="imagine_save_hint">Image Artifacts mein apne aap save hoti hai. Imagine abhi sirf owner ke liye hai.</string>
     <string name="imagine_open_library">Library mein dekho</string>
-    <string name="imagine_result_cd">Banayi hui image</string>
+    <string name="image_alt_prompt">Is prompt se banayi hui image: %1$s</string>
+    <string name="image_alt_title">Image: %1$s</string>
+    <string name="image_alt_generic">Banayi hui image, abhi describe nahi ki gayi</string>
     <string name="build_repo_label">Repo (owner/naam)</string>
     <string name="build_repo_cd">GitHub repo, owner slash naam</string>
     <string name="build_ask">Dua se pucho</string>

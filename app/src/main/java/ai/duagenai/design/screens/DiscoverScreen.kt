@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import ai.duagenai.design.core.ui.artifactContentDescription
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
@@ -369,7 +370,7 @@ private fun DiscoverAgentsRow(agents: List<AgentCatalogItem>, onOpen: (AgentCata
 private fun DiscoverFeedCard(artifact: ArtifactItem, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    val cd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
+    val cd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
     val meta = listOf(
         stringResource(discoverKindLabel(artifact)),
         stringResource(if (artifact.source == "chat") R.string.discover_source_chat else R.string.discover_source_saved),
