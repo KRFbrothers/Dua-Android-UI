@@ -15,6 +15,8 @@ import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.InMemoryConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.PendingAgentApproval
+import ai.duagenai.design.data.SpaceSaveSink
+import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AGENT_REPLY
 import ai.duagenai.design.screens.SavedMessage
@@ -274,6 +276,7 @@ class ChatViewModelTest {
         private val fail: Boolean = false,
         private val suggestion: AgentSuggestion? = null,
         private val memoryFact: String? = null,
+        private val spaceSaves: List<SpaceSavedEvent> = emptyList(),
     ) : ChatDataSource {
         val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
@@ -322,9 +325,34 @@ class ChatViewModelTest {
             onChunk(null, null, "ok")
             suggestion?.let(onSuggestion)
             memoryFact?.let(onMemoryFact)
+            // What RemoteChatDataSource does for a space_*_saved event of this reply.
+            val sink = kotlin.coroutines.coroutineContext[SpaceSaveSink]
+            spaceSaves.forEach { sink?.onSaved?.invoke(it) }
             onAgentDone(null, null)
             return "ok"
         }
+    }
+
+    @Test
+    fun `Space saves in a Dua AI reply show once as chips and replace the same Save to Memory card`() = runTest(dispatcher) {
+        val artifact = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Trip plan", "document")
+        val memory = SpaceSavedEvent(SpaceSavedEvent.Target.Memory, "mem_1", "Likes chai", "memory")
+        val source = ModeRecordingSource(memoryFact = "Likes chai", spaceSaves = listOf(artifact, memory, artifact))
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("yaad rakh: mujhe chai pasand hai, aur plan save kar", emptySet())
+        advanceUntilIdle()
+        assertEquals("one chip per saved id", listOf(artifact, memory), vm.uiState.value.spaceSaves)
+        assertTrue("the memory is already saved, so no second Save card", vm.uiState.value.pendingMemoryFacts.isEmpty())
+    }
+
+    @Test
+    fun `Space save chips are Dua AI only`() = runTest(dispatcher) {
+        val saved = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Plan", "document")
+        val vm = viewModel(source = ModeRecordingSource(spaceSaves = listOf(saved)), chatId = "chat_1")
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.spaceSaves.isEmpty())
     }
 
     /** Streams thought summaries around one answer chunk, held at [gate] before the answer. */

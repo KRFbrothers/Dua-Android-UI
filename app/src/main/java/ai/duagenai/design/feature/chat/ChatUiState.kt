@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat
 
 import ai.duagenai.design.data.AgentSuggestion
+import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.PendingAgentApproval
@@ -69,6 +70,12 @@ data class ChatUiState(
     val pendingMemoryFacts: List<String> = emptyList(),
     /** Facts whose Save is in flight (the card's button is disabled). */
     val savingMemoryFacts: Set<String> = emptySet(),
+    /**
+     * What Dua AI saved to Space in its last reply (`space_artifact_saved` /
+     * `space_memory_saved`), each shown as a "Saved to Artifacts/Memory" chip
+     * until the next send. Dua AI threads only.
+     */
+    val spaceSaves: List<SpaceSavedEvent> = emptyList(),
     /** MCP server names the engine has configured; null until the MCP sheet first asks. */
     val connectors: List<String>? = null,
     /** The chat info drawer's reply language (one of [ChatReplyLanguages.all]); null = follow the user's language. */

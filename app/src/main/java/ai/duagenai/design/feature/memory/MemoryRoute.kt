@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.memory
 
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.R
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.screens.MemoryScreen
 import androidx.compose.material3.SnackbarDuration
@@ -12,7 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -39,6 +45,11 @@ fun MemoryRoute(
     onOpenChat: ((String, String) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Space is owner-only: a friend (ai_access false) sees the owner-only state, never "Sign in".
+    val context = LocalContext.current
+    val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
+    val aiAccess by (container?.aiAccess ?: remember { MutableStateFlow<Boolean?>(null) }).collectAsStateWithLifecycle()
+    val markReadFailed = stringResource(R.string.memory_mark_read_failed)
     LaunchedEffect(repository) {
         if (repository != null) {
             viewModel.bind(repository)
@@ -68,7 +79,11 @@ fun MemoryRoute(
         }
     }
     MemoryScreen(
-        uiState = uiState,
+        uiState = if (aiAccess == false) {
+            uiState.copy(loadState = MemoryLoadState.Error(message = "", retryable = false, ownerOnly = true))
+        } else {
+            uiState
+        },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         onQueryChange = viewModel::setQuery,
@@ -83,7 +98,7 @@ fun MemoryRoute(
         onSignIn = onSignIn,
         bottomBar = bottomBar,
         onTopicChange = viewModel::setTopic,
-        onOpenPage = { viewModel.openPage(it.id) },
+        onOpenPage = { viewModel.openPage(it.id, markReadFailed) },
         onClosePage = viewModel::closePage,
         onSavePage = { memory, edit, savedMessage ->
             viewModel.savePage(memory.id, edit.body, edit.tags, edit.topic, savedMessage)
@@ -97,7 +112,7 @@ fun MemoryRoute(
         onNew = onNew,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,
-        onMarkRead = { viewModel.markRead(it.id) },
+        onMarkRead = { viewModel.markRead(it.id, markReadFailed) },
         onMarkAllRead = viewModel::markAllRead,
         onOpenSourceChat = onOpenChat?.let { open ->
             { memory: MemoryItem ->

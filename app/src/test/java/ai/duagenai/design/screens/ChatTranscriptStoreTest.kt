@@ -20,6 +20,7 @@ import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.data.sendableFiles
 import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.parseAgentReply
@@ -517,6 +518,34 @@ class ChatTranscriptStoreTest {
         assertEquals("[\"remember\",\"recall\"]", JSONObject(bodies[0]!!).getJSONArray("contextActions").toString())
         assertFalse(JSONObject(bodies[1]!!).has("contextActions"))
         assertFalse(JSONObject(bodies[2]!!).has("contextActions"))
+    }
+
+    @Test
+    fun `space save events reach onSpaceSaved and add no text`() {
+        val saves = mutableListOf<SpaceSavedEvent>()
+        val parser = ChatStreamParser(onSpaceSaved = { saves += it })
+        listOf(
+            """data: {"type":"text","delta":"Saved."}""",
+            "",
+            "event: space_artifact_saved",
+            """data: {"type":"space_artifact_saved","id":"art_1","title_or_topic":"Trip plan","kind":"document"}""",
+            "",
+            "event: space_memory_saved",
+            """data: {"type":"space_memory_saved","id":"mem_1","title_or_topic":"Chai","kind":"memory"}""",
+            "",
+            """data: {"type":"space_memory_saved","id":"","title_or_topic":"No id"}""",
+            "",
+            """data: {"type":"done"}""",
+            "",
+        ).forEach(parser::accept)
+        assertEquals("Saved.", parser.finish())
+        assertEquals(
+            listOf(
+                SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Trip plan", "document"),
+                SpaceSavedEvent(SpaceSavedEvent.Target.Memory, "mem_1", "Chai", "memory"),
+            ),
+            saves,
+        )
     }
 
     @Test

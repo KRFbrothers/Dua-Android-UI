@@ -190,6 +190,12 @@ sealed interface ArtifactsUiState {
          * shows "Sign in" instead.
          */
         val retryable: Boolean = true,
+        /**
+         * True when the server answered 403 because Space is the Dua AI
+         * owner's only (a friend's account, `ai_access` false). Signing in
+         * again cannot help, so the screen shows the owner-only empty state.
+         */
+        val ownerOnly: Boolean = false,
     ) : ArtifactsUiState
 }
 
@@ -751,6 +757,10 @@ class ArtifactsRepository(
     override fun errorState(message: String, retryable: Boolean): ArtifactsUiState =
         ArtifactsUiState.Error(message, retryable)
 
+    /** A 403 is the owner-only answer (Space Phase 1): the screen shows that, not "Sign in". */
+    override fun errorStateFor(e: Exception): ArtifactsUiState =
+        ArtifactsUiState.Error(loadFailureMessage(e), isRetryable(e), ownerOnly = e.isOwnerOnlyDenial)
+
     /** The loaded list inside [state], or null while loading / in error. */
     override fun itemsOf(state: ArtifactsUiState): List<ArtifactItem>? =
         (state as? ArtifactsUiState.Loaded)?.artifacts
@@ -821,15 +831,24 @@ class ArtifactsRepository(
             limit = ARTIFACTS_PAGE_SIZE,
         )
 
+    /** Statuses that mean "this server has no bookmark write", not "this write was refused". */
+    private val BOOKMARK_UNSUPPORTED_STATUSES = setOf(404, 405, 501)
+
     /** How [setBookmarked] ended. */
     sealed interface BookmarkResult {
         /** The server stored it. */
         data object Saved : BookmarkResult
 
-        /** The server cannot store bookmarks (an older backend): the caller keeps it on this device. */
+        /**
+         * The server has no bookmark route (an older backend: 404, 405 or 501 on
+         * the write): the caller keeps it on this device.
+         */
         data class Unsupported(val message: String) : BookmarkResult
 
-        /** A real failure (offline, 5xx): the row was rolled back. */
+        /**
+         * A real failure (offline, 5xx, or any other 4xx such as a friend's 403
+         * or a 400): the row was rolled back and the caller must not keep it.
+         */
         data class Failed(val message: String) : BookmarkResult
     }
 
@@ -856,10 +875,10 @@ class ArtifactsRepository(
         } catch (e: Exception) {
             if (before != null) replaceRow(id) { it.copy(saved = before.saved) }
             val message = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: updateFailureFallback
-            if (e is ApiError && (e.status == null || e.retryable)) {
-                BookmarkResult.Failed(message)
-            } else {
+            if (e is ApiError && e.status in BOOKMARK_UNSUPPORTED_STATUSES) {
                 BookmarkResult.Unsupported(message)
+            } else {
+                BookmarkResult.Failed(message)
             }
         }
     }

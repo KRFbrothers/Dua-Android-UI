@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.artifacts
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.TokenStore
@@ -14,11 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -56,11 +59,17 @@ fun ArtifactsRoute(
     val bookmarkFailed = stringResource(R.string.artifacts_bookmark_failed)
     val realtimeUpdatedMsg = stringResource(R.string.realtime_artifacts_updated)
     val context = androidx.compose.ui.platform.LocalContext.current
-    val realtimeEvents = remember(context) {
-        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.realtimeEvents
-    }
+    val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
+    val realtimeEvents = container?.realtimeEvents
+    // Space is owner-only: a friend (ai_access false) sees the owner-only state, never "Sign in".
+    val aiAccess by (container?.aiAccess ?: remember { MutableStateFlow<Boolean?>(null) }).collectAsStateWithLifecycle()
+    val ownerOnly = aiAccess == false ||
+        (uiState.loadState as? ArtifactsLoadState.Error)?.ownerOnly == true
+    val currentOwnerOnly by rememberUpdatedState(ownerOnly)
     LaunchedEffect(realtimeEvents) {
         realtimeEvents?.collect { event ->
+            // A friend's reload would only answer 403 again.
+            if (currentOwnerOnly) return@collect
             if (event.table == "dua_artifacts" || event.table == "dua_artifact_versions") {
                 if (event.eventType.equals("SYNC", ignoreCase = true)) {
                     viewModel.refresh()
@@ -97,7 +106,11 @@ fun ArtifactsRoute(
         }
     }
     ArtifactsScreen(
-        uiState = uiState,
+        uiState = if (aiAccess == false) {
+            uiState.copy(loadState = ArtifactsLoadState.Error(message = "", retryable = false, ownerOnly = true))
+        } else {
+            uiState
+        },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         onQueryChange = viewModel::setQuery,

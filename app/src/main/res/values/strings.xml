@@ -1430,4 +1430,16 @@
     </plurals>
     <string name="memory_mark_all_read">Mark all memories read</string>
     <string name="memory_mark_all_read_failed">Memories read mark nahi ho payi. Dobara try karo.</string>
+    <!-- Space audit fixes (14 Dec 2026) -->
+    <string name="space_owner_only_title">Space sirf owner ke liye hai</string>
+    <string name="space_owner_only_body">Artifacts aur Memory Dua AI owner ki private jagah hai. Aapke chats aur groups pehle jaise chalte rahenge.</string>
+    <string name="memory_mark_read_failed">Memory read mark nahi ho payi. Dobara try karo.</string>
+    <string name="memory_retry">Retry</string>
+    <string name="memory_sign_in">Sign in</string>
+    <string name="artifacts_bookmark_add_cd">Bookmark %1$s</string>
+    <string name="artifacts_bookmark_remove_cd">Remove bookmark from %1$s</string>
+    <string name="chat_space_saved_artifact">Saved to Artifacts</string>
+    <string name="chat_space_saved_memory">Saved to Memory</string>
+    <string name="chat_space_saved_artifact_titled">Saved to Artifacts · %1$s</string>
+    <string name="chat_space_saved_memory_titled">Saved to Memory · %1$s</string>
 </resources>

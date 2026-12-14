@@ -9,10 +9,15 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -313,6 +318,47 @@ data class AgentSuggestion(
     val agentName: String,
     val reason: String = "",
 )
+
+/**
+ * Something Dua AI saved to Space during a reply (engine `space_artifact_saved` /
+ * `space_memory_saved`, Dua-Backend `sse.mjs` `TYPES` and `agent_tools.py`
+ * `save_to_space`): `{ "type", "id", "title_or_topic", "kind" }`. It is already
+ * stored; the chat only confirms it and Space refreshes its list.
+ */
+data class SpaceSavedEvent(
+    val target: Target,
+    val id: String,
+    /** The artifact title, or the memory's topic or title; may be empty. */
+    val title: String = "",
+    /** The artifact kind (`document`, `code`, ...) or `memory`. */
+    val kind: String = "",
+) {
+    enum class Target { Artifact, Memory }
+}
+
+/**
+ * App-wide stream of [SpaceSavedEvent]s, so the Artifacts and Memory
+ * repositories refresh without the chat knowing about them
+ * (`DefaultAppContainer` collects it). Never replays an old save.
+ */
+object SpaceSaveEvents {
+    private val _events = MutableSharedFlow<SpaceSavedEvent>(extraBufferCapacity = 16)
+    val events: SharedFlow<SpaceSavedEvent> = _events.asSharedFlow()
+
+    fun emit(event: SpaceSavedEvent) {
+        _events.tryEmit(event)
+    }
+}
+
+/**
+ * The chat turn's own listener for [SpaceSavedEvent]s, carried in the
+ * coroutine context of the `streamMessage` call. [RemoteChatDataSource] hands
+ * every save of THIS reply to it, so the confirmation chip lands in the thread
+ * that asked, without another parameter on [ChatDataSource.streamMessage].
+ */
+class SpaceSaveSink(val onSaved: (SpaceSavedEvent) -> Unit) : AbstractCoroutineContextElement(SpaceSaveSink) {
+    companion object Key : CoroutineContext.Key<SpaceSaveSink>
+}
 
 /**
  * Pending owner confirmation emitted by the agent engine (`type: "approval"`).
@@ -629,6 +675,7 @@ class RemoteChatDataSource(
             replyLanguage = replyLanguage,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
+        val spaceSink = coroutineContext[SpaceSaveSink]
 
         // The server's own `event: error` (always the LAST event of a failed
         // reply) is kept by the parser and thrown after the stream ends, so the
@@ -641,6 +688,10 @@ class RemoteChatDataSource(
             onSuggestion = onSuggestion,
             onMemoryFact = onMemoryFact,
             onThinking = onThinking,
+            onSpaceSaved = { saved ->
+                SpaceSaveEvents.emit(saved)
+                spaceSink?.onSaved?.invoke(saved)
+            },
         )
 
         try {
@@ -995,6 +1046,7 @@ internal class ChatStreamParser(
     private val onSuggestion: (AgentSuggestion) -> Unit = {},
     private val onMemoryFact: (String) -> Unit = {},
     private val onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
+    private val onSpaceSaved: (SpaceSavedEvent) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -1078,6 +1130,7 @@ internal class ChatStreamParser(
                 }
             }
             "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
+            "space_artifact_saved", "space_memory_saved" -> parseSpaceSaved(type, obj)?.let(onSpaceSaved)
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
                 sawDone = true
@@ -1085,6 +1138,18 @@ internal class ChatStreamParser(
             }
             "error" -> error = streamErrorOf(obj)
         }
+    }
+
+    /** A Space save event with a usable id, else null (nothing to confirm). */
+    private fun parseSpaceSaved(type: String, obj: JSONObject): SpaceSavedEvent? {
+        val id = obj.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
+        fun text(key: String) = if (obj.isNull(key)) "" else obj.optString(key).trim()
+        return SpaceSavedEvent(
+            target = if (type == "space_artifact_saved") SpaceSavedEvent.Target.Artifact else SpaceSavedEvent.Target.Memory,
+            id = id,
+            title = text("title_or_topic").take(SPACE_SAVED_TITLE_MAX),
+            kind = text("kind"),
+        )
     }
 
     private fun parseApprovalEvent(obj: JSONObject): PendingAgentApproval? {
@@ -1160,6 +1225,8 @@ internal class ChatStreamParser(
         const val SUGGESTION_REASON_MAX = 160
         /** Longest proposed memory fact kept; the engine's `remember` caps it at 200 too. */
         const val MEMORY_FACT_MAX = 200
+        /** Longest Space save title kept for the chat chip. */
+        const val SPACE_SAVED_TITLE_MAX = 200
     }
 }
 

@@ -354,4 +354,69 @@ class MemoryPagesTest {
         assertEquals(0, repo.unreadCount.value)
         assertTrue(memories(repo).none { it.isNew == true })
     }
+
+    @Test
+    fun `a failed mark read rolls the NEW badge and the unread count back`() = runBlocking {
+        val server = FakeServer { call ->
+            if (call.url.endsWith("/m1/read")) throw HttpStatusException(500) else unreadJson
+        }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        repo.load()
+        val result = repo.markRead("m1")
+        assertTrue(result is WriteResult.Failure)
+        assertEquals(5, repo.unreadCount.value)
+        assertEquals(true, memories(repo).first { it.id == "m1" }.isNew)
+    }
+
+    @Test
+    fun `topics come from GET topics and the topic filter goes to the server`() = runBlocking {
+        val server = FakeServer { call ->
+            if (call.url.endsWith("/api/memories/topics")) {
+                """{"topics":[{"topic":"Dua App","count":7},{"topic":"","count":3},{"topic":"Travel","count":2}]}"""
+            } else {
+                unreadJson
+            }
+        }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        assertNull(repo.topics.value)
+        repo.loadTopics()
+        assertEquals(listOf("Dua App" to 7, "Travel" to 2), repo.topics.value)
+        assertEquals("GET", server.calls.single().method)
+
+        assertTrue(repo.setListQuery(MemoryListQuery(topic = "Dua App")))
+        repo.load()
+        val url = server.calls.last().url
+        assertTrue(url, url.contains("topic=Dua%20App"))
+        assertTrue(url, url.contains("limit=50"))
+    }
+
+    @Test
+    fun `a failed topics load keeps the last chips`() = runBlocking {
+        var down = false
+        val server = FakeServer {
+            if (down) throw HttpStatusException(503) else """{"topics":[{"topic":"Travel","count":2}]}"""
+        }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        repo.loadTopics()
+        down = true
+        repo.loadTopics()
+        assertEquals(listOf("Travel" to 2), repo.topics.value)
+    }
+
+    @Test
+    fun `a 403 from the owner-only list is an owner-only error, not Sign in`() = runBlocking {
+        val server = FakeServer { throw HttpStatusException(403, """{"error":"Owner only."}""") }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        repo.load()
+        val error = repo.state.value as MemoryUiState.Error
+        assertTrue(error.ownerOnly)
+        assertFalse(error.retryable)
+    }
+
+    @Test
+    fun `the in-memory source has no server topics`() = runBlocking {
+        val repo = MemoryRepository(loadDelayMs = 0)
+        repo.loadTopics()
+        assertNull(repo.topics.value)
+    }
 }
