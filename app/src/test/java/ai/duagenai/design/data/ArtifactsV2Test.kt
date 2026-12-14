@@ -408,4 +408,33 @@ class ArtifactsV2Test {
         assertTrue(JSONObject(server.calls.last().body!!).getBoolean("saved"))
         assertTrue((repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "b" }.saved)
     }
+
+    @Test
+    fun `a refused bookmark (403 or 400) rolls back and is a failure, not a device bookmark`() = runBlocking {
+        var status = 403
+        val server = FakeServer { call ->
+            when (call.method) {
+                "PATCH" -> throw HttpStatusException(status, """{"error":"Not allowed."}""")
+                else -> pageOne
+            }
+        }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+        for (code in listOf(403, 400)) {
+            status = code
+            val result = repo.setBookmarked("a", true)
+            assertTrue("$code must be Failed", result is ArtifactsRepository.BookmarkResult.Failed)
+            assertFalse((repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "a" }.saved)
+        }
+    }
+
+    @Test
+    fun `a 403 on the artifact list is an owner-only error`() = runBlocking {
+        val server = FakeServer { throw HttpStatusException(403, """{"error":"Owner only."}""") }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+        val error = repo.state.value as ArtifactsUiState.Error
+        assertTrue(error.ownerOnly)
+        assertFalse(error.retryable)
+    }
 }

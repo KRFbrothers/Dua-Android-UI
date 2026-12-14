@@ -90,11 +90,34 @@ data class MemoryItem(
  */
 const val MEMORIES_PAGE_SIZE: Int = 50
 
-/** The server-side half of the Memory list query: search (2+ characters) and the unread filter. */
+/**
+ * The server-side half of the Memory list query: search (2+ characters), the unread filter and
+ * the topic chip (`?topic=`, exact; null = every topic).
+ */
 data class MemoryListQuery(
     val q: String = "",
     val unread: Boolean? = null,
+    val topic: String? = null,
 )
+
+/**
+ * Parses `GET /api/memories/topics` (`{ "topics": [ { "topic": "Dua App", "count": 2 } ] }`) into
+ * (topic, count) pairs in the server's order (most first, then by name). `""` (memories with no
+ * topic) and non-positive counts are left out, because they are not a chip. Throws when the body
+ * is not that shape.
+ */
+fun parseMemoryTopics(body: String): List<Pair<String, Int>> {
+    val array = runCatching { JSONObject(body.trim()).getJSONArray("topics") }.getOrNull()
+        ?: throw ApiError.forMalformedResponse("Memory topics")
+    val out = ArrayList<Pair<String, Int>>(array.length())
+    for (i in 0 until array.length()) {
+        val o = array.optJSONObject(i) ?: continue
+        val topic = if (o.isNull("topic")) "" else o.optString("topic", "")
+        val count = o.optInt("count", 0)
+        if (topic.isNotBlank() && count > 0) out += topic to count
+    }
+    return out
+}
 
 /**
  * The memory page limits, the same numbers the backend enforces
@@ -249,6 +272,12 @@ sealed interface MemoryUiState {
          * shows "Sign in" instead.
          */
         val retryable: Boolean = true,
+        /**
+         * True when the server answered 403 because Space is the Dua AI owner's
+         * only (a friend's account, `ai_access` false). Signing in again cannot
+         * help, so the screen shows the owner-only empty state, not "Sign in".
+         */
+        val ownerOnly: Boolean = false,
     ) : MemoryUiState
 }
 
@@ -346,7 +375,15 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
         unread: Boolean? = null,
         cursor: String? = null,
         limit: Int = MEMORIES_PAGE_SIZE,
+        topic: String? = null,
     ): CursorPage<MemoryItem> = CursorPage(fetch())
+
+    /**
+     * `GET /api/memories/topics`: every topic of the caller's memories with its count, most
+     * first. Null when the source has no such list (the in-memory source), so the Memory tab
+     * counts the loaded rows instead.
+     */
+    suspend fun getMemoryTopics(): List<Pair<String, Int>>? = null
 
     /** `POST /api/memories/:id/read`: the stored row, or null when the source keeps no read state. */
     suspend fun markMemoryRead(id: String): MemoryItem? = null
@@ -535,6 +572,7 @@ class RemoteMemoryDataSource(
         unread: Boolean?,
         cursor: String?,
         limit: Int,
+        topic: String?,
     ): CursorPage<MemoryItem> = withContext(Dispatchers.IO) {
         val url = withQuery(
             baseUrl,
@@ -543,6 +581,8 @@ class RemoteMemoryDataSource(
                 "cursor" to cursor,
                 "q" to q?.trim()?.takeIf { it.length >= 2 },
                 "unread" to unread?.toString(),
+                // A chip is a server topic, already trimmed; an empty one is "every topic".
+                "topic" to topic?.takeIf { it.isNotBlank() },
             ),
         )
         parseCursorPage(
@@ -550,6 +590,10 @@ class RemoteMemoryDataSource(
             key = "memories",
             label = "Memory request",
         ) { parseMemoryObject(it) }
+    }
+
+    override suspend fun getMemoryTopics(): List<Pair<String, Int>> = withContext(Dispatchers.IO) {
+        parseMemoryTopics(client.requestOrThrow("GET", "$baseUrl/topics", label = "Memory topics"))
     }
 
     override suspend fun markMemoryRead(id: String): MemoryItem? = withContext(Dispatchers.IO) {
@@ -688,6 +732,10 @@ class MemoryRepository(
     override fun errorState(message: String, retryable: Boolean): MemoryUiState =
         MemoryUiState.Error(message, retryable)
 
+    /** A 403 is the owner-only answer (Space Phase 1): the screen shows that, not "Sign in". */
+    override fun errorStateFor(e: Exception): MemoryUiState =
+        MemoryUiState.Error(loadFailureMessage(e), isRetryable(e), ownerOnly = e.isOwnerOnlyDenial)
+
     /** The loaded list inside [state], or null while loading / in error. */
     override fun itemsOf(state: MemoryUiState): List<MemoryItem>? =
         (state as? MemoryUiState.Loaded)?.memories
@@ -728,7 +776,31 @@ class MemoryRepository(
             unread = listQuery.unread,
             cursor = cursor,
             limit = MEMORIES_PAGE_SIZE,
+            topic = listQuery.topic,
         )
+
+    private val _topics = MutableStateFlow<List<Pair<String, Int>>?>(null)
+
+    /**
+     * The server's topic chips (`GET /api/memories/topics`): every topic with its count, most
+     * first. Null until [loadTopics] succeeded once, or when the source has no topic list; the
+     * Memory tab then counts the loaded rows.
+     */
+    val topics: StateFlow<List<Pair<String, Int>>?> = _topics.asStateFlow()
+
+    /**
+     * Reloads [topics]. Best effort: a failure keeps the last list (the chips are a filter, not
+     * the content), so it never turns the Memory list into an error.
+     */
+    suspend fun loadTopics() {
+        try {
+            (source as MemoryDataSource).getMemoryTopics()?.let { _topics.value = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Keep the chips that are already on screen.
+        }
+    }
 
     override fun onPageLoaded(page: CursorPage<MemoryItem>, first: Boolean) {
         val server = page.unreadCount
@@ -744,8 +816,9 @@ class MemoryRepository(
 
     /**
      * Opening a memory: `isNew` clears and the unread count drops at once, then
-     * `POST /api/memories/:id/read` stores it. A failure keeps the row read on
-     * screen (an older server has no such route); the next load shows the truth.
+     * `POST /api/memories/:id/read` stores it. A failure rolls both back (the row
+     * is NEW again and the count goes back up), so the screen never shows a read
+     * state the server does not have; the caller shows the returned message.
      */
     suspend fun markRead(id: String): WriteResult {
         val current = itemsOf(_state.value) ?: return WriteResult.Success
@@ -765,6 +838,10 @@ class MemoryRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            itemsOf(_state.value)?.let { list ->
+                _state.value = loadedState(list.map { if (it.id == id && it.isNew == false) it.copy(isNew = true) else it })
+            }
+            _unreadCount.value = _unreadCount.value + 1
             WriteResult.Failure((e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: markReadFailureFallback)
         }
     }

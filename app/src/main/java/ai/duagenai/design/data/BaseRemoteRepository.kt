@@ -125,6 +125,15 @@ sealed interface WriteResult {
 }
 
 /**
+ * True for the server's 403: the caller is signed in but not allowed. On
+ * `/api/artifacts*` and `/api/memories*` that means Space is the Dua AI
+ * owner's only (Dua-Backend `isAiOwner`, the check behind `ai_access`), so
+ * signing in again cannot help.
+ */
+internal val Exception.isOwnerOnlyDenial: Boolean
+    get() = (this as? ApiError)?.status == 403
+
+/**
  * The cursor state of a paged list (Space Phase 1).
  *
  * @param nextCursor where the next page starts, or null on the last page.
@@ -242,6 +251,14 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      */
     protected open fun isRetryable(e: Exception): Boolean =
         (e as? ApiError)?.retryable ?: true
+
+    /**
+     * The Error state for a failed load of page 1. The default is
+     * [errorState] with [loadFailureMessage] and [isRetryable]; Memory and
+     * Artifacts also mark a 403 as owner-only (see [isOwnerOnlyDenial]).
+     */
+    protected open fun errorStateFor(e: Exception): S =
+        errorState(loadFailureMessage(e), isRetryable(e))
 
     // ---- shared state. `loadingState()` returns a bare object singleton in
     // ---- both concrete repositories, so calling it here — before the subclass
@@ -400,7 +417,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
             // NEVER `e.message`: see [loadFailureMessage]. A raw JSONException or
             // UnknownHostException message is not a sentence for a user, and the
             // hostname one leaks the backend's address onto the screen.
-            errorState(loadFailureMessage(e), isRetryable(e))
+            errorStateFor(e)
         }
     }
 
@@ -437,7 +454,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
                 // Keep whatever is on screen. Only surface a full Error when
                 // there is no list to keep.
                 if (itemsOf(_state.value) == null) {
-                    _state.value = errorState(message, isRetryable(e))
+                    _state.value = errorStateFor(e)
                 } else {
                     _lastWriteError.value = message
                 }

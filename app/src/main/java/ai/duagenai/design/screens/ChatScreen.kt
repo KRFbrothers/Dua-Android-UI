@@ -1,6 +1,8 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextField
@@ -50,6 +52,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -1198,6 +1201,7 @@ fun ChatScreen(
     val rows = messages.size +
         pendingApprovals.size +
         uiState.pendingMemoryFacts.size +
+        (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
         (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
         (if (showError) 1 else 0) +
         (if (agentTyping) 1 else 0)
@@ -1569,6 +1573,9 @@ fun ChatScreen(
                         onSave = { onSaveMemoryFact(fact) },
                         onDismiss = { onDismissMemoryFact(fact) },
                     )
+                }
+                if (uiState.spaceSaves.isNotEmpty()) {
+                    item(key = "space_saves") { SpaceSavedChips(saves = uiState.spaceSaves) }
                 }
                 val suggestion = uiState.agentSuggestion
                 if (suggestion != null && !agentTyping) {
@@ -3135,6 +3142,35 @@ private fun AgentSuggestionCard(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * "Saved to Artifacts" / "Saved to Memory" under Dua AI's reply: what it already
+ * saved to Space in this turn (`space_artifact_saved` / `space_memory_saved`).
+ * Static [DuaChip] tags, nothing to tap; Space refreshes its own list.
+ */
+@Composable
+private fun SpaceSavedChips(saves: List<SpaceSavedEvent>, modifier: Modifier = Modifier) {
+    val spacing = LocalDuaGenAISpacing.current
+    FlowRow(
+        modifier = modifier
+            .widthIn(max = 320.dp)
+            .testTag("chat_space_saved"),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+    ) {
+        saves.forEach { saved ->
+            val artifact = saved.target == SpaceSavedEvent.Target.Artifact
+            val label = when {
+                saved.title.isBlank() && artifact -> stringResource(R.string.chat_space_saved_artifact)
+                saved.title.isBlank() -> stringResource(R.string.chat_space_saved_memory)
+                artifact -> stringResource(R.string.chat_space_saved_artifact_titled, saved.title)
+                else -> stringResource(R.string.chat_space_saved_memory_titled, saved.title)
+            }
+            // The chip's own Text is what TalkBack reads, so no extra description.
+            DuaChip(label = label, icon = Icons.Outlined.CheckCircle)
         }
     }
 }

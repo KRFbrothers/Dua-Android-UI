@@ -70,12 +70,22 @@ class MemoryViewModel(
         collectJob?.cancel()
         repository.setListQuery(listQueryOf(_uiState.value))
         collectJob = viewModelScope.launch {
-            combine(repository.state, repository.isRefreshing, repository.paging, repository.unreadCount) { state, refreshing, paging, unread ->
-                MemoryRepoSnapshot(state, refreshing, paging, unread)
-            }.collect { (state, refreshing, paging, unread) ->
+            combine(
+                repository.state,
+                repository.isRefreshing,
+                repository.paging,
+                repository.unreadCount,
+                repository.topics,
+            ) { state, refreshing, paging, unread, serverTopics ->
+                MemoryRepoSnapshot(state, refreshing, paging, unread, serverTopics)
+            }.collect { (state, refreshing, paging, unread, serverTopics) ->
                 val memories = (state as? MemoryLoadState.Loaded)?.memories.orEmpty()
+                val topicBefore = _uiState.value.topic
                 _uiState.update {
-                    val topics = memoryTopics(memories)
+                    // The server's GET /api/memories/topics counts every memory, not only the
+                    // loaded page; a source without it (in-memory) counts the loaded rows.
+                    val topics = serverTopics?.map { (topic, count) -> MemoryTopicCount(topic, count) }
+                        ?: memoryTopics(memories)
                     // A topic chip whose last memory is gone turns itself off rather than hiding everything.
                     val topic = it.topic?.takeIf { selected -> state !is MemoryLoadState.Loaded || topics.any { t -> t.topic == selected } }
                     it.copy(
@@ -89,7 +99,21 @@ class MemoryViewModel(
                         unreadCount = unread,
                     )
                 }
+                if (topicBefore != null && _uiState.value.topic == null) {
+                    // The chip turned itself off: the server filter goes too.
+                    saved.set<String>(KEY_TOPIC, null)
+                    reloadForListQuery()
+                }
             }
+        }
+        viewModelScope.launch { repository.loadTopics() }
+    }
+
+    /** Page 1 again when the server-side query changed (topic chip, or a chip that turned off). */
+    private fun reloadForListQuery() {
+        val repo = bound ?: return
+        viewModelScope.launch {
+            if (repo.setListQuery(listQueryOf(_uiState.value))) repo.refresh()
         }
     }
 
@@ -116,10 +140,19 @@ class MemoryViewModel(
         viewModelScope.launch { repo.retryNextPage() }
     }
 
-    /** Opening a memory: clears its NEW badge and the unread count at once. */
-    fun markRead(id: String) {
+    /**
+     * Opening a memory: clears its NEW badge and the unread count at once. A
+     * failure rolls both back (in the repository) and shows [failedMessage], or
+     * the error's own message when none is given.
+     */
+    fun markRead(id: String, failedMessage: String = "") {
         val repo = bound ?: return
-        viewModelScope.launch { repo.markRead(id) }
+        viewModelScope.launch {
+            val result = repo.markRead(id)
+            if (result is WriteResult.Failure) {
+                _events.send(MemoryUiEvent.ShowSnackbar(failedMessage.ifEmpty { result.message }))
+            }
+        }
     }
 
     /** The Memory header's "Mark all memories read". A failure rolls back and shows a snackbar. */
@@ -144,7 +177,10 @@ class MemoryViewModel(
     }
 
     private fun listQueryOf(state: MemoryUiState): MemoryListQuery =
-        MemoryListQuery(q = state.searchQuery.trim().takeIf { it.length >= 2 }.orEmpty())
+        MemoryListQuery(
+            q = state.searchQuery.trim().takeIf { it.length >= 2 }.orEmpty(),
+            topic = state.topic?.takeIf { it.isNotBlank() },
+        )
 
     fun setCategory(category: MemoryCategory) {
         saved[KEY_CATEGORY] = category.name
@@ -156,7 +192,11 @@ class MemoryViewModel(
         }
     }
 
-    /** Turns a topic chip on, or every topic back on with null. */
+    /**
+     * Turns a topic chip on, or every topic back on with null. A server source
+     * reloads page 1 with `?topic=`, so the list (and Load more) covers every
+     * memory of that topic, not only the rows already loaded.
+     */
     fun setTopic(topic: String?) {
         saved[KEY_TOPIC] = topic
         _uiState.update {
@@ -165,13 +205,14 @@ class MemoryViewModel(
                 visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, topic),
             )
         }
+        reloadForListQuery()
     }
 
-    /** Opens the page editor for [id]. */
-    fun openPage(id: String) {
+    /** Opens the page editor for [id]; [markReadFailed] is the snackbar if marking it read fails. */
+    fun openPage(id: String, markReadFailed: String = "") {
         saved[KEY_PAGE] = id
         _uiState.update { it.copy(openPageId = id) }
-        markRead(id)
+        markRead(id, markReadFailed)
     }
 
     /** Closes the page editor without saving. */
@@ -234,6 +275,8 @@ class MemoryViewModel(
                     saved.set<String>(KEY_PAGE, null)
                     _uiState.update { it.copy(openPageId = null, pageSaving = false) }
                     _events.send(MemoryUiEvent.ShowSnackbar(savedMessage))
+                    // A page edit can change its topic, so the chip counts follow.
+                    repo.loadTopics()
                 }
                 is WriteResult.Failure -> {
                     _uiState.update { it.copy(pageSaving = false) }
@@ -258,7 +301,11 @@ class MemoryViewModel(
                 _uiState.update { it.copy(reorganizing = false) }
             }
             when (write) {
-                is WriteResult.Success -> _events.send(MemoryUiEvent.ShowSnackbar(doneMessage(result ?: MemoryReorganizeResult())))
+                is WriteResult.Success -> {
+                    _events.send(MemoryUiEvent.ShowSnackbar(doneMessage(result ?: MemoryReorganizeResult())))
+                    // Reorganize renames and assigns topics.
+                    repo.loadTopics()
+                }
                 is WriteResult.Failure -> _events.send(MemoryUiEvent.ShowSnackbar(write.message, longDuration = true))
             }
         }
@@ -266,12 +313,18 @@ class MemoryViewModel(
 
     fun refresh() {
         val repo = bound ?: return
-        viewModelScope.launch { repo.refresh() }
+        viewModelScope.launch {
+            repo.refresh()
+            repo.loadTopics()
+        }
     }
 
     fun retry() {
         val repo = bound ?: return
-        viewModelScope.launch { repo.load() }
+        viewModelScope.launch {
+            repo.load()
+            repo.loadTopics()
+        }
     }
 
     /** Adds a memory (no create form on the screen today; used by tests and callers). */
@@ -325,6 +378,7 @@ class MemoryViewModel(
                     pendingRestore = item
                     pendingUndoFailedMessage = undoFailedMessage
                     _events.send(MemoryUiEvent.Deleted(deletedMessage))
+                    repo.loadTopics()
                 }
                 is WriteResult.Failure -> {
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
@@ -381,4 +435,5 @@ private data class MemoryRepoSnapshot(
     val refreshing: Boolean,
     val paging: ai.duagenai.design.data.PagingState,
     val unread: Int,
+    val serverTopics: List<Pair<String, Int>>?,
 )

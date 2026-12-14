@@ -25,7 +25,10 @@ data class MemoryUiState(
     val category: MemoryCategory = MemoryCategory.All,
     /** The topic chip that is on, or null for every topic. */
     val topic: String? = null,
-    /** The topic chips: each non-empty topic with its memory count, most first. */
+    /**
+     * The topic chips: each non-empty topic with its memory count, most first. From the server's
+     * `GET /api/memories/topics` (every memory) when the source has it, else from the loaded rows.
+     */
     val topics: List<MemoryTopicCount> = emptyList(),
     /** The memory whose page is open in the editor, or null. */
     val openPageId: String? = null,
@@ -56,7 +59,7 @@ data class MemoryUiState(
     val pageCount: Int get() = memories.count { !it.isGeneratedPage }
 }
 
-/** One topic chip: the topic and how many loaded memories carry it. */
+/** One topic chip: the topic and how many memories carry it (server count, or the loaded rows offline). */
 @Immutable
 data class MemoryTopicCount(val topic: String, val count: Int)
 

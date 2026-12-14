@@ -24,6 +24,8 @@ import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.SpaceSaveSink
+import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.chatHistoryBefore
 import ai.duagenai.design.data.isNewDuaChatId
@@ -431,6 +433,29 @@ class ChatViewModel(
         }
     }
 
+    /**
+     * Dua AI already saved something to Space in this reply: show its "Saved to
+     * Artifacts/Memory" chip once (by id). A "Save to Memory?" card for the same
+     * fact is dropped, so one save never asks twice.
+     */
+    private fun addSpaceSave(saved: SpaceSavedEvent) {
+        _uiState.update { state ->
+            if (state.spaceSaves.any { it.target == saved.target && it.id == saved.id }) {
+                state
+            } else {
+                val title = saved.title.trim()
+                state.copy(
+                    spaceSaves = state.spaceSaves + saved,
+                    pendingMemoryFacts = if (saved.target == SpaceSavedEvent.Target.Memory && title.isNotEmpty()) {
+                        state.pendingMemoryFacts.filterNot { it.trim().equals(title, ignoreCase = true) }
+                    } else {
+                        state.pendingMemoryFacts
+                    },
+                )
+            }
+        }
+    }
+
     /** "Save to Memory?" card: Not now. Nothing is saved. */
     fun dismissMemoryFact(fact: String) {
         _uiState.update { it.copy(pendingMemoryFacts = it.pendingMemoryFacts - fact) }
@@ -755,7 +780,7 @@ class ChatViewModel(
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
         val viaApi = official && mentionsOtherAgent(text)
-        _uiState.update { it.copy(agentSuggestion = null, liveThinking = "", liveSteps = emptyList()) }
+        _uiState.update { it.copy(agentSuggestion = null, liveThinking = "", liveSteps = emptyList(), spaceSaves = emptyList()) }
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
         val history = chatHistoryBefore(
@@ -803,7 +828,8 @@ class ChatViewModel(
             val actualSource = source ?: remoteChat()
             var streamedAny = false
             try {
-                withContext(ioDispatcher) {
+                // Space saves of THIS reply come back through the sink as chips.
+                withContext(ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) }) {
                     actualSource.streamMessage(
                         // Every Dua AI thread goes to the engine, whose route id
                         // is the home thread's; the transcript stays under chatId.

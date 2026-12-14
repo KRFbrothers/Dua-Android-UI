@@ -23,9 +23,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import ai.duagenai.design.data.SpaceSaveEvents
+import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.chat.ChatViewModel
@@ -70,6 +75,15 @@ interface AppContainer {
     /** Live Supabase Realtime row changes (artifacts, conversations, messages) while signed in. */
     val realtimeEvents: Flow<RealtimeTableEvent> get() = emptyFlow()
 
+    /**
+     * The session's `ai_access` (`GET /api/account/session`): true for the Dua
+     * AI owner, false for a friend or invited member, null while unknown
+     * (signed out, or the session check has not answered). Space (Artifacts and
+     * Memory) is owner-only, so false shows its owner-only state and stops the
+     * Space reloads that would only answer 403.
+     */
+    val aiAccess: StateFlow<Boolean?> get() = UNKNOWN_AI_ACCESS
+
     /** Connects or disconnects Supabase Realtime for the current session token. */
     suspend fun syncRealtimeConnection(token: String?) {}
 
@@ -79,6 +93,9 @@ interface AppContainer {
     /** Factory for feature ViewModels; Phase 2+ registers its ViewModels here. */
     val viewModelFactory: ViewModelProvider.Factory
 }
+
+/** [AppContainer.aiAccess] of a container that never checks the session (previews, test fakes). */
+private val UNKNOWN_AI_ACCESS: StateFlow<Boolean?> = MutableStateFlow(null)
 
 /**
  * The production [AppContainer]. Everything is created lazily, on first use,
@@ -101,13 +118,39 @@ class DefaultAppContainer(context: Context) : AppContainer {
     private val _realtimeEvents = MutableSharedFlow<RealtimeTableEvent>(extraBufferCapacity = 32)
     override val realtimeEvents: Flow<RealtimeTableEvent> = _realtimeEvents.asSharedFlow()
 
+    private val _aiAccess = MutableStateFlow<Boolean?>(null)
+    override val aiAccess: StateFlow<Boolean?> = _aiAccess.asStateFlow()
+
+    init {
+        // Dua AI saved something to Space in a chat (`space_artifact_saved` /
+        // `space_memory_saved`): refresh that list so Space shows it at once.
+        // Memory is not a Realtime table, so this is its only live refresh.
+        realtimeScope.launch {
+            SpaceSaveEvents.events.collect { event ->
+                if (_aiAccess.value == false) return@collect
+                runCatching {
+                    when (event.target) {
+                        SpaceSavedEvent.Target.Artifact -> artifactsRepository.refresh()
+                        SpaceSavedEvent.Target.Memory -> {
+                            memoryRepository.refresh()
+                            memoryRepository.loadTopics()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     override suspend fun syncRealtimeConnection(token: String?) {
         if (token.isNullOrBlank()) {
+            _aiAccess.value = null
             realtimeClient.disconnect()
             return
         }
         try {
             val snapshot = accountDataSource.fetchSessionSnapshot()
+            // Only a real signed-in answer decides; an unreadable one stays unknown.
+            _aiAccess.value = if (snapshot.configured && snapshot.user != null) snapshot.aiAccess else null
             val rt = snapshot.realtime
             if (!rt.enabled || rt.url.isBlank() || rt.anonKey.isBlank() || rt.tables.isEmpty()) {
                 realtimeClient.disconnect()
@@ -116,8 +159,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
             realtimeClient.connect(rt.url, rt.anonKey, token, rt.tables) { event ->
                 _realtimeEvents.tryEmit(event)
                 when (event.table) {
-                    "dua_artifacts", "dua_artifact_versions" -> realtimeScope.launch {
-                        runCatching { artifactsRepository.load() }
+                    // Space is owner-only: a friend also gets these row events, and
+                    // every reload would only answer 403, so only the owner reloads.
+                    "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
+                        realtimeScope.launch { runCatching { artifactsRepository.load() } }
                     }
                     "dua_conversations" -> realtimeScope.launch {
                         runCatching { conversationsRepository.load() }
@@ -134,8 +179,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override fun notifyForegroundResume() {
         if (TokenStore.token.isNullOrBlank()) return
         _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_messages", eventType = "SYNC"))
-        _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_artifacts", eventType = "SYNC"))
-        realtimeScope.launch { runCatching { artifactsRepository.load() } }
+        // A friend's Space answers 403, so the artifact catch-up is the owner's only.
+        if (_aiAccess.value != false) {
+            _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_artifacts", eventType = "SYNC"))
+            realtimeScope.launch { runCatching { artifactsRepository.load() } }
+        }
         realtimeScope.launch { runCatching { conversationsRepository.load() } }
     }
 

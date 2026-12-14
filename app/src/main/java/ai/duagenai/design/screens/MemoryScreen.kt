@@ -538,6 +538,7 @@ fun MemoryScreen(
                                 // A 401/403 is not retryable — see ArtifactsScreen.
                                 retryable = s.retryable,
                                 onSignIn = onSignIn,
+                                ownerOnly = s.ownerOnly,
                                 modifier = Modifier.padding(horizontal = spacing.gutter),
                             )
                         }
@@ -999,8 +1000,19 @@ private fun MemoryError(
      */
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
+    /** A friend's account: Space is owner-only, so the owner-only state shows instead (see ArtifactsScreen). */
+    ownerOnly: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    if (ownerOnly) {
+        SpaceOwnerOnlyState(modifier = modifier.testTag("space_owner_only")) {
+            MemoryGlyph(
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        return
+    }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1022,7 +1034,7 @@ private fun MemoryError(
                 onClick = if (retryable) onRetry else onSignIn,
             ) {
                 Text(
-                    text = if (retryable) "Retry" else "Sign in",
+                    text = stringResource(if (retryable) R.string.memory_retry else R.string.memory_sign_in),
                     style = DuaGenAITextStyles.button,
                 )
             }
@@ -1294,7 +1306,7 @@ private fun MemoryOverview(
                         .semantics { contentDescription = reorganizeCd },
                 ) {
                     if (uiState.reorganizing) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase), strokeWidth = 2.dp)
                     } else {
                         Text(stringResource(R.string.memory_reorganize))
                     }
@@ -1361,7 +1373,7 @@ private fun MemoryGraphView(memories: List<MemoryItem>, onOpenPage: (MemoryItem)
         ) {
             fun at(i: Int) = Offset(positions[i].first * size.width, positions[i].second * size.height)
             graph.edges.forEach { (a, b) -> drawLine(lineColor, at(a), at(b), strokeWidth = 1.dp.toPx()) }
-            graph.nodes.indices.forEach { i -> drawCircle(dotColor, radius = 5.dp.toPx(), center = at(i)) }
+            graph.nodes.indices.forEach { i -> drawCircle(dotColor, radius = 4.dp.toPx(), center = at(i)) }
         }
         Text(
             text = stringResource(R.string.memory_graph_hint),

@@ -599,6 +599,7 @@ fun ArtifactsScreen(
                                     // offering Retry.
                                     retryable = s.retryable,
                                     onSignIn = onSignIn,
+                                    ownerOnly = s.ownerOnly,
                                     modifier = Modifier.padding(horizontal = spacing.gutter),
                                 )
                             }
@@ -1286,15 +1287,17 @@ private fun ArtifactRow(
             }
         }
         Spacer(Modifier.width(spacing.xs))
+        val addBookmarkCd = stringResource(R.string.artifacts_bookmark_add_cd, artifact.title)
+        val removeBookmarkCd = stringResource(R.string.artifacts_bookmark_remove_cd, artifact.title)
         IconButton(
             onClick = onToggleBookmark,
             modifier = Modifier
                 .minTouchTarget()
                 .semantics {
                     contentDescription = if (bookmarked) {
-                        "Remove bookmark from ${artifact.title}"
+                        removeBookmarkCd
                     } else {
-                        "Bookmark ${artifact.title}"
+                        addBookmarkCd
                     }
                 },
         ) {
@@ -1498,15 +1501,17 @@ private fun ArtifactCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                val addBookmarkCd = stringResource(R.string.artifacts_bookmark_add_cd, artifact.title)
+                val removeBookmarkCd = stringResource(R.string.artifacts_bookmark_remove_cd, artifact.title)
                 IconButton(
                     onClick = onToggleBookmark,
                     modifier = Modifier
                         .minTouchTarget()
                         .semantics {
                             contentDescription = if (bookmarked) {
-                                "Remove bookmark from ${artifact.title}"
+                                removeBookmarkCd
                             } else {
-                                "Bookmark ${artifact.title}"
+                                addBookmarkCd
                             }
                         },
                 ) {
@@ -1519,7 +1524,7 @@ private fun ArtifactCard(
                         contentDescription = null,
                         tint = if (bookmarked) colors.onBrandSoft
                         else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
                     )
                 }
             }
@@ -1801,6 +1806,22 @@ private fun ArtifactsLoading(modifier: Modifier = Modifier) {
     SpaceListSkeleton(modifier = modifier)
 }
 
+/**
+ * Space for a friend's account: Artifacts and Memory are the Dua AI owner's
+ * only (Dua-Backend answers 403, `ai_access` is false). A plain empty state in
+ * M3 tokens with no button, because no tap can change it. Shared by the
+ * Artifacts and Memory panes.
+ */
+@Composable
+internal fun SpaceOwnerOnlyState(modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
+    DuaEmptyState(
+        title = stringResource(R.string.space_owner_only_title),
+        body = stringResource(R.string.space_owner_only_body),
+        modifier = modifier,
+        icon = icon,
+    )
+}
+
 /** The error state: the message plus the action that can actually help. */
 @Composable
 private fun ArtifactsError(
@@ -1816,8 +1837,23 @@ private fun ArtifactsError(
      */
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
+    /**
+     * A friend's account (403, or the session's `ai_access` false): Space is
+     * the Dua AI owner's only, so neither Retry nor Sign in can help. Shows the
+     * owner-only empty state with no button.
+     */
+    ownerOnly: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    if (ownerOnly) {
+        SpaceOwnerOnlyState(modifier = modifier.testTag("space_owner_only")) {
+            ArtifactsGlyph(
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        return
+    }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
