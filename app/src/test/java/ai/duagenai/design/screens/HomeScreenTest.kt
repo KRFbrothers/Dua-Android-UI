@@ -332,4 +332,25 @@ class HomeScreenTest {
         compose.onNodeWithText("Sprint planning").assertIsDisplayed()
         compose.onNodeWithTag("home_no_match_state").assertDoesNotExist()
     }
+
+    @Test
+    fun `Dua home hides Morning brief rows and Suggests card by default`() {
+        DuaFeatures.resetForTests()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, userName = "Fareed")
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("dua_home_morning_brief").assertIsDisplayed()
+        compose.onNodeWithTag("dua_home_brief_time").assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_summary)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_jump_back_in)).performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_tasks)).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_schedule)).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_title)).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_body)).assertDoesNotExist()
+    }
 }
