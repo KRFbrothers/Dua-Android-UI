@@ -7,6 +7,7 @@ import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.MemoryUiState
 import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.TokenStore
 import androidx.activity.ComponentActivity
@@ -166,7 +167,7 @@ class MemoryForgetAndProvenanceTest {
         runBlocking { repo.forget("old_1") }
         assertEquals(1, server.calls.count { it.method == "POST" && it.url.endsWith("/api/memories/old_1/forget") })
         assertEquals(1, server.calls.count { it.method == "DELETE" && it.url.endsWith("/api/memories/old_1") })
-        assertEquals(0, repo.itemsOf(repo.state.value)?.size)
+        assertEquals(0, (repo.state.value as MemoryUiState.Loaded).memories.size)
     }
 
     @Test
