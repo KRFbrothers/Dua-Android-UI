@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.ApiConfig
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
@@ -27,6 +28,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class FriendCircleUiTest {
+
+    // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
+    // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
+    @Before
+    fun showHiddenParts() = DuaFeatures.showAllForTests()
+
+    @After
+    fun resetHiddenParts() = DuaFeatures.resetForTests()
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
