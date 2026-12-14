@@ -349,6 +349,7 @@ data class SavedMessage(
     val serverId: String? = null,
     val audioPath: String? = null,
     val pinned: Boolean = false,
+    val localId: String = java.util.UUID.randomUUID().toString(),
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -361,6 +362,7 @@ data class SavedMessage(
         dest.writeString(serverId)
         dest.writeString(audioPath)
         dest.writeInt(if (pinned) 1 else 0)
+        dest.writeString(localId)
     }
 
     companion object {
@@ -379,6 +381,7 @@ data class SavedMessage(
                     serverId = source.readString(),
                     audioPath = source.readString(),
                     pinned = source.readInt() == 1,
+                    localId = source.readString() ?: java.util.UUID.randomUUID().toString(),
                 )
 
                 override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)
@@ -1199,8 +1202,11 @@ fun ChatScreen(
         (if (showError) 1 else 0) +
         (if (agentTyping) 1 else 0)
 
-    // Keep the newest message in view. Keyed on the row count so it fires when a
-    // message is added (and when the typing row or the error bubble appears).
+    // Keep the newest message in view, but only while the reader is already at
+    // the bottom. Keyed on the row count so it fires when a message is added
+    // (and when the typing row or the error bubble appears). A person who
+    // scrolled up stays there until they send, retry, regenerate, or tap the
+    // scroll-down button.
     var followBottom by remember(chatId) { mutableStateOf(true) }
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect {
@@ -1212,8 +1218,7 @@ fun ChatScreen(
             .collect { atBottom -> if (atBottom) followBottom = true }
     }
     LaunchedEffect(rows, errorText) {
-        if (rows > 0 && highlightText.isNullOrBlank()) {
-            followBottom = true
+        if (rows > 0 && followBottom && highlightText.isNullOrBlank()) {
             listState.animateScrollToItem(rows - 1)
             listState.scrollBy(SCROLL_TO_END_PX)
         }
@@ -1371,6 +1376,7 @@ fun ChatScreen(
                             } else {
                                 pendingVoiceNote = null
                                 val (file, bytes) = recorded
+                                followBottom = true
                                 onSendVoiceNote(file.absolutePath, file.name, bytes, voiceTranscribeFailedMsg)
                             }
                         },
@@ -1379,7 +1385,7 @@ fun ChatScreen(
                 ChatBar(
                     state = draftState,
                     hasMessages = messages.isNotEmpty(),
-                    onSend = { send() },
+                    onSend = { followBottom = true; send() },
                     onAttachClick = { sheet = ComposerSheet.Plus },
                     onDictateClick = handleDictate,
                     onVoiceMessageClick = onOpenVoiceLive,
@@ -1442,7 +1448,7 @@ fun ChatScreen(
                 if (messages.isEmpty() && pendingApprovals.isEmpty() && !agentTyping) {
                     // An honest empty thread: no scripted opener, just a hint that
                     // points at the composer. Centered in the main area.
-                    item {
+                    item(key = "chat_empty") {
                         Column(
                             modifier = Modifier
                                 .fillParentMaxSize()
@@ -1466,6 +1472,7 @@ fun ChatScreen(
                                 onPick = { prompt ->
                                     if (!agentTyping) {
                                         draftState.edit { replace(0, length, prompt) }
+                                        followBottom = true
                                         send()
                                     }
                                 },
@@ -1473,7 +1480,7 @@ fun ChatScreen(
                         }
                     }
                 }
-                itemsIndexed(messages) { index, msg ->
+                itemsIndexed(messages, key = { _, m -> m.localId }) { index, msg ->
                     val isLatest = index == messages.lastIndex
                     val isSearchMatch = index == focusedMatchIndex
                     val selectionActive = selectedIndices.isNotEmpty()
@@ -1503,7 +1510,7 @@ fun ChatScreen(
                                     onRateFeedback(msg, rating)
                                 } else null,
                                 onRegenerate = if (isLatest && !agentTyping && msg.text != AGENT_REPLY) {
-                                    { onRegenerateMessage(msg) }
+                                    { followBottom = true; onRegenerateMessage(msg) }
                                 } else null,
                                 onMoreClick = {
                                     if (selectionActive) toggleSelected() else actionMessage = msg
@@ -1576,12 +1583,12 @@ fun ChatScreen(
                     }
                 }
                 if (showError) {
-                    item {
+                    item(key = "chat_error") {
                         ChatErrorBubble(
                             message = errorText,
                             chatTitle = chatTitle,
                             onRetry = if (retryText.isNotEmpty()) {
-                                { retry() }
+                                { followBottom = true; retry() }
                             } else {
                                 null
                             },
@@ -1589,7 +1596,7 @@ fun ChatScreen(
                     }
                 }
                 if (agentTyping) {
-                    item { TypingBubble(chatTitle, statusLabel = progressStatus, thinking = liveThinking) }
+                    item(key = "typing_bubble") { TypingBubble(chatTitle, statusLabel = progressStatus, thinking = liveThinking) }
                 }
             }
             // Teamily's round "scroll to bottom" button. It shows once at least
@@ -1604,7 +1611,10 @@ fun ChatScreen(
             }
             if (showScrollDown && rows > 0) {
                 ScrollToBottomButton(
-                    onClick = { attachmentScope.launch { listState.animateScrollToItem(rows - 1) } },
+                    onClick = {
+                        followBottom = true
+                        attachmentScope.launch { listState.animateScrollToItem(rows - 1) }
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = spacing.lg - spacing.xxs, bottom = spacing.smd),

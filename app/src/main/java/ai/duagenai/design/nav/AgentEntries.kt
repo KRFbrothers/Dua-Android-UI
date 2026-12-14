@@ -294,6 +294,7 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             agentName = name,
             tab = key.tab,
             onBack = navigator::popBack,
+            onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
             artifacts = filteredArtifacts,
             artifactsLoadError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
             onRetryArtifacts = artifactsViewModel::retry,

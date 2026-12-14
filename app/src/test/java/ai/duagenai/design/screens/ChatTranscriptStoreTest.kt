@@ -33,12 +33,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -1693,6 +1696,72 @@ class ChatTranscriptStoreTest {
         assertEquals(listOf("docs", "crm"), parseConnectorNames(raw))
         assertEquals(emptyList<String>(), parseConnectorNames("not json"))
         assertEquals(emptyList<String>(), parseConnectorNames("{}"))
+    }
+
+    @Test
+    fun `thought card expanded state stays with its message when earlier messages prepend`() {
+        val firstAgent = SavedMessage(SavedMessage.AGENT, "First answer", "10:00", thinking = "First thought.")
+        val secondAgent = SavedMessage(SavedMessage.AGENT, "Second answer", "10:01", thinking = "Second thought.")
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChatUiState(
+                chatId = AGENT_CHAT_ID,
+                chatTitle = "Dua AI",
+                messages = listOf(firstAgent),
+                isOfficialAgent = true,
+            ),
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                ChatScreen(uiState = state.value, draftState = TextFieldState(), snackbarHostState = SnackbarHostState())
+            }
+        }
+        compose.onNodeWithContentDescription("Expand thoughts").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("First thought.").assertIsDisplayed()
+
+        // Insert a newer/different message before firstAgent: keying on localId must keep firstAgent expanded.
+        state.value = state.value.copy(messages = listOf(secondAgent, firstAgent))
+        compose.waitForIdle()
+        compose.onNodeWithText("First thought.").assertIsDisplayed()
+        compose.onNodeWithText("Second thought.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `scrolled-up reader stays put when a new message arrives`() {
+        val initial = (1..30).map { i ->
+            SavedMessage(
+                who = if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT,
+                text = "Turn $i: " + "details ".repeat(12),
+                time = "10:00",
+            )
+        }
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChatUiState(
+                chatId = AGENT_CHAT_ID,
+                chatTitle = "Dua AI",
+                messages = initial,
+                isOfficialAgent = true,
+            ),
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                ChatScreen(uiState = state.value, draftState = TextFieldState(), snackbarHostState = SnackbarHostState())
+            }
+        }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+        compose.waitForIdle()
+        val beforeRange = compose.onNode(hasScrollToIndexAction())
+            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("expected reader to be scrolled away from bottom", beforeRange.value() < beforeRange.maxValue() - 1f)
+
+        state.value = state.value.copy(
+            messages = state.value.messages + SavedMessage(SavedMessage.AGENT, "New incoming turn", "10:01"),
+        )
+        compose.waitForIdle()
+        val afterRange = compose.onNode(hasScrollToIndexAction())
+            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("scrolled-up reader should not be yanked to bottom", afterRange.value() < afterRange.maxValue() - 1f)
     }
 }
 

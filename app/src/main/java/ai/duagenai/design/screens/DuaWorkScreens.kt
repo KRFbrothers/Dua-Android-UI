@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -74,6 +77,7 @@ import ai.duagenai.design.data.AgentLook
 import ai.duagenai.design.core.ui.DuaBadgedAvatar
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
+import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -106,6 +110,7 @@ import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,6 +118,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -132,6 +138,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -243,12 +250,17 @@ private fun rememberAgentColors(): AgentColors {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun t(size: Int, line: Int, bold: Boolean = false): TextStyle = TextStyle(
-    fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
-    fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-    fontSize = size.sp,
-    lineHeight = line.sp,
-)
+private fun t(size: Int, line: Int, bold: Boolean = false): TextStyle {
+    val fontFamily = MaterialTheme.typography.bodyLarge.fontFamily
+    return remember(fontFamily, size, line, bold) {
+        TextStyle(
+            fontFamily = fontFamily,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            fontSize = size.sp,
+            lineHeight = line.sp,
+        )
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Icons — the SVG set's 24-unit stroke glyphs (1.75 stroke, round caps / joins)
@@ -518,12 +530,25 @@ private fun Modifier.tap48(
     visual: Modifier,
     label: String? = null,
     shiftUp: Dp = 0.dp,
+    enabled: Boolean = true,
 ): Modifier {
     val src = remember { MutableInteractionSource() }
     return touchTarget48(
         Modifier
-            .clickable(interactionSource = src, indication = null, onClick = onClick)
-            .then(if (label != null) Modifier.semantics { contentDescription = label; role = Role.Button } else Modifier),
+            .clickable(enabled = enabled, interactionSource = src, indication = null, onClick = onClick)
+            .then(
+                if (label != null) {
+                    Modifier.semantics {
+                        contentDescription = label
+                        role = Role.Button
+                        if (!enabled) disabled()
+                    }
+                } else if (!enabled) {
+                    Modifier.semantics { disabled() }
+                } else {
+                    Modifier
+                },
+            ),
         shiftUp,
     ).then(visual).indication(src, LocalIndication.current)
 }
@@ -616,15 +641,47 @@ private fun Well(icon: String, fill: Color, ink: Color, modifier: Modifier = Mod
     }
 }
 
-/** Tab label with the mint underline 22dp below its top (SVG 10, 13). */
+/** Tab label with a 48dp minimum touch target and mint underline when selected. */
 @Composable
-private fun UnderlinedTab(content: @Composable () -> Unit, c: AgentColors, on: Boolean) {
-    Column(Modifier.width(IntrinsicSize.Max)) {
-        content()
+private fun UnderlinedTab(
+    content: @Composable () -> Unit,
+    c: AgentColors,
+    on: Boolean,
+    onClick: () -> Unit = {},
+) {
+    Column(
+        modifier = Modifier
+            .width(IntrinsicSize.Max)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .selectable(selected = on, onClick = onClick, role = Role.Tab),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        Box(Modifier.padding(bottom = 8.dp)) { content() }
         if (on) {
-            Spacer(Modifier.height(2.dp))
             Box(Modifier.fillMaxWidth().height(2.5.dp).clip(TeamilyShapes.capsule).background(c.tabUnderline))
+        } else {
+            Spacer(Modifier.height(2.5.dp))
         }
+    }
+}
+
+private fun launchAgentShare(
+    context: Context,
+    shareTitle: String,
+    shareText: String,
+    shareFailedMsg: String,
+    onError: (String) -> Unit,
+) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, shareText)
+    }
+    val chooser = Intent.createChooser(send, shareTitle)
+    // Only a non-Activity context needs a new task.
+    if (context.findActivity() == null) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (runCatching { context.startActivity(chooser) }.isFailure) {
+        onError(shareFailedMsg)
     }
 }
 
@@ -793,7 +850,7 @@ fun DuaAgentProfileScreen(
                     )
                 }
             }
-            Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState).navigationBarsPadding()) {
                 // Dua Warm AgentProfileScreen header: centred avatar (edit badge when the
                 // look can change), name + AI chip, and a muted capsule of four round actions.
                 Column(
@@ -975,17 +1032,13 @@ fun DuaAgentProfileScreen(
                             if (!enabled) return@clickable
                             sheet = false
                             when (i) {
-                                0 -> {
-                                    val send = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, shareText)
-                                    }
-                                    val chooser = Intent.createChooser(send, shareTitle)
-                                    // Only a non-Activity context needs a new task.
-                                    if (context.findActivity() == null) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    val ok = runCatching { context.startActivity(chooser) }.isSuccess
-                                    if (!ok) toast(shareFailedMsg)
-                                }
+                                0 -> launchAgentShare(
+                                    context = context,
+                                    shareTitle = shareTitle,
+                                    shareText = shareText,
+                                    shareFailedMsg = shareFailedMsg,
+                                    onError = ::toast,
+                                )
                                 1 -> confirm = "clear"
                                 else -> confirm = "delete"
                             }
@@ -1136,6 +1189,15 @@ private val CONNECT_APPS = listOf(
 fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit = {}, onConnect: () -> Unit = {}) {
     val c = rememberAgentColors()
     val closeCd = stringResource(R.string.close)
+    var query by rememberSaveable { mutableStateOf("") }
+    val trimmedQuery = query.trim()
+    val shownApps = remember(trimmedQuery) {
+        if (trimmedQuery.isEmpty()) {
+            CONNECT_APPS
+        } else {
+            CONNECT_APPS.filter { (_, name) -> name.contains(trimmedQuery, ignoreCase = true) }
+        }
+    }
     Box(modifier.fillMaxSize().agentAtmosphere(c.topbar, c)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(84.dp)) {
@@ -1146,32 +1208,44 @@ fun DuaAgentConnectAppScreen(modifier: Modifier = Modifier, onClose: () -> Unit 
                     contentAlignment = Alignment.Center,
                 ) { AgentIcon("close", 24.dp, c.ink) }
             }
-            Box(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).clip(TeamilyShapes.capsule)
-                    .background(c.recessed).border(1.75.dp, c.focusRing, TeamilyShapes.capsule),
-            ) {
-                AgentIcon("search", 20.dp, c.ink2, Modifier.offset(14.dp, 12.dp))
-                Text(stringResource(R.string.agent_connect_app_search), style = t(15, 22), color = c.ink2, modifier = Modifier.offset(40.dp, 11.dp))
-            }
+            DuaSearchField(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(R.string.agent_connect_app_search),
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                inputTestTag = "agent_connect_app_search",
+                clearTestTag = "agent_connect_app_clear",
+            )
             Spacer(Modifier.height(16.dp))
             Column(
                 Modifier
                     .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
                     .padding(bottom = 64.dp),
             ) {
-                for ((key, name) in CONNECT_APPS) {
-                    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AppTile(key, c)
-                        Spacer(Modifier.width(10.dp))
-                        Text(name, style = t(16, 22), color = c.ink, modifier = Modifier.weight(1f))
-                        Box(
-                            Modifier.tap48(
-                                onConnect, Modifier.height(32.dp).clip(TeamilyShapes.lg).border(1.25.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.lg),
-                            ).padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(stringResource(R.string.agent_connect_action), style = t(13, 18, true), color = c.ink) }
+                if (shownApps.isEmpty()) {
+                    Text(
+                        stringResource(R.string.search_empty),
+                        style = t(14, 20),
+                        color = c.ink2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+                    )
+                } else {
+                    for ((key, name) in shownApps) {
+                        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AppTile(key, c)
+                            Spacer(Modifier.width(10.dp))
+                            Text(name, style = t(16, 22), color = c.ink, modifier = Modifier.weight(1f))
+                            Box(
+                                Modifier.tap48(
+                                    onConnect, Modifier.height(32.dp).clip(TeamilyShapes.lg).border(1.25.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.lg),
+                                ).padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(stringResource(R.string.agent_connect_action), style = t(13, 18, true), color = c.ink) }
+                        }
                     }
                 }
             }
@@ -1250,6 +1324,8 @@ fun DuaAgentWorkspaceScreen(
     conversations: List<ConversationItem> = emptyList(),
     onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
     tab: String = "hub",
+    /** Opens Agent settings from the Overview's "Edit profile". Null disables it. */
+    onOpenSettings: (() -> Unit)? = null,
     artifacts: List<ArtifactItem>? = emptyList(),
     artifactsLoadError: String? = null,
     onRetryArtifacts: () -> Unit = {},
@@ -1354,6 +1430,11 @@ fun DuaAgentWorkspaceScreen(
                     conversations = conversations,
                     onOpenConversation = onOpenConversation,
                     showTopBar = false,
+                    // AgentItem carries no public URL, so this stays null and
+                    // "View public profile" renders disabled instead of dead.
+                    publicUrl = null,
+                    onEditProfile = onOpenSettings,
+                    onOpenChannels = { onOpen(AgentWorkspaceDestination.Channels) },
                 )
             }
         }
@@ -1374,7 +1455,7 @@ fun DuaAgentWorkspaceScreen(
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
             )
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Spacer(Modifier.height(10.dp))
             DuaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
                 Row(
@@ -1484,6 +1565,18 @@ fun DuaAgentOverviewScreen(
     conversations: List<ConversationItem> = emptyList(),
     onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
     showTopBar: Boolean = true,
+    /**
+     * The agent's public URL, when the backend has one. Null (the only value
+     * the app can supply today — `AgentItem` carries no URL field) leaves
+     * "View public profile" disabled rather than opening a dead end.
+     */
+    publicUrl: String? = null,
+    onShare: (() -> Unit)? = null,
+    /** Opens Agent settings (nickname, description, photo). Null disables "Edit profile". */
+    onEditProfile: (() -> Unit)? = null,
+    onViewPublicProfile: (() -> Unit)? = null,
+    /** Opens the agent's Channels screen. Null disables the "Channels" chip. */
+    onOpenChannels: (() -> Unit)? = null,
 ) {
     val description = if (isOfficialAgentThread(agentId)) {
         stringResource(R.string.dua_ai_pinned_subtitle)
@@ -1492,120 +1585,162 @@ fun DuaAgentOverviewScreen(
     }
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     val c = rememberAgentColors()
-    Column(modifier.fillMaxSize().background(c.body)) {
-        if (showTopBar) {
-            AgentTop(c, subtitle = stringResource(R.string.agent_overview_subtitle)) {
-                AgentAppBar(stringResource(R.string.agent_overview_title), c, onBack, center = true, icon = "bars")
-            }
-        }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Spacer(Modifier.height(15.dp))
-            Box(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(TeamilyShapes.card)
-                    .background(c.chrome).border(1.dp, c.border, TeamilyShapes.card),
-            ) {
-                DuaMark(size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
-                Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
-                Text(
-                    agentName, style = t(18, 26, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(80.dp, 36.dp).padding(end = 96.dp),
-                )
-                Text(
-                    description, style = t(14, 20), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(y = 80.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                )
-                Row(Modifier.offset(16.dp, 116.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.agent_overview_url_not_set), style = t(12, 16), color = c.ink2)
-                    AgentIcon("copy", 14.dp, c.ink2, Modifier.offset(y = 1.dp))
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val urlOpener = rememberUrlOpener()
+    val shareText = stringResource(R.string.agent_share_text, agentName)
+    val shareTitle = stringResource(R.string.agent_share)
+    val shareFailedMsg = stringResource(R.string.agent_share_failed)
+    // Share is the one action that needs no destination: the platform share
+    // sheet is always available, so it is never disabled.
+    val handleShare = onShare ?: {
+        launchAgentShare(
+            context = context,
+            shareTitle = shareTitle,
+            shareText = shareText,
+            shareFailedMsg = shareFailedMsg,
+            onError = { msg ->
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(msg)
                 }
+            },
+        )
+    }
+    val viewUrl = publicUrl?.takeIf { it.isNotBlank() }
+    val canViewPublicProfile = onViewPublicProfile != null || viewUrl != null
+    val handleViewPublicProfile: () -> Unit = onViewPublicProfile ?: {
+        viewUrl?.let { urlOpener.open(it) }
+    }
+    val editEnabled = onEditProfile != null
+    val channelsEnabled = onOpenChannels != null
+    Box(modifier.fillMaxSize().background(c.body)) {
+        Column(Modifier.fillMaxSize()) {
+            if (showTopBar) {
+                AgentTop(c, subtitle = stringResource(R.string.agent_overview_subtitle)) {
+                    AgentAppBar(stringResource(R.string.agent_overview_title), c, onBack, center = true, icon = "bars")
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                Spacer(Modifier.height(15.dp))
                 Box(
-                    // Share sits 8dp above Edit / View public profile, so its 48dp
-                    // box grows 2dp more upward and meets theirs without overlap.
-                    Modifier.align(Alignment.TopEnd).padding(top = 108.dp, end = 16.dp).tap48(
-                        {},
-                        Modifier.size(96.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.body)
-                            .border(1.dp, c.border, TeamilyShapes.capsule),
-                        shiftUp = 2.dp,
-                    ),
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(TeamilyShapes.card)
+                        .background(c.chrome).border(1.dp, c.border, TeamilyShapes.card),
                 ) {
-                    AgentIcon("share", 20.dp, c.ink, Modifier.offset(14.dp, 8.dp))
-                    Text(stringResource(R.string.agent_share), style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
-                }
-                Row(
-                    Modifier.offset(y = 152.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(Modifier.weight(145.36f)) {
-                        Row(
-                            Modifier.tap48(
-                                {},
-                                Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card).background(c.button),
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AgentIcon("pencil", 18.dp, c.buttonInk)
-                            Text(stringResource(R.string.agent_overview_edit_profile), style = t(13, 18, true), color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    Box(Modifier.weight(170.64f)) {
-                        Row(
-                            Modifier.tap48(
-                                {},
-                                Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card).border(1.25.dp, c.ink, TeamilyShapes.card),
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AgentIcon("arrow_up_right", 16.dp, c.ink)
-                            Text(stringResource(R.string.agent_overview_view_public_profile), style = t(13, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-            // The heading takes the space LEFT of the chip and wraps there,
-            // so a long agent name can never run under "Channels".
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Text(
-                    stringResource(R.string.agent_overview_pick_up, agentName), style = t(20, 26, true), color = c.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    Modifier.padding(top = 4.dp).tap48(
-                        {},
-                        Modifier.size(112.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.chrome)
-                            .border(1.dp, c.border, TeamilyShapes.capsule),
-                    ),
-                ) {
-                    AgentIcon("channels", 20.dp, c.wellInk, Modifier.offset(12.dp, 8.dp))
-                    Text(stringResource(R.string.agent_channels), style = t(13, 20, true), color = c.ink, modifier = Modifier.offset(36.dp, 8.dp))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            if (conversations.isEmpty()) {
-                Text(
-                    stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-                )
-            } else {
-                conversations.forEach { item ->
-                    ConversationRow(
-                        c = c,
-                        title = item.title,
-                        subtitle = chatRowSubtitle(item, tapToOpen),
-                        time = formatChatTime(item.lastMessageAt),
-                        onClick = { onOpenConversation(item.id, item.title) },
-                        avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
+                    DuaMark(size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
+                    Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
+                    Text(
+                        agentName, style = t(18, 26, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.offset(80.dp, 36.dp).padding(end = 96.dp),
                     )
+                    Text(
+                        description, style = t(14, 20), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.offset(y = 80.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                    )
+                    Row(Modifier.offset(16.dp, 116.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(viewUrl ?: stringResource(R.string.agent_overview_url_not_set), style = t(12, 16), color = c.ink2)
+                        AgentIcon("copy", 14.dp, c.ink2, Modifier.offset(y = 1.dp))
+                    }
+                    Box(
+                        // Share sits 8dp above Edit / View public profile, so its 48dp
+                        // box grows 2dp more upward and meets theirs without overlap.
+                        Modifier.align(Alignment.TopEnd).padding(top = 108.dp, end = 16.dp).tap48(
+                            handleShare,
+                            Modifier.size(96.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.body)
+                                .border(1.dp, c.border, TeamilyShapes.capsule),
+                            label = shareTitle,
+                            shiftUp = 2.dp,
+                        ),
+                    ) {
+                        AgentIcon("share", 20.dp, c.ink, Modifier.offset(14.dp, 8.dp))
+                        Text(stringResource(R.string.agent_share), style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
+                    }
+                    Row(
+                        Modifier.offset(y = 152.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(Modifier.weight(145.36f)) {
+                            Row(
+                                Modifier.tap48(
+                                    { onEditProfile?.invoke() },
+                                    Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card)
+                                        .background(c.button).alpha(if (editEnabled) 1f else 0.38f),
+                                    label = stringResource(R.string.agent_overview_edit_profile),
+                                    enabled = editEnabled,
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AgentIcon("pencil", 18.dp, c.buttonInk)
+                                Text(stringResource(R.string.agent_overview_edit_profile), style = t(13, 18, true), color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        Box(Modifier.weight(170.64f)) {
+                            Row(
+                                Modifier.tap48(
+                                    handleViewPublicProfile,
+                                    Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card)
+                                        .border(1.25.dp, c.ink, TeamilyShapes.card).alpha(if (canViewPublicProfile) 1f else 0.38f),
+                                    label = stringResource(R.string.agent_overview_view_public_profile),
+                                    enabled = canViewPublicProfile,
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AgentIcon("arrow_up_right", 16.dp, c.ink)
+                                Text(stringResource(R.string.agent_overview_view_public_profile), style = t(13, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                // The heading takes the space LEFT of the chip and wraps there,
+                // so a long agent name can never run under "Channels".
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        stringResource(R.string.agent_overview_pick_up, agentName), style = t(20, 26, true), color = c.ink,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        Modifier.padding(top = 4.dp).tap48(
+                            { onOpenChannels?.invoke() },
+                            Modifier.size(112.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.chrome)
+                                .border(1.dp, c.border, TeamilyShapes.capsule).alpha(if (channelsEnabled) 1f else 0.38f),
+                            label = stringResource(R.string.agent_channels),
+                            enabled = channelsEnabled,
+                        ),
+                    ) {
+                        AgentIcon("channels", 20.dp, c.wellInk, Modifier.offset(12.dp, 8.dp))
+                        Text(stringResource(R.string.agent_channels), style = t(13, 20, true), color = c.ink, modifier = Modifier.offset(36.dp, 8.dp))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (conversations.isEmpty()) {
+                    Text(
+                        stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+                    )
+                } else {
+                    conversations.forEach { item ->
+                        ConversationRow(
+                            c = c,
+                            title = item.title,
+                            subtitle = chatRowSubtitle(item, tapToOpen),
+                            time = formatChatTime(item.lastMessageAt),
+                            onClick = { onOpenConversation(item.id, item.title) },
+                            avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, item.title)) },
+                        )
+                    }
                 }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 }
 
@@ -1872,6 +2007,39 @@ private fun ApiCard(c: AgentColors, icon: String, title: String, body: String, c
     }
 }
 
+@Composable
+private fun AgentApiTabRow(
+    apiTabs: List<String>,
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
+    c: AgentColors,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .selectableGroup()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        apiTabs.forEachIndexed { i, tab ->
+            val selected = i == selectedTab
+            UnderlinedTab(
+                content = {
+                    Text(
+                        tab,
+                        style = t(14, 20, selected),
+                        color = if (selected) c.tabActive else c.tabIdle,
+                    )
+                },
+                c = c,
+                on = selected,
+                onClick = { onSelectTab(i) },
+            )
+        }
+    }
+}
+
 /** SVG 10 — Agent API, Setup tab. */
 @Composable
 fun DuaAgentApiScreen(
@@ -1882,6 +2050,7 @@ fun DuaAgentApiScreen(
 ) {
     val c = rememberAgentColors()
     val toggles = remember { mutableStateMapOf<String, Boolean>() }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val apiTabs = listOf(
         stringResource(R.string.agent_api_tab_setup),
         stringResource(R.string.agent_api_tab_conversations),
@@ -1894,96 +2063,95 @@ fun DuaAgentApiScreen(
             AgentTop(
                 c,
                 subtitle = stringResource(R.string.agent_api_subtitle, agentName),
-                below = {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 11.dp)
-                            .height(28.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        apiTabs.forEachIndexed { i, tab ->
-                            UnderlinedTab({ Text(tab, style = t(14, 20, i == 0), color = if (i == 0) c.tabActive else c.tabIdle) }, c, on = i == 0)
-                        }
-                    }
-                },
+                below = { AgentApiTabRow(apiTabs, selectedTab, { selectedTab = it }, c) },
             ) {
                 AgentAppBar(stringResource(R.string.agent_api_title), c, onBack, center = true, icon = "api") {
                     AgentIcon("book", 24.dp, c.ink, Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
                 }
             }
         } else {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 11.dp)
-                    .height(28.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                apiTabs.forEachIndexed { i, tab ->
-                    UnderlinedTab({ Text(tab, style = t(14, 20, i == 0), color = if (i == 0) c.tabActive else c.tabIdle) }, c, on = i == 0)
-                }
-            }
+            AgentApiTabRow(apiTabs, selectedTab, { selectedTab = it }, c)
             Hairline(c)
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(R.string.agent_api_section_website_title),
-                style = t(18, 26, true),
-                color = c.ink,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                stringResource(R.string.agent_api_section_website_subtitle, agentName),
-                style = t(13, 18),
-                color = c.ink2,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Spacer(Modifier.height(10.dp))
-            ApiCard(
-                c,
-                "bubble",
-                stringResource(R.string.agent_api_card_widget_title),
-                stringResource(R.string.agent_api_card_widget_body),
-                toggles["widget"] == true,
-            ) { toggles["widget"] = it }
-            Spacer(Modifier.height(20.dp))
-            Text(
-                stringResource(R.string.agent_api_section_programs_title),
-                style = t(18, 26, true),
-                color = c.ink,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                stringResource(R.string.agent_api_section_programs_subtitle),
-                style = t(13, 18),
-                color = c.ink2,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Spacer(Modifier.height(10.dp))
-            ApiCard(
-                c,
-                "braces",
-                stringResource(R.string.agent_api_card_rest_title),
-                stringResource(R.string.agent_api_card_rest_body, agentName),
-                toggles["rest"] == true,
-            ) { toggles["rest"] = it }
-            Spacer(Modifier.height(10.dp))
-            ApiCard(
-                c,
-                "robot",
-                stringResource(R.string.agent_api_card_mcp_title),
-                stringResource(R.string.agent_api_card_mcp_body, agentName),
-                toggles["mcp"] == true,
-            ) { toggles["mcp"] = it }
-            Spacer(Modifier.height(24.dp))
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            if (selectedTab != 0) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp, vertical = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Well("api", c.well, c.wellInk, size = 48.dp, iconSize = 24.dp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        apiTabs.getOrElse(selectedTab) { apiTabs.first() },
+                        style = t(18, 26, true),
+                        color = c.ink,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(R.string.agent_mail_coming_soon),
+                        style = t(14, 20),
+                        color = c.ink2,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.agent_api_section_website_title),
+                    style = t(18, 26, true),
+                    color = c.ink,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.agent_api_section_website_subtitle, agentName),
+                    style = t(13, 18),
+                    color = c.ink2,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Spacer(Modifier.height(10.dp))
+                ApiCard(
+                    c,
+                    "bubble",
+                    stringResource(R.string.agent_api_card_widget_title),
+                    stringResource(R.string.agent_api_card_widget_body),
+                    toggles["widget"] == true,
+                ) { toggles["widget"] = it }
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    stringResource(R.string.agent_api_section_programs_title),
+                    style = t(18, 26, true),
+                    color = c.ink,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.agent_api_section_programs_subtitle),
+                    style = t(13, 18),
+                    color = c.ink2,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Spacer(Modifier.height(10.dp))
+                ApiCard(
+                    c,
+                    "braces",
+                    stringResource(R.string.agent_api_card_rest_title),
+                    stringResource(R.string.agent_api_card_rest_body, agentName),
+                    toggles["rest"] == true,
+                ) { toggles["rest"] = it }
+                Spacer(Modifier.height(10.dp))
+                ApiCard(
+                    c,
+                    "robot",
+                    stringResource(R.string.agent_api_card_mcp_title),
+                    stringResource(R.string.agent_api_card_mcp_body, agentName),
+                    toggles["mcp"] == true,
+                ) { toggles["mcp"] = it }
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
