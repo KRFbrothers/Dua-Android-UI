@@ -111,7 +111,7 @@ data class DuaGenAIShapes(
 /**
  * The spacing scale the screens use for every gap.
  *
- * `gutter` is the screen's own horizontal inset (14dp). The steps are the
+ * `gutter` is the screen's own horizontal inset (16dp, on the 4dp grid). The steps are the
  * design reference's own values, not a 4dp ladder: 2, 4, 6, 8, 10, 16, 24.
  *
  * The 8dp step (`smd`) was missing until now, and the gap it fills is real: the
@@ -125,13 +125,17 @@ data class DuaGenAIShapes(
  * `spacing.md` — one name, one value, no magic numbers.
  */
 data class DuaGenAISpacing(
-    /** Screen edge inset — 14dp, the app-wide value. */
-    val gutter: Dp = 14.dp,
+    /**
+     * Screen edge inset — 16dp, the app-wide value. It was 14dp, off the 4dp
+     * grid (Space audit, 14 Dec 2026); 16dp is the nearest grid step that
+     * matches [homeGutter] and the Material 3 compact-window margin.
+     */
+    val gutter: Dp = 16.dp,
     /**
      * Agent home's own screen edge inset — 16dp, measured from the Teamily AI
      * Chats screen (filter button, plus button, section glyph and row avatars
-     * all sit 16dp from the edge). Kept separate from [gutter] so matching the
-     * reference on home does not shift the other screens that use 14dp.
+     * all sit 16dp from the edge). Now the same value as [gutter]; kept as its
+     * own name so home can move independently if the reference changes.
      */
     val homeGutter: Dp = 16.dp,
     /** 1dp — a hairline inset, e.g. the ring gap inside a badge. */
