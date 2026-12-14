@@ -472,12 +472,14 @@ fun QuickActionSheetContent(
                     }
                 }
 
-                // 4-column icon-above-label grid (48.dp+ hit area per tile). Website, slides,
-                // spreadsheet, music and 3D model have no real maker yet, so they are hidden
-                // for now (DuaFeatures.demoCreateTiles, owner decision 14 Dec 2026).
+                // 4-column icon-above-label grid (48.dp+ hit area per tile). Website makes
+                // one private page (DuaFeatures.websiteTile, on by default). Slides,
+                // spreadsheet, music and 3D model have no real maker yet, so they stay
+                // hidden (DuaFeatures.demoCreateTiles, owner decision 14 Dec 2026).
                 val demo = DuaFeatures.demoCreateTiles
+                val website = DuaFeatures.websiteTile
                 val createTiles = listOfNotNull(
-                    CreateTileSpec(Icons.Outlined.Public, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { demo },
+                    CreateTileSpec(Icons.Outlined.Public, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { website },
                     CreateTileSpec(Icons.Outlined.Description, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
                     CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { demo },
                     CreateTileSpec(Icons.Outlined.TableChart, R.string.quick_actions_spreadsheet, TeamilyMarks.tileSheet, "spreadsheet").takeIf { demo },

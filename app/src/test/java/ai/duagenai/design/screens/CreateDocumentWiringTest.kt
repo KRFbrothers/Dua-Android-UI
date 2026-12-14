@@ -12,6 +12,8 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.ui.QuickActionSheetContent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
@@ -196,6 +198,124 @@ class CreateDocumentWiringTest {
 
         compose.onNodeWithText("Sign in").assertIsEnabled()
         assertEquals(0, compose.onAllNodesWithText("Banao").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun createWebsiteSavesAWebsiteCardAndVersionOne() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createWebsite("mera cafe page", "Page nahi bani. Kuch save nahi hua.") }
+
+        assertTrue(result is WriteResult.Success)
+        val loaded = repository.state.value as ArtifactsUiState.Loaded
+        val card = loaded.artifacts.single()
+        assertEquals("Website", card.type)
+        assertEquals("website", card.kind)
+        assertEquals("mera cafe page", card.title)
+        assertEquals(card.id, repository.pendingOpenId.value)
+        val versions = runBlocking { repository.fetchVersions(card.id) }
+        assertTrue(versions.single().content.contains("mera cafe page"))
+    }
+
+    @Test
+    fun createWebsiteRejectsAnEmptyTopic() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createWebsite("   ", "Page nahi bani. Kuch save nahi hua.") }
+
+        assertEquals("Topic likho.", (result as WriteResult.Failure).message)
+        assertTrue(repository.state.value is ArtifactsUiState.Loading)
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun createWebsiteRemovesTheCardWhenThePageIsNotWritten() {
+        val source = BlankReviseSource()
+        val repository = ArtifactsRepository(dataSource = source)
+
+        val result = runBlocking { repository.createWebsite("ek page", "Page nahi bani. Kuch save nahi hua.") }
+
+        assertEquals("Page nahi bani. Kuch save nahi hua.", (result as WriteResult.Failure).message)
+        assertTrue(source.items.isEmpty())
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun websiteScreenBanaoSendsTheTopic() {
+        var sent: String? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "website",
+                    onBack = {},
+                    signedIn = true,
+                    onBanao = { topic ->
+                        sent = topic
+                        WriteResult.Success
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Banao").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Website banao prompt").performTextInput("cafe page")
+        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals("cafe page", sent)
+        compose.onNodeWithText("Publish karke live URL lo", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Page Space mein khulega", substring = true).assertExists()
+    }
+
+    @Test
+    fun websiteScreenShowsTheFailureMessage() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "website",
+                    onBack = {},
+                    signedIn = true,
+                    onBanao = { WriteResult.Failure("Page nahi bani. Kuch save nahi hua.") },
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Website banao prompt").performTextInput("cafe")
+        compose.onNodeWithText("Banao").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Page nahi bani. Kuch save nahi hua.").assertExists()
+    }
+
+    @Test
+    fun websiteTileShowsAndDemoTilesStayHidden() {
+        DuaFeatures.resetForTests()
+        try {
+            var opened: String? = null
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    QuickActionSheetContent(
+                        onOpenSkills = {},
+                        onOpenMcp = {},
+                        onDismiss = {},
+                        onOpenCreate = { opened = it },
+                    )
+                }
+            }
+
+            compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
+            compose.onNodeWithText("Document").assertExists()
+            compose.onNodeWithText("Slides").assertDoesNotExist()
+            compose.onNodeWithText("Spreadsheet").assertDoesNotExist()
+            compose.onNodeWithText("Music").assertDoesNotExist()
+            compose.onNodeWithText("3D model").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Website").performClick()
+            assertEquals("website", opened)
+        } finally {
+            DuaFeatures.resetForTests()
+        }
     }
 }
 

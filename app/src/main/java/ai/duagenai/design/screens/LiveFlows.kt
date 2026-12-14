@@ -414,7 +414,7 @@ internal val CREATE_TILES = listOf(
         "website", "Website", "Website banao",
         "Landing page, portfolio ya microsite — ek prompt se.",
         "Kaisi website chahiye? Sections, tone aur colour bata do…",
-        listOf("Sections aur content likho", "Theme aur tone chuno", "Publish karke live URL lo"),
+        listOf("Topic aur sections likho", "Rang aur tone chuno", "Page Space mein khulega"),
         TeamilyMarks.tileWebsite,
     ),
     CreateTile(
@@ -2221,17 +2221,28 @@ internal fun CreateKindScreen(
                 style = DuaGenAITextStyles.eyebrow,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            for ((index, step) in tile.steps.withIndex()) {
+            val steps = if (kind == "website") {
+                listOf(
+                    stringResource(R.string.create_website_step_topic),
+                    stringResource(R.string.create_website_step_look),
+                    stringResource(R.string.create_website_step_space),
+                )
+            } else {
+                tile.steps
+            }
+            for ((index, step) in steps.withIndex()) {
                 Text(
                     text = stringResource(R.string.create_step, index + 1, step),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            if (kind == "document" && onBanao != null) {
+            if ((kind == "document" || kind == "website") && onBanao != null) {
                 if (!signedIn) {
                     Text(
-                        text = stringResource(R.string.create_document_sign_in),
+                        text = stringResource(
+                            if (kind == "website") R.string.create_website_sign_in else R.string.create_document_sign_in,
+                        ),
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

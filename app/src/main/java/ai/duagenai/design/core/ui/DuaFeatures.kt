@@ -12,7 +12,8 @@ import androidx.annotation.VisibleForTesting
  *  a Settings row). The screens, their nav entries and the backend stay, so a
  *  part comes back by flipping its flag to `true`.
  *
- *  Each flag is `false` in the app. Unit tests that still exercise a hidden
+ *  Each flag is `false` in the app, except [websiteTile], which stays on so
+ *  the owner can make a private page. Unit tests that still exercise a hidden
  *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
@@ -37,7 +38,7 @@ object DuaFeatures {
     var meetings: Boolean = false
         private set
 
-    /** Create tiles that never generate anything: website, slides, spreadsheet, music, 3D model. */
+    /** Create tiles that never generate anything: slides, spreadsheet, music, 3D model. */
     var demoCreateTiles: Boolean = false
         private set
 
@@ -77,13 +78,29 @@ object DuaFeatures {
     var homeSuggests: Boolean = false
         private set
 
+    /** The Website create tile. It makes one private page. On by default. */
+    var websiteTile: Boolean = true
+        private set
+
     /** Shows every hidden part, so tests written for those screens keep testing them. */
     @VisibleForTesting
-    fun showAllForTests() = setAll(true)
+    fun showAllForTests() {
+        setAll(true)
+        websiteTile = true
+    }
 
-    /** Back to the app's defaults (everything above hidden). */
+    /** Back to the app's defaults. Hidden flags go off. The Website tile stays on. */
     @VisibleForTesting
-    fun resetForTests() = setAll(false)
+    fun resetForTests() {
+        setAll(false)
+        websiteTile = true
+    }
+
+    /** Hides or shows only the Website tile. [resetForTests] turns it back on. */
+    @VisibleForTesting
+    fun setWebsiteTileForTests(shown: Boolean) {
+        websiteTile = shown
+    }
 
     private fun setAll(shown: Boolean) {
         friends = shown

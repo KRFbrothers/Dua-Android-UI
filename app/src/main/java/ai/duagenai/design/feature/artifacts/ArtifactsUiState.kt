@@ -38,6 +38,8 @@ data class ArtifactsUiState(
     val sourceFilter: ArtifactSourceFilter = ArtifactSourceFilter.All,
     /** The list's cursor state: more pages, a load-more in flight, or its inline error. */
     val paging: PagingState = PagingState(),
+    /** An artifact to open in the existing viewer once it is in [artifacts]. */
+    val openArtifactId: String? = null,
 ) {
     /** How many filters are on, for the badge on the filter button. */
     val activeFilterCount: Int

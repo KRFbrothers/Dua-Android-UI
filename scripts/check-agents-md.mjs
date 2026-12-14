@@ -979,6 +979,30 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // Claims that cannot be checked mechanically, listed so they are not forgotten
 // ---------------------------------------------------------------------------
 
+claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
+  const features = read("app/src/main/java/ai/duagenai/design/core/ui/DuaFeatures.kt");
+  const setAllStart = features.indexOf("private fun setAll");
+  const setAll = setAllStart >= 0 ? features.slice(setAllStart) : "";
+  const bodyEnd = setAll.indexOf("\n    }");
+  const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const viewer = read("app/src/main/java/ai/duagenai/design/screens/ArtifactsScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = features.includes("var websiteTile: Boolean = true")
+    && body.includes("demoCreateTiles = shown")
+    && !body.includes("websiteTile")
+    && sheets.includes("DuaFeatures.websiteTile")
+    && agents.includes("`DuaFeatures.websiteTile` defaults to `true`")
+    && viewer.includes("settings.javaScriptEnabled = false")
+    && viewer.includes("settings.allowFileAccess = false")
+    && viewer.includes("settings.allowContentAccess = false");
+  return {
+    ok,
+    expected: "websiteTile true, outside setAll, sheet uses it, viewer keeps JavaScript and file access off",
+    actual: ok ? "holds" : "website tile flag, sheet, or viewer safety drifted",
+  };
+});
+
 const skipped = [
   ["1", '"no backend" (a statement about what the app is, not a file)', "semantic claim, no file to assert on"],
   ["2", "AGP 9 built-in Kotlin support", "a Gradle behaviour, not a file content"],

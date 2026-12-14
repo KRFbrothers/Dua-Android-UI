@@ -148,5 +148,7 @@ fun ArtifactsRoute(
             }
         },
         memoryUnreadCount = memoryUnreadCount,
+        openArtifactId = uiState.openArtifactId,
+        onOpenArtifactConsumed = viewModel::consumeOpenArtifact,
     )
 }
