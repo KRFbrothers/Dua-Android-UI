@@ -366,10 +366,11 @@ class HomeScreenTest {
         DuaFeatures.resetForTests()
         val briefText = "Check backups failed in last 24h.\nShip PR task is still waiting."
         val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
+        val viewModel = HomeViewModel()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeRoute(
-                    viewModel = HomeViewModel(),
+                    viewModel = viewModel,
                     loadBriefTriggers = { listOf(trigger) },
                     loadLatestBrief = {
                         LatestMorningBrief(
@@ -396,10 +397,11 @@ class HomeScreenTest {
     fun `Dua home Morning brief keeps fallback summary when no brief exists yet`() {
         DuaFeatures.resetForTests()
         val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
+        val viewModel = HomeViewModel()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeRoute(
-                    viewModel = HomeViewModel(),
+                    viewModel = viewModel,
                     loadBriefTriggers = { listOf(trigger) },
                     loadLatestBrief = { null },
                 )
@@ -418,10 +420,11 @@ class HomeScreenTest {
     fun `Dua home Morning brief keeps fallback summary when latest brief failed`() {
         DuaFeatures.resetForTests()
         val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
+        val viewModel = HomeViewModel()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeRoute(
-                    viewModel = HomeViewModel(),
+                    viewModel = viewModel,
                     loadBriefTriggers = { listOf(trigger) },
                     loadLatestBrief = {
                         LatestMorningBrief(
