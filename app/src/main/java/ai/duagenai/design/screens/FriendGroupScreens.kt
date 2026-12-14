@@ -926,9 +926,9 @@ internal fun GroupMembersDialog(
 @Composable
 private fun MemberRow(
     name: String,
+    modifier: Modifier = Modifier,
     badge: String? = null,
     onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
     action: @Composable () -> Unit = {},
 ) {
     val profileCd = if (onClick != null) stringResource(R.string.friend_group_member_profile_cd, name) else null
