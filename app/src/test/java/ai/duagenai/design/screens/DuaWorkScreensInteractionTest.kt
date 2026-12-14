@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -50,13 +52,13 @@ class DuaWorkScreensInteractionTest {
                 DuaAgentApiScreen()
             }
         }
-        compose.onNodeWithText("Setup").assertIsSelected()
-        compose.onNodeWithText("Keys").assertIsNotSelected()
+        compose.onNode(hasText("Setup") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("Keys") and isSelectable()).assertIsNotSelected()
         compose.onNodeWithText("Website Widget").assertIsDisplayed()
 
-        compose.onNodeWithText("Keys").performClick()
-        compose.onNodeWithText("Keys").assertIsSelected()
-        compose.onNodeWithText("Setup").assertIsNotSelected()
+        compose.onNode(hasText("Keys") and isSelectable()).performClick()
+        compose.onNode(hasText("Keys") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("Setup") and isSelectable()).assertIsNotSelected()
         compose.onNodeWithText("Website Widget").assertDoesNotExist()
         compose.onNodeWithText("Coming soon").assertIsDisplayed()
     }
