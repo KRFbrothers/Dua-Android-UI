@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -397,22 +398,25 @@ fun SettingsScreen(
                                     onClick = onOpenProfile,
                                     position = SegmentedItemPosition.First,
                                 )
-                                SettingsRow(
-                                    title = stringResource(R.string.friend_circle_title),
-                                    subtitle = stringResource(R.string.friend_circle_subtitle),
-                                    icon = Icons.Outlined.Group,
-                                    onClick = { showFriendCircle = true },
-                                    position = SegmentedItemPosition.Middle,
-                                    modifier = Modifier.testTag("settings_friend_circle_row"),
-                                )
-                                SettingsRow(
-                                    title = stringResource(R.string.friend_groups_title),
-                                    subtitle = stringResource(R.string.friend_groups_subtitle),
-                                    icon = Icons.Outlined.Forum,
-                                    onClick = onOpenFriendGroups,
-                                    position = SegmentedItemPosition.Middle,
-                                    modifier = Modifier.testTag("settings_friend_groups_row"),
-                                )
+                                // Friend circle and friend groups are hidden for now (DuaFeatures.friends, 14 Dec 2026).
+                                if (DuaFeatures.friends) {
+                                    SettingsRow(
+                                        title = stringResource(R.string.friend_circle_title),
+                                        subtitle = stringResource(R.string.friend_circle_subtitle),
+                                        icon = Icons.Outlined.Group,
+                                        onClick = { showFriendCircle = true },
+                                        position = SegmentedItemPosition.Middle,
+                                        modifier = Modifier.testTag("settings_friend_circle_row"),
+                                    )
+                                    SettingsRow(
+                                        title = stringResource(R.string.friend_groups_title),
+                                        subtitle = stringResource(R.string.friend_groups_subtitle),
+                                        icon = Icons.Outlined.Forum,
+                                        onClick = onOpenFriendGroups,
+                                        position = SegmentedItemPosition.Middle,
+                                        modifier = Modifier.testTag("settings_friend_groups_row"),
+                                    )
+                                }
                                 SettingsRow(
                                     title = stringResource(R.string.settings_token_login_title),
                                     subtitle = stringResource(R.string.settings_token_manage_subtitle),

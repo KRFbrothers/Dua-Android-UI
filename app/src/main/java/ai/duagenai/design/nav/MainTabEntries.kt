@@ -1,6 +1,7 @@
 package ai.duagenai.design.nav
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactsRepository
@@ -193,7 +194,8 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onNew = { navigator.openNewDuaChat() },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
             onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
-            shareGroups = (conversationsState as? ConversationsUiState.Loaded)
+            // Friend groups are hidden for now (DuaFeatures.friends), so Share to a group stays off.
+            shareGroups = if (!DuaFeatures.friends) emptyList() else (conversationsState as? ConversationsUiState.Loaded)
                 ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
             groupsDataSource = groupsDataSource,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },

@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.home
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.ConversationsUiState
@@ -17,6 +18,13 @@ enum class HomeFilter(@param:StringRes val labelRes: Int) {
 }
 
 /**
+ * The filter chips the Chats sheet offers. "Groups" only lists friend groups,
+ * so it hides with the friend circle ([DuaFeatures.friends], owner decision 14 Dec 2026).
+ */
+internal fun visibleHomeFilters(): List<HomeFilter> =
+    HomeFilter.entries.filter { it != HomeFilter.Groups || DuaFeatures.friends }
+
+/**
  * Filters [conversations] by [query] (title or last-message preview) and [filter].
  * Shared by [HomeViewModel] and [ai.duagenai.design.screens.HomeScreen]'s standalone fallback.
  */
@@ -29,6 +37,8 @@ internal fun visibleHomeConversations(
     // Dua AI's chats live on its own screen, never in the Chats list.
     return conversations.filter { item ->
         if (isOfficialAgentId(item.agentId)) return@filter false
+        // Friend groups and circle DMs are hidden with the friend circle (DuaFeatures.friends).
+        if (!DuaFeatures.friends && (item.isFriendGroup || item.isDm)) return@filter false
         val matchesFilter = when (filter) {
             HomeFilter.All -> true
             HomeFilter.Agents -> !item.isFriendGroup

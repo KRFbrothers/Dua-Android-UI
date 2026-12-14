@@ -37,6 +37,7 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSheet
@@ -47,6 +48,7 @@ import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.feature.home.HomeFilter
 import ai.duagenai.design.feature.home.visibleHomeConversations
+import ai.duagenai.design.feature.home.visibleHomeFilters
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
@@ -793,10 +795,15 @@ private fun DuaMorningBriefCard(
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
     val dotTint = if (DuaGenAITheme.isDark) palette.accentText else palette.accent
-    val items = listOf(
+    val items = listOfNotNull(
         Triple(stringResource(R.string.dua_home_brief_item_tasks), stringResource(R.string.dua_bar_tasks), onOpenTasks),
         Triple(stringResource(R.string.dua_home_brief_item_schedule), stringResource(R.string.schedule_title), onOpenSchedule),
-        Triple(stringResource(R.string.dua_home_brief_item_code), stringResource(R.string.drawer_dest_code), onOpenCode),
+        // Code is hidden for now (DuaFeatures.code, owner decision 14 Dec 2026).
+        if (DuaFeatures.code) {
+            Triple(stringResource(R.string.dua_home_brief_item_code), stringResource(R.string.drawer_dest_code), onOpenCode)
+        } else {
+            null
+        },
     )
     Surface(
         modifier = Modifier
@@ -1061,17 +1068,23 @@ private fun DuaJumpBackInGrid(
                 onClick = onOpenMake,
                 modifier = Modifier.weight(1f),
             )
-            DuaJumpBackInTile(
-                icon = Icons.Outlined.Code,
-                title = stringResource(R.string.drawer_dest_code),
-                subtitle = stringResource(R.string.dua_home_tile_code_sub),
-                iconTint = iconTint,
-                iconShape = iconShape,
-                onClick = onOpenCode,
-                modifier = Modifier.weight(1f),
-            )
+            // Code and Computers are hidden for now (DuaFeatures, owner decision 14 Dec 2026).
+            if (DuaFeatures.code) {
+                DuaJumpBackInTile(
+                    icon = Icons.Outlined.Code,
+                    title = stringResource(R.string.drawer_dest_code),
+                    subtitle = stringResource(R.string.dua_home_tile_code_sub),
+                    iconTint = iconTint,
+                    iconShape = iconShape,
+                    onClick = onOpenCode,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                // Keeps Make the same width as the tiles above it.
+                Spacer(Modifier.weight(1f))
+            }
         }
-        Surface(
+        if (DuaFeatures.computers) Surface(
             onClick = onOpenComputers,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1451,7 +1464,7 @@ private fun HomeFilterSheetContent(
                 contentPadding = PaddingValues(horizontal = spacing.gutter),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                items(HomeFilter.entries.toList()) { entry ->
+                items(visibleHomeFilters()) { entry ->
                     val label = stringResource(entry.labelRes)
                     val chipCd = stringResource(R.string.home_filter_chip_cd, label)
                     DuaChip(

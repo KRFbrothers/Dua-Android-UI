@@ -70,6 +70,8 @@ import kotlinx.coroutines.launch
  *    Dua mark · "Dua AI"
  *    Friend groups, Code, Tasks, Make, Computers,
  *    then Library / Images / Videos / Meetings with a "Soon" chip
+ *    (14 Dec 2026: only Tasks and Make show; the rest are hidden for now,
+ *    see DuaFeatures)
  *    footer: Me avatar · settings circle · new-chat circle
  *
  *  No chat history and no search here (owner decision, 10 Dec 2026): chats
@@ -103,9 +105,20 @@ enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boole
     Meetings(R.string.drawer_dest_meetings, comingSoon = true),
 }
 
-/** The rows of the list, top to bottom (canvas order). */
-private val DrawerRows = DrawerDestination.entries.filter {
-    it != DrawerDestination.NewChat && it != DrawerDestination.Me
+/**
+ * The rows of the list, top to bottom (canvas order), minus the parts hidden
+ * for now in [DuaFeatures] (owner decision, 14 Dec 2026).
+ */
+private fun drawerRows(): List<DrawerDestination> = DrawerDestination.entries.filter {
+    it != DrawerDestination.NewChat && it != DrawerDestination.Me && isDrawerRowShown(it)
+}
+
+/** False for a row whose screen is hidden for now; see [DuaFeatures]. */
+internal fun isDrawerRowShown(destination: DrawerDestination): Boolean = when (destination) {
+    DrawerDestination.FriendGroups -> DuaFeatures.friends
+    DrawerDestination.Code -> DuaFeatures.code
+    DrawerDestination.Computer -> DuaFeatures.computers
+    else -> !destination.comingSoon || DuaFeatures.soonRows
 }
 
 /** The drawer's width cap (approved design: 300dp, home strip visible beside it). */
@@ -194,7 +207,7 @@ fun SidebarDrawer(
                 LazyColumn(
                     modifier = Modifier.weight(1f).padding(horizontal = spacing.smd),
                 ) {
-                    items(DrawerRows) { destination ->
+                    items(drawerRows()) { destination ->
                         DrawerNavItem(
                             destination = destination,
                             onClick = {

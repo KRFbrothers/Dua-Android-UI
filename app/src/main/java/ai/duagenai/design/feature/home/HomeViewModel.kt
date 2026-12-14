@@ -49,7 +49,7 @@ class HomeViewModel(
             } ?: HomeMode.Dua,
             searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
             filter = saved.get<String>(KEY_FILTER)?.let { name ->
-                HomeFilter.entries.firstOrNull { it.name == name }
+                visibleHomeFilters().firstOrNull { it.name == name }
             } ?: HomeFilter.All,
         ),
     )

@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -1598,14 +1599,17 @@ private fun MemoryShortcutCards(
             ink = palette.memoryTileInk,
             onClick = onArtifacts,
         )
-        MemoryShortcutCard(
-            title = stringResource(R.string.memory_card_meetings),
-            subtitle = stringResource(R.string.memory_card_meetings_sub),
-            icon = Icons.Outlined.GraphicEq,
-            tile = palette.memoryTileMeetings,
-            ink = if (palette.memoryTileMeetings.luminance() > 0.5f) palette.memoryTileInkDark else palette.memoryTileInk,
-            onClick = onMeetings,
-        )
+        // My Meetings is a demo, hidden for now (DuaFeatures.meetings, owner decision 14 Dec 2026).
+        if (DuaFeatures.meetings) {
+            MemoryShortcutCard(
+                title = stringResource(R.string.memory_card_meetings),
+                subtitle = stringResource(R.string.memory_card_meetings_sub),
+                icon = Icons.Outlined.GraphicEq,
+                tile = palette.memoryTileMeetings,
+                ink = if (palette.memoryTileMeetings.luminance() > 0.5f) palette.memoryTileInkDark else palette.memoryTileInk,
+                onClick = onMeetings,
+            )
+        }
     }
 }
 
