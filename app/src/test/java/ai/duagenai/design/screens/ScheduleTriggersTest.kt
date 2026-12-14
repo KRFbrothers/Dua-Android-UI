@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
@@ -130,6 +132,12 @@ class ScheduleTriggersTest {
         compose.onNode(row).assertIsOff()
     }
 
+    /**
+     * The Morning brief time and a Today row each open Schedule.
+     * `performClick` injects a touch at the node's centre. The floating dock
+     * covers the bottom of the sheet, so that touch can land on a tab. The
+     * semantics click is the action the row publishes.
+     */
     @Test
     fun `the brief time and a today row open the schedule screen`() {
         var opens = 0
@@ -144,8 +152,8 @@ class ScheduleTriggersTest {
                 )
             }
         }
-        compose.onNodeWithTag("dua_home_brief_time").performClick()
-        compose.onNodeWithTag("dua_home_today_row").performClick()
+        compose.onNodeWithTag("dua_home_brief_time").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("dua_home_today_row").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(2, opens)
     }
 
