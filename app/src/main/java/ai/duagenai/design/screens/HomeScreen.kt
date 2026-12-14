@@ -721,8 +721,11 @@ private fun DuaHomeFeed(
             onAction = onOpenSchedule,
         )
         DuaTodayCard(today = today, onOpenSchedule = onOpenSchedule)
-        DuaHomeSectionHeader(title = stringResource(R.string.dua_home_suggests_title))
-        DuaSuggestsCard(onTryIt = onOpenMake)
+        // The Dua AI suggests card is hidden for now (DuaFeatures.homeSuggests, owner decision 14 Dec 2026).
+        if (DuaFeatures.homeSuggests) {
+            DuaHomeSectionHeader(title = stringResource(R.string.dua_home_suggests_title))
+            DuaSuggestsCard(onTryIt = onOpenMake)
+        }
     }
 }
 
@@ -794,17 +797,6 @@ private fun DuaMorningBriefCard(
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
-    val dotTint = if (DuaGenAITheme.isDark) palette.accentText else palette.accent
-    val items = listOfNotNull(
-        Triple(stringResource(R.string.dua_home_brief_item_tasks), stringResource(R.string.dua_bar_tasks), onOpenTasks),
-        Triple(stringResource(R.string.dua_home_brief_item_schedule), stringResource(R.string.schedule_title), onOpenSchedule),
-        // Code is hidden for now (DuaFeatures.code, owner decision 14 Dec 2026).
-        if (DuaFeatures.code) {
-            Triple(stringResource(R.string.dua_home_brief_item_code), stringResource(R.string.drawer_dest_code), onOpenCode)
-        } else {
-            null
-        },
-    )
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -859,40 +851,55 @@ private fun DuaMorningBriefCard(
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurface,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                items.forEach { (label, tag, onClick) ->
-                    Surface(
-                        onClick = onClick,
-                        shape = TeamilyShapes.lg,
-                        color = palette.bgSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = sizes.touchTarget),
-                    ) {
-                        Row(
+            // Brief quick-action rows copy the Jump back in tiles and are hidden for now
+            // (DuaFeatures.briefRows, owner decision 14 Dec 2026). Time, summary and CTAs stay.
+            if (DuaFeatures.briefRows) {
+                val dotTint = if (DuaGenAITheme.isDark) palette.accentText else palette.accent
+                val items = listOfNotNull(
+                    Triple(stringResource(R.string.dua_home_brief_item_tasks), stringResource(R.string.dua_bar_tasks), onOpenTasks),
+                    Triple(stringResource(R.string.dua_home_brief_item_schedule), stringResource(R.string.schedule_title), onOpenSchedule),
+                    // Code is hidden for now (DuaFeatures.code, owner decision 14 Dec 2026).
+                    if (DuaFeatures.code) {
+                        Triple(stringResource(R.string.dua_home_brief_item_code), stringResource(R.string.drawer_dest_code), onOpenCode)
+                    } else {
+                        null
+                    },
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                    items.forEach { (label, tag, onClick) ->
+                        Surface(
+                            onClick = onClick,
+                            shape = TeamilyShapes.lg,
+                            color = palette.bgSurface,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = spacing.s14, vertical = spacing.s12),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                                .heightIn(min = sizes.touchTarget),
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .size(spacing.smd)
-                                    .clip(CircleShape)
-                                    .background(dotTint),
-                            )
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = tag,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = scheme.onSurfaceVariant,
-                            )
+                                    .fillMaxWidth()
+                                    .padding(horizontal = spacing.s14, vertical = spacing.s12),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(spacing.smd)
+                                        .clip(CircleShape)
+                                        .background(dotTint),
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = scheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
