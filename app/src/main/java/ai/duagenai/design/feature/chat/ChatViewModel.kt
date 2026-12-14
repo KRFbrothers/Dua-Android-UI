@@ -25,7 +25,9 @@ import ai.duagenai.design.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
+import ai.duagenai.design.data.DuaTasksClient
 import ai.duagenai.design.data.RemoteTasksDataSource
+import ai.duagenai.design.data.createTaskWithoutStarting
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SpaceSaveSink
 import ai.duagenai.design.data.SpaceSavedEvent
@@ -65,6 +67,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.ArrayList
 
 /** How long the typing indicator shows before Agent's offline reply lands. */
 internal const val AGENT_REPLY_DELAY_MS = 900L
@@ -166,7 +169,7 @@ class ChatViewModel(
     /** Reads the configured MCP server names (`GET /api/agent/connectors`); tests inject a fake. */
     private val fetchConnectors: suspend () -> List<String> = { fetchAgentConnectors() },
     private val liveUpdateHandler: AgentLiveUpdateHandler? = null,
-    private val tasksDataSource: RemoteTasksDataSource = RemoteTasksDataSource(),
+    private val tasksDataSource: DuaTasksClient = RemoteTasksDataSource(),
     private val filesDataSource: RemoteFilesDataSource = RemoteFilesDataSource(),
     private val artifactsDataSource: ArtifactsDataSource? = null,
     private val memoryRepository: MemoryRepository? = null,
@@ -227,6 +230,10 @@ class ChatViewModel(
      */
     var onConversationSaved: (() -> Unit)? = null
 
+    /** Task ids whose start or cancel call is already in flight. A second tap does nothing. */
+    private val startingTaskIds = HashSet<String>()
+    private val cancellingTaskIds = HashSet<String>()
+
     /** The pending reply, so Stop can cancel it. */
     private var replyJob: Job? = null
 
@@ -268,6 +275,7 @@ class ChatViewModel(
         started = true
         transcriptStore.ensure(chatId, initialSeed)
         syncMessages()
+        restorePlanCards()
         if (sessionToken() != null) {
             viewModelScope.launch {
                 try {
@@ -1154,33 +1162,148 @@ class ChatViewModel(
         }
     }
 
-    /** Creates and starts a fresh background Dua AI task (`POST /api/tasks` + `/start`). */
-    fun startNewTask(prompt: String) {
+    /**
+     * Plans a Dua AI task (`POST /api/tasks`) and shows a plan card. Does not start it.
+     * The owner starts it with [startTask] or leaves it with [cancelPlan].
+     */
+    fun createTaskPlan(prompt: String) {
         val trimmed = prompt.trim()
-        if (trimmed.isEmpty() || sessionToken() == null) return
-        _uiState.update { it.copy(taskHistoryLoading = true) }
+        if (trimmed.isEmpty() || sessionToken() == null || !isOfficialAgent) return
+        if (_uiState.value.planCards.any { it.phase == PlanCardPhase.Planning }) return
+        val key = java.util.UUID.randomUUID().toString()
+        _uiState.update { state ->
+            state.copy(
+                planCards = state.planCards + PlanCardUi(
+                    key = key,
+                    taskId = null,
+                    title = trimmed,
+                    steps = emptyList(),
+                    phase = PlanCardPhase.Planning,
+                ),
+            )
+        }
         viewModelScope.launch {
             try {
-                val created = withContext(ioDispatcher) { tasksDataSource.create(trimmed) }
-                val started = runCatching {
-                    withContext(ioDispatcher) { tasksDataSource.start(created.id) }
-                }.getOrDefault(created)
+                val created = withContext(ioDispatcher) { createTaskWithoutStarting(tasksDataSource, trimmed) }
+                rememberPlanId(created.id)
                 _uiState.update { state ->
                     state.copy(
-                        taskHistory = listOf(started) + state.taskHistory.filterNot { it.id == started.id },
-                        taskHistoryLoading = false,
+                        planCards = state.planCards.map { card ->
+                            if (card.key == key) planCardFromTask(created, key = key) else card
+                        },
+                        taskHistory = listOf(created) + state.taskHistory.filterNot { it.id == created.id },
                     )
                 }
                 if (strings.taskCreated.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(strings.taskCreated))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(taskHistoryLoading = false) }
+                _uiState.update { state -> state.copy(planCards = state.planCards.filterNot { it.key == key }) }
                 val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
                     ?: strings.taskFailed.ifEmpty { strings.replyFailed }
                 _events.trySend(ChatUiEvent.ShowSnackbar(msg))
             }
         }
+    }
+
+    /** Starts one waiting plan (`POST /api/tasks/:id/start`). A second tap while the first is in flight does nothing. */
+    fun startTask(taskId: String) {
+        if (taskId.isBlank() || sessionToken() == null || !isOfficialAgent) return
+        val card = _uiState.value.planCards.firstOrNull { it.taskId == taskId } ?: return
+        if (card.phase != PlanCardPhase.Ready) return
+        if (taskId in cancellingTaskIds) return
+        if (!startingTaskIds.add(taskId)) return
+        viewModelScope.launch {
+            try {
+                val started = withContext(ioDispatcher) { tasksDataSource.start(taskId) }
+                applyTaskToCards(started)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                    ?: strings.taskFailed.ifEmpty { strings.replyFailed }
+                _events.trySend(ChatUiEvent.ShowSnackbar(msg))
+            } finally {
+                startingTaskIds.remove(taskId)
+            }
+        }
+    }
+
+    /**
+     * Cancels a waiting plan (`POST /api/tasks/:id/cancel`). The task stays unstarted.
+     * Does not call start.
+     */
+    fun cancelPlan(taskId: String) {
+        if (taskId.isBlank() || sessionToken() == null || !isOfficialAgent) return
+        val card = _uiState.value.planCards.firstOrNull { it.taskId == taskId } ?: return
+        if (card.phase != PlanCardPhase.Ready) return
+        if (taskId in startingTaskIds) return
+        if (!cancellingTaskIds.add(taskId)) return
+        viewModelScope.launch {
+            try {
+                val cancelled = withContext(ioDispatcher) { tasksDataSource.cancel(taskId) }
+                applyTaskToCards(cancelled)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                    ?: strings.taskFailed.ifEmpty { strings.replyFailed }
+                _events.trySend(ChatUiEvent.ShowSnackbar(msg))
+            } finally {
+                cancellingTaskIds.remove(taskId)
+            }
+        }
+    }
+
+    private fun rememberPlanId(taskId: String) {
+        transcriptStore.rememberPlanTask(chatId, taskId)
+        val current = saved.get<ArrayList<String>>(KEY_PLAN_IDS) ?: arrayListOf()
+        if (taskId !in current) saved[KEY_PLAN_IDS] = ArrayList(current + taskId)
+    }
+
+    private fun knownPlanIds(): List<String> {
+        val stored = saved.get<ArrayList<String>>(KEY_PLAN_IDS).orEmpty()
+        return (transcriptStore.planTaskIds(chatId) + stored).distinct()
+    }
+
+    /** Reloads this chat's plan cards from the saved task rows, so a reopened chat shows the real status. */
+    private fun restorePlanCards() {
+        val ids = knownPlanIds()
+        if (ids.isEmpty() || sessionToken() == null) return
+        viewModelScope.launch {
+            try {
+                val tasks = withContext(ioDispatcher) {
+                    ids.mapNotNull { id -> runCatching { tasksDataSource.fetchOne(id) }.getOrNull() }
+                }
+                if (tasks.isEmpty()) return@launch
+                _uiState.update { state -> state.copy(planCards = mergePlanCards(state.planCards, tasks)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ChatViewModel", "Failed to restore plan cards", e)
+            }
+        }
+    }
+
+    private fun applyTaskToCards(task: DuaTask) {
+        _uiState.update { state ->
+            state.copy(
+                planCards = state.planCards.map { card ->
+                    if (card.taskId == task.id) planCardFromTask(task, key = card.key) else card
+                },
+                taskHistory = state.taskHistory.map { if (it.id == task.id) task else it },
+            )
+        }
+    }
+
+    private fun mergePlanCards(current: List<PlanCardUi>, tasks: List<DuaTask>): List<PlanCardUi> {
+        val fresh = tasks.associateBy { it.id }
+        val updated = current.map { card ->
+            val task = card.taskId?.let { fresh[it] }
+            if (task == null) card else planCardFromTask(task, key = card.key)
+        }
+        val seen = updated.mapNotNull { it.taskId }.toSet()
+        return updated + tasks.filter { it.id !in seen }.map { planCardFromTask(it) }
     }
 
     /** Uploads a recorded `.m4a` voice note via `/api/files/sign` + `/api/files/transcribe` and sends the turn. */
@@ -1541,6 +1664,7 @@ class ChatViewModel(
         private const val KEY_CHIPS = "chat_context_chips"
         private const val KEY_ERROR = "chat_error_text"
         private const val KEY_RETRY = "chat_retry_text"
+        private const val KEY_PLAN_IDS = "chat_plan_task_ids"
 
         /** Required: which thread. */
         val ARGS_KEY = object : CreationExtras.Key<ChatArgs> {}

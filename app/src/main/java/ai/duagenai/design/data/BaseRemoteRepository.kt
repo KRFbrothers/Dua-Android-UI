@@ -2258,12 +2258,15 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
     val artifactId = artifactObj?.optString("id", "")?.takeIf { it.isNotBlank() && it != "null" }
     val artifactUrl = artifactObj?.optString("url", "")?.takeIf { it.isNotBlank() && it != "null" }
     val stepsArr = o.optJSONArray("steps")
+    val stepTitles = ArrayList<String>()
     val thoughts = if (stepsArr != null && stepsArr.length() > 0) {
         (0 until stepsArr.length()).mapNotNull { idx ->
             val stepObj = stepsArr.optJSONObject(idx) ?: return@mapNotNull null
             val stepTitle = stepObj.optString("title").ifBlank { stepObj.optString("agent") }
+            if (stepTitle.isBlank()) return@mapNotNull null
+            stepTitles += stepTitle
             val stepStatus = stepObj.optString("status")
-            if (stepTitle.isBlank()) null else if (stepStatus.isNotBlank()) "$stepTitle ($stepStatus)" else stepTitle
+            if (stepStatus.isNotBlank()) "$stepTitle ($stepStatus)" else stepTitle
         }.joinToString(" · ")
     } else ""
     return DuaTask(
@@ -2276,20 +2279,49 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
         artifactId = artifactId,
         artifactUrl = artifactUrl,
         thoughtsSummary = thoughts,
+        steps = stepTitles,
     )
 }
+
+/**
+ * The task calls the chat plan card and the Tasks screen share.
+ * [create] plans a waiting task. [start] is a separate call.
+ */
+interface DuaTasksClient {
+    suspend fun fetchAll(): List<DuaTask>
+    suspend fun fetchOne(taskId: String): DuaTask
+    suspend fun create(prompt: String, requestId: String = java.util.UUID.randomUUID().toString()): DuaTask
+    suspend fun start(taskId: String): DuaTask
+    suspend fun cancel(taskId: String): DuaTask
+}
+
+/**
+ * Creates a waiting task and does not start it.
+ * Chat quick-add and the Tasks screen quick-add both use this.
+ */
+internal suspend fun createTaskWithoutStarting(tasks: DuaTasksClient, prompt: String): DuaTask =
+    tasks.create(prompt)
 
 /**
  * Full lifecycle client for `/api/tasks*` (`GET`, `POST`, `start`, `continue`, `cancel`, `retry`).
  */
 class RemoteTasksDataSource(
     private val client: JsonHttpClient = HttpClientProvider.client,
-) {
-    suspend fun fetchAll(): List<DuaTask> = withContext(Dispatchers.IO) {
+) : DuaTasksClient {
+    override suspend fun fetchAll(): List<DuaTask> = withContext(Dispatchers.IO) {
         parseDuaTasks(client.requestOrThrow("GET", ApiConfig.url("/api/tasks"), label = "Tasks"))
     }
 
-    suspend fun create(prompt: String, requestId: String = java.util.UUID.randomUUID().toString()): DuaTask = withContext(Dispatchers.IO) {
+    override suspend fun fetchOne(taskId: String): DuaTask = withContext(Dispatchers.IO) {
+        val body = client.requestOrThrow(
+            "GET",
+            ApiConfig.url("/api/tasks/${encodePathSegment(taskId)}"),
+            label = "Task",
+        )
+        parseSingleDuaTask(body) ?: throw ApiError.forMalformedResponse("Task")
+    }
+
+    override suspend fun create(prompt: String, requestId: String): DuaTask = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("prompt", prompt.trim())
             .put("team", JSONObject.NULL)
@@ -2299,9 +2331,9 @@ class RemoteTasksDataSource(
         parseSingleDuaTask(body) ?: throw ApiError.forMalformedResponse("Create task")
     }
 
-    suspend fun start(taskId: String): DuaTask = action(taskId, "start", "Start task")
+    override suspend fun start(taskId: String): DuaTask = action(taskId, "start", "Start task")
     suspend fun continueTask(taskId: String): DuaTask = action(taskId, "continue", "Continue task")
-    suspend fun cancel(taskId: String): DuaTask = action(taskId, "cancel", "Cancel task")
+    override suspend fun cancel(taskId: String): DuaTask = action(taskId, "cancel", "Cancel task")
     suspend fun retry(taskId: String): DuaTask = action(taskId, "retry", "Retry task")
 
     private suspend fun action(taskId: String, suffix: String, label: String): DuaTask = withContext(Dispatchers.IO) {

@@ -66,6 +66,23 @@ class ChatTranscriptStore : ViewModel() {
     /** Every thread's transcript. Read by the screen; written only here. */
     val threads: StateFlow<Map<String, List<SavedMessage>>> = _threads.asStateFlow()
 
+    private val _planTaskIds = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+
+    /** Task ids this chat planned, so a reopened thread can load those tasks again. */
+    fun planTaskIds(chatId: String): List<String> = _planTaskIds.value[chatId].orEmpty()
+
+    /** Remembers [taskId] for [chatId]. A repeat id is ignored. */
+    fun rememberPlanTask(chatId: String, taskId: String) {
+        if (chatId.isBlank() || taskId.isBlank()) return
+        while (true) {
+            val current = _planTaskIds.value
+            val existing = current[chatId].orEmpty()
+            if (taskId in existing) return
+            val next = current + (chatId to (existing + taskId))
+            if (_planTaskIds.compareAndSet(current, next)) return
+        }
+    }
+
     private val _failedChats = MutableStateFlow<Set<String>>(emptySet())
 
     /** Chats whose last send failed, by chat id and server conversation id. In memory only. */

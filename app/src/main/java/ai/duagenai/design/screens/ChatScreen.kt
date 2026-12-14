@@ -205,6 +205,9 @@ import ai.duagenai.design.feature.chat.ChatModes
 import ai.duagenai.design.feature.chat.ChatThinkingLevels
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.chat.ChatUiState
+import ai.duagenai.design.feature.chat.PlanCardPhase
+import ai.duagenai.design.feature.chat.PlanCardUi
+import ai.duagenai.design.feature.chat.visiblePlanSteps
 import ai.duagenai.design.feature.chat.agentMentionDraft
 import ai.duagenai.design.feature.chat.agentMentionTag
 import ai.duagenai.design.feature.chat.applyAgentMention
@@ -884,6 +887,8 @@ fun ChatScreen(
     highlightText: String? = null,
     onLoadTaskHistory: () -> Unit = {},
     onStartNewTask: (String) -> Unit = {},
+    onStartPlan: (String) -> Unit = {},
+    onCancelPlan: (String) -> Unit = {},
     onOpenTasks: (() -> Unit)? = null,
     onRateFeedback: (SavedMessage, String) -> Unit = { _, _ -> },
     onRegenerateMessage: (SavedMessage) -> Unit = {},
@@ -1490,7 +1495,7 @@ fun ChatScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                if (messages.isEmpty() && pendingApprovals.isEmpty() && !agentTyping) {
+                if (messages.isEmpty() && pendingApprovals.isEmpty() && uiState.planCards.isEmpty() && !agentTyping) {
                     // An honest empty thread: no scripted opener, just a hint that
                     // points at the composer. Centered in the main area.
                     item(key = "chat_empty") {
@@ -1613,6 +1618,13 @@ fun ChatScreen(
                         saving = fact in uiState.savingMemoryFacts,
                         onSave = { onSaveMemoryFact(fact) },
                         onDismiss = { onDismissMemoryFact(fact) },
+                    )
+                }
+                items(uiState.planCards, key = { it.key }) { card ->
+                    PlanCard(
+                        card = card,
+                        onStart = { card.taskId?.let(onStartPlan) },
+                        onCancel = { card.taskId?.let(onCancelPlan) },
                     )
                 }
                 if (uiState.spaceSaves.isNotEmpty()) {
@@ -3231,6 +3243,102 @@ private fun SpaceSavedChips(saves: List<SpaceSavedEvent>, modifier: Modifier = M
             }
             // The chip's own Text is what TalkBack reads, so no extra description.
             DuaChip(label = label, icon = Icons.Outlined.CheckCircle)
+        }
+    }
+}
+
+/**
+ * A task plan in the Dua AI chat. Ready shows the steps plus Start and Cancel.
+ * Start and Cancel stay at least 48dp. At most [ai.duagenai.design.feature.chat.PLAN_CARD_STEP_LIMIT] steps.
+ */
+@Composable
+internal fun PlanCard(
+    card: PlanCardUi,
+    onStart: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val planCd = stringResource(R.string.plan_card_cd)
+    val steps = visiblePlanSteps(card.steps)
+    val statusRes = when (card.phase) {
+        PlanCardPhase.Planning -> R.string.plan_card_planning
+        PlanCardPhase.Ready -> if (steps.isEmpty()) R.string.plan_card_no_steps else null
+        PlanCardPhase.Running -> R.string.plan_card_running
+        PlanCardPhase.Done -> R.string.tasks_status_done
+        PlanCardPhase.Failed -> R.string.tasks_status_failed
+        PlanCardPhase.Cancelled -> R.string.plan_card_cancelled
+    }
+    Surface(
+        shape = TeamilyShapes.card,
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier
+            .widthIn(max = 320.dp)
+            .fillMaxWidth()
+            .testTag("plan_card")
+            .semantics { contentDescription = planCd },
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = card.title,
+                style = DuaGenAITextStyles.rowTitle,
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (card.phase == PlanCardPhase.Planning) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp).testTag("plan_card_planning"),
+                    color = scheme.primary,
+                    strokeWidth = 2.dp,
+                )
+            }
+            if (statusRes != null) {
+                Text(
+                    text = stringResource(statusRes),
+                    style = DuaGenAITextStyles.snippet,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("plan_card_status"),
+                )
+            }
+            steps.forEachIndexed { index, step ->
+                Text(
+                    text = stringResource(R.string.plan_card_step, index + 1, step),
+                    style = DuaGenAITextStyles.chatBody,
+                    color = scheme.onSurface,
+                )
+            }
+            if (card.phase == PlanCardPhase.Ready && card.taskId != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = onCancel,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp)
+                            .testTag("plan_card_cancel"),
+                    ) {
+                        Text(text = stringResource(R.string.tasks_action_cancel), style = DuaGenAITextStyles.button)
+                    }
+                    DuaButton(
+                        onClick = onStart,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp)
+                            .testTag("plan_card_start"),
+                    ) {
+                        Text(text = stringResource(R.string.tasks_action_start), style = DuaGenAITextStyles.button)
+                    }
+                }
+            }
         }
     }
 }

@@ -1316,6 +1316,12 @@
     <string name="tasks_action_new_task">New task</string>
     <string name="tasks_created">Task queued</string>
     <string name="tasks_action_failed">Could not update task. Try again.</string>
+    <string name="plan_card_planning">Plan ban raha hai</string>
+    <string name="plan_card_running">Chal raha hai</string>
+    <string name="plan_card_cancelled">Cancel kiya</string>
+    <string name="plan_card_no_steps">Plan nahi bana</string>
+    <string name="plan_card_step">%1$d. %2$s</string>
+    <string name="plan_card_cd">Task plan</string>
     <string name="friends_title">My Friends</string>
     <string name="friends_subtitle">People in your friend circle</string>
     <string name="friends_empty">No friends in your circle yet.</string>
