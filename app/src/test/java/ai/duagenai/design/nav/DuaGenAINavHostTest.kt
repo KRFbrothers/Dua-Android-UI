@@ -335,8 +335,8 @@ private val DUA_AGENT_SKILL_TITLES = listOf(
 
 /** The MCP sheet's built-in tool chips. */
 private val BUILT_IN_TOOLS = listOf(
-    "google_search", "fetch_url", "run_python", "generate_image", "save_note",
-    "search_notes", "remember", "recall", "search_documents",
+    "google_search", "fetch_url", "run_python", "generate_image",
+    "remember", "recall", "search_documents",
 )
 
 /** Chat composer hint (in-thread only; Dua home has no composer). */

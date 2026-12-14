@@ -82,6 +82,16 @@ data class MemoryItem(
      * still applies.
      */
     val isNew: Boolean? = null,
+    /** Plain memory text from unified `/api/memories` (`text`). Empty on older backends. */
+    val text: String = "",
+    /** Where Dua learned this: `"chat"` or `"task"`, or null when unknown / older backend. */
+    val sourceType: String? = null,
+    /** Human label of the source chat or task. Empty when unknown / older backend. */
+    val sourceLabel: String = "",
+    /** ISO-8601 creation timestamp (`created_at`). Null on older backends without it. */
+    val createdAt: String? = null,
+    /** True when forgotten (`forgotten`). */
+    val forgotten: Boolean = false,
 ) : Identifiable
 
 /**
@@ -223,7 +233,7 @@ fun parseMemoryVersions(body: String): List<MemoryVersion> {
     return out
 }
 
-/** Reads the memory-page fields of a server memory object onto [base]. */
+/** Reads the memory-page and provenance fields of a server memory object onto [base]. */
 internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
     val tagsArray = o.optJSONArray("tags")
     val tags = if (tagsArray == null) base.tags else buildList {
@@ -232,7 +242,33 @@ internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
             if (tag.isNotBlank()) add(tag)
         }
     }
+    val rawText = if (o.has("text") && !o.isNull("text")) {
+        o.optString("text", "").takeIf { it.isNotBlank() && it != "null" }
+    } else {
+        null
+    }
+    val rawSourceType = when {
+        o.has("source_type") && !o.isNull("source_type") -> o.optString("source_type", "")
+        o.has("sourceType") && !o.isNull("sourceType") -> o.optString("sourceType", "")
+        else -> null
+    }?.takeIf { it == "chat" || it == "task" } ?: base.sourceType
+    val rawSourceLabel = when {
+        o.has("source_label") && !o.isNull("source_label") -> o.optString("source_label", "")
+        o.has("sourceLabel") && !o.isNull("sourceLabel") -> o.optString("sourceLabel", "")
+        else -> base.sourceLabel
+    }.let { if (it == "null") "" else it }
+    val rawCreatedAt = when {
+        o.has("created_at") && !o.isNull("created_at") -> o.optString("created_at", "").takeIf { it.isNotBlank() && it != "null" }
+        o.has("createdAt") && !o.isNull("createdAt") -> o.optString("createdAt", "").takeIf { it.isNotBlank() && it != "null" }
+        else -> base.createdAt
+    }
     return base.copy(
+        title = if (base.title.isBlank() || base.title == "Untitled memory") rawText ?: base.title else base.title,
+        text = rawText ?: base.text,
+        sourceType = rawSourceType,
+        sourceLabel = rawSourceLabel,
+        createdAt = rawCreatedAt,
+        forgotten = if (o.has("forgotten") && !o.isNull("forgotten")) o.optBoolean("forgotten", false) else base.forgotten,
         body = if (o.has("body") && !o.isNull("body")) o.optString("body", "") else base.body,
         tags = tags,
         topic = if (o.has("topic") && !o.isNull("topic")) o.optString("topic", "") else base.topic,
@@ -337,6 +373,12 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
 
     /** Removes the memory with [id]. Throws on failure. */
     override suspend fun delete(id: String)
+
+    /**
+     * Marks [id] forgotten (`POST /api/memories/:id/forget`) so prompts skip it and
+     * auto-extraction never re-saves it. Falls back to [delete] when unimplemented.
+     */
+    suspend fun forget(id: String) = delete(id)
 
     suspend fun updateScope(id: String, scope: String, sourceConversationId: String? = null): MemoryItem =
         MemoryItem(id, "Memory", "", "", "Preference", scope = scope, sourceConversationId = sourceConversationId)
@@ -656,6 +698,25 @@ class RemoteMemoryDataSource(
             ?: throw ApiError.forMalformedResponse("Memory prompt enhance")
     }
 
+    override suspend fun forget(id: String) = withContext(Dispatchers.IO) {
+        try {
+            client.requestOrThrow(
+                "POST",
+                "$baseUrl/${encodePathSegment(id)}/forget",
+                "{}",
+                label = "Memory forget",
+            )
+            Unit
+        } catch (e: ApiError) {
+            // Backward compatibility: older backend versions have no /forget route and answer 404/405/501.
+            if (e.status == 404 || e.status == 405 || e.status == 501) {
+                delete(id)
+            } else {
+                throw e
+            }
+        }
+    }
+
     override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
         client.requestOrThrow(
             "DELETE",
@@ -765,6 +826,28 @@ class MemoryRepository(
 
     /** Shown when a memory could not be deleted. */
     override val deleteFailureFallback: String = "Memory delete nahi ho payi."
+
+    /**
+     * Forgets the memory with [id] via [MemoryDataSource.forget] (`POST /api/memories/:id/forget`,
+     * falling back to `DELETE` on older servers), then removes it from the loaded list.
+     */
+    suspend fun forget(id: String): WriteResult {
+        val current = _state.value
+        val items = itemsOf(current) ?: return WriteResult.Failure(errorFallback)
+        val target = items.firstOrNull { it.id == id }
+        return try {
+            (source as MemoryDataSource).forget(id)
+            _state.value = loadedState(items.filterNot { it.id == id })
+            if (target?.isNew == true) {
+                _unreadCount.value = (_unreadCount.value - 1).coerceAtLeast(0)
+            }
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WriteResult.Failure(writeFailureMessage(e, deleting = true))
+        }
+    }
 
     // ---- Space Phase 1: cursor pages, server search / unread filter, read state.
 

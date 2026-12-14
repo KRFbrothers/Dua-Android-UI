@@ -416,6 +416,27 @@ class MemoryViewModel(
         }
     }
 
+    /**
+     * Marks [item] forgotten after confirmation ("Dua ye bhool jayega"). No Undo
+     * snackbar is offered because Forget suppresses re-extraction as well.
+     */
+    fun forget(item: MemoryItem, forgottenMessage: String, failedMessage: String) {
+        val repo = bound ?: return
+        viewModelScope.launch {
+            when (val result = repo.forget(item.id)) {
+                is WriteResult.Success -> {
+                    if (pendingRestore?.id == item.id) pendingRestore = null
+                    _events.send(MemoryUiEvent.ShowSnackbar(forgottenMessage))
+                    repo.loadTopics()
+                }
+                is WriteResult.Failure -> {
+                    _events.send(MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failedMessage }, longDuration = true))
+                    repo.clearWriteError()
+                }
+            }
+        }
+    }
+
     private var pendingUndoFailedMessage: String = ""
 
     /** Restores the last successfully deleted item, if any. */

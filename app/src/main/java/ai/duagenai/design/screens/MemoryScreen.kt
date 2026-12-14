@@ -22,6 +22,10 @@ import ai.duagenai.design.feature.memory.memoryGraph
 import ai.duagenai.design.feature.memory.memoryGraphPositions
 import ai.duagenai.design.R
 import androidx.compose.ui.res.pluralStringResource
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.stateDescription
@@ -359,6 +363,7 @@ fun MemoryScreen(
     onRefresh: () -> Unit = {},
     onRetry: () -> Unit = {},
     onDelete: (MemoryItem, String, String) -> Unit = { _, _, _ -> },
+    onForget: (MemoryItem, String, String) -> Unit = { _, _, _ -> },
     onToggleScope: (MemoryItem) -> Unit = {},
     onShowSnackbar: (String) -> Unit = {},
     onOpenInNewTab: ((String) -> Unit)? = null,
@@ -398,6 +403,8 @@ fun MemoryScreen(
     val memorySharer = rememberMemorySharer(onShare?.let { MemorySharer(it) })
     val deletedToastText = stringResource(R.string.memory_deleted_toast)
     val undoFailedToastText = stringResource(R.string.memory_undo_failed_toast)
+    val forgottenToastText = stringResource(R.string.memory_forgotten_toast)
+    val forgetFailedToastText = stringResource(R.string.memory_forget_failed_toast)
     // The memory page replaces the list in the same window while it is open.
     uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
         val context = LocalContext.current
@@ -467,6 +474,7 @@ fun MemoryScreen(
     // up from the loaded list. BOTH the swipe and the menu's Delete set this,
     // so there is ONE confirmation path.
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingForgetId by rememberSaveable { mutableStateOf<String?>(null) }
     // The long-press context menu's subject, or null when the menu is closed.
     // Local UI state: the menu is a transient surface.
     var menuFor by remember { mutableStateOf<MemoryItem?>(null) }
@@ -690,6 +698,10 @@ fun MemoryScreen(
                                                     menuFor = null
                                                     pendingDeleteId = memory.id
                                                 },
+                                                onForget = {
+                                                    menuFor = null
+                                                    pendingForgetId = memory.id
+                                                },
                                                 onToggleScope = {
                                                     menuFor = null
                                                     onToggleScope(memory)
@@ -759,6 +771,32 @@ fun MemoryScreen(
             },
             dismissButton = {
                 DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingDeleteId = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
+    val pendingForget = all.firstOrNull { it.id == pendingForgetId }
+    pendingForget?.let { memory ->
+        val displayName = memory.text.ifBlank { memory.title }
+        DuaAlertDialog(
+            onDismissRequest = { pendingForgetId = null },
+            title = { Text(stringResource(R.string.memory_forget_title)) },
+            text = { Text(stringResource(R.string.memory_forget_body, displayName)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        pendingForgetId = null
+                        onForget(memory, forgottenToastText, forgetFailedToastText)
+                    },
+                ) {
+                    Text(stringResource(R.string.memory_forget))
+                }
+            },
+            dismissButton = {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingForgetId = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -1103,6 +1141,7 @@ private fun SwipeToDeleteMemoryRow(
     onMenuDismiss: () -> Unit,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
+    onForget: () -> Unit,
     onToggleScope: () -> Unit,
     onOpenDetail: () -> Unit,
 ) {
@@ -1151,6 +1190,7 @@ private fun SwipeToDeleteMemoryRow(
                 // "Open source" button lives, so a memory with a URL is reachable
                 // by tap as well as by long-press.
                 onClick = onOpenDetail,
+                onForget = onForget,
             )
             MemoryContextMenu(
                 memory = memory,
@@ -1158,6 +1198,7 @@ private fun SwipeToDeleteMemoryRow(
                 onDismiss = onMenuDismiss,
                 onOpen = onOpen,
                 onDelete = onDelete,
+                onForget = onForget,
                 onToggleScope = onToggleScope,
                 onEditPage = onEditPage,
             )
@@ -1181,12 +1222,14 @@ private fun MemoryContextMenu(
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
+    onForget: () -> Unit = {},
     onToggleScope: () -> Unit = {},
     onEditPage: () -> Unit = {},
 ) {
     val openCd = stringResource(R.string.memory_open_cd, memory.title)
     val editPageCd = stringResource(R.string.memory_edit_page_cd, memory.title)
     val deleteCd = stringResource(R.string.memory_delete_cd, memory.title)
+    val forgetMenuCd = stringResource(R.string.memory_forget_menu_cd, memory.title)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -1220,6 +1263,19 @@ private fun MemoryContextMenu(
         )
         // The destructive action is separated from the safe one, per M3.
         DuaDivider()
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(R.string.memory_forget),
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            },
+            onClick = onForget,
+            modifier = Modifier
+                .minTouchTarget()
+                .semantics { contentDescription = forgetMenuCd },
+        )
         DropdownMenuItem(
             text = {
                 Text(
@@ -1458,11 +1514,19 @@ private fun MemoryCard(
     badge: MemoryBadge?,
     onLongPress: () -> Unit,
     onClick: () -> Unit,
+    onForget: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
+    val displayTitle = memory.text.ifBlank { memory.title }
     val cardCd = stringResource(R.string.memory_card_cd, memory.title)
+    val forgetCd = stringResource(R.string.memory_forget_cd, displayTitle)
+    val chatSourceLabel = stringResource(R.string.memory_source_chat)
+    val taskSourceLabel = stringResource(R.string.memory_source_task)
+    val provenanceSummary = remember(memory.sourceType, memory.sourceLabel, memory.createdAt, memory.createdAtMs, memory.timestamp, chatSourceLabel, taskSourceLabel) {
+        memoryProvenanceSummary(memory, chatLabel = chatSourceLabel, taskLabel = taskSourceLabel)
+    }
 
     Row(
         modifier = Modifier
@@ -1497,10 +1561,10 @@ private fun MemoryCard(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = memory.title,
+                    text = displayTitle,
                     style = DuaGenAITextStyles.rowTitle.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -1519,7 +1583,7 @@ private fun MemoryCard(
                     )
                 }
             }
-            if (memory.summary.isNotBlank()) {
+            if (memory.summary.isNotBlank() && memory.summary != displayTitle) {
                 Spacer(Modifier.height(spacing.xxs))
                 Text(
                     text = memory.summary,
@@ -1527,6 +1591,17 @@ private fun MemoryCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (provenanceSummary != null) {
+                Spacer(Modifier.height(spacing.xxs))
+                Text(
+                    text = stringResource(R.string.memory_how_dua_knows, provenanceSummary),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("memory_provenance_${memory.id}"),
                 )
             }
             Spacer(Modifier.height(spacing.xs))
@@ -1553,6 +1628,19 @@ private fun MemoryCard(
                         )
                     }
             }
+        }
+        TextButton(
+            onClick = onForget,
+            modifier = Modifier
+                .minTouchTarget()
+                .semantics { contentDescription = forgetCd }
+                .testTag("memory_forget_${memory.id}"),
+        ) {
+            Text(
+                text = stringResource(R.string.memory_forget),
+                style = DuaGenAITextStyles.button,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }
@@ -1981,4 +2069,51 @@ private fun memoryRelativeTime(memory: MemoryItem): String {
         System.currentTimeMillis(),
         android.text.format.DateUtils.MINUTE_IN_MILLIS,
     ).toString()
+}
+
+/**
+ * Formats "how Dua knows this" (`<source> · <date>`) when the backend sent provenance fields,
+ * or null on older backends without `source_type` / `source_label` so the line stays hidden.
+ */
+internal fun memoryProvenanceSummary(
+    memory: MemoryItem,
+    chatLabel: String = "Chat",
+    taskLabel: String = "Task",
+): String? {
+    val kind = when (memory.sourceType) {
+        "task" -> taskLabel
+        "chat" -> chatLabel
+        else -> ""
+    }
+    val label = memory.sourceLabel.trim()
+    val source = when {
+        kind.isNotEmpty() && label.isNotEmpty() -> "$kind \u00b7 $label"
+        label.isNotEmpty() -> label
+        kind.isNotEmpty() -> kind
+        else -> return null
+    }
+    val date = formatMemoryProvenanceDate(memory.createdAt, memory.createdAtMs)
+        .ifBlank { memory.timestamp.trim() }
+    return if (date.isNotEmpty()) "$source \u00b7 $date" else source
+}
+
+private fun formatMemoryProvenanceDate(iso: String?, epochMs: Long): String {
+    val date: Date? = when {
+        !iso.isNullOrBlank() -> {
+            // minSdk 24 SimpleDateFormat cannot parse fractional seconds, so strip them.
+            val normalized = iso.trim().replace(Regex("\\.\\d+"), "").let {
+                if (it.endsWith("Z")) it.dropLast(1) + "+00:00" else it
+            }
+            runCatching {
+                SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                }.parse(normalized)
+            }.getOrNull() ?: runCatching {
+                SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso.trim().take(10))
+            }.getOrNull()
+        }
+        epochMs > 0L -> Date(epochMs)
+        else -> null
+    }
+    return date?.let { SimpleDateFormat("d MMM yyyy", Locale.US).format(it) }.orEmpty()
 }

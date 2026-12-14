@@ -139,8 +139,6 @@ val ADK_BUILT_IN_TOOLS: List<String> = listOf(
     "fetch_url",
     "run_python",
     "generate_image",
-    "save_note",
-    "search_notes",
     "remember",
     "recall",
     "search_documents",
