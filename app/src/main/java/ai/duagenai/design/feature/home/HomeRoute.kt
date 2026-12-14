@@ -2,14 +2,17 @@ package ai.duagenai.design.feature.home
 
 import ai.duagenai.design.R
 import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.data.LatestMorningBrief
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.screens.MorningBriefState
 import ai.duagenai.design.screens.MorningBriefTime
 import ai.duagenai.design.screens.DuaTask
 import ai.duagenai.design.screens.TodaySchedule
 import ai.duagenai.design.screens.countOpenTasks
 import ai.duagenai.design.screens.pickMorningBrief
 import ai.duagenai.design.screens.pickTodaySchedule
+import ai.duagenai.design.screens.resolveMorningBriefState
 import ai.duagenai.design.screens.todayCronDay
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -58,6 +61,8 @@ fun HomeRoute(
     onSignIn: () -> Unit = {},
     /** Signed in: reads Dua AI's schedules for the Morning brief time and the Today card. Null (signed out) shows nothing scheduled. */
     loadBriefTriggers: (suspend () -> List<AgentTriggerItem>)? = null,
+    /** Signed in: reads the latest generated Morning brief from `GET /api/brief/latest`. Null keeps the fallback summary. */
+    loadLatestBrief: (suspend () -> LatestMorningBrief?)? = null,
     /** Signed in: reads the owner's tasks for the Tasks tile count. Null (signed out) keeps the plain subtitle. */
     loadTasks: (suspend () -> List<DuaTask>)? = null,
 ) {
@@ -71,6 +76,9 @@ fun HomeRoute(
     val signedIn = loadBriefTriggers != null
     var morningBrief by remember(signedIn) {
         mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.NotScheduled)
+    }
+    var latestBrief by remember(loadLatestBrief != null) {
+        mutableStateOf<MorningBriefState>(MorningBriefState.Fallback)
     }
     var today by remember(signedIn) {
         mutableStateOf<TodaySchedule>(if (signedIn) TodaySchedule.Loading else TodaySchedule.Loaded(emptyList()))
@@ -87,6 +95,17 @@ fun HomeRoute(
             } catch (e: Exception) {
                 morningBrief = MorningBriefTime.Unknown
                 today = TodaySchedule.Failed
+            }
+        }
+    }
+    if (loadLatestBrief != null) {
+        LaunchedEffect(true) {
+            latestBrief = try {
+                resolveMorningBriefState(loadLatestBrief())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                MorningBriefState.Fallback
             }
         }
     }
@@ -121,6 +140,7 @@ fun HomeRoute(
         onOpenCode = onOpenCode,
         onOpenComputers = onOpenComputers,
         morningBrief = morningBrief,
+        latestBrief = latestBrief,
         today = today,
         openTasks = openTasks,
         onCreateAgent = onCreateAgent,

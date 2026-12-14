@@ -2315,6 +2315,61 @@ class RemoteTasksDataSource(
     }
 }
 
+/** Status of the owner's daily Morning brief returned by `GET /api/brief/latest`. */
+enum class MorningBriefStatus {
+    Ok,
+    Empty,
+    Failed,
+    Unknown,
+    ;
+
+    companion object {
+        fun fromWire(value: String?): MorningBriefStatus = when (value?.trim()?.lowercase()) {
+            "ok" -> Ok
+            "empty" -> Empty
+            "failed" -> Failed
+            else -> Unknown
+        }
+    }
+}
+
+/** Latest Morning brief payload returned by `GET /api/brief/latest`. */
+data class LatestMorningBrief(
+    val text: String,
+    val status: MorningBriefStatus,
+    val createdAt: String = "",
+)
+
+internal fun parseLatestMorningBrief(body: String): LatestMorningBrief? = runCatching {
+    val trimmed = body.trim()
+    if (trimmed.isEmpty() || trimmed == "{}") return@runCatching null
+    val root = JSONObject(trimmed)
+    val obj = root.optJSONObject("brief") ?: root
+    val statusRaw = obj.optString("status", "")
+    val text = obj.optString("text", "").trim()
+    val createdAt = obj.optString("createdAt", obj.optString("created_at", "")).trim()
+    val status = MorningBriefStatus.fromWire(statusRaw)
+    if (status == MorningBriefStatus.Unknown && text.isEmpty() && createdAt.isEmpty()) return@runCatching null
+    LatestMorningBrief(text = text, status = status, createdAt = createdAt)
+}.getOrNull()
+
+/**
+ * Read-only client for `GET /api/brief/latest`. Returns `null` when no brief exists yet (`404` or empty object).
+ */
+class RemoteBriefDataSource(
+    private val client: JsonHttpClient = HttpClientProvider.client,
+) {
+    suspend fun fetchLatest(): LatestMorningBrief? = withContext(Dispatchers.IO) {
+        val body = try {
+            client.requestOrThrow("GET", ApiConfig.url("/api/brief/latest"), label = "Morning brief")
+        } catch (e: ApiError) {
+            if (e.status == 404) return@withContext null
+            throw e
+        }
+        parseLatestMorningBrief(body)
+    }
+}
+
 /** One workflow execution from `GET /api/workflow-executions`. */
 data class WorkflowExecutionItem(
     val id: String,

@@ -45,6 +45,8 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.LatestMorningBrief
+import ai.duagenai.design.data.MorningBriefStatus
 import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.feature.home.HomeFilter
 import ai.duagenai.design.feature.home.visibleHomeConversations
@@ -315,6 +317,8 @@ fun HomeScreen(
     onOpenComputers: () -> Unit = {},
     /** The time line on the Morning brief card. Signed out starts as not scheduled. */
     morningBrief: MorningBriefTime = MorningBriefTime.NotScheduled,
+    /** Real Morning brief content + generated time from `GET /api/brief/latest`. */
+    latestBrief: MorningBriefState = MorningBriefState.Fallback,
     /** The rows on the Today card. Signed out starts empty. */
     today: TodaySchedule = TodaySchedule.Loaded(emptyList()),
     /** Tasks waiting or running, for the Tasks tile. Null (signed out, loading or failed) keeps the plain subtitle. */
@@ -442,6 +446,7 @@ fun HomeScreen(
                         onOpenCode = onOpenCode,
                         onOpenComputers = onOpenComputers,
                         morningBrief = morningBrief,
+                        latestBrief = latestBrief,
                         today = today,
                         openTasks = openTasks,
                         modifier = Modifier.fillMaxSize(),
@@ -662,6 +667,26 @@ internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agen
 
 private val DuaHomeCardShape = RoundedCornerShape(22.dp)
 
+/** What the home Morning brief card displays as its body and timestamp. */
+sealed interface MorningBriefState {
+    /** Loading, signed out, missing brief, or failed generation: shows `dua_home_brief_summary`. */
+    data object Fallback : MorningBriefState
+
+    /** Latest brief (`ok` or `empty`) generated at [createdAt]. */
+    data class Ready(val text: String, val createdAt: String = "") : MorningBriefState
+}
+
+/** Maps a fetched brief into [MorningBriefState]; failed, blank, or missing briefs keep [MorningBriefState.Fallback]. */
+fun resolveMorningBriefState(brief: LatestMorningBrief?): MorningBriefState {
+    if (brief == null) return MorningBriefState.Fallback
+    if (brief.status == MorningBriefStatus.Failed || brief.status == MorningBriefStatus.Unknown) {
+        return MorningBriefState.Fallback
+    }
+    val text = brief.text.trim()
+    if (text.isEmpty()) return MorningBriefState.Fallback
+    return MorningBriefState.Ready(text = text, createdAt = brief.createdAt.trim())
+}
+
 /**
  * Dua home's sheet feed (`Main.dc.html`): date + greeting, Morning brief card,
  * Jump back in grid (Tasks, Schedule, Make, Code, Computers), Today schedule
@@ -678,6 +703,7 @@ private fun DuaHomeFeed(
     onOpenCode: () -> Unit,
     onOpenComputers: () -> Unit,
     morningBrief: MorningBriefTime,
+    latestBrief: MorningBriefState,
     today: TodaySchedule,
     openTasks: Int?,
     modifier: Modifier = Modifier,
@@ -704,6 +730,7 @@ private fun DuaHomeFeed(
             onStartMyDay = onStartMyDay,
             onReplyToDua = onReplyToDua,
             morningBrief = morningBrief,
+            latestBrief = latestBrief,
         )
         DuaHomeSectionHeader(title = stringResource(R.string.dua_home_jump_back_in))
         DuaJumpBackInGrid(
@@ -792,6 +819,7 @@ private fun DuaMorningBriefCard(
     onStartMyDay: () -> Unit,
     onReplyToDua: () -> Unit,
     morningBrief: MorningBriefTime,
+    latestBrief: MorningBriefState = MorningBriefState.Fallback,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -835,10 +863,17 @@ private fun DuaMorningBriefCard(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = when (morningBrief) {
-                            MorningBriefTime.Unknown -> stringResource(R.string.dua_home_brief_subtitle_unknown)
-                            MorningBriefTime.NotScheduled -> stringResource(R.string.dua_home_brief_subtitle_none)
-                            is MorningBriefTime.At -> stringResource(R.string.dua_home_brief_subtitle_at, briefWhenText(morningBrief.trigger))
+                        text = when {
+                            latestBrief is MorningBriefState.Ready && latestBrief.createdAt.isNotBlank() ->
+                                stringResource(
+                                    R.string.dua_home_brief_subtitle_made_at,
+                                    formatChatTime(latestBrief.createdAt),
+                                )
+                            else -> when (morningBrief) {
+                                MorningBriefTime.Unknown -> stringResource(R.string.dua_home_brief_subtitle_unknown)
+                                MorningBriefTime.NotScheduled -> stringResource(R.string.dua_home_brief_subtitle_none)
+                                is MorningBriefTime.At -> stringResource(R.string.dua_home_brief_subtitle_at, briefWhenText(morningBrief.trigger))
+                            }
                         },
                         modifier = Modifier.testTag("dua_home_brief_time"),
                         style = MaterialTheme.typography.labelMedium,
@@ -847,7 +882,11 @@ private fun DuaMorningBriefCard(
                 }
             }
             Text(
-                text = stringResource(R.string.dua_home_brief_summary),
+                text = when (latestBrief) {
+                    is MorningBriefState.Ready -> latestBrief.text
+                    MorningBriefState.Fallback -> stringResource(R.string.dua_home_brief_summary)
+                },
+                modifier = Modifier.testTag("dua_home_brief_summary"),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurface,
             )
