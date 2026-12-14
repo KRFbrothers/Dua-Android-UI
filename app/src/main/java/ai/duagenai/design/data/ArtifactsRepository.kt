@@ -8,6 +8,9 @@ import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -856,6 +859,16 @@ class ArtifactsRepository(
     /** Shown when a rename or bookmark could not be saved. */
     val updateFailureFallback: String = "Artifact update nahi ho paya."
 
+    private val _pendingOpenId = MutableStateFlow<String?>(null)
+
+    /** The page just made, opened by the existing Space viewer once that row is loaded. */
+    val pendingOpenId: StateFlow<String?> = _pendingOpenId.asStateFlow()
+
+    /** Drops [id] only when it is still the page waiting to be opened. */
+    fun consumePendingOpen(id: String) {
+        _pendingOpenId.compareAndSet(id, null)
+    }
+
     /**
      * Renames and/or bookmarks [id] through the data source and puts the stored
      * row into the Loaded list in place. Returns [WriteResult.Failure] with a
@@ -1048,6 +1061,57 @@ class ArtifactsRepository(
                 delete(stored.id)
                 WriteResult.Failure("Document likha nahi gaya.")
             } else {
+                WriteResult.Success
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            delete(stored.id)
+            WriteResult.Failure(writeFailureMessage(e, deleting = false))
+        }
+    }
+
+    /**
+     * Saves a Website card, then writes version 1 from [prompt].
+     *
+     * Same path as [createDocument]: the card is created first, and a failed
+     * write deletes it so Space does not keep an empty page. [notWritten] is
+     * the sentence shown when the page comes back empty. On success the
+     * existing Space viewer opens this row; nothing is published.
+     */
+    suspend fun createWebsite(prompt: String, notWritten: String): WriteResult {
+        val instruction = prompt.trim()
+        if (instruction.isEmpty()) return WriteResult.Failure("Topic likho.")
+        if (instruction.length > 5000) return WriteResult.Failure("Topic 5000 characters se chhota rakho.")
+        if (itemsOf(_state.value) == null) load(showLoading = false)
+        if (itemsOf(_state.value) == null) {
+            val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
+            return WriteResult.Failure(message)
+        }
+        val title = instruction
+            .lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() }
+            ?.take(200)
+            ?: "Website"
+        val id = "web" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val added = add(ArtifactItem(
+            id = id,
+            title = title,
+            type = "Website",
+            kind = "website",
+            timestamp = "Today",
+            sizeBytes = 0L,
+        ))
+        if (added is WriteResult.Failure) return added
+        val stored = itemsOf(_state.value)?.firstOrNull() ?: return WriteResult.Failure(addFailureFallback)
+        return try {
+            val revised = reviseArtifact(stored.id, instruction)
+            if (revised == null || revised.second.content.isBlank()) {
+                delete(stored.id)
+                WriteResult.Failure(notWritten)
+            } else {
+                _pendingOpenId.value = stored.id
                 WriteResult.Success
             }
         } catch (e: CancellationException) {

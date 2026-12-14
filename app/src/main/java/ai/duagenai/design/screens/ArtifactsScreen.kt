@@ -395,6 +395,10 @@ fun ArtifactsScreen(
     onOpenSourceChat: ((ArtifactItem) -> Unit)? = null,
     /** Unread memories, shown on the Memory cell of the Space toggle. */
     memoryUnreadCount: Int = 0,
+    /** Opens this artifact in the existing viewer once it is in the loaded list. */
+    openArtifactId: String? = null,
+    /** Called after [openArtifactId] has been found and the viewer is open. */
+    onOpenArtifactConsumed: (String) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -515,6 +519,12 @@ fun ArtifactsScreen(
     // rotation should resurrect.
     var menuFor by remember { mutableStateOf<ArtifactItem?>(null) }
     var revisionSubject by remember { mutableStateOf<ArtifactItem?>(null) }
+    LaunchedEffect(openArtifactId, all) {
+        val id = openArtifactId ?: return@LaunchedEffect
+        val item = all.firstOrNull { it.id == id } ?: return@LaunchedEffect
+        revisionSubject = item
+        onOpenArtifactConsumed(id)
+    }
     // The artifact whose rename dialog is open, by id (looked up from the list).
     var renameId by rememberSaveable { mutableStateOf<String?>(null) }
 

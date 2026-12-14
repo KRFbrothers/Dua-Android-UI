@@ -7,6 +7,7 @@ import ai.duagenai.design.data.ArtifactListQuery
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.data.PagingState
 import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.WriteResult
@@ -107,24 +108,35 @@ class ArtifactsViewModel(
         // The saved search and filters become the server query before the first load.
         repository.setListQuery(listQueryOf(_uiState.value))
         collectJob = viewModelScope.launch {
-            combine(repository.state, repository.isRefreshing, repository.paging) { state, refreshing, paging ->
-                Triple(state, refreshing, paging)
-            }.collect { (state, refreshing, paging) ->
-                val artifacts = (state as? ArtifactsLoadState.Loaded)?.artifacts.orEmpty()
+            combine(
+                repository.state,
+                repository.isRefreshing,
+                repository.paging,
+                repository.pendingOpenId,
+            ) { state, refreshing, paging, openId ->
+                BoundArtifacts(state, refreshing, paging, openId)
+            }.collect { snapshot ->
+                val artifacts = (snapshot.state as? ArtifactsLoadState.Loaded)?.artifacts.orEmpty()
                 _uiState.update {
                     val bookmarked = bookmarkedIdsOf(artifacts, it.localBookmarkedIds)
                     it.copy(
-                        loadState = state,
+                        loadState = snapshot.state,
                         artifacts = artifacts,
                         bookmarkedIds = bookmarked,
                         visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, bookmarked, it.sourceFilter),
-                        isRefreshing = refreshing,
-                        paging = paging,
+                        isRefreshing = snapshot.refreshing,
+                        paging = snapshot.paging,
                         hasUnreadSpace = artifacts.any { item -> item.id !in it.seenIds },
+                        openArtifactId = snapshot.openId,
                     )
                 }
             }
         }
+    }
+
+    /** The viewer has opened [id], so a later list refresh does not open it again. */
+    fun consumeOpenArtifact(id: String) {
+        bound?.consumePendingOpen(id)
     }
 
     fun setQuery(query: String) {
@@ -421,3 +433,10 @@ class ArtifactsViewModel(
         }
     }
 }
+
+private data class BoundArtifacts(
+    val state: ArtifactsLoadState,
+    val refreshing: Boolean,
+    val paging: PagingState,
+    val openId: String?,
+)

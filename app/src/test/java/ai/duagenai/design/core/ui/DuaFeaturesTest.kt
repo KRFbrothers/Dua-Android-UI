@@ -43,6 +43,21 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.mcpToggle)
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
+        assertTrue(DuaFeatures.websiteTile)
+    }
+
+    @Test
+    fun websiteTileStaysOnWhileDemoTilesStayHidden() {
+        assertTrue(DuaFeatures.websiteTile)
+        assertFalse(DuaFeatures.demoCreateTiles)
+        DuaFeatures.setWebsiteTileForTests(false)
+        assertFalse(DuaFeatures.websiteTile)
+        DuaFeatures.showAllForTests()
+        assertTrue(DuaFeatures.websiteTile)
+        assertTrue(DuaFeatures.demoCreateTiles)
+        DuaFeatures.resetForTests()
+        assertTrue(DuaFeatures.websiteTile)
+        assertFalse(DuaFeatures.demoCreateTiles)
     }
 
     @Test
@@ -74,5 +89,7 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.friends)
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
+        assertTrue(DuaFeatures.websiteTile)
+        assertFalse(DuaFeatures.demoCreateTiles)
     }
 }
