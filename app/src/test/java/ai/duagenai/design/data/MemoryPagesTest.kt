@@ -419,4 +419,18 @@ class MemoryPagesTest {
         repo.loadTopics()
         assertNull(repo.topics.value)
     }
+
+    @Test
+    fun `enhancePrompt posts prompt and memoryIds and parses enhancedPrompt`() = runBlocking {
+        val server = FakeServer { """{"enhancedPrompt":"Improved Kotlin prompt","usedMemoryCount":1}""" }
+        val repo = MemoryRepository(dataSource = pagedSource(server))
+        val improved = repo.enhancePrompt("  make card  ", memoryIds = listOf("m1"))
+        assertEquals("Improved Kotlin prompt", improved)
+        val call = server.calls.single()
+        assertEquals("POST", call.method)
+        assertEquals("https://api.example/api/memories/enhance-prompt", call.url)
+        val sent = org.json.JSONObject(call.body!!)
+        assertEquals("make card", sent.getString("prompt"))
+        assertEquals("m1", sent.getJSONArray("memoryIds").getString(0))
+    }
 }

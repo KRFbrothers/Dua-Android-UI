@@ -1459,4 +1459,28 @@
     <string name="memory_export_md_action">Export Markdown</string>
     <string name="memory_exported_md">Saved Markdown file</string>
     <string name="memory_export_md_failed">Could not save Markdown file</string>
+    <!-- Phase 3A: Enhance prompt, Attach memory, Forward modes, Group member card, Meeting recorder -->
+    <string name="chat_enhance_prompt_cd">Enhance prompt with Memory</string>
+    <string name="chat_enhance_empty">Write a prompt first to enhance it.</string>
+    <string name="chat_enhance_failed">Could not enhance prompt.</string>
+    <string name="chat_enhance_applied">Prompt enhanced with Memory</string>
+    <string name="quick_actions_attach_memory">Attach memory</string>
+    <string name="chat_attach_memory_title">Attach memory</string>
+    <string name="chat_attach_memory_empty">No saved memories yet.</string>
+    <string name="chat_attach_memory_search">Search memories\u2026</string>
+    <string name="chat_forward_mode_combine">Combine</string>
+    <string name="chat_forward_mode_one_by_one">One by one</string>
+    <string name="friend_group_member_owner_role">Group owner</string>
+    <string name="friend_group_member_role">Circle member</string>
+    <string name="friend_group_member_message">Send message</string>
+    <string name="friend_group_member_dm_failed">Could not open chat with member.</string>
+    <string name="friend_group_member_profile_cd">%1$s profile</string>
+    <string name="meeting_notes_record">Record meeting</string>
+    <string name="meeting_notes_stop">Stop &amp; transcribe</string>
+    <string name="meeting_notes_recording">Recording %1$s</string>
+    <string name="meeting_notes_transcribing">Transcribing meeting\u2026</string>
+    <string name="meeting_notes_record_failed">Could not start recording.</string>
+    <string name="meeting_notes_transcribe_failed">Could not transcribe meeting audio.</string>
+    <string name="meeting_notes_recorded_title">Recorded Meeting</string>
+    <string name="meeting_notes_recorded_meta">Recorded \u00b7 %1$s</string>
 </resources>

@@ -13,6 +13,8 @@ import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.InMemoryConversationsDataSource
+import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.SpaceSaveSink
@@ -1383,5 +1385,98 @@ class ChatViewModelTest {
 
         assertEquals(listOf(kept), missingVm.uiState.value.messages)
         assertEquals(ChatUiEvent.ShowSnackbar("clear failed"), missingVm.events.first())
+    }
+
+    @Test
+    fun `attachMemory, enhancePrompt, and oneByOne forwardMessages work end to end`() = runTest(dispatcher) {
+        var sentMemory: String? = null
+        val chatSource = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = "ok"
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (String?, String?, String) -> Unit,
+                onAgentDone: (String?, String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (String?, String?, String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+                memory: String?,
+            ): String {
+                sentMemory = memory
+                onChunk(null, null, "Reply")
+                onAgentDone(null, null)
+                return "Reply"
+            }
+        }
+        val memRepo = MemoryRepository(
+            seed = listOf(MemoryItem("mem_1", "Brand Green", "#087C45", "", "Preference")),
+            loadDelayMs = 0L,
+        ).also { it.load() }
+        val convSource = InMemoryConversationsDataSource()
+        val store = ChatTranscriptStore()
+        var enhanceCapturedIds: List<String> = emptyList()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = AGENT_CHAT_ID, chatTitle = "Dua AI", isDuaAiConversation = true),
+                    transcriptStore = store,
+                    strings = strings,
+                    chatDataSource = chatSource,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                    memoryRepository = memRepo,
+                    enhancePromptFn = { prompt, ids ->
+                        enhanceCapturedIds = ids
+                        "Enhanced: $prompt"
+                    },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-phase3a-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        val attached = MemoryItem("mem_1", "Brand Green", "#087C45", "", "Preference")
+        vm.attachMemory(attached)
+        assertEquals(listOf(attached), vm.uiState.value.attachedMemories)
+
+        var applied = ""
+        vm.enhancePrompt("draw button", "empty", "fail", "applied") { applied = it }
+        advanceUntilIdle()
+        assertEquals("Enhanced: draw button", applied)
+        assertEquals(listOf("mem_1"), enhanceCapturedIds)
+        assertEquals(ChatUiEvent.ShowSnackbar("applied"), vm.events.first())
+
+        assertTrue(vm.send("draw button", emptySet()))
+        advanceUntilIdle()
+        assertTrue(sentMemory?.contains("Brand Green") == true)
+        assertTrue(vm.uiState.value.attachedMemories.isEmpty())
+
+        val msg1 = SavedMessage(who = SavedMessage.USER, text = "First note", time = "Now")
+        val msg2 = SavedMessage(who = SavedMessage.AGENT, text = "Second note", time = "Now")
+        vm.forwardMessages("11111111-1111-4111-8111-111111111119", listOf(msg1, msg2), "sent", "failed", oneByOne = true)
+        advanceUntilIdle()
+        assertEquals(
+            listOf("First note", "Second note"),
+            convSource.fetchMessages("11111111-1111-4111-8111-111111111119").map { it.text },
+        )
     }
 }

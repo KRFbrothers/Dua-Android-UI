@@ -62,4 +62,19 @@ class MeetingNotesScreenTest {
         assertEquals("4:12", meetingClock(252))
         assertEquals("24:00", meetingClock(1440))
     }
+
+    @Test
+    fun meetingNoteFromTranscriptExtractsHighlightsAndActionItems() {
+        val parsed = meetingNoteFromTranscript(
+            transcript = "Design is frozen today. We should share the build with testers. Fix the audio timer before release.",
+            durationSeconds = 90,
+            title = "Recorded Meeting",
+            meta = "Recorded · 1:30",
+            audioPath = "/tmp/m1.m4a",
+        )
+        assertEquals(3, parsed.highlights.size)
+        assertEquals(listOf("We should share the build with testers", "Fix the audio timer before release"), parsed.actionItems.map { it.text })
+        assertEquals("/tmp/m1.m4a", parsed.audioPath)
+        assertEquals(false, parsed.isSample)
+    }
 }

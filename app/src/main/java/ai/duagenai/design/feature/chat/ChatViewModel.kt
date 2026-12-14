@@ -15,7 +15,10 @@ import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.data.MemoryRepository
+import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.data.PendingAgentApproval
+import ai.duagenai.design.data.isGeneratedPage
 import ai.duagenai.design.data.RemoteArtifactsDataSource
 import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteChatDataSource
@@ -166,6 +169,8 @@ class ChatViewModel(
     private val tasksDataSource: RemoteTasksDataSource = RemoteTasksDataSource(),
     private val filesDataSource: RemoteFilesDataSource = RemoteFilesDataSource(),
     private val artifactsDataSource: ArtifactsDataSource? = null,
+    private val memoryRepository: MemoryRepository? = null,
+    private val enhancePromptFn: (suspend (prompt: String, memoryIds: List<String>) -> String)? = null,
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -238,6 +243,16 @@ class ChatViewModel(
                 .distinctUntilChanged()
                 .collect { syncMessages() }
         }
+        if (memoryRepository != null) {
+            viewModelScope.launch {
+                memoryRepository.state.collect { memState ->
+                    val list = (memState as? MemoryLoadState.Loaded)?.memories
+                        ?.filterNot { it.isGeneratedPage }
+                        .orEmpty()
+                    _uiState.update { it.copy(availableMemories = list) }
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------ intents
@@ -297,6 +312,7 @@ class ChatViewModel(
      */
     private var lastTurnFiles: List<ChatFilePayload> = emptyList()
     private var lastTurnActions: List<String> = emptyList()
+    private var lastTurnMemory: String? = null
     private val uploadedAudioMeta = HashMap<String, Triple<String, String, Long>>()
 
     /**
@@ -323,12 +339,14 @@ class ChatViewModel(
             if (strings.memoryChip.isNotEmpty() && strings.memoryChip in chips) add(CONTEXT_ACTION_REMEMBER)
             if (strings.recallChip.isNotEmpty() && strings.recallChip in chips) add(CONTEXT_ACTION_RECALL)
         }
+        val memoryBlock = formatAttachedMemories(_uiState.value.attachedMemories)
         launchReply(
             combined,
             recordUser = true,
             skills = skills,
             files = activeAttachments.mapNotNull { it.file },
             contextActions = actions,
+            memory = memoryBlock,
         )
         return true
     }
@@ -340,7 +358,7 @@ class ChatViewModel(
     fun retryLastFailed(skills: Set<String>) {
         val text = _uiState.value.failedPrompt.orEmpty()
         if (text.isEmpty() || _uiState.value.isStreaming) return
-        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions)
+        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions, memory = lastTurnMemory)
     }
 
     /**
@@ -506,6 +524,70 @@ class ChatViewModel(
     fun removeContextChip(chip: String) {
         pendingAttachments.remove(chip)
         setChips(_uiState.value.contextChips - chip)
+    }
+
+    /** Ensures loaded memories are populated when the user opens Attach Memory. */
+    fun loadAvailableMemories() {
+        val repo = memoryRepository ?: return
+        if (sessionToken() == null) return
+        viewModelScope.launch {
+            runCatching { repo.load(showLoading = false) }
+        }
+    }
+
+    /** Attaches or updates [memory] in the pending composer memory list. */
+    fun attachMemory(memory: MemoryItem) {
+        _uiState.update { state ->
+            if (state.attachedMemories.any { it.id == memory.id } || state.attachedMemories.size >= 10) state
+            else state.copy(attachedMemories = state.attachedMemories + memory)
+        }
+    }
+
+    /** Removes an attached memory pill by id before sending. */
+    fun detachMemory(memoryId: String) {
+        _uiState.update { state ->
+            state.copy(attachedMemories = state.attachedMemories.filterNot { it.id == memoryId })
+        }
+    }
+
+    /** Rewrites [draft] with global memories (`POST /api/memories/enhance-prompt`). */
+    fun enhancePrompt(
+        draft: String,
+        emptyMsg: String,
+        failedMsg: String,
+        appliedMsg: String,
+        onApply: (String) -> Unit,
+    ) {
+        val trimmed = draft.trim()
+        if (trimmed.isEmpty()) {
+            if (emptyMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(emptyMsg))
+            return
+        }
+        if (_uiState.value.enhancingPrompt || _uiState.value.isStreaming) return
+        val memoryIds = _uiState.value.attachedMemories.map { it.id }
+        _uiState.update { it.copy(enhancingPrompt = true) }
+        viewModelScope.launch {
+            try {
+                val enhanced = withContext(ioDispatcher) {
+                    enhancePromptFn?.invoke(trimmed, memoryIds)
+                        ?: memoryRepository?.enhancePrompt(trimmed, memoryIds)
+                        ?: RemoteMemoryDataSource().enhancePrompt(trimmed, memoryIds)
+                }
+                if (enhanced.isNotBlank()) {
+                    onApply(enhanced)
+                    if (appliedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(appliedMsg))
+                } else if (failedMsg.isNotEmpty()) {
+                    _events.trySend(ChatUiEvent.ShowSnackbar(failedMsg))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMsg
+                if (msg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(msg))
+            } finally {
+                _uiState.update { it.copy(enhancingPrompt = false) }
+            }
+        }
     }
 
     /** Queues a snackbar; the route shows it once. */
@@ -771,11 +853,13 @@ class ChatViewModel(
         files: List<ChatFilePayload> = emptyList(),
         contextActions: List<String> = emptyList(),
         userAudioPath: String? = null,
+        memory: String? = null,
     ) {
         // Guarded twice over: blank text, or a reply still in flight.
         if (text.isEmpty() || _uiState.value.isStreaming) return
         lastTurnFiles = files
         lastTurnActions = contextActions
+        lastTurnMemory = memory
         val official = isOfficialAgent
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
@@ -793,6 +877,7 @@ class ChatViewModel(
             transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel(), audioPath = userAudioPath))
             syncMessages()
             setChips(emptyList())
+            _uiState.update { it.copy(attachedMemories = emptyList()) }
         }
         setFailure(null, null)
         setStreaming(true)
@@ -848,6 +933,7 @@ class ChatViewModel(
                         viaApi = viaApi,
                         // Memory / Recall go to Dua AI's engine only; an @mention turn goes to Node.
                         contextActions = if (official && !viaApi) contextActions else emptyList(),
+                        memory = memory,
                         onMemoryFact = { fact ->
                             if (official) {
                                 _uiState.update { state ->
@@ -1414,13 +1500,26 @@ class ChatViewModel(
         msgs: List<SavedMessage>,
         sentMsg: String,
         failedMsg: String,
+        oneByOne: Boolean = false,
     ) {
-        val content = msgs.joinToString("\n\n") { it.text.trim() }.trim().take(4_000)
-        if (content.isEmpty()) return
+        val parts = if (oneByOne && msgs.size > 1) {
+            msgs.map { it.text.trim().take(4_000) }.filter { it.isNotEmpty() }
+        } else {
+            listOfNotNull(msgs.joinToString("\n\n") { it.text.trim() }.trim().take(4_000).takeIf { it.isNotEmpty() })
+        }
+        if (parts.isEmpty()) return
         viewModelScope.launch {
             try {
-                val posted = withContext(ioDispatcher) { conversations().postConversationMessage(targetConversationId, content) }
-                if (posted != null) {
+                var allPosted = true
+                withContext(ioDispatcher) {
+                    for (content in parts) {
+                        if (conversations().postConversationMessage(targetConversationId, content) == null) {
+                            allPosted = false
+                            break
+                        }
+                    }
+                }
+                if (allPosted) {
                     if (sentMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(sentMsg))
                 } else {
                     if (failedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(failedMsg))
@@ -1461,6 +1560,9 @@ class ChatViewModel(
         /** Optional Live Update notification bridge. */
         val LIVE_UPDATE_HANDLER_KEY = object : CreationExtras.Key<AgentLiveUpdateHandler> {}
 
+        /** Optional Memory repository for Attach Memory and Enhance Prompt. */
+        val MEMORY_REPOSITORY_KEY = object : CreationExtras.Key<MemoryRepository> {}
+
         /**
          * Builds a [ChatViewModel] from [extras]. Used by
          * `AppContainer.viewModelFactory` and by [Factory].
@@ -1482,6 +1584,7 @@ class ChatViewModel(
                 conversationsSource = extras[CONVERSATIONS_SOURCE_KEY],
                 savedState = savedState,
                 liveUpdateHandler = extras[LIVE_UPDATE_HANDLER_KEY],
+                memoryRepository = extras[MEMORY_REPOSITORY_KEY],
             )
         }
 
@@ -1520,4 +1623,16 @@ internal fun memoryItemFromFact(fact: String): MemoryItem {
         timestamp = "Just now",
         category = "fact",
     )
+}
+
+internal fun formatAttachedMemories(memories: List<MemoryItem>): String? {
+    if (memories.isEmpty()) return null
+    return memories.joinToString("\n") { item ->
+        val detail = item.summary.ifBlank { item.body }.trim().take(200)
+        if (detail.isNotBlank() && !detail.equals(item.title, ignoreCase = true)) {
+            "- [${item.category}] ${item.title}: $detail"
+        } else {
+            "- [${item.category}] ${item.title}"
+        }
+    }.take(2800).takeIf { it.isNotBlank() }
 }

@@ -173,6 +173,7 @@ fun QuickActionSheet(
     onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
+    onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
 ) {
@@ -197,6 +198,7 @@ fun QuickActionSheet(
             onVoiceNote = onVoiceNote,
             onAutomate = onAutomate,
             onContext = onContext,
+            onAttachMemory = onAttachMemory,
             onExploreMore = onExploreMore,
             onAllAutomations = onAllAutomations,
         )
@@ -220,6 +222,7 @@ fun ComposerPlusSheet(
     onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
+    onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
 ) = QuickActionSheet(
@@ -235,6 +238,7 @@ fun ComposerPlusSheet(
     onVoiceNote = onVoiceNote,
     onAutomate = onAutomate,
     onContext = onContext,
+    onAttachMemory = onAttachMemory,
     onExploreMore = onExploreMore,
     onAllAutomations = onAllAutomations,
 )
@@ -254,6 +258,7 @@ fun QuickActionsSheet(
     onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
+    onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
 ) = QuickActionSheet(
@@ -269,6 +274,7 @@ fun QuickActionsSheet(
     onVoiceNote = onVoiceNote,
     onAutomate = onAutomate,
     onContext = onContext,
+    onAttachMemory = onAttachMemory,
     onExploreMore = onExploreMore,
     onAllAutomations = onAllAutomations,
 )
@@ -288,6 +294,7 @@ fun QuickActionSheetContent(
     onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
     onContext: (String) -> Unit = { onDismiss() },
+    onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
 ) {
@@ -682,6 +689,15 @@ fun QuickActionSheetContent(
                         label = stringResource(R.string.quick_actions_recall),
                         onClick = { onContext("recall") },
                         modifier = Modifier.weight(1f),
+                    )
+                }
+                if (onAttachMemory != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    QuickActionRowItem(
+                        icon = Icons.Outlined.AttachFile,
+                        label = stringResource(R.string.quick_actions_attach_memory),
+                        onClick = onAttachMemory,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

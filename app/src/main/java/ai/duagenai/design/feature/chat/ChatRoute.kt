@@ -160,6 +160,7 @@ fun ChatRoute(
         chatDataSource?.let { set(ChatViewModel.CHAT_DATA_SOURCE_KEY, it) }
         conversationsSource?.let { set(ChatViewModel.CONVERSATIONS_SOURCE_KEY, it) }
         liveUpdateHandler?.let { set(ChatViewModel.LIVE_UPDATE_HANDLER_KEY, it) }
+        app?.containerOrNull?.memoryRepository?.let { set(ChatViewModel.MEMORY_REPOSITORY_KEY, it) }
     }
     val viewModel: ChatViewModel = viewModel(
         viewModelStoreOwner = owner,
@@ -277,5 +278,9 @@ fun ChatRoute(
         onSaveMessagesToSpace = viewModel::saveMessagesToSpace,
         onLoadForwardTargets = viewModel::loadForwardTargets,
         onForwardMessages = viewModel::forwardMessages,
+        onLoadAvailableMemories = viewModel::loadAvailableMemories,
+        onAttachMemory = viewModel::attachMemory,
+        onDetachMemory = viewModel::detachMemory,
+        onEnhancePrompt = viewModel::enhancePrompt,
     )
 }

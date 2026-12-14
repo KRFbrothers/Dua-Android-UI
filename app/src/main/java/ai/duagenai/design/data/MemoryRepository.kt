@@ -390,6 +390,9 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
 
     /** `POST /api/memories/read-all`: how many memories were marked read. */
     suspend fun markAllMemoriesRead(): Int = 0
+
+    /** `POST /api/memories/enhance-prompt`: improves [prompt] using global memories. */
+    suspend fun enhancePrompt(prompt: String, memoryIds: List<String> = emptyList()): String = prompt.trim()
 }
 
 /**
@@ -640,6 +643,17 @@ class RemoteMemoryDataSource(
         val root = runCatching { JSONObject(response.trim()) }.getOrNull()
         val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory restore ka jawab samajh nahi aaya. Dobara try karo.")
         parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
+    }
+
+    override suspend fun enhancePrompt(prompt: String, memoryIds: List<String>): String = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            put("prompt", prompt.trim())
+            if (memoryIds.isNotEmpty()) put("memoryIds", org.json.JSONArray(memoryIds.take(10)))
+        }.toString()
+        val response = client.requestOrThrow("POST", "$baseUrl/enhance-prompt", payload, label = "Memory prompt enhance")
+        val root = runCatching { JSONObject(response.trim()) }.getOrNull()
+        root?.optString("enhancedPrompt", "")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: throw ApiError.forMalformedResponse("Memory prompt enhance")
     }
 
     override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
@@ -950,6 +964,10 @@ class MemoryRepository(
     } catch (e: Exception) {
         WriteResult.Failure(restoreFailureFallback)
     }
+
+    /** Enhances [prompt] using the owner's saved global memories (`POST /api/memories/enhance-prompt`). */
+    suspend fun enhancePrompt(prompt: String, memoryIds: List<String> = emptyList()): String =
+        (source as MemoryDataSource).enhancePrompt(prompt, memoryIds)
 
     suspend fun toggleScope(id: String, currentScope: String): WriteResult {
         val newScope = if (currentScope.startsWith("group")) "global" else "group"

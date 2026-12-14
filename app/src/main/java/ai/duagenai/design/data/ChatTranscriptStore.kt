@@ -534,6 +534,48 @@ interface ChatDataSource {
         replyLanguage: String? = null,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
+    /** [streamMessage] with explicit attached memory notes passed in the request `memory` field. */
+    suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+        onProgress: (ChatProgressEvent) -> Unit,
+        onApproval: (PendingAgentApproval) -> Unit,
+        agentMode: String?,
+        files: List<ChatFilePayload>,
+        onSuggestion: (AgentSuggestion) -> Unit,
+        viaApi: Boolean,
+        contextActions: List<String>,
+        onMemoryFact: (String) -> Unit,
+        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        thinkingLevel: String?,
+        replyLanguage: String?,
+        memory: String?,
+    ): String = streamMessage(
+        chatId = chatId,
+        text = text,
+        skills = skills,
+        history = history,
+        conversationId = conversationId,
+        onChunk = onChunk,
+        onAgentDone = onAgentDone,
+        onProgress = onProgress,
+        onApproval = onApproval,
+        agentMode = agentMode,
+        files = files,
+        onSuggestion = onSuggestion,
+        viaApi = viaApi,
+        contextActions = contextActions,
+        onMemoryFact = onMemoryFact,
+        onThinking = onThinking,
+        thinkingLevel = thinkingLevel,
+        replyLanguage = replyLanguage,
+    )
+
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
     suspend fun submitAgentAction(
         approvalId: String,
@@ -667,12 +709,54 @@ class RemoteChatDataSource(
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
         replyLanguage: String?,
+    ): String = streamMessage(
+        chatId = chatId,
+        text = text,
+        skills = skills,
+        history = history,
+        conversationId = conversationId,
+        onChunk = onChunk,
+        onAgentDone = onAgentDone,
+        onProgress = onProgress,
+        onApproval = onApproval,
+        agentMode = agentMode,
+        files = files,
+        onSuggestion = onSuggestion,
+        viaApi = viaApi,
+        contextActions = contextActions,
+        onMemoryFact = onMemoryFact,
+        onThinking = onThinking,
+        thinkingLevel = thinkingLevel,
+        replyLanguage = replyLanguage,
+        memory = null,
+    )
+
+    override suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+        onProgress: (ChatProgressEvent) -> Unit,
+        onApproval: (PendingAgentApproval) -> Unit,
+        agentMode: String?,
+        files: List<ChatFilePayload>,
+        onSuggestion: (AgentSuggestion) -> Unit,
+        viaApi: Boolean,
+        contextActions: List<String>,
+        onMemoryFact: (String) -> Unit,
+        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        thinkingLevel: String?,
+        replyLanguage: String?,
+        memory: String?,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
             files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
-            replyLanguage = replyLanguage,
+            replyLanguage = replyLanguage, memory = memory,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val spaceSink = coroutineContext[SpaceSaveSink]
@@ -765,6 +849,7 @@ class RemoteChatDataSource(
         contextActions: List<String> = emptyList(),
         thinkingLevel: String? = null,
         replyLanguage: String? = null,
+        memory: String? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -818,6 +903,8 @@ class RemoteChatDataSource(
             val actions = contextActions.filter { it in CONTEXT_ACTIONS }.distinct()
             if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
         }
+        val cleanMemory = memory?.trim()?.take(2800)?.takeIf { it.isNotEmpty() }
+        if (cleanMemory != null) payload.put("memory", cleanMemory)
         return payload
     }
 }
