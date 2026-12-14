@@ -8,6 +8,7 @@ import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.REPLY_LANGUAGES
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.screens.DuaTask
+import ai.duagenai.design.screens.DuaTaskState
 import ai.duagenai.design.screens.SavedMessage
 import androidx.compose.runtime.Immutable
 
@@ -102,10 +103,46 @@ data class ChatUiState(
     val availableMemories: List<ai.duagenai.design.data.MemoryItem> = emptyList(),
     /** True while `POST /api/memories/enhance-prompt` is in flight. */
     val enhancingPrompt: Boolean = false,
+    /** Plan cards for tasks this chat created. State comes from the task row. */
+    val planCards: List<PlanCardUi> = emptyList(),
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming
 }
+
+/** What a chat plan card is showing. Matches the task, except Planning which is local. */
+enum class PlanCardPhase { Planning, Ready, Running, Done, Failed, Cancelled }
+
+/** Same cap as the backend task step limit (`MAX_STEPS` in `tasks.mjs`). */
+const val PLAN_CARD_STEP_LIMIT = 12
+
+/** One plan card in the Dua AI chat. [key] stays stable; [taskId] arrives once create returns. */
+@Immutable
+data class PlanCardUi(
+    val key: String,
+    val taskId: String?,
+    val title: String,
+    val steps: List<String>,
+    val phase: PlanCardPhase,
+)
+
+/** At most [PLAN_CARD_STEP_LIMIT] step titles, in order. */
+fun visiblePlanSteps(steps: List<String>): List<String> = steps.take(PLAN_CARD_STEP_LIMIT)
+
+/** Card state from a saved task. A waiting task is Ready, even when it has no steps. */
+fun planCardFromTask(task: DuaTask, key: String = task.id): PlanCardUi = PlanCardUi(
+    key = key,
+    taskId = task.id,
+    title = task.title,
+    steps = visiblePlanSteps(task.steps),
+    phase = when (task.state) {
+        DuaTaskState.Queued -> PlanCardPhase.Ready
+        DuaTaskState.Running -> PlanCardPhase.Running
+        DuaTaskState.Completed -> PlanCardPhase.Done
+        DuaTaskState.Failed, DuaTaskState.TimedOut -> PlanCardPhase.Failed
+        DuaTaskState.Stopped -> PlanCardPhase.Cancelled
+    },
+)
 
 /**
  * The composer text that brings [suggestion]'s agent in: its @mention (the

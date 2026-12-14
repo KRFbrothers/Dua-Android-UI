@@ -16,6 +16,7 @@ import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteImagineApi
 import ai.duagenai.design.data.RemoteTasksDataSource
+import ai.duagenai.design.data.createTaskWithoutStarting
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
 import ai.duagenai.design.feature.agents.AgentsTab
@@ -311,9 +312,8 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         DuaTasksRoute(
             onBack = navigator::popBack,
             load = if (sessionToken != null) tasksSource::fetchAll else null,
-            createAndStart = if (sessionToken != null) { prompt ->
-                val created = tasksSource.create(prompt)
-                runCatching { tasksSource.start(created.id) }.getOrDefault(created)
+            onCreateTask = if (sessionToken != null) { prompt ->
+                createTaskWithoutStarting(tasksSource, prompt)
             } else null,
             onAction = if (sessionToken != null) { task, action ->
                 when (action) {

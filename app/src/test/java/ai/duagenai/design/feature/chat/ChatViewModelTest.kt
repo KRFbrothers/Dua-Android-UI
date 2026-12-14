@@ -10,6 +10,7 @@ import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.ChatReplyException
 import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.data.DuaTasksClient
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.InMemoryConversationsDataSource
@@ -21,6 +22,8 @@ import ai.duagenai.design.data.SpaceSaveSink
 import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AGENT_REPLY
+import ai.duagenai.design.screens.DuaTask
+import ai.duagenai.design.screens.DuaTaskState
 import ai.duagenai.design.screens.SavedMessage
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -120,6 +123,8 @@ class ChatViewModelTest {
         initialMessage: String? = null,
         saveMemory: suspend (String) -> Unit = { error("saveMemory not expected") },
         fetchConnectors: suspend () -> List<String> = { error("connectors not expected") },
+        tasks: DuaTasksClient? = null,
+        sessionToken: () -> String? = { null },
     ): ChatViewModel {
         val factory = viewModelFactory {
             initializer {
@@ -129,15 +134,63 @@ class ChatViewModelTest {
                     strings = strings,
                     chatDataSource = source,
                     ioDispatcher = dispatcher,
-                    sessionToken = { null },
+                    sessionToken = sessionToken,
                     fetchRemoteSkills = { error("signed out: never fetched") },
                     saveMemory = saveMemory,
                     fetchConnectors = fetchConnectors,
+                    tasksDataSource = tasks ?: ai.duagenai.design.data.RemoteTasksDataSource(),
                 )
             }
         }
         return ViewModelProvider(viewModelStore, factory)["vm-${created++}", ChatViewModel::class.java]
     }
+
+    /** A task client that records create, start and cancel and never calls the network. */
+    private class FakeTasks(
+        private val steps: List<String> = listOf("Research", "Check", "Write"),
+    ) : DuaTasksClient {
+        val calls = mutableListOf<String>()
+        var saved: DuaTask? = null
+
+        override suspend fun fetchAll(): List<DuaTask> = listOfNotNull(saved)
+
+        override suspend fun fetchOne(taskId: String): DuaTask {
+            calls += "get:$taskId"
+            return saved?.takeIf { it.id == taskId } ?: error("missing $taskId")
+        }
+
+        override suspend fun create(prompt: String, requestId: String): DuaTask {
+            calls += "create"
+            return DuaTask(
+                id = "task-1",
+                title = "Trip plan",
+                state = DuaTaskState.Queued,
+                createdAtMs = 5L,
+                prompt = prompt,
+                steps = steps,
+            ).also { saved = it }
+        }
+
+        override suspend fun start(taskId: String): DuaTask {
+            calls += "start:$taskId"
+            return saved!!.copy(state = DuaTaskState.Running).also { saved = it }
+        }
+
+        override suspend fun cancel(taskId: String): DuaTask {
+            calls += "cancel:$taskId"
+            return saved!!.copy(state = DuaTaskState.Stopped).also { saved = it }
+        }
+    }
+
+    private fun planViewModel(
+        tasks: FakeTasks,
+        store: ChatTranscriptStore = ChatTranscriptStore(),
+    ): ChatViewModel = viewModel(
+        store = store,
+        chatId = AGENT_CHAT_ID,
+        tasks = tasks,
+        sessionToken = { "token" },
+    )
 
     @Test
     fun `sending appends the user message and the assistant reply`() = runTest(dispatcher) {
@@ -1478,5 +1531,89 @@ class ChatViewModelTest {
             listOf("First note", "Second note"),
             convSource.fetchMessages("11111111-1111-4111-8111-111111111119").map { it.text },
         )
+    }
+
+    @Test
+    fun `creating a plan does not start the task`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = planViewModel(tasks)
+
+        vm.createTaskPlan("  pack for the trip  ")
+        advanceUntilIdle()
+
+        assertEquals(listOf("create"), tasks.calls)
+        val card = vm.uiState.value.planCards.single()
+        assertEquals(PlanCardPhase.Ready, card.phase)
+        assertEquals("task-1", card.taskId)
+        assertEquals(listOf("Research", "Check", "Write"), card.steps)
+        assertEquals("pack for the trip", tasks.saved?.prompt)
+    }
+
+    @Test
+    fun `start runs once when tapped twice`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = planViewModel(tasks)
+        vm.createTaskPlan("pack")
+        advanceUntilIdle()
+
+        vm.startTask("task-1")
+        vm.startTask("task-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("create", "start:task-1"), tasks.calls)
+        assertEquals(PlanCardPhase.Running, vm.uiState.value.planCards.single().phase)
+    }
+
+    @Test
+    fun `cancel leaves the task unstarted`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = planViewModel(tasks)
+        vm.createTaskPlan("pack")
+        advanceUntilIdle()
+
+        vm.cancelPlan("task-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("create", "cancel:task-1"), tasks.calls)
+        assertEquals(PlanCardPhase.Cancelled, vm.uiState.value.planCards.single().phase)
+    }
+
+    @Test
+    fun `a plan with no steps stays ready to start`() = runTest(dispatcher) {
+        val tasks = FakeTasks(steps = emptyList())
+        val vm = planViewModel(tasks)
+        vm.createTaskPlan("pack")
+        advanceUntilIdle()
+
+        val card = vm.uiState.value.planCards.single()
+        assertEquals(PlanCardPhase.Ready, card.phase)
+        assertTrue(card.steps.isEmpty())
+        assertEquals(listOf("create"), tasks.calls)
+    }
+
+    @Test
+    fun `reopening the chat restores the card from the task`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val store = ChatTranscriptStore()
+        val first = planViewModel(tasks, store)
+        first.createTaskPlan("pack")
+        advanceUntilIdle()
+        tasks.saved = tasks.saved?.copy(state = DuaTaskState.Completed)
+
+        // A reply source keeps start() off the live history call. The card still reloads from the task id.
+        val reopened = viewModel(
+            store = store,
+            source = FakeSource { "ok" },
+            chatId = AGENT_CHAT_ID,
+            tasks = tasks,
+            sessionToken = { "token" },
+        )
+        reopened.start(emptySet())
+        advanceUntilIdle()
+
+        val card = reopened.uiState.value.planCards.single()
+        assertEquals(PlanCardPhase.Done, card.phase)
+        assertEquals(listOf("Research", "Check", "Write"), card.steps)
+        assertTrue(tasks.calls.none { it.startsWith("start:") })
     }
 }

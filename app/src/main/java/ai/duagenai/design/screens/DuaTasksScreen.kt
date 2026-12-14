@@ -80,6 +80,8 @@ data class DuaTask(
     val artifactId: String? = null,
     val artifactUrl: String? = null,
     val thoughtsSummary: String = "",
+    /** Step titles from `steps` on the task. Empty when the plan named none. */
+    val steps: List<String> = emptyList(),
 )
 
 /** Tasks still waiting or running, the count the home Tasks tile shows. */
@@ -360,16 +362,15 @@ private fun taskAge(createdAtMs: Long, nowMs: Long): String {
 /**
  * The Tasks screen. With [load] (the nav host passes `GET /api/tasks`) the list shows the owner's saved
  * Dua AI tasks, with a spinner while loading and Try again on a failure. Without [load] (previews) the
- * list starts empty. Quick-add still keeps new tasks in memory only (queued) for as long as the screen is
- * open: saving them through `POST /api/tasks` is a later step, because creating a task plans it with the
- * model.
+ * list starts empty. Signed-in quick-add calls [onCreateTask], which creates the task and leaves it
+ * waiting. The owner starts it from the row. Signed out, quick-add stays in memory for this visit only.
  */
 @Composable
 fun DuaTasksRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     load: (suspend () -> List<DuaTask>)? = null,
-    createAndStart: (suspend (String) -> DuaTask)? = null,
+    onCreateTask: (suspend (String) -> DuaTask)? = null,
     onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
     onOpenStudio: ((DuaTask) -> Unit)? = null,
 ) {
@@ -429,11 +430,11 @@ fun DuaTasksRoute(
             }
         } else null,
         onAdd = { prompt ->
-            if (createAndStart != null) {
+            if (onCreateTask != null) {
                 scope.launch {
                     adding = true
                     try {
-                        val task = createAndStart(prompt)
+                        val task = onCreateTask(prompt)
                         val cur = remote
                         remote = if (cur is TasksLoad.Loaded) {
                             TasksLoad.Loaded(listOf(task) + cur.tasks.filterNot { it.id == task.id })

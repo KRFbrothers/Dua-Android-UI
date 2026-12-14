@@ -88,6 +88,33 @@ class DuaTasksClientTest {
     }
 
     @Test
+    fun `a task keeps step titles and an empty plan stays empty`() {
+        val withSteps = parseSingleDuaTask(
+            """{"task":{"id":"t","title":"Trip","status":"waiting","lifecycleStatus":"queued","createdAtMs":1,"steps":[{"title":"Look up trains","status":"pending"},{"agent":"checker","title":""}]}}""",
+        )
+        assertEquals(listOf("Look up trains", "checker"), withSteps?.steps)
+        val noSteps = parseSingleDuaTask(
+            """{"task":{"id":"t2","title":"Trip","status":"waiting","lifecycleStatus":"queued","createdAtMs":1}}""",
+        )
+        assertEquals(emptyList<String>(), noSteps?.steps)
+    }
+
+    @Test
+    fun `fetchOne reads GET api tasks id`() = runBlocking {
+        val server = FakeServer {
+            """{"task":{"id":"t10","title":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10,"steps":[{"title":"Research"},{"title":"Write"}]}}"""
+        }
+        val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+
+        val task = tasks.fetchOne("t10")
+
+        assertEquals("GET", server.calls.single().method)
+        assertEquals("https://api.example/api/tasks/t10", server.calls.single().url)
+        assertEquals(listOf("Research", "Write"), task.steps)
+        assertEquals(DuaTaskState.Queued, task.state)
+    }
+
+    @Test
     fun `RemoteTasksDataSource supports create start continue cancel and retry`() = runBlocking {
         val server = FakeServer { call ->
             when {
