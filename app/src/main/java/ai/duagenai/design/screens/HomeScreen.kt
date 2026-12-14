@@ -875,7 +875,10 @@ private fun DuaMorningBriefCard(
                                 is MorningBriefTime.At -> stringResource(R.string.dua_home_brief_subtitle_at, briefWhenText(morningBrief.trigger))
                             }
                         },
-                        modifier = Modifier.testTag("dua_home_brief_time"),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable(role = Role.Button, onClick = onOpenSchedule)
+                            .testTag("dua_home_brief_time"),
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                     )

@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.agents
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.data.RemoteWorkflowsDataSource
 import ai.duagenai.design.data.SkillsRepository
@@ -57,6 +58,11 @@ class AgentsViewModel(
     private var boundSkills: SkillsRepository? = null
     private var agentsJob: Job? = null
     private var skillsJob: Job? = null
+    private var triggersJob: Job? = null
+    /** Agent ids of the last successful shared schedule load. Null until that load succeeds. */
+    private var scheduleLoadIds: Set<String>? = null
+    /** Agent ids of the shared schedule load that is running now. */
+    private var schedulePendingIds: Set<String>? = null
 
     init {
         initialAgents?.let { bindAgents(it) }
@@ -66,6 +72,10 @@ class AgentsViewModel(
     fun bindAgents(repository: AgentsRepository) {
         if (repository === boundAgents) return
         boundAgents = repository
+        triggersJob?.cancel()
+        scheduleLoadIds = null
+        schedulePendingIds = null
+        _uiState.update { it.copy(allTriggers = null, allTriggersLoading = false, allTriggersError = null) }
         agentsJob?.cancel()
         agentsJob = viewModelScope.launch {
             combine(repository.state, repository.isRefreshing) { state, refreshing ->
@@ -163,27 +173,69 @@ class AgentsViewModel(
     }
 
     /**
-     * A starter template: opens the new-schedule form with [prompt] for the
-     * official Dua AI agent, or the first agent when it is missing.
+     * Opens the Schedule screen's filter. Null shows every agent's schedules.
+     * A non-null [draftPrompt] (a starter template) opens the new-schedule form with it.
      */
-    fun startTemplate(prompt: String) {
-        val agents = _uiState.value.agents
-        val target = agents.firstOrNull { it.isOfficial } ?: agents.firstOrNull() ?: return
-        openAutomations(target.id, draftPrompt = prompt)
+    fun openSchedule(agentId: String?, draftPrompt: String? = null) {
+        _uiState.update { it.copy(scheduleAgentId = agentId, scheduleDraft = draftPrompt) }
+        ensureSchedulesLoaded()
     }
 
-    /** Loads every agent's schedules for "My Automations". */
-    fun loadAllTriggers() {
-        val repo = boundAgents ?: return
+    fun clearScheduleDraft() {
+        _uiState.update { it.copy(scheduleDraft = null) }
+    }
+
+    /**
+     * A starter template: points the Schedule screen at the official Dua AI agent
+     * (or the first agent) and opens the new-schedule form with [prompt].
+     * Returns false when there is no agent to attach the schedule to.
+     */
+    fun startTemplate(prompt: String): Boolean {
         val agents = _uiState.value.agents
-        _uiState.update { it.copy(allTriggersLoading = true, allTriggersError = null) }
-        viewModelScope.launch {
+        val target = agents.firstOrNull { it.isOfficial } ?: agents.firstOrNull() ?: return false
+        openSchedule(target.id, draftPrompt = prompt)
+        return true
+    }
+
+    /**
+     * Loads every agent's schedules once per roster, including Dua AI even when
+     * the roster has not listed it yet. A later call with the same ids does nothing.
+     */
+    fun ensureSchedulesLoaded() {
+        val ids = scheduleIds()
+        if (schedulePendingIds == ids) return
+        if (scheduleLoadIds == ids && _uiState.value.allTriggers != null) return
+        loadAllTriggers(ids)
+    }
+
+    /** Loads every agent's schedules for "My Automations" and the Schedule screen. */
+    fun loadAllTriggers() {
+        loadAllTriggers(scheduleIds())
+    }
+
+    private fun scheduleIds(): Set<String> =
+        (_uiState.value.agents.map { it.id } + OFFICIAL_AGENT_ID).toSet()
+
+    private fun loadAllTriggers(ids: Set<String>) {
+        val repo = boundAgents ?: return
+        triggersJob?.cancel()
+        schedulePendingIds = ids
+        _uiState.update {
+            it.copy(
+                allTriggersLoading = it.allTriggers == null,
+                allTriggersError = null,
+            )
+        }
+        triggersJob = viewModelScope.launch {
             try {
-                val all = agents.flatMap { repo.fetchTriggers(it.id) }
+                val all = ids.flatMap { repo.fetchTriggers(it) }
+                schedulePendingIds = null
+                scheduleLoadIds = ids
                 _uiState.update { it.copy(allTriggers = all, allTriggersLoading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                schedulePendingIds = null
                 _uiState.update {
                     it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, "Schedules load nahi ho paye."))
                 }
@@ -271,22 +323,27 @@ class AgentsViewModel(
     }
 
     /** Adds a schedule ([existing] null) or saves [existing] with the new [cron], [prompt] and [enabled]. */
-    fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean) =
-        triggerOp(AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
+    fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean) {
+        val agentId = existing?.agentId
+            ?: _uiState.value.automationsAgentId
+            ?: _uiState.value.scheduleAgentId
+            ?: OFFICIAL_AGENT_ID
+        triggerOp(agentId, AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, id, list ->
             if (existing == null) {
-                list + repo.addTrigger(agentId, "schedule", cron, prompt, null, enabled)
+                list + repo.addTrigger(id, "schedule", cron, prompt, null, enabled)
             } else {
                 list.map {
                     if (it.id == existing.id) {
-                        repo.updateTrigger(agentId, existing.id, existing.triggerType, cron, prompt, existing.conversationId, enabled)
+                        repo.updateTrigger(id, existing.id, existing.triggerType, cron, prompt, existing.conversationId, enabled)
                     } else it
                 }
             }
         }
+    }
 
     /** Turns [trigger] on or off. */
     fun toggleTrigger(trigger: AgentTriggerItem) =
-        triggerOp(AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
             list.map {
                 if (it.id == trigger.id) {
                     repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, !trigger.enabled)
@@ -294,15 +351,25 @@ class AgentsViewModel(
             }
         }
 
+    /** Sets [trigger] on or off to [enabled]. The Schedule screen's switch calls this. */
+    fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean) =
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
+            list.map {
+                if (it.id == trigger.id) {
+                    repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, enabled)
+                } else it
+            }
+        }
+
     /** Runs [trigger] now and shows its new last-run time. */
     fun runTrigger(trigger: AgentTriggerItem) =
-        triggerOp(AutomationsNotice.Ran, "Run shuru nahi ho paya.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Ran, "Run shuru nahi ho paya.") { repo, agentId, list ->
             val ran = repo.runTrigger(agentId, trigger.id)
             list.map { if (it.id == trigger.id) ran else it }
         }
 
     fun deleteTrigger(trigger: AgentTriggerItem) =
-        triggerOp(AutomationsNotice.Deleted, "Schedule delete nahi ho paya.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Deleted, "Schedule delete nahi ho paya.") { repo, agentId, list ->
             repo.deleteTrigger(agentId, trigger.id)
             list.filter { it.id != trigger.id }
         }
@@ -310,20 +377,42 @@ class AgentsViewModel(
     private fun triggerErrorText(e: Exception, fallback: String): String =
         (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: fallback
 
-    /** One schedule change: busy while it runs, then the new list and a notice, or the error text. */
+    /**
+     * One schedule change: busy while it runs, then the new list and a notice, or the error text.
+     * The per-agent overlay list updates only when it is open for [agentId]. The shared list
+     * updates only when it was already loaded, so a Schedule-screen change shows on Home.
+     */
     private fun triggerOp(
+        agentId: String,
         notice: AutomationsNotice,
         fallback: String,
         op: suspend (AgentsRepository, String, List<AgentTriggerItem>) -> List<AgentTriggerItem>,
     ) {
         val repo = boundAgents ?: return
-        val agentId = _uiState.value.automationsAgentId ?: return
         if (_uiState.value.triggerBusy) return
+        val overlay = _uiState.value.automationsAgentId == agentId
+        val source = if (overlay) {
+            _uiState.value.triggers
+        } else {
+            _uiState.value.allTriggers.orEmpty().filter { it.agentId == agentId }
+        }
+        val hadAll = _uiState.value.allTriggers != null
         _uiState.update { it.copy(triggerBusy = true, automationsNotice = null, automationsError = null) }
         viewModelScope.launch {
             try {
-                val next = op(repo, agentId, _uiState.value.triggers)
-                _uiState.update { it.copy(triggers = next, triggerBusy = false, automationsNotice = notice) }
+                val next = op(repo, agentId, source)
+                _uiState.update { state ->
+                    state.copy(
+                        triggers = if (state.automationsAgentId == agentId) next else state.triggers,
+                        allTriggers = if (hadAll) {
+                            state.allTriggers.orEmpty().filter { it.agentId != agentId } + next
+                        } else {
+                            state.allTriggers
+                        },
+                        triggerBusy = false,
+                        automationsNotice = notice,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -4,16 +4,20 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,29 +96,27 @@ class AgentCreateAndAutomationsUiTest {
     @Test
     fun `the schedules list shows each schedule and its actions`() {
         var ran: String? = null
-        var toggled: String? = null
         var deleted: String? = null
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
-                AgentAutomationsScreen(
-                    state = AgentAutomationsUi(agent, listOf(trigger, trigger.copy(id = "t2", cronExpr = "5 4 * * 2", prompt = "Weekly scan"))),
+                DuaScheduleScreen(
                     onBack = {},
+                    onNewSchedule = {},
+                    load = ScheduleLoad.Loaded(listOf(trigger, trigger.copy(id = "t2", cronExpr = "5 4 * * 2", prompt = "Weekly scan"))),
                     onSave = { _, _, _, _ -> },
-                    onToggle = { toggled = it.id },
                     onRun = { ran = it.id },
                     onDelete = { deleted = it.id },
                 )
             }
         }
         compose.onNodeWithText("Morning summary").assertExists()
-        // A ready schedule shows its name, anything else shows the cron text as written.
-        compose.onNodeWithText("Roz subah 8").assertExists()
-        compose.onNodeWithText("5 4 * * 2").assertExists()
-        compose.onNodeWithTag("automation_run_t1").performClick()
-        compose.onNodeWithTag("automation_delete_t2").performClick()
+        // Plain words: every day at 8:00, and Tuesday at 4:05.
+        compose.onNodeWithText("Every day, 8:00 AM").assertExists()
+        compose.onNodeWithText("Every Tuesday, 4:05 AM").assertExists()
+        compose.onNodeWithTag("automation_run_t1").performScrollTo().performClick()
+        compose.onNodeWithTag("automation_delete_t2").performScrollTo().performClick()
         assertEquals("t1", ran)
         assertEquals("t2", deleted)
-        assertEquals(null, toggled)
     }
 
     @Test
@@ -122,17 +124,17 @@ class AgentCreateAndAutomationsUiTest {
         var saved: List<Any?>? = null
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                AgentAutomationsScreen(
-                    state = AgentAutomationsUi(agent, listOf(trigger)),
+                DuaScheduleScreen(
                     onBack = {},
+                    onNewSchedule = {},
+                    load = ScheduleLoad.Loaded(listOf(trigger)),
                     onSave = { existing, cron, prompt, enabled -> saved = listOf(existing?.id, cron, prompt, enabled) },
-                    onToggle = {},
                     onRun = {},
                     onDelete = {},
                 )
             }
         }
-        compose.onNodeWithTag("automation_add").performClick()
+        compose.onNodeWithTag("schedule_new").performScrollTo().performClick()
         compose.onNodeWithTag("automation_save").assertIsNotEnabled()
         compose.onNodeWithTag("automation_prompt").performTextReplacement("Check the news")
         compose.onNodeWithTag("automation_save").assertIsNotEnabled()
@@ -161,16 +163,42 @@ class AgentCreateAndAutomationsUiTest {
                 AgentAutomationsScreen(
                     state = AgentAutomationsUi(agent, loading = true, error = "Schedules load nahi ho paye."),
                     onBack = {},
-                    onSave = { _, _, _, _ -> },
-                    onToggle = {},
-                    onRun = {},
-                    onDelete = {},
+                    onOpenSchedule = {},
                 )
             }
         }
         compose.onNodeWithText("Schedules load ho rahe hain…").assertExists()
         compose.onNodeWithText("Schedules load nahi ho paye.").assertExists()
+        compose.onNodeWithText("Schedule mein kholo").assertExists()
+        compose.onNodeWithTag("automation_add").assertDoesNotExist()
         assertTrue(compose.onAllNodes(hasText("Morning summary")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `automations lists schedules without edit controls and opens the schedule screen`() {
+        var opened: String? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AutomationsTabContent(
+                    agents = listOf(agent),
+                    state = MyAutomationsUi(triggers = listOf(trigger)),
+                    query = "",
+                    contentPadding = PaddingValues(0.dp),
+                    onLoad = {},
+                    onOpenSchedule = { opened = it ?: "all" },
+                    onStartTemplate = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("automation_add").assertDoesNotExist()
+        compose.onNodeWithTag("automation_run_t1").assertDoesNotExist()
+        compose.onNodeWithTag("automation_edit_t1").assertDoesNotExist()
+        compose.onNodeWithTag("automation_delete_t1").assertDoesNotExist()
+        assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Schedule mein kholo").performClick()
+        assertEquals("all", opened)
+        compose.onNodeWithTag("my_automation_t1").performClick()
+        assertEquals("a1", opened)
     }
 
     @Test

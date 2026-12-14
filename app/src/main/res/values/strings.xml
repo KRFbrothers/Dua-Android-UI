@@ -1264,6 +1264,7 @@
     <string name="schedule_title">Schedule</string>
     <string name="schedule_upcoming">Upcoming</string>
     <string name="schedule_new">New schedule</string>
+    <string name="schedule_open_home">Schedule mein kholo</string>
     <string name="schedule_demo_notice">Sign in to save a Dua AI schedule.</string>
     <string name="schedule_live_notice">Times are India time (IST). Each run is one Dua AI reply, so it uses model credits.</string>
     <string name="schedule_load_error">Schedules could not load.</string>

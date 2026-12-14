@@ -1,6 +1,5 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -37,11 +36,9 @@ import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.WorkflowExecutionItem
 import ai.duagenai.design.feature.agents.AutomationsNotice
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,9 +48,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,16 +64,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -115,37 +103,25 @@ internal fun isValidCronShape(cron: String): Boolean {
 internal fun canSaveTrigger(prompt: String, cron: String): Boolean = prompt.isNotBlank() && isValidCronShape(cron)
 
 /**
- * The schedules of one agent (backend `GET/POST/PUT/DELETE /api/agents/:id/triggers`, run with
- * `POST .../run`). It replaces the Agents tab in the same window while open (not a dialog). The list
- * shows each schedule with an on/off switch, Run now, Edit and Delete; Add or Edit opens the editor.
+ * Read-only schedules of one agent. Creating, editing, deleting, switching and
+ * Run now happen on the Schedule screen. A row and "Schedule mein kholo" open it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgentAutomationsScreen(
     state: AgentAutomationsUi,
     onBack: () -> Unit,
-    onSave: (existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean) -> Unit,
-    onToggle: (AgentTriggerItem) -> Unit,
-    onRun: (AgentTriggerItem) -> Unit,
-    onDelete: (AgentTriggerItem) -> Unit,
+    onOpenSchedule: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    // "" = list, NEW = a new schedule, otherwise the id of the schedule being edited.
-    var editing by rememberSaveable { mutableStateOf(if (state.draftPrompt != null) NEW_TRIGGER else "") }
-    var prompt by rememberSaveable { mutableStateOf(state.draftPrompt.orEmpty()) }
-    var cron by rememberSaveable { mutableStateOf("") }
-    val existing = state.triggers.firstOrNull { it.id == editing }
-
-    BackHandler(onBack = if (editing.isNotEmpty()) ({ editing = "" }) else onBack)
-
     Scaffold(
         modifier = modifier.testTag("agent_automations"),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DuaSubScreenTopBar(
                 title = stringResource(R.string.automation_title, state.agent.name),
-                onBack = if (editing.isNotEmpty()) ({ editing = "" }) else onBack,
+                onBack = onBack,
                 backContentDescription = stringResource(R.string.automation_back_cd),
             )
         },
@@ -169,100 +145,25 @@ fun AgentAutomationsScreen(
                         modifier = Modifier.testTag("automation_message"),
                     )
                 }
-                if (editing.isNotEmpty()) {
-                    // Automation detail: the editor sits in one outlined card.
-                    DuaCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(spacing.md),
-                        ) {
-                            DuaTextField(
-                                value = prompt,
-                                onValueChange = { prompt = it.take(2000) },
-                                minLines = 3,
-                                label = { Text(stringResource(R.string.automation_prompt_label)) },
-                                modifier = Modifier.fillMaxWidth().testTag("automation_prompt"),
-                            )
-                            Text(
-                                text = stringResource(R.string.automation_schedule_label),
-                                style = DuaGenAITextStyles.rowTitle,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                            ) {
-                                SCHEDULE_PRESETS.forEach { preset ->
-                                    DuaChip(
-                                        selected = cron.trim() == preset.cron,
-                                        onClick = { cron = preset.cron },
-                                        label = stringResource(preset.labelRes),
-                                        modifier = Modifier.testTag("automation_preset_${preset.cron.replace(' ', '_')}"),
-                                    )
-                                }
-                            }
-                            DuaTextField(
-                                value = cron,
-                                onValueChange = { cron = it.take(100) },
-                                singleLine = true,
-                                isError = cron.isNotBlank() && !isValidCronShape(cron),
-                                label = { Text(stringResource(R.string.automation_cron_label)) },
-                                supportingText = { Text(stringResource(R.string.automation_cron_hint)) },
-                                modifier = Modifier.fillMaxWidth().testTag("automation_cron"),
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                                DuaButton(
-                                    onClick = {
-                                        onSave(existing, cron.trim(), prompt.trim(), existing?.enabled ?: true)
-                                        editing = ""
-                                    },
-                                    enabled = canSaveTrigger(prompt, cron) && !state.busy,
-                                    modifier = Modifier.minTouchTarget().testTag("automation_save"),
-                                ) { Text(stringResource(R.string.automation_save), style = DuaGenAITextStyles.button) }
-                                TextButton(onClick = { editing = "" }, modifier = Modifier.minTouchTarget()) {
-                                    Text(stringResource(R.string.automation_cancel), style = DuaGenAITextStyles.button)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    DuaButton(
-                        onClick = {
-                            prompt = ""
-                            cron = ""
-                            editing = NEW_TRIGGER
-                        },
-                        modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("automation_add"),
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(spacing.xs))
-                        Text(stringResource(R.string.automation_add), style = DuaGenAITextStyles.button)
-                    }
-                    when {
-                        state.loading -> Text(
-                            text = stringResource(R.string.automation_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        state.triggers.isEmpty() -> Text(
-                            text = stringResource(R.string.automation_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        else -> state.triggers.forEach { trigger ->
-                            TriggerCard(
-                                trigger = trigger,
-                                busy = state.busy,
-                                onToggle = { onToggle(trigger) },
-                                onRun = { onRun(trigger) },
-                                onEdit = {
-                                    prompt = trigger.prompt
-                                    cron = trigger.cronExpr.orEmpty()
-                                    editing = trigger.id
-                                },
-                                onDelete = { onDelete(trigger) },
-                            )
-                        }
+                DuaButton(
+                    onClick = onOpenSchedule,
+                    modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("automation_open_schedule"),
+                ) {
+                    Text(stringResource(R.string.schedule_open_home), style = DuaGenAITextStyles.button)
+                }
+                when {
+                    state.loading -> Text(
+                        text = stringResource(R.string.automation_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    state.triggers.isEmpty() -> Text(
+                        text = stringResource(R.string.automation_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    else -> state.triggers.forEach { trigger ->
+                        ReadOnlyTriggerRow(trigger = trigger, onOpen = onOpenSchedule)
                     }
                 }
             }
@@ -270,99 +171,35 @@ fun AgentAutomationsScreen(
     }
 }
 
-private const val NEW_TRIGGER = "new"
-
 private fun AutomationsNotice.messageRes(): Int = when (this) {
     AutomationsNotice.Saved -> R.string.automation_notice_saved
     AutomationsNotice.Deleted -> R.string.automation_notice_deleted
     AutomationsNotice.Ran -> R.string.automation_notice_ran
 }
 
-/** One schedule: what it does, when, an on/off switch, and Run now, Edit and Delete. */
+/** One schedule, display only. A tap opens it on the Schedule screen. */
 @Composable
-private fun TriggerCard(
-    trigger: AgentTriggerItem,
-    busy: Boolean,
-    onToggle: () -> Unit,
-    onRun: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-) {
+private fun ReadOnlyTriggerRow(trigger: AgentTriggerItem, onOpen: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val presetRes = SCHEDULE_PRESETS.firstOrNull { it.cron == trigger.cronExpr }?.labelRes
     val schedule = presetRes?.let { stringResource(it) } ?: trigger.cronExpr.orEmpty()
-    val switchCd = stringResource(R.string.automation_switch_cd, trigger.prompt)
-    DuaCard(modifier = Modifier.fillMaxWidth().testTag("automation_${trigger.id}")) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-                    Text(
-                        text = trigger.prompt,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // Status pill: Active on primaryContainer, Paused on secondaryContainer.
-                        Text(
-                            text = stringResource(
-                                if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused,
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (trigger.enabled) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            },
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(
-                                    if (trigger.enabled) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    },
-                                )
-                                .padding(horizontal = spacing.sm, vertical = spacing.xxs),
-                        )
-                        Text(
-                            text = schedule,
-                            style = DuaGenAITextStyles.snippet,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (!trigger.lastRunAt.isNullOrBlank()) {
-                        Text(
-                            text = stringResource(R.string.automation_last_run, trigger.lastRunAt),
-                            style = DuaGenAITextStyles.snippet,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                DuaSwitch(
-                    checked = trigger.enabled,
-                    onCheckedChange = { onToggle() },
-                    enabled = !busy,
-                    contentDescription = switchCd,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                DuaButton(onClick = onRun, enabled = !busy, modifier = Modifier.minTouchTarget().testTag("automation_run_${trigger.id}")) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(spacing.xxs))
-                    Text(stringResource(R.string.automation_run), style = DuaGenAITextStyles.button)
-                }
-                TextButton(onClick = onEdit, modifier = Modifier.minTouchTarget().testTag("automation_edit_${trigger.id}")) {
-                    Text(stringResource(R.string.automation_edit), style = DuaGenAITextStyles.button)
-                }
-                TextButton(onClick = onDelete, enabled = !busy, modifier = Modifier.minTouchTarget().testTag("automation_delete_${trigger.id}")) {
-                    Text(stringResource(R.string.automation_delete), style = DuaGenAITextStyles.button)
-                }
-            }
+    DuaCard(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().testTag("automation_${trigger.id}"),
+    ) {
+        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(
+                text = trigger.prompt,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = schedule,
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -401,9 +238,9 @@ internal val LIFE_TEMPLATES: List<AutomationTemplate> = listOf(
 
 /**
  * The Automations sub-tab: My Automations / Work / Life
- * chips over either every agent's schedules (with on/off switches) or the
- * starter templates. Tapping a schedule opens its agent's schedules; tapping a
- * template opens a new schedule with the template's prompt.
+ * chips over every agent's schedules (read-only) or the starter templates.
+ * A schedule row opens the Schedule screen for that agent. "Schedule mein kholo"
+ * opens it for every agent. A template still starts a new schedule with its prompt.
  */
 @Composable
 internal fun AutomationsTabContent(
@@ -412,8 +249,7 @@ internal fun AutomationsTabContent(
     query: String,
     contentPadding: PaddingValues,
     onLoad: () -> Unit,
-    onOpenAgent: (AgentItem) -> Unit,
-    onToggle: (AgentTriggerItem) -> Unit,
+    onOpenSchedule: (agentId: String?) -> Unit,
     onStartTemplate: (String) -> Unit,
     modifier: Modifier = Modifier,
     onLoadWorkflowRuns: () -> Unit = {},
@@ -434,6 +270,14 @@ internal fun AutomationsTabContent(
         item(key = "segments") { AutomationsSegments(segment, onSelect = { segment = it }) }
         when (segment) {
             AutomationsSegment.Mine -> {
+                item(key = "open_schedule") {
+                    DuaButton(
+                        onClick = { onOpenSchedule(null) },
+                        modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("automations_open_schedule"),
+                    ) {
+                        Text(stringResource(R.string.schedule_open_home), style = DuaGenAITextStyles.button)
+                    }
+                }
                 val shown = state.triggers?.filter { triggerMatches(it, query) }
                 when {
                     state.error != null -> item(key = "error") {
@@ -468,9 +312,7 @@ internal fun AutomationsTabContent(
                         MyAutomationRow(
                             trigger = trigger,
                             agentName = agent?.name.orEmpty(),
-                            busy = state.busy,
-                            onOpen = { agent?.let(onOpenAgent) },
-                            onToggle = { onToggle(trigger) },
+                            onOpen = { onOpenSchedule(trigger.agentId) },
                         )
                     }
                 }
@@ -560,22 +402,18 @@ private fun AutomationsSegments(selected: AutomationsSegment, onSelect: (Automat
     }
 }
 
-/** One of the owner's schedules: bolt circle, what it does, when and which agent, and an on/off switch. */
+/** One of the owner's schedules: bolt circle, what it does, when and which agent. A tap opens the Schedule screen. */
 @Composable
 private fun MyAutomationRow(
     trigger: AgentTriggerItem,
     agentName: String,
-    busy: Boolean,
     onOpen: () -> Unit,
-    onToggle: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
     val presetRes = SCHEDULE_PRESETS.firstOrNull { it.cron == trigger.cronExpr }?.labelRes
     val schedule = presetRes?.let { stringResource(it) } ?: trigger.cronExpr.orEmpty()
     val meta = if (agentName.isBlank()) schedule else stringResource(R.string.automation_row_meta, schedule, agentName)
-    val switchCd = stringResource(R.string.automation_switch_cd, trigger.prompt)
     DuaCard(
         onClick = onOpen,
         modifier = Modifier
@@ -648,12 +486,6 @@ private fun MyAutomationRow(
                     )
                 }
             }
-            DuaSwitch(
-                checked = trigger.enabled,
-                onCheckedChange = { onToggle() },
-                enabled = !busy,
-                contentDescription = switchCd,
-            )
         }
     }
 }

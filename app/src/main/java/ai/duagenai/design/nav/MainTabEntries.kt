@@ -9,7 +9,6 @@ import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteBriefDataSource
 import ai.duagenai.design.data.RemoteBuildApi
@@ -19,8 +18,8 @@ import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.createTaskWithoutStarting
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
-import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.agents.AutomationsNotice
 import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.home.HomeRoute
@@ -49,6 +48,7 @@ import ai.duagenai.design.screens.SearchScope
 import ai.duagenai.design.screens.searchScopes
 import ai.duagenai.design.screens.SearchScreen
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,16 +89,20 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        // Signed in: the Morning brief card reads its time from Dua AI's schedules. Signed out: demo time, no call.
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        // Signed in: the Morning brief time and the Today card read the shared schedule list. Signed out: nothing scheduled.
         val homeSessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val homeAgentIds = agentsState.agents.map { it.id }
+        LaunchedEffect(homeSessionToken, homeAgentIds) {
+            if (homeSessionToken != null) agentsViewModel.ensureSchedulesLoaded()
+        }
         val homeTasksSource = remember { RemoteTasksDataSource() }
         val homeBriefSource = remember { RemoteBriefDataSource() }
         HomeRoute(
-            loadBriefTriggers = if (homeSessionToken != null) {
-                { agentsRepository.fetchTriggers(OFFICIAL_AGENT_ID) }
-            } else {
-                null
-            },
+            useSharedSchedules = homeSessionToken != null,
+            sharedTriggers = agentsState.allTriggers,
+            sharedSchedulesLoading = homeSessionToken != null && agentsState.allTriggers == null && agentsState.allTriggersError == null,
+            sharedSchedulesFailed = homeSessionToken != null && agentsState.allTriggers == null && agentsState.allTriggersError != null,
             loadLatestBrief = if (homeSessionToken != null) {
                 { homeBriefSource.fetchLatest() }
             } else {
@@ -119,7 +123,10 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
-            onOpenSchedule = { navigator.navigate(DuaNavKey.Schedule) },
+            onOpenSchedule = {
+                agentsViewModel.openSchedule(null)
+                navigator.navigate(DuaNavKey.Schedule)
+            },
             onOpenMake = { navigator.navigate(DuaNavKey.Make) },
             onOpenCode = { navigator.navigate(DuaNavKey.Code) },
             onOpenComputers = { navigator.navigate(DuaNavKey.Computers) },
@@ -146,6 +153,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             bottomBar = tabDock,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             onBrowseCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) },
+            onScheduleNavigate = { navigator.navigate(DuaNavKey.Schedule) },
             teamsPane = { query, padding ->
                 AgentTeamsPane(
                     repository = agentsRepository,
@@ -278,36 +286,42 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Schedule> {
-        // Signed in: the owner's Dua AI schedules (`/api/agents/dua-ai/triggers`, owner-only on the server).
+        // Signed in: the shared schedule list (every agent, or the one Automations opened).
         // Signed out: no call, and the screen stays empty.
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val signedIn = sessionToken != null
+        val scheduleAgentIds = agentsState.agents.map { it.id }
+        LaunchedEffect(sessionToken, scheduleAgentIds) {
+            if (signedIn) agentsViewModel.ensureSchedulesLoaded()
+        }
+        val all = agentsState.allTriggers
+        val filterId = agentsState.scheduleAgentId
+        val shown = when {
+            all == null -> null
+            filterId == null -> all
+            else -> all.filter { it.agentId == filterId }
+        }
+        val banner = agentsState.automationsError ?: when (agentsState.automationsNotice) {
+            AutomationsNotice.Saved -> stringResource(R.string.automation_notice_saved)
+            AutomationsNotice.Deleted -> stringResource(R.string.automation_notice_deleted)
+            AutomationsNotice.Ran -> stringResource(R.string.automation_notice_ran)
+            null -> null
+        }
         DuaScheduleRoute(
             onBack = navigator::popBack,
-            load = if (signedIn) {
-                { agentsRepository.fetchTriggers(OFFICIAL_AGENT_ID) }
-            } else {
-                null
-            },
-            setEnabled = if (signedIn) {
-                { trigger, on ->
-                    agentsRepository.updateTrigger(
-                        OFFICIAL_AGENT_ID, trigger.id, trigger.triggerType, trigger.cronExpr,
-                        trigger.prompt, trigger.conversationId, on,
-                    )
-                }
-            } else {
-                null
-            },
-            onNewSchedule = if (signedIn) {
-                {
-                    agentsViewModel.selectTab(AgentsTab.Automations)
-                    agentsViewModel.openAutomations(OFFICIAL_AGENT_ID)
-                    navigator.navigateToTab(HomeTab.Managed)
-                }
-            } else {
-                null
-            },
+            sharedTriggers = if (signedIn) shown else null,
+            sharedLoading = signedIn && shown == null && agentsState.allTriggersError == null,
+            sharedError = if (signedIn && shown == null) agentsState.allTriggersError else null,
+            onSetEnabled = if (signedIn) agentsViewModel::setTriggerEnabled else null,
+            onSave = if (signedIn) agentsViewModel::saveTrigger else null,
+            onRun = if (signedIn) agentsViewModel::runTrigger else null,
+            onDelete = if (signedIn) agentsViewModel::deleteTrigger else null,
+            busy = agentsState.triggerBusy,
+            draftPrompt = agentsState.scheduleDraft,
+            onDraftConsumed = agentsViewModel::clearScheduleDraft,
+            onRetryShared = agentsViewModel::loadAllTriggers,
+            banner = banner,
         )
     }
 

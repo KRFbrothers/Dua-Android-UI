@@ -278,14 +278,15 @@ class CoreTabViewModelsTest {
         assertFalse(vm.uiState.value.allTriggers.orEmpty().first { it.id == evening.id }.enabled)
         assertFalse(vm.uiState.value.triggerBusy)
 
-        vm.startTemplate("Every morning, summarize progress")
+        assertTrue(vm.startTemplate("Every morning, summarize progress"))
         advanceUntilIdle()
-        assertEquals("dua-ai", vm.uiState.value.automationsAgentId)
-        assertEquals("Every morning, summarize progress", vm.uiState.value.automationsDraft)
+        assertEquals("dua-ai", vm.uiState.value.scheduleAgentId)
+        assertEquals("Every morning, summarize progress", vm.uiState.value.scheduleDraft)
+        assertEquals(null, vm.uiState.value.automationsAgentId)
 
-        vm.closeAutomations()
+        vm.clearScheduleDraft()
         advanceUntilIdle()
-        assertEquals(null, vm.uiState.value.automationsDraft)
+        assertEquals(null, vm.uiState.value.scheduleDraft)
         assertEquals(2, vm.uiState.value.allTriggers.orEmpty().size)
     }
 

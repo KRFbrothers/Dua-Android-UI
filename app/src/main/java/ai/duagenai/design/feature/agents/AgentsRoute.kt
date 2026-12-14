@@ -27,6 +27,8 @@ fun AgentsRoute(
     onBrowseCatalog: (() -> Unit)? = null,
     /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
+    /** Opens the Schedule screen after [AgentsViewModel.openSchedule] has set the filter. */
+    onScheduleNavigate: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AgentsScreen(
@@ -61,12 +63,11 @@ fun AgentsRoute(
                 )
             }
         },
-        onOpenAutomations = { viewModel.openAutomations(it.id) },
+        onOpenSchedule = { agentId ->
+            viewModel.openSchedule(agentId)
+            onScheduleNavigate()
+        },
         onCloseAutomations = viewModel::closeAutomations,
-        onSaveTrigger = viewModel::saveTrigger,
-        onToggleTrigger = viewModel::toggleTrigger,
-        onRunTrigger = viewModel::runTrigger,
-        onDeleteTrigger = viewModel::deleteTrigger,
         teamsPane = teamsPane,
         myAutomations = MyAutomationsUi(
             triggers = uiState.allTriggers,
@@ -79,8 +80,9 @@ fun AgentsRoute(
             workflowRunBusy = uiState.workflowRunBusy,
         ),
         onLoadMyAutomations = viewModel::loadAllTriggers,
-        onToggleListedTrigger = viewModel::toggleListedTrigger,
-        onStartTemplate = viewModel::startTemplate,
+        onStartTemplate = { prompt ->
+            if (viewModel.startTemplate(prompt)) onScheduleNavigate()
+        },
         onLoadWorkflowRuns = viewModel::loadWorkflowRuns,
         onCancelWorkflowRun = viewModel::cancelWorkflowRun,
         onRetryWorkflowRun = viewModel::retryWorkflowRun,

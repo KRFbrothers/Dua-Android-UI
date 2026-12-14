@@ -43,6 +43,13 @@ data class AgentsUiState(
     val automationsError: String? = null,
     /** A starter template's prompt to open the new-schedule form with, or null. */
     val automationsDraft: String? = null,
+    /**
+     * Schedule screen filter. Null shows every agent's schedules.
+     * Set when Automations opens one agent's schedules.
+     */
+    val scheduleAgentId: String? = null,
+    /** Template prompt the Schedule screen should open the new-schedule form with. */
+    val scheduleDraft: String? = null,
     /** Every agent's schedules for "My Automations"; null until first loaded. */
     val allTriggers: List<AgentTriggerItem>? = null,
     val allTriggersLoading: Boolean = false,
