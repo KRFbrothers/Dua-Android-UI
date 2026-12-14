@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +55,7 @@ data class DuaComputer(
 
 /**
  * Dua Warm ComputersScreen: Back circle and title, a "Your computers" group (one row per computer with a
- * status dot, or a one-line empty note), the "In the cloud" row and an "Add a computer" row.
+ * status dot, or a one-line empty note) and an "Add a computer" row.
  * Stateless: the caller supplies the computers and what each tap does.
  */
 @Composable
@@ -65,7 +64,6 @@ fun DuaComputersScreen(
     onBack: () -> Unit,
     onComputer: (DuaComputer) -> Unit,
     onCheckAgain: () -> Unit,
-    onCloud: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -131,16 +129,6 @@ fun DuaComputersScreen(
                                 .wrapContentHeight(Alignment.CenterVertically),
                         )
                     }
-                }
-                SectionTitle(R.string.computers_cloud)
-                DuaCard(Modifier.fillMaxWidth()) {
-                    ComputerRow(
-                        icon = { Icon(Icons.Outlined.Cloud, null, tint = scheme.onSurface) },
-                        title = stringResource(R.string.computers_cloud_name),
-                        status = stringResource(R.string.computers_cloud_status),
-                        online = null,
-                        onClick = onCloud,
-                    )
                 }
                 DuaCard(Modifier.fillMaxWidth()) {
                     ComputerRow(
@@ -230,7 +218,6 @@ fun DuaComputersRoute(
         onBack = onBack,
         onComputer = { showComingSoon() },
         onCheckAgain = showComingSoon,
-        onCloud = showComingSoon,
         onAdd = showComingSoon,
         modifier = modifier,
         snackbar = snackbar,

@@ -256,7 +256,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
 
     entry<DuaNavKey.Schedule> {
         // Signed in: the owner's Dua AI schedules (`/api/agents/dua-ai/triggers`, owner-only on the server).
-        // Signed out: the demo copy, no call.
+        // Signed out: no call, and the screen stays empty.
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val signedIn = sessionToken != null
         DuaScheduleRoute(

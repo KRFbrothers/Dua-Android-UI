@@ -55,7 +55,7 @@ fun HomeRoute(
     userPhotoPath: String? = null,
     userName: String = "",
     onSignIn: () -> Unit = {},
-    /** Signed in: reads Dua AI's schedules for the Morning brief time and the Today card. Null (signed out) keeps the demo copy. */
+    /** Signed in: reads Dua AI's schedules for the Morning brief time and the Today card. Null (signed out) shows nothing scheduled. */
     loadBriefTriggers: (suspend () -> List<AgentTriggerItem>)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,10 +67,10 @@ fun HomeRoute(
     }
     val signedIn = loadBriefTriggers != null
     var morningBrief by remember(signedIn) {
-        mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.Demo)
+        mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.NotScheduled)
     }
     var today by remember(signedIn) {
-        mutableStateOf<TodaySchedule>(if (signedIn) TodaySchedule.Loading else TodaySchedule.Demo)
+        mutableStateOf<TodaySchedule>(if (signedIn) TodaySchedule.Loading else TodaySchedule.Loaded(emptyList()))
     }
     if (loadBriefTriggers != null) {
         LaunchedEffect(signedIn) {
