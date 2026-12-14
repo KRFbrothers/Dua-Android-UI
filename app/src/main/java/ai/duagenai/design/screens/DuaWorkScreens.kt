@@ -2,6 +2,7 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.data.AgentInstructionItem
 import ai.duagenai.design.data.AgentTriggerItem
@@ -939,12 +940,16 @@ fun DuaAgentProfileScreen(
                     DuaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                             ProfileRow(c, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight, onClick = onOpenVoiceCall)
-                            ProfileRow(
-                                c, "channels", stringResource(R.string.agent_channels),
-                                subtitle = stringResource(R.string.agent_channels_zero_connected),
-                                trail = Trail.ChevRight,
-                                onClick = onOpenConnectApp,
-                            )
+                            // Connect app is a demo with no real connection yet, hidden for now
+                            // (DuaFeatures.demoConnectors, owner decision 14 Dec 2026).
+                            if (DuaFeatures.demoConnectors) {
+                                ProfileRow(
+                                    c, "channels", stringResource(R.string.agent_channels),
+                                    subtitle = stringResource(R.string.agent_channels_zero_connected),
+                                    trail = Trail.ChevRight,
+                                    onClick = onOpenConnectApp,
+                                )
+                            }
                             val skillCount = skillsList.size
                             ProfileRow(
                                 c, "puzzle", stringResource(R.string.agent_skills),
@@ -982,7 +987,9 @@ fun DuaAgentProfileScreen(
                                             DuaSwitch(on(name), { toggles[name] = it }, contentDescription = name)
                                         }
                                     }
-                                    DuaButton(onClick = onOpenConnectApp, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_connect_app_button), maxLines = 1) }
+                                    if (DuaFeatures.demoConnectors) {
+                                        DuaButton(onClick = onOpenConnectApp, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_connect_app_button), maxLines = 1) }
+                                    }
                                     DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_mcp_server_button), maxLines = 1) }
                                 }
                             }
@@ -1332,12 +1339,15 @@ fun DuaAgentWorkspaceScreen(
     val c = rememberAgentColors()
     val haptics = rememberDuaHaptics()
     if (tab != "hub") {
-        val tabDefs = listOf(
+        // API, Live Sites and Mail are demos, hidden for now
+        // (DuaFeatures.agentMailApiSites, owner decision 14 Dec 2026).
+        val demoTabs = DuaFeatures.agentMailApiSites
+        val tabDefs = listOfNotNull(
             "overview" to stringResource(R.string.agent_overview_title),
             "artifacts" to stringResource(R.string.agent_artifacts_title),
-            "api" to stringResource(R.string.agent_workspace_tab_api),
-            "live_sites" to stringResource(R.string.agent_live_sites_title),
-            "mail" to stringResource(R.string.agent_mail_title),
+            ("api" to stringResource(R.string.agent_workspace_tab_api)).takeIf { demoTabs },
+            ("live_sites" to stringResource(R.string.agent_live_sites_title)).takeIf { demoTabs },
+            ("mail" to stringResource(R.string.agent_mail_title)).takeIf { demoTabs },
         )
         var activeTab by rememberSaveable(tab) { mutableStateOf(tab) }
         val selectedIndex = tabDefs.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
@@ -1431,7 +1441,11 @@ fun DuaAgentWorkspaceScreen(
                     // "View public profile" renders disabled instead of dead.
                     publicUrl = null,
                     onEditProfile = onOpenSettings,
-                    onOpenChannels = { onOpen(AgentWorkspaceDestination.Channels) },
+                    onOpenChannels = if (DuaFeatures.demoConnectors) {
+                        { onOpen(AgentWorkspaceDestination.Channels) }
+                    } else {
+                        null
+                    },
                 )
             }
         }
@@ -1484,14 +1498,20 @@ fun DuaAgentWorkspaceScreen(
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.agent_workspace_manage), style = t(10, 14, true), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
             Spacer(Modifier.height(5.dp))
-            val tiles = listOf(
+            // Demo tiles are hidden for now (DuaFeatures, owner decision 14 Dec 2026).
+            val tiles = listOfNotNull(
                 Triple("bars", stringResource(R.string.agent_overview_title), AgentWorkspaceDestination.Overview),
-                Triple("channels", stringResource(R.string.agent_channels), AgentWorkspaceDestination.Channels),
-                Triple("window", stringResource(R.string.agent_live_sites_title), AgentWorkspaceDestination.LiveSites),
-                Triple("mail", stringResource(R.string.agent_mail_title), AgentWorkspaceDestination.Mail),
+                Triple("channels", stringResource(R.string.agent_channels), AgentWorkspaceDestination.Channels)
+                    .takeIf { DuaFeatures.demoConnectors },
+                Triple("window", stringResource(R.string.agent_live_sites_title), AgentWorkspaceDestination.LiveSites)
+                    .takeIf { DuaFeatures.agentMailApiSites },
+                Triple("mail", stringResource(R.string.agent_mail_title), AgentWorkspaceDestination.Mail)
+                    .takeIf { DuaFeatures.agentMailApiSites },
                 Triple("layers", stringResource(R.string.agent_artifacts_title), AgentWorkspaceDestination.Artifacts),
-                Triple("api", stringResource(R.string.agent_api_title), AgentWorkspaceDestination.AgentApi),
-                Triple("book", stringResource(R.string.meeting_notes_title), AgentWorkspaceDestination.MeetingNotes),
+                Triple("api", stringResource(R.string.agent_api_title), AgentWorkspaceDestination.AgentApi)
+                    .takeIf { DuaFeatures.agentMailApiSites },
+                Triple("book", stringResource(R.string.meeting_notes_title), AgentWorkspaceDestination.MeetingNotes)
+                    .takeIf { DuaFeatures.meetings },
                 Triple("check", stringResource(R.string.next_actions_title), AgentWorkspaceDestination.NextActions),
             )
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

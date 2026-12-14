@@ -1,6 +1,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsDataSource
@@ -17,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +29,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ArtifactsV2UiTest {
+
+    // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
+    // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
+    @Before
+    fun showHiddenParts() = DuaFeatures.showAllForTests()
+
+    @After
+    fun resetHiddenParts() = DuaFeatures.resetForTests()
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

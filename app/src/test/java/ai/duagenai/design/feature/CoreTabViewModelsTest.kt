@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature
 
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
@@ -64,6 +65,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class CoreTabViewModelsTest {
+
+    // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
+    // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
+    @Before
+    fun showHiddenParts() = DuaFeatures.showAllForTests()
+
+    @After
+    fun resetHiddenParts() = DuaFeatures.resetForTests()
 
     private val dispatcher: TestDispatcher = StandardTestDispatcher()
     private val viewModelStore = ViewModelStore()

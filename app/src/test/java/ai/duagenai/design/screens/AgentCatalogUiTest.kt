@@ -1,6 +1,7 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentCatalogPage
 import ai.duagenai.design.data.AgentItem
@@ -24,9 +25,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +39,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentCatalogUiTest {
+
+    // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
+    // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
+    @Before
+    fun showHiddenParts() = DuaFeatures.showAllForTests()
+
+    @After
+    fun resetHiddenParts() = DuaFeatures.resetForTests()
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

@@ -4,6 +4,7 @@ import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -473,115 +474,42 @@ fun QuickActionSheetContent(
                     }
                 }
 
-                // 4-column icon-above-label grid (2 rows × 4 items, 48.dp+ hit area per tile)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.Public,
-                        label = stringResource(R.string.quick_actions_website),
-                        iconTint = TeamilyMarks.tileWebsite,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("website")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.Description,
-                        label = stringResource(R.string.quick_actions_document),
-                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("document")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.CoPresent,
-                        label = stringResource(R.string.quick_actions_slides),
-                        iconTint = TeamilyMarks.tileSlides,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("slides")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.TableChart,
-                        label = stringResource(R.string.quick_actions_spreadsheet),
-                        iconTint = TeamilyMarks.tileSheet,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("spreadsheet")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.Image,
-                        label = stringResource(R.string.quick_actions_image),
-                        iconTint = TeamilyMarks.tileImage,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("image")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.PhotoCamera,
-                        label = stringResource(R.string.quick_actions_video),
-                        iconTint = TeamilyMarks.tileVideo,
-                        isPro = true,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("video")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.MusicNote,
-                        label = stringResource(R.string.quick_actions_music),
-                        iconTint = TeamilyMarks.tileMusic,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("music")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.ViewInAr,
-                        label = stringResource(R.string.quick_actions_3d_model),
-                        iconTint = TeamilyMarks.tileModel,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("model")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    QuickActionCreateTile(
-                        icon = Icons.Outlined.Code,
-                        label = stringResource(R.string.quick_actions_build),
-                        iconTint = TeamilyMarks.tileSheet,
-                        onClick = {
-                            onDismiss()
-                            onOpenCreate("build")
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.weight(3f))
+                // 4-column icon-above-label grid (48.dp+ hit area per tile). Website, slides,
+                // spreadsheet, music and 3D model have no real maker yet, so they are hidden
+                // for now (DuaFeatures.demoCreateTiles, owner decision 14 Dec 2026).
+                val demo = DuaFeatures.demoCreateTiles
+                val createTiles = listOfNotNull(
+                    CreateTileSpec(Icons.Outlined.Public, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { demo },
+                    CreateTileSpec(Icons.Outlined.Description, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
+                    CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { demo },
+                    CreateTileSpec(Icons.Outlined.TableChart, R.string.quick_actions_spreadsheet, TeamilyMarks.tileSheet, "spreadsheet").takeIf { demo },
+                    CreateTileSpec(Icons.Outlined.Image, R.string.quick_actions_image, TeamilyMarks.tileImage, "image"),
+                    CreateTileSpec(Icons.Outlined.PhotoCamera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video", isPro = true),
+                    CreateTileSpec(Icons.Outlined.MusicNote, R.string.quick_actions_music, TeamilyMarks.tileMusic, "music").takeIf { demo },
+                    CreateTileSpec(Icons.Outlined.ViewInAr, R.string.quick_actions_3d_model, TeamilyMarks.tileModel, "model").takeIf { demo },
+                    CreateTileSpec(Icons.Outlined.Code, R.string.quick_actions_build, TeamilyMarks.tileSheet, "build"),
+                )
+                createTiles.chunked(4).forEachIndexed { rowIndex, rowTiles ->
+                    if (rowIndex > 0) Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        rowTiles.forEach { tile ->
+                            QuickActionCreateTile(
+                                icon = tile.icon,
+                                label = stringResource(tile.labelRes),
+                                iconTint = tile.iconTint,
+                                isPro = tile.isPro,
+                                onClick = {
+                                    onDismiss()
+                                    onOpenCreate(tile.kind)
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        repeat(4 - rowTiles.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
 
                 DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
@@ -741,6 +669,15 @@ private fun QuickActionRowItem(
     }
 }
 
+/** One tile in the Create grid of the quick actions sheet. */
+private data class CreateTileSpec(
+    val icon: ImageVector,
+    @StringRes val labelRes: Int,
+    val iconTint: Color,
+    val kind: String,
+    val isPro: Boolean = false,
+)
+
 @Composable
 private fun QuickActionCreateTile(
     icon: ImageVector,
@@ -885,14 +822,19 @@ fun ComposerMcpSheet(
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         SheetColumn(title = "MCP Tools") {
-            DuaSwitchRow(
-                title = "MCP Tools",
-                checked = mcpEnabled,
-                onCheckedChange = onToggleMcp,
-                contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
-            )
+            // The switch changes nothing on the server yet, so it is hidden for now and the
+            // chips show at full strength (DuaFeatures.mcpToggle, owner decision 14 Dec 2026).
+            val showToggle = DuaFeatures.mcpToggle
+            if (showToggle) {
+                DuaSwitchRow(
+                    title = "MCP Tools",
+                    checked = mcpEnabled,
+                    onCheckedChange = onToggleMcp,
+                    contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
+                )
+            }
             SheetSectionLabel("Server & MCP Capabilities")
-            Column(Modifier.alpha(if (mcpEnabled) 1f else 0.45f)) {
+            Column(Modifier.alpha(if (mcpEnabled || !showToggle) 1f else 0.45f)) {
                 Text(
                     text = stringResource(R.string.mcp_servers_label),
                     style = DuaGenAITextStyles.meta,

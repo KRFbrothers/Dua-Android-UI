@@ -1,0 +1,72 @@
+package ai.duagenai.design.core.ui
+
+import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.data.FRIEND_GROUP_AGENT_ID
+import ai.duagenai.design.feature.home.HomeFilter
+import ai.duagenai.design.feature.home.visibleHomeConversations
+import ai.duagenai.design.feature.home.visibleHomeFilters
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The app hides the demo screens and the friend circle by default (owner
+ * decision, 14 Dec 2026), and [DuaFeatures.showAllForTests] brings every one back.
+ */
+class DuaFeaturesTest {
+
+    @After
+    fun resetHiddenParts() = DuaFeatures.resetForTests()
+
+    private val chats = listOf(
+        ConversationItem(id = "agent", title = "Research notes", agentId = "writer-agent"),
+        ConversationItem(id = "group", title = "Family", agentId = FRIEND_GROUP_AGENT_ID),
+        ConversationItem(id = "dm", title = "Sara", agentId = "", kind = "dm"),
+    )
+
+    @Test
+    fun everyPartIsHiddenByDefault() {
+        assertFalse(DuaFeatures.friends)
+        assertFalse(DuaFeatures.code)
+        assertFalse(DuaFeatures.computers)
+        assertFalse(DuaFeatures.soonRows)
+        assertFalse(DuaFeatures.meetings)
+        assertFalse(DuaFeatures.demoCreateTiles)
+        assertFalse(DuaFeatures.agentMailApiSites)
+        assertFalse(DuaFeatures.demoConnectors)
+        assertFalse(DuaFeatures.channels)
+        assertFalse(DuaFeatures.storage)
+        assertFalse(DuaFeatures.noEffectSettings)
+        assertFalse(DuaFeatures.socialProfile)
+        assertFalse(DuaFeatures.mcpToggle)
+    }
+
+    @Test
+    fun sidebarShowsOnlyTasksAndMakeByDefault() {
+        val rows = DrawerDestination.entries
+            .filter { it != DrawerDestination.NewChat && it != DrawerDestination.Me }
+            .filter(::isDrawerRowShown)
+        assertEquals(listOf(DrawerDestination.Tasks, DrawerDestination.Make), rows)
+    }
+
+    @Test
+    fun chatsHideGroupsFilterAndFriendRowsByDefault() {
+        assertFalse(HomeFilter.Groups in visibleHomeFilters())
+        assertEquals(listOf("agent"), visibleHomeConversations(chats, "", HomeFilter.All).map { it.id })
+    }
+
+    @Test
+    fun showAllForTestsBringsEveryPartBack() {
+        DuaFeatures.showAllForTests()
+        assertTrue(DrawerDestination.entries.all(::isDrawerRowShown))
+        assertTrue(HomeFilter.Groups in visibleHomeFilters())
+        assertEquals(
+            listOf("agent", "group", "dm"),
+            visibleHomeConversations(chats, "", HomeFilter.All).map { it.id },
+        )
+        DuaFeatures.resetForTests()
+        assertFalse(DuaFeatures.friends)
+    }
+}

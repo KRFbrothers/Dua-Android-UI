@@ -1,0 +1,95 @@
+package ai.duagenai.design.core.ui
+
+import androidx.annotation.VisibleForTesting
+
+/* ============================================================================
+ *  Dua Gen AI — parts of the app hidden for now (owner decision, 14 Dec 2026)
+ *
+ *  The keep/cut/add review ("Dua Gen AI: kya hatayein, kya rakhein, kya
+ *  jodein") found screens that only show a demo, a "coming soon" note or
+ *  numbers that are not real. The owner chose to HIDE them, not delete them:
+ *  every flag below only removes the way IN (a Sidebar row, a tile, a button,
+ *  a Settings row). The screens, their nav entries and the backend stay, so a
+ *  part comes back by flipping its flag to `true`.
+ *
+ *  Each flag is `false` in the app. Unit tests that still exercise a hidden
+ *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
+ * ==========================================================================*/
+object DuaFeatures {
+    /** Friend circle: Sidebar Friend groups, Settings friend circle and friend groups, Me Contacts and
+     *  Friends, the Chats "Groups" filter, friend group and DM rows in Chats, Space Share and Comments. */
+    var friends: Boolean = false
+        private set
+
+    /** The Code screen: Sidebar row, Jump back in tile, Morning brief row. */
+    var code: Boolean = false
+        private set
+
+    /** The Computers screen: Sidebar row and the Jump back in card. */
+    var computers: Boolean = false
+        private set
+
+    /** Sidebar Library, Images, Videos and Meetings rows (each only said "Soon"). */
+    var soonRows: Boolean = false
+        private set
+
+    /** Meeting notes (always one sample meeting): agent workspace tile and Memory "My Meetings". */
+    var meetings: Boolean = false
+        private set
+
+    /** Create tiles that never generate anything: website, slides, spreadsheet, music, 3D model. */
+    var demoCreateTiles: Boolean = false
+        private set
+
+    /** Agent workspace Mail, API and Live Sites (coming soon or empty), and Settings "Agent API". */
+    var agentMailApiSites: Boolean = false
+        private set
+
+    /** Connectors kept only on the phone: Settings Connectors, agent "Connect app" and workspace Channels. */
+    var demoConnectors: Boolean = false
+        private set
+
+    /** Settings "Channels for Dua AI" (switches with nothing behind them). */
+    var channels: Boolean = false
+        private set
+
+    /** Settings Storage (fixed 3.2 GB / 15 GB numbers). */
+    var storage: Boolean = false
+        private set
+
+    /** Settings Language, Show Link Previews and Message folding (they change nothing). */
+    var noEffectSettings: Boolean = false
+        private set
+
+    /** Me: following, followers and likes counts, and the Posts / Favorites / Likes tabs (always 0 and empty). */
+    var socialProfile: Boolean = false
+        private set
+
+    /** The on/off switch in the chat MCP sheet (it never reaches the server). The tool list stays. */
+    var mcpToggle: Boolean = false
+        private set
+
+    /** Shows every hidden part, so tests written for those screens keep testing them. */
+    @VisibleForTesting
+    fun showAllForTests() = setAll(true)
+
+    /** Back to the app's defaults (everything above hidden). */
+    @VisibleForTesting
+    fun resetForTests() = setAll(false)
+
+    private fun setAll(shown: Boolean) {
+        friends = shown
+        code = shown
+        computers = shown
+        soonRows = shown
+        meetings = shown
+        demoCreateTiles = shown
+        agentMailApiSites = shown
+        demoConnectors = shown
+        channels = shown
+        storage = shown
+        noEffectSettings = shown
+        socialProfile = shown
+        mcpToggle = shown
+    }
+}

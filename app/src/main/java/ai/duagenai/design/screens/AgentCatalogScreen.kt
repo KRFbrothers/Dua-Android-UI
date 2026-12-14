@@ -1,5 +1,6 @@
 package ai.duagenai.design.screens
 
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.duaavatar.toAgentAvatar
 import ai.duagenai.design.duaavatar.agentShapeKey
 import ai.duagenai.design.duaavatar.AvatarEditorScreen
@@ -914,35 +915,38 @@ internal fun TeamCreatePane(
                     Text(agent.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
-            Text(
-                text = stringResource(R.string.team_create_friends_heading),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            val circle = friends
-            when {
-                circle == null -> AgentCatalogLoadingRow()
-                circle.isEmpty() -> Text(
-                    text = stringResource(R.string.team_create_friends_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Adding friends to a team is hidden with the friend circle (DuaFeatures.friends, 14 Dec 2026).
+            if (DuaFeatures.friends) {
+                Text(
+                    text = stringResource(R.string.team_create_friends_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-                else -> FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                ) {
-                    circle.forEach { person ->
-                        val name = person.displayName.ifBlank { person.userId.take(8) }
-                        val cd = stringResource(R.string.team_create_friend_cd, name)
-                        DuaChip(
-                            selected = person.userId in selected,
-                            onClick = {
-                                selected = if (person.userId in selected) selected - person.userId else selected + person.userId
-                            },
-                            label = name,
-                            modifier = Modifier
-                                .semantics { contentDescription = cd },
-                        )
+                val circle = friends
+                when {
+                    circle == null -> AgentCatalogLoadingRow()
+                    circle.isEmpty() -> Text(
+                        text = stringResource(R.string.team_create_friends_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    else -> FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        circle.forEach { person ->
+                            val name = person.displayName.ifBlank { person.userId.take(8) }
+                            val cd = stringResource(R.string.team_create_friend_cd, name)
+                            DuaChip(
+                                selected = person.userId in selected,
+                                onClick = {
+                                    selected = if (person.userId in selected) selected - person.userId else selected + person.userId
+                                },
+                                label = name,
+                                modifier = Modifier
+                                    .semantics { contentDescription = cd },
+                            )
+                        }
                     }
                 }
             }

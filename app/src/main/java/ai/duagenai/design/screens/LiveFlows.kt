@@ -5,6 +5,7 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.imageAltText
 import ai.duagenai.design.R
@@ -664,7 +665,8 @@ internal fun PublicProfileScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (onOpenFriends != null) {
+                // Friends and contacts are hidden for now (DuaFeatures.friends, owner decision 14 Dec 2026).
+                if (onOpenFriends != null && DuaFeatures.friends) {
                     IconButton(onClick = onOpenFriends) {
                         Icon(
                             Icons.Outlined.Person,
@@ -674,13 +676,15 @@ internal fun PublicProfileScreen(
                         )
                     }
                 }
-                IconButton(onClick = onOpenContacts) {
-                    Icon(
-                        Icons.Outlined.Group,
-                        contentDescription = stringResource(R.string.public_profile_contacts_cd),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(sizes.iconBase),
-                    )
+                if (DuaFeatures.friends) {
+                    IconButton(onClick = onOpenContacts) {
+                        Icon(
+                            Icons.Outlined.Group,
+                            contentDescription = stringResource(R.string.public_profile_contacts_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    }
                 }
                 if (onOpenNotifications != null) {
                     IconButton(onClick = onOpenNotifications) {
@@ -713,20 +717,24 @@ internal fun PublicProfileScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(spacing.lg))
-            Row(Modifier.fillMaxWidth().padding(horizontal = spacing.lg)) {
-                PublicStat("0", stringResource(R.string.public_profile_following), Modifier.weight(1f))
-                PublicStat("0", stringResource(R.string.public_profile_followers), Modifier.weight(1f))
-                PublicStat("0", stringResource(R.string.public_profile_likes_saves), Modifier.weight(1f))
+            // Follower counts and post tabs are a demo with no real data, hidden for now
+            // (DuaFeatures.socialProfile, owner decision 14 Dec 2026).
+            if (DuaFeatures.socialProfile) {
+                Spacer(Modifier.height(spacing.lg))
+                Row(Modifier.fillMaxWidth().padding(horizontal = spacing.lg)) {
+                    PublicStat("0", stringResource(R.string.public_profile_following), Modifier.weight(1f))
+                    PublicStat("0", stringResource(R.string.public_profile_followers), Modifier.weight(1f))
+                    PublicStat("0", stringResource(R.string.public_profile_likes_saves), Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(spacing.smd))
+                FilterTabs(labels = tabs, selectedIndex = tab, onSelect = { tab = it }, fillWidth = true)
+                DuaDivider()
+                PublicEmptyCard(
+                    text = empty,
+                    modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.lg + spacing.smd),
+                )
+                DuaDivider(modifier = Modifier.padding(horizontal = spacing.lg))
             }
-            Spacer(Modifier.height(spacing.smd))
-            FilterTabs(labels = tabs, selectedIndex = tab, onSelect = { tab = it }, fillWidth = true)
-            DuaDivider()
-            PublicEmptyCard(
-                text = empty,
-                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.lg + spacing.smd),
-            )
-            DuaDivider(modifier = Modifier.padding(horizontal = spacing.lg))
             Text(
                 text = stringResource(R.string.public_profile_agents_heading),
                 modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd),
@@ -873,17 +881,18 @@ internal fun SettingsDirectory(
     val needle = query.trim().lowercase()
 
     val rows = listOfNotNull(
-        DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors),
+        // Rows whose screens are only a demo are hidden for now (DuaFeatures, owner decision 14 Dec 2026).
+        if (DuaFeatures.demoConnectors) DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors) else null,
         DirRow("AI & Agent Setup", "Runtimes", "Python 3.11, Node 20, Chromium", icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
         DirRow("AI & Agent Setup", "Skill Configuration", icon = Icons.Outlined.Build, onClick = onOpenSkills),
-        DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage),
-        DirRow("AI & Agent Setup", "Channels for Dua AI", "Where Dua AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels),
-        DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi),
-        DirRow("Preferences & Security", "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }),
+        if (DuaFeatures.noEffectSettings) DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage) else null,
+        if (DuaFeatures.channels) DirRow("AI & Agent Setup", "Channels for Dua AI", "Where Dua AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels) else null,
+        if (DuaFeatures.agentMailApiSites) DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi) else null,
+        if (DuaFeatures.noEffectSettings) DirRow("Preferences & Security", "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }) else null,
         DirRow("Preferences & Security", "Task completion alerts", checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),
-        DirRow("Preferences & Security", "Message folding", trailing = folding, onClick = { folding = if (folding == "Off") "On" else "Off" }),
+        if (DuaFeatures.noEffectSettings) DirRow("Preferences & Security", "Message folding", trailing = folding, onClick = { folding = if (folding == "Off") "On" else "Off" }) else null,
         DirRow("Profile & Device", "Appearance", trailing = themeLabel, icon = Icons.Filled.DarkMode, onClick = onOpenAppearance),
-        DirRow("Profile & Device", "Storage", trailing = storageLabel, icon = Icons.Outlined.Storage, onClick = onOpenStorage),
+        if (DuaFeatures.storage) DirRow("Profile & Device", "Storage", trailing = storageLabel, icon = Icons.Outlined.Storage, onClick = onOpenStorage) else null,
         DirRow("Profile & Device", "Notifications", trailing = notificationsLabel, icon = Icons.Outlined.Notifications, onClick = onOpenNotifications),
         // THE one Sign out in the app. Signed out there is nothing to end,
         // so the row is absent and Settings → Sign in is the way in.

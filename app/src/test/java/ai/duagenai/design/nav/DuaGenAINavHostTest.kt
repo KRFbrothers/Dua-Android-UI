@@ -1,5 +1,6 @@
 package ai.duagenai.design.nav
 
+import ai.duagenai.design.core.ui.DuaFeatures
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
@@ -126,6 +127,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -765,6 +767,14 @@ private class RecordingSharer : MemorySharer {
 // asserted row inside the root. It does not change what the app draws.
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class DuaGenAINavHostTest {
+
+    // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
+    // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
+    @Before
+    fun showHiddenParts() = DuaFeatures.showAllForTests()
+
+    @After
+    fun resetHiddenParts() = DuaFeatures.resetForTests()
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
