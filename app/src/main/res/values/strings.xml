@@ -32,6 +32,7 @@
     <string name="dua_home_greeting_evening_named">Good evening, %1$s</string>
     <string name="dua_home_brief_title">Morning brief</string>
     <string name="dua_home_brief_subtitle_at">From Dua AI · %1$s</string>
+    <string name="dua_home_brief_subtitle_made_at">From Dua AI · Made at %1$s</string>
     <string name="dua_home_brief_subtitle_none">From Dua AI · Not scheduled yet</string>
     <string name="dua_home_brief_subtitle_unknown">From Dua AI</string>
     <string name="dua_home_brief_summary">Here\u2019s your day. Review open tasks, upcoming schedule items, and recent code.</string>

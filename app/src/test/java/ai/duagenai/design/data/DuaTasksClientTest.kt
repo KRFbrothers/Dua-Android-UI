@@ -149,4 +149,38 @@ class DuaTasksClientTest {
         assertEquals(2, retried.attempt)
         assertEquals(1, JSONObject(server.calls[2].body!!).getInt("expectedAttempt"))
     }
+
+    @Test
+    fun `RemoteBriefDataSource reads latest brief and treats 404 or empty object as null`() = runBlocking {
+        var mode = "ok"
+        val server = FakeServer { call ->
+            assertEquals("GET", call.method)
+            assertEquals("https://api.example/api/brief/latest", call.url)
+            when (mode) {
+                "ok" -> """{"text":"Today schedule: 09:00 Check backups\nShip PR task is waiting.","status":"ok","createdAt":"2026-12-14T05:30:05Z"}"""
+                "empty" -> """{"text":"Aaj kuch pending nahi hai. Aaj ka din clear hai.","status":"empty","createdAt":"2026-12-14T05:30:05Z"}"""
+                "failed" -> """{"text":"brief failed","status":"failed","createdAt":"2026-12-14T05:30:05Z"}"""
+                "missing" -> throw HttpStatusException(404, """{"error":"No morning brief yet."}""")
+                else -> "{}"
+            }
+        }
+        val briefs = RemoteBriefDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+
+        val ok = briefs.fetchLatest()
+        assertEquals(MorningBriefStatus.Ok, ok?.status)
+        assertEquals("Today schedule: 09:00 Check backups\nShip PR task is waiting.", ok?.text)
+        assertEquals("2026-12-14T05:30:05Z", ok?.createdAt)
+
+        mode = "empty"
+        assertEquals(MorningBriefStatus.Empty, briefs.fetchLatest()?.status)
+
+        mode = "failed"
+        assertEquals(MorningBriefStatus.Failed, briefs.fetchLatest()?.status)
+
+        mode = "missing"
+        assertNull(briefs.fetchLatest())
+
+        mode = "empty_obj"
+        assertNull(briefs.fetchLatest())
+    }
 }

@@ -3,10 +3,17 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.data.LatestMorningBrief
+import ai.duagenai.design.data.MorningBriefStatus
+import ai.duagenai.design.feature.home.HomeRoute
+import ai.duagenai.design.feature.home.HomeViewModel
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -352,5 +359,87 @@ class HomeScreenTest {
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_schedule)).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_title)).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_body)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Dua home Morning brief shows real brief text and made at time while keeping rows hidden`() {
+        DuaFeatures.resetForTests()
+        val briefText = "Check backups failed in last 24h.\nShip PR task is still waiting."
+        val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeRoute(
+                    viewModel = HomeViewModel(),
+                    loadBriefTriggers = { listOf(trigger) },
+                    loadLatestBrief = {
+                        LatestMorningBrief(
+                            text = briefText,
+                            status = MorningBriefStatus.Ok,
+                            createdAt = "2026-12-14T05:30:05.000Z",
+                        )
+                    },
+                )
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText(briefText)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(briefText)
+        val expectedTime = formatChatTime("2026-12-14T05:30:05.000Z")
+        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals(
+            compose.activity.getString(R.string.dua_home_brief_subtitle_made_at, expectedTime),
+        )
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_tasks)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Dua home Morning brief keeps fallback summary when no brief exists yet`() {
+        DuaFeatures.resetForTests()
+        val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeRoute(
+                    viewModel = HomeViewModel(),
+                    loadBriefTriggers = { listOf(trigger) },
+                    loadLatestBrief = { null },
+                )
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("From Dua AI \u00b7 11:00 AM")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
+            compose.activity.getString(R.string.dua_home_brief_summary),
+        )
+        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
+    }
+
+    @Test
+    fun `Dua home Morning brief keeps fallback summary when latest brief failed`() {
+        DuaFeatures.resetForTests()
+        val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeRoute(
+                    viewModel = HomeViewModel(),
+                    loadBriefTriggers = { listOf(trigger) },
+                    loadLatestBrief = {
+                        LatestMorningBrief(
+                            text = "brief failed",
+                            status = MorningBriefStatus.Failed,
+                            createdAt = "2026-12-14T05:30:05.000Z",
+                        )
+                    },
+                )
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("From Dua AI \u00b7 11:00 AM")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
+            compose.activity.getString(R.string.dua_home_brief_summary),
+        )
+        compose.onNodeWithText("brief failed").assertDoesNotExist()
+        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
     }
 }

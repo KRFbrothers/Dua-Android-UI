@@ -11,6 +11,7 @@ import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.data.RemoteBriefDataSource
 import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteImagineApi
@@ -90,9 +91,15 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         // Signed in: the Morning brief card reads its time from Dua AI's schedules. Signed out: demo time, no call.
         val homeSessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val homeTasksSource = remember { RemoteTasksDataSource() }
+        val homeBriefSource = remember { RemoteBriefDataSource() }
         HomeRoute(
             loadBriefTriggers = if (homeSessionToken != null) {
                 { agentsRepository.fetchTriggers(OFFICIAL_AGENT_ID) }
+            } else {
+                null
+            },
+            loadLatestBrief = if (homeSessionToken != null) {
+                { homeBriefSource.fetchLatest() }
             } else {
                 null
             },
