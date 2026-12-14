@@ -31,7 +31,6 @@
     <string name="dua_home_greeting_evening">Good evening</string>
     <string name="dua_home_greeting_evening_named">Good evening, %1$s</string>
     <string name="dua_home_brief_title">Morning brief</string>
-    <string name="dua_home_brief_subtitle">From Dua AI · 8:00 AM</string>
     <string name="dua_home_brief_subtitle_at">From Dua AI · %1$s</string>
     <string name="dua_home_brief_subtitle_none">From Dua AI · Not scheduled yet</string>
     <string name="dua_home_brief_subtitle_unknown">From Dua AI</string>
@@ -50,10 +49,7 @@
     <string name="dua_home_tile_computers_sub">Manage devices</string>
     <string name="dua_home_today_title">Today</string>
     <string name="dua_home_see_schedule">See schedule</string>
-    <string name="dua_home_today_time_morning">8:00 AM</string>
-    <string name="dua_home_today_time_midday">12:30 PM</string>
-    <string name="dua_home_today_time_evening">6:00 PM</string>
-    <string name="dua_home_today_midday">Midday check-in</string>
+
     <string name="dua_home_today_none">Nothing scheduled for today</string>
     <string name="dua_home_today_loading">Loading today\'s schedule</string>
     <string name="dua_home_today_failed">Couldn\'t load today\'s schedule</string>
@@ -1233,25 +1229,16 @@
     <string name="computers_off">Off · %1$s</string>
     <string name="computers_checked">Checked at %1$s · </string>
     <string name="computers_check_again">Check again</string>
-    <string name="computers_cloud">In the cloud</string>
-    <string name="computers_cloud_name">Dua\'s own computer</string>
-    <string name="computers_cloud_status">Always on</string>
     <string name="computers_add">Add a computer</string>
-    <!-- Code screen (canvas Code). Sessions are demo copy. -->
+    <!-- Code screen. No saved sessions yet. -->
     <string name="code_recent">Recent sessions</string>
     <string name="code_new_session">New session</string>
-    <string name="code_demo_notice">Sessions are demo. What Code can do is NOT RECORDED.</string>
-    <string name="code_session_login_title">Fix login crash</string>
-    <string name="code_session_login_meta">MainActivity.kt, 2 files changed</string>
-    <string name="code_session_dark_title">Add dark mode toggle</string>
-    <string name="code_session_dark_meta">SettingsScreen.kt, 3 files changed</string>
-    <string name="code_session_tasks_title">Speed up task list</string>
-    <string name="code_session_tasks_meta">TasksViewModel.kt, 1 file changed</string>
-    <!-- Schedule screen (canvas Schedule). Rows are demo copy. -->
+    <string name="code_demo_notice">No code sessions yet. Nothing is saved.</string>
+    <!-- Schedule screen. Signed out shows no fake rows. -->
     <string name="schedule_title">Schedule</string>
     <string name="schedule_upcoming">Upcoming</string>
     <string name="schedule_new">New schedule</string>
-    <string name="schedule_demo_notice">Schedules are demo. What Dua AI can schedule is NOT RECORDED.</string>
+    <string name="schedule_demo_notice">Sign in to save a Dua AI schedule.</string>
     <string name="schedule_live_notice">Times are India time (IST). Each run is one Dua AI reply, so it uses model credits.</string>
     <string name="schedule_load_error">Schedules could not load.</string>
     <string name="schedule_toggle_error">Could not change this schedule. Try again.</string>
@@ -1272,12 +1259,6 @@
         <item>Friday</item>
         <item>Saturday</item>
     </string-array>
-    <string name="schedule_weekly_title">Weekly summary</string>
-    <string name="schedule_weekly_when">Every Friday, 6:00 PM</string>
-    <string name="schedule_morning_title">Morning brief</string>
-    <string name="schedule_morning_when">Every day, 8:00 AM</string>
-    <string name="schedule_backup_title">Backup check</string>
-    <string name="schedule_backup_when">Every Monday, 10:00 AM</string>
     <plurals name="computers_folders">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>

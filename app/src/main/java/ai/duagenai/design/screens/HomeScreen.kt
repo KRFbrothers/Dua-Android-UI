@@ -16,7 +16,6 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DemoBadge
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -311,10 +310,10 @@ fun HomeScreen(
     onOpenMake: () -> Unit = {},
     onOpenCode: () -> Unit = {},
     onOpenComputers: () -> Unit = {},
-    /** The time line on the Morning brief card. Demo (signed out) keeps the canvas copy. */
-    morningBrief: MorningBriefTime = MorningBriefTime.Demo,
-    /** The rows on the Today card. Demo (signed out) keeps the canvas copy. */
-    today: TodaySchedule = TodaySchedule.Demo,
+    /** The time line on the Morning brief card. Signed out starts as not scheduled. */
+    morningBrief: MorningBriefTime = MorningBriefTime.NotScheduled,
+    /** The rows on the Today card. Signed out starts empty. */
+    today: TodaySchedule = TodaySchedule.Loaded(emptyList()),
     @Suppress("UNUSED_PARAMETER")
     onNewThread: () -> Unit = {},
     /** Header "+" menu. Every entry must DO something real today. */
@@ -833,7 +832,6 @@ private fun DuaMorningBriefCard(
                     )
                     Text(
                         text = when (morningBrief) {
-                            MorningBriefTime.Demo -> stringResource(R.string.dua_home_brief_subtitle)
                             MorningBriefTime.Unknown -> stringResource(R.string.dua_home_brief_subtitle_unknown)
                             MorningBriefTime.NotScheduled -> stringResource(R.string.dua_home_brief_subtitle_none)
                             is MorningBriefTime.At -> stringResource(R.string.dua_home_brief_subtitle_at, briefWhenText(morningBrief.trigger))
@@ -1187,11 +1185,6 @@ private fun DuaTodayCard(today: TodaySchedule, onOpenSchedule: () -> Unit) {
     // Each row is (time, title). A row with an empty time is a one-line status message.
     val untitled = stringResource(R.string.schedule_untitled)
     val rows: List<Pair<String, String>> = when (today) {
-        TodaySchedule.Demo -> listOf(
-            stringResource(R.string.dua_home_today_time_morning) to stringResource(R.string.schedule_morning_title),
-            stringResource(R.string.dua_home_today_time_midday) to stringResource(R.string.dua_home_today_midday),
-            stringResource(R.string.dua_home_today_time_evening) to stringResource(R.string.schedule_weekly_title),
-        )
         TodaySchedule.Loading -> listOf("" to stringResource(R.string.dua_home_today_loading))
         TodaySchedule.Failed -> listOf("" to stringResource(R.string.dua_home_today_failed))
         is TodaySchedule.Loaded ->
@@ -1745,8 +1738,6 @@ private fun SectionHeader(
     label: String,
     expanded: Boolean,
     onToggle: () -> Unit,
-    /** Shows the small "Demo" label after [label] (sample rows). */
-    demo: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1817,10 +1808,6 @@ private fun SectionHeader(
             style = DuaGenAITextStyles.sectionLabel,
             color = ink,
         )
-        if (demo) {
-            Spacer(Modifier.width(spacing.xs))
-            DemoBadge()
-        }
         Spacer(Modifier.width(spacing.xs))
         Canvas(Modifier.size(sizes.iconChevron).rotate(rotation)) {
             val w = size.width

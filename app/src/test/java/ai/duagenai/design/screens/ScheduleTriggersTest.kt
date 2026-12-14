@@ -80,7 +80,7 @@ class ScheduleTriggersTest {
         waitForText("Morning brief")
         compose.onNodeWithText("Every day, 11:00 AM").assertExists()
         compose.onNodeWithText("Weekly summary").assertDoesNotExist()
-        compose.onNodeWithText("Schedules are demo. What Dua AI can schedule is NOT RECORDED.").assertDoesNotExist()
+        compose.onNodeWithText("Sign in to save a Dua AI schedule.").assertDoesNotExist()
     }
 
     @Test
@@ -235,13 +235,13 @@ class ScheduleTriggersTest {
     }
 
     @Test
-    fun `signed out the Today card keeps the demo rows`() {
+    fun `signed out the Today card shows nothing scheduled`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(mode = HomeMode.Dua)
             }
         }
-        compose.onAllNodesWithTag("dua_home_today_row").assertCountEquals(3)
-        compose.onNodeWithText("Midday check-in").assertExists()
+        compose.onNodeWithText("Nothing scheduled for today").assertExists()
+        compose.onNodeWithText("Midday check-in").assertDoesNotExist()
     }
 }
