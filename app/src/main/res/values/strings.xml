@@ -1406,4 +1406,28 @@
     <string name="chat_select_cancel_cd">Cancel selection</string>
     <string name="chat_message_more_cd">Message actions</string>
     <string name="realtime_artifacts_updated">Space updated with a new artifact</string>
+    <!-- Space Phase 1 -->
+    <string name="artifacts_tag_user">User</string>
+    <string name="artifacts_bookmark_failed">Bookmark save nahi hua. Dobara try karo.</string>
+    <string name="artifacts_filter_by_source">Filter by source</string>
+    <string name="artifacts_source_all">All</string>
+    <string name="artifacts_source_agent">Agent</string>
+    <string name="artifacts_source_user">User</string>
+    <string name="artifacts_filter_source_chip_cd">Source: %1$s</string>
+    <string name="artifacts_pane_memory_unread">%1$s · %2$d</string>
+    <plurals name="artifacts_pane_memory_unread_cd">
+        <item quantity="one">%1$s, %2$d unread memory</item>
+        <item quantity="other">%1$s, %2$d unread memories</item>
+    </plurals>
+    <string name="space_load_more">Load more</string>
+    <string name="space_caught_up">You\'re all caught up</string>
+    <string name="space_loading_cd">Loading Space</string>
+    <string name="space_open_source_chat">Open source chat</string>
+    <string name="memory_badge_unread">• NEW</string>
+    <plurals name="memory_unread_count">
+        <item quantity="one">%1$d unread memory</item>
+        <item quantity="other">%1$d unread memories</item>
+    </plurals>
+    <string name="memory_mark_all_read">Mark all memories read</string>
+    <string name="memory_mark_all_read_failed">Memories read mark nahi ho payi. Dobara try karo.</string>
 </resources>

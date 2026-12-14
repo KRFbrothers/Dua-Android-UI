@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.artifacts
 import kotlinx.coroutines.CancellationException
 
 import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.ArtifactListQuery
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
@@ -14,6 +15,7 @@ import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
 import ai.duagenai.design.screens.ArtifactFilter
 import ai.duagenai.design.screens.ArtifactPane
+import ai.duagenai.design.screens.ArtifactSourceFilter
 import ai.duagenai.design.screens.ArtifactViewMode
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -23,6 +25,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +60,9 @@ class ArtifactsViewModel(
             viewMode = saved.get<String>(KEY_VIEW)?.let { name ->
                 ArtifactViewMode.entries.firstOrNull { it.name == name }
             } ?: ArtifactViewMode.List,
+            sourceFilter = saved.get<String>(KEY_SOURCE)?.let { name ->
+                ArtifactSourceFilter.entries.firstOrNull { it.name == name }
+            } ?: ArtifactSourceFilter.All,
         ),
     )
     val uiState: StateFlow<ArtifactsUiState> = _uiState.asStateFlow()
@@ -68,6 +74,7 @@ class ArtifactsViewModel(
     private var collectJob: Job? = null
     private var pendingRestore: ArtifactItem? = null
     private var pendingUndoFailedMessage: String = ""
+    private var serverQueryJob: Job? = null
 
     init {
         if (settings != null) {
@@ -81,7 +88,7 @@ class ArtifactsViewModel(
                         it.copy(
                             bookmarkedIds = all,
                             localBookmarkedIds = bookmarked,
-                            visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, all),
+                            visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, all, it.sourceFilter),
                             seenIds = seen,
                             hasUnreadSpace = artifacts.any { item -> item.id !in seen },
                         )
@@ -97,10 +104,12 @@ class ArtifactsViewModel(
         bound = repository
         pendingRestore = null
         collectJob?.cancel()
+        // The saved search and filters become the server query before the first load.
+        repository.setListQuery(listQueryOf(_uiState.value))
         collectJob = viewModelScope.launch {
-            combine(repository.state, repository.isRefreshing) { state, refreshing ->
-                state to refreshing
-            }.collect { (state, refreshing) ->
+            combine(repository.state, repository.isRefreshing, repository.paging) { state, refreshing, paging ->
+                Triple(state, refreshing, paging)
+            }.collect { (state, refreshing, paging) ->
                 val artifacts = (state as? ArtifactsLoadState.Loaded)?.artifacts.orEmpty()
                 _uiState.update {
                     val bookmarked = bookmarkedIdsOf(artifacts, it.localBookmarkedIds)
@@ -108,8 +117,9 @@ class ArtifactsViewModel(
                         loadState = state,
                         artifacts = artifacts,
                         bookmarkedIds = bookmarked,
-                        visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, bookmarked),
+                        visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, bookmarked, it.sourceFilter),
                         isRefreshing = refreshing,
+                        paging = paging,
                         hasUnreadSpace = artifacts.any { item -> item.id !in it.seenIds },
                     )
                 }
@@ -122,9 +132,10 @@ class ArtifactsViewModel(
         _uiState.update {
             it.copy(
                 searchQuery = query,
-                visibleArtifacts = visibleArtifacts(it.artifacts, query, it.filter, it.bookmarkedIds),
+                visibleArtifacts = visibleArtifacts(it.artifacts, query, it.filter, it.bookmarkedIds, it.sourceFilter),
             )
         }
+        scheduleServerQuery(debounce = true)
     }
 
     fun setFilter(filter: ArtifactFilter) {
@@ -132,10 +143,56 @@ class ArtifactsViewModel(
         _uiState.update {
             it.copy(
                 filter = filter,
-                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, filter, it.bookmarkedIds),
+                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, filter, it.bookmarkedIds, it.sourceFilter),
             )
         }
+        scheduleServerQuery(debounce = false)
     }
+
+    /** The Agent / User source filter. */
+    fun setSourceFilter(sourceFilter: ArtifactSourceFilter) {
+        saved[KEY_SOURCE] = sourceFilter.name
+        _uiState.update {
+            it.copy(
+                sourceFilter = sourceFilter,
+                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, it.filter, it.bookmarkedIds, sourceFilter),
+            )
+        }
+        scheduleServerQuery(debounce = false)
+    }
+
+    /** The bottom-of-list trigger and the Load more button: appends the next page. */
+    fun loadMore() {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.loadNextPage() }
+    }
+
+    /** The inline retry row under the loaded rows. */
+    fun retryLoadMore() {
+        val repo = bound ?: return
+        viewModelScope.launch { repo.retryNextPage() }
+    }
+
+    /**
+     * Pushes search and filters to the repository. A server-side source reloads
+     * page 1 (search debounced by [SEARCH_DEBOUNCE_MS], and only from 2
+     * characters); an in-memory source needs nothing, the local filter covers it.
+     */
+    private fun scheduleServerQuery(debounce: Boolean) {
+        val repo = bound ?: return
+        serverQueryJob?.cancel()
+        serverQueryJob = viewModelScope.launch {
+            if (debounce) delay(SEARCH_DEBOUNCE_MS)
+            if (repo.setListQuery(listQueryOf(_uiState.value))) repo.refresh()
+        }
+    }
+
+    private fun listQueryOf(state: ArtifactsUiState): ArtifactListQuery = ArtifactListQuery(
+        q = state.searchQuery.trim().takeIf { it.length >= 2 }.orEmpty(),
+        type = state.filter.kind,
+        source = state.sourceFilter.serverValue,
+        bookmarked = if (state.filter == ArtifactFilter.Saved) true else null,
+    )
 
     fun setViewMode(viewMode: ArtifactViewMode) {
         saved[KEY_VIEW] = viewMode.name
@@ -157,36 +214,55 @@ class ArtifactsViewModel(
     }
 
     /**
-     * Flips one artifact's bookmark. The server copy (`saved`, Artifacts v2) is
-     * the source of truth; the device copy in SettingsStore is kept in step so a
-     * bookmark made before v2 can also be removed. When the server refuses, the
-     * device bookmark is still flipped and a snackbar says the sync failed.
+     * Optimistic bookmark: the icon flips at once and the server stores it.
+     *
+     * A real failure (offline, 5xx) rolls the row back and shows [failedMessage].
+     * A server that cannot store bookmarks (an older backend) keeps the bookmark
+     * on this device and says so with [syncFailedMessage].
      */
-    fun toggleBookmark(id: String, syncFailedMessage: String = "") {
+    fun toggleBookmark(id: String, syncFailedMessage: String = "", failedMessage: String = "") {
         val next = id !in _uiState.value.bookmarkedIds
         val repo = bound
         viewModelScope.launch {
-            settings?.setArtifactBookmarked(id, next)
-            if (repo == null) return@launch
-            val result = repo.update(id, saved = next)
-            if (result is WriteResult.Failure) {
-                // No server copy (old server, in-memory demo): the device bookmark
-                // is the whole feature, so update the visible set directly.
-                if (settings == null) {
-                    _uiState.update {
-                        val local = if (next) it.localBookmarkedIds + id else it.localBookmarkedIds - id
-                        val all = bookmarkedIdsOf(it.artifacts, local)
-                        it.copy(
-                            localBookmarkedIds = local,
-                            bookmarkedIds = all,
-                            visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, it.filter, all),
-                        )
+            if (repo == null) {
+                setDeviceBookmark(id, next)
+                return@launch
+            }
+            val wasOnDevice = id in _uiState.value.localBookmarkedIds
+            // Removing: the device copy goes too, or the icon would stay on.
+            if (!next && wasOnDevice) setDeviceBookmark(id, false)
+            when (val result = repo.setBookmarked(id, next)) {
+                is ArtifactsRepository.BookmarkResult.Saved -> Unit
+                is ArtifactsRepository.BookmarkResult.Unsupported -> {
+                    setDeviceBookmark(id, next)
+                    if (syncFailedMessage.isNotEmpty()) {
+                        _events.send(ArtifactsUiEvent.ShowSnackbar(syncFailedMessage))
                     }
                 }
-                if (syncFailedMessage.isNotEmpty()) {
-                    _events.send(ArtifactsUiEvent.ShowSnackbar(syncFailedMessage))
+                is ArtifactsRepository.BookmarkResult.Failed -> {
+                    if (!next && wasOnDevice) setDeviceBookmark(id, true)
+                    val message = failedMessage.ifEmpty { result.message }
+                    _events.send(ArtifactsUiEvent.ShowSnackbar(message))
                 }
             }
+        }
+    }
+
+    /** A bookmark kept on this device: SettingsStore when there is one, else the screen state. */
+    private suspend fun setDeviceBookmark(id: String, bookmarked: Boolean) {
+        val store = settings
+        if (store != null) {
+            store.setArtifactBookmarked(id, bookmarked)
+            return
+        }
+        _uiState.update {
+            val local = if (bookmarked) it.localBookmarkedIds + id else it.localBookmarkedIds - id
+            val all = bookmarkedIdsOf(it.artifacts, local)
+            it.copy(
+                localBookmarkedIds = local,
+                bookmarkedIds = all,
+                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, it.filter, all, it.sourceFilter),
+            )
         }
     }
 
@@ -194,7 +270,7 @@ class ArtifactsViewModel(
     fun rename(id: String, title: String) {
         val repo = bound ?: return
         viewModelScope.launch {
-            when (val result = repo.update(id, title = title)) {
+            when (val result = repo.patch(id, title = title)) {
                 is WriteResult.Success -> Unit
                 is WriteResult.Failure -> _events.send(ArtifactsUiEvent.ShowSnackbar(result.message, longDuration = true))
             }
@@ -321,6 +397,10 @@ class ArtifactsViewModel(
         private const val KEY_QUERY = "artifacts_query"
         private const val KEY_FILTER = "artifacts_filter"
         private const val KEY_VIEW = "artifacts_view"
+        private const val KEY_SOURCE = "artifacts_source"
+
+        /** How long typing must pause before the search goes to the server. */
+        const val SEARCH_DEBOUNCE_MS: Long = 300L
         val REPOSITORY_KEY = object : CreationExtras.Key<ArtifactsRepository> {}
         val SETTINGS_KEY = object : CreationExtras.Key<SettingsStore> {}
 

@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.data.PagingState
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.selection.selectableGroup
 import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.ConversationItem
@@ -129,6 +132,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -216,7 +220,7 @@ import ai.duagenai.design.core.ui.DuaIconButton
  * exactly — the same human labels [ArtifactItem.type] carries, so the chip set
  * cannot drift from the data without a compile-time-visible change here.
  */
-enum class ArtifactFilter(val label: String, private val kind: String? = null) {
+enum class ArtifactFilter(val label: String, val kind: String? = null) {
     All("All"),
     /** The owner's bookmarks: server-side `saved`, or a bookmark kept on this device. */
     Saved("Saved"),
@@ -249,6 +253,24 @@ enum class ArtifactViewMode { List, Grid }
 
 /** Which of the two segmented views is showing. */
 enum class ArtifactPane { Artifact, Memory }
+
+/**
+ * The Agent / User source filter (Space Phase 1). Agent is an artifact a chat
+ * made (`source = chat`); User is one the owner added (`source = manual`).
+ * [serverValue] is what `GET /api/artifacts?source=` takes.
+ */
+enum class ArtifactSourceFilter(val labelRes: Int, val serverValue: String?) {
+    All(R.string.artifacts_source_all, null),
+    Agent(R.string.artifacts_source_agent, "chat"),
+    User(R.string.artifacts_source_user, "manual");
+
+    /** True when [item] passes this filter. */
+    fun matches(item: ArtifactItem): Boolean = when (this) {
+        All -> true
+        Agent -> item.source == "chat"
+        User -> item.source != "chat"
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -356,6 +378,16 @@ fun ArtifactsScreen(
     shareGroups: List<ConversationItem> = emptyList(),
     /** Share and comment calls; null hides the share panel. */
     groupsDataSource: RemoteGroupsDataSource? = null,
+    /** The Agent / User source filter. */
+    onSourceFilterChange: (ArtifactSourceFilter) -> Unit = {},
+    /** Appends the next page (the Load more button and the bottom-of-list trigger). */
+    onLoadMore: () -> Unit = {},
+    /** The inline retry row after a failed next page. */
+    onRetryLoadMore: () -> Unit = {},
+    /** Opens the chat an artifact came from; null hides "Open source chat". */
+    onOpenSourceChat: ((ArtifactItem) -> Unit)? = null,
+    /** Unread memories, shown on the Memory cell of the Space toggle. */
+    memoryUnreadCount: Int = 0,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -513,7 +545,9 @@ fun ArtifactsScreen(
                 query = query,
                 onQueryChange = onQueryChange,
                 searchHint = stringResource(R.string.artifacts_search_hint),
-                filterActive = filter != ArtifactFilter.All,
+                filterActive = uiState.activeFilterCount > 0,
+                filterCount = uiState.activeFilterCount,
+                memoryUnreadCount = memoryUnreadCount,
                 onOpenFilter = { sheetOpen = true },
                 filterCd = stringResource(R.string.filter),
                 viewToggle = {
@@ -596,6 +630,7 @@ fun ArtifactsScreen(
                                         query = query,
                                         onClear = {
                                             onFilterChange(ArtifactFilter.All)
+                                            onSourceFilterChange(ArtifactSourceFilter.All)
                                             onQueryChange("")
                                         },
                                         modifier = Modifier.padding(horizontal = spacing.gutter),
@@ -657,6 +692,14 @@ fun ArtifactsScreen(
                                             onSwipeDelete = { pendingDeleteId = artifact.id },
                                         )
                                     }
+                                    item(key = "artifacts_paging_footer", span = { GridItemSpan(maxLineSpan) }) {
+                                        SpacePagingFooter(
+                                            paging = uiState.paging,
+                                            loadedCount = all.size,
+                                            onLoadMore = onLoadMore,
+                                            onRetry = onRetryLoadMore,
+                                        )
+                                    }
                                 }
 
                                 else -> LazyColumn(
@@ -708,6 +751,14 @@ fun ArtifactsScreen(
                                             onSwipeDelete = { pendingDeleteId = artifact.id },
                                         )
                                     }
+                                    item(key = "artifacts_paging_footer") {
+                                        SpacePagingFooter(
+                                            paging = uiState.paging,
+                                            loadedCount = all.size,
+                                            onLoadMore = onLoadMore,
+                                            onRetry = onRetryLoadMore,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -728,8 +779,11 @@ fun ArtifactsScreen(
             FilterSheetContent(
                 filter = filter,
                 onFilterChange = onFilterChange,
+                sourceFilter = uiState.sourceFilter,
+                onSourceFilterChange = onSourceFilterChange,
                 onClear = {
                     onFilterChange(ArtifactFilter.All)
+                    onSourceFilterChange(ArtifactSourceFilter.All)
                     sheetOpen = false
                 },
                 onDone = { sheetOpen = false },
@@ -801,6 +855,16 @@ fun ArtifactsScreen(
             onDownload = if (!artifact.filePath.isNullOrBlank() || !artifact.url.isNullOrBlank()) {
                 { downloadArtifact(artifact) }
             } else null,
+            onOpenSourceChat = if (onOpenSourceChat != null && !artifact.conversationId.isNullOrBlank()) {
+                {
+                    revisionSubject = null
+                    onOpenSourceChat(artifact)
+                }
+            } else null,
+            onDelete = {
+                revisionSubject = null
+                pendingDeleteId = artifact.id
+            },
             sharePanel = if (groupsDataSource != null && shareGroups.isNotEmpty()) {
                 { ArtifactSharePanel(artifactId = artifact.id, groups = shareGroups, dataSource = groupsDataSource) }
             } else null,
@@ -819,7 +883,8 @@ internal fun matchesArtifactQuery(item: ArtifactItem, query: String): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return true
     return item.title.contains(needle, ignoreCase = true) ||
-        item.type.contains(needle, ignoreCase = true)
+        item.type.contains(needle, ignoreCase = true) ||
+        item.tags.any { it.contains(needle, ignoreCase = true) }
 }
 
 /**
@@ -862,6 +927,10 @@ internal fun SpaceHeader(
     onOpenNotifications: (() -> Unit)? = null,
     onUploadClick: (() -> Unit)? = null,
     isUploading: Boolean = false,
+    /** Active filters, drawn as a count badge on the filter button; 0 draws none. */
+    filterCount: Int = 0,
+    /** Unread memories on the Memory cell; 0 keeps the plain label. */
+    memoryUnreadCount: Int = 0,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -919,6 +988,7 @@ internal fun SpaceHeader(
                 ArtifactPaneToggle(
                     selected = pane,
                     onSelect = onSelectPane,
+                    memoryUnreadCount = memoryUnreadCount,
                     modifier = Modifier.padding(horizontal = spacing.lg),
                 )
                 ListSearchRow(
@@ -929,6 +999,7 @@ internal fun SpaceHeader(
                     filterOpen = filterActive,
                     onToggleFilter = onOpenFilter,
                     filterCd = filterCd,
+                    filterCount = filterCount,
                     trailing = viewToggle,
                 )
             }
@@ -955,13 +1026,22 @@ private fun ArtifactPaneToggle(
     selected: ArtifactPane,
     onSelect: (ArtifactPane) -> Unit,
     modifier: Modifier = Modifier,
+    memoryUnreadCount: Int = 0,
 ) {
     val segments = ArtifactPane.entries.map { pane ->
-        DuaSegment(
-            label = stringResource(
-                if (pane == ArtifactPane.Artifact) R.string.artifacts_pane_artifact else R.string.artifacts_pane_memory,
-            ),
+        val label = stringResource(
+            if (pane == ArtifactPane.Artifact) R.string.artifacts_pane_artifact else R.string.artifacts_pane_memory,
         )
+        // The unread badge rides in the Memory label ("Memory · 3"), so the
+        // frozen control keeps its shape; TalkBack hears "Memory, 3 unread".
+        if (pane == ArtifactPane.Memory && memoryUnreadCount > 0) {
+            DuaSegment(
+                label = stringResource(R.string.artifacts_pane_memory_unread, label, memoryUnreadCount),
+                contentDescription = pluralStringResource(R.plurals.artifacts_pane_memory_unread_cd, memoryUnreadCount, label, memoryUnreadCount),
+            )
+        } else {
+            DuaSegment(label = label)
+        }
     }
     DuaSegmentedControl(
         segments = segments,
@@ -985,6 +1065,8 @@ private fun FilterSheetContent(
     onFilterChange: (ArtifactFilter) -> Unit,
     onClear: () -> Unit,
     onDone: () -> Unit,
+    sourceFilter: ArtifactSourceFilter = ArtifactSourceFilter.All,
+    onSourceFilterChange: (ArtifactSourceFilter) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
 
@@ -1031,6 +1113,37 @@ private fun FilterSheetContent(
                             // agree.
                             .semantics { contentDescription = chipCd },
                         label = entry.label,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.artifacts_filter_by_source),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(
+                    start = spacing.gutter,
+                    end = spacing.gutter,
+                    top = spacing.lg,
+                    bottom = spacing.smd,
+                ),
+            )
+            // Single choice: a radio group, so TalkBack reads "Agent, radio button, selected".
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.gutter)
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+            ) {
+                ArtifactSourceFilter.entries.forEach { entry ->
+                    val label = stringResource(entry.labelRes)
+                    val chipCd = stringResource(R.string.artifacts_filter_source_chip_cd, label)
+                    DuaChip(
+                        selected = entry == sourceFilter,
+                        onClick = { onSourceFilterChange(entry) },
+                        modifier = Modifier.semantics { contentDescription = chipCd },
+                        label = label,
+                        role = Role.RadioButton,
                     )
                 }
             }
@@ -1148,8 +1261,9 @@ private fun ArtifactRow(
             // The meta line: "Agent · type · Created when". Every
             // artifact in this build was produced by an agent.
             Row(verticalAlignment = Alignment.CenterVertically) {
+                ArtifactSourceChip(artifact = artifact)
+                Spacer(Modifier.width(spacing.xs))
                 listOf(
-                    stringResource(R.string.artifacts_tag_agent),
                     artifact.type,
                     stringResource(R.string.artifacts_created, artifact.timestamp),
                 ).filter { it.isNotBlank() }.forEachIndexed { index, label ->
@@ -1684,9 +1798,7 @@ private fun DeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
 /** The first-load state: a centred spinner. */
 @Composable
 private fun ArtifactsLoading(modifier: Modifier = Modifier) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-    }
+    SpaceListSkeleton(modifier = modifier)
 }
 
 /** The error state: the message plus the action that can actually help. */
@@ -1930,6 +2042,10 @@ internal fun ArtifactRevisionSheet(
     onDownload: (() -> Unit)? = null,
     /** Share to groups plus comments, when the owner has friend groups. */
     sharePanel: (@Composable () -> Unit)? = null,
+    /** Opens the chat the artifact came from; null when it has none. */
+    onOpenSourceChat: (() -> Unit)? = null,
+    /** Asks for the delete confirmation; null hides Delete. */
+    onDelete: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
@@ -1991,6 +2107,30 @@ internal fun ArtifactRevisionSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(spacing.lg))
+
+            if (onOpenSourceChat != null || onDelete != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                    onOpenSourceChat?.let { openChat ->
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            onClick = openChat,
+                            modifier = Modifier.minTouchTarget().testTag("artifact_open_source_chat"),
+                        ) {
+                            Text(text = stringResource(R.string.space_open_source_chat), style = DuaGenAITextStyles.button)
+                        }
+                    }
+                    onDelete?.let { delete ->
+                        DuaButton(
+                            variant = DuaButtonVariant.Destructive,
+                            onClick = delete,
+                            modifier = Modifier.minTouchTarget().testTag("artifact_sheet_delete"),
+                        ) {
+                            Text(text = stringResource(R.string.action_delete), style = DuaGenAITextStyles.button)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(spacing.smd))
+            }
 
             onOpenFile?.let { open ->
                 val fileFailedText = stringResource(R.string.artifacts_open_file_failed)
@@ -2347,3 +2487,143 @@ private fun downloadThumbnail(url: String): ImageBitmap? {
         null
     }
 }
+
+/** The Agent / User chip on a row: Agent for an artifact a chat made, User for one the owner added. */
+@Composable
+private fun ArtifactSourceChip(artifact: ArtifactItem) {
+    val spacing = LocalDuaGenAISpacing.current
+    val agent = artifact.source == "chat"
+    Text(
+        text = stringResource(if (agent) R.string.artifacts_tag_agent else R.string.artifacts_tag_user),
+        style = DuaGenAITextStyles.meta,
+        color = if (agent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(TeamilyShapes.capsule)
+            .background(if (agent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer)
+            .padding(horizontal = spacing.smd),
+    )
+}
+
+/**
+ * The first-load skeleton of the Space lists (Artifact and Memory): three
+ * placeholder rows on `surfaceVariant`, so light and dark both follow the theme.
+ */
+@Composable
+internal fun SpaceListSkeleton(modifier: Modifier = Modifier) {
+    val spacing = LocalDuaGenAISpacing.current
+    val loadingCd = stringResource(R.string.space_loading_cd)
+    val fill = MaterialTheme.colorScheme.surfaceVariant
+    Column(
+        modifier = modifier
+            .padding(horizontal = spacing.gutter, vertical = spacing.s12)
+            .semantics { contentDescription = loadingCd }
+            .testTag("space_list_skeleton"),
+        verticalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        repeat(3) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(TeamilyShapes.md)
+                        .background(fill),
+                )
+                Spacer(Modifier.width(spacing.s12))
+                Column(Modifier.weight(1f)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.6f)
+                            .height(16.dp)
+                            .clip(TeamilyShapes.capsule)
+                            .background(fill),
+                    )
+                    Spacer(Modifier.height(spacing.smd))
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.4f)
+                            .height(12.dp)
+                            .clip(TeamilyShapes.capsule)
+                            .background(fill),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The footer under a Space list's loaded rows (Space Phase 1).
+ *
+ *  - a failed next page: an inline retry row, every loaded row stays;
+ *  - more to load: a Load more button. Composing the footer also starts the next
+ *    page, because a lazy list only composes it once the user scrolled to the end;
+ *  - the last page with at least [CAUGHT_UP_MIN_ROWS] rows: "You're all caught up".
+ */
+@Composable
+internal fun SpacePagingFooter(
+    paging: PagingState,
+    loadedCount: Int,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val canLoadMore = paging.hasMore && paging.nextCursor != null
+    val error = paging.loadMoreError
+    LaunchedEffect(paging.nextCursor, canLoadMore, error) {
+        if (canLoadMore && error == null && !paging.loadingMore) onLoadMore()
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = spacing.smd),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            error != null -> Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("space_paging_retry"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = error,
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(spacing.smd))
+                TextButton(onClick = onRetry, modifier = Modifier.minTouchTarget()) {
+                    Text(text = stringResource(R.string.action_retry), style = DuaGenAITextStyles.button)
+                }
+            }
+
+            paging.loadingMore -> CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+
+            canLoadMore -> TextButton(
+                onClick = onLoadMore,
+                modifier = Modifier
+                    .minTouchTarget()
+                    .testTag("space_load_more"),
+            ) {
+                Text(text = stringResource(R.string.space_load_more), style = DuaGenAITextStyles.button)
+            }
+
+            loadedCount >= CAUGHT_UP_MIN_ROWS -> Text(
+                text = stringResource(R.string.space_caught_up),
+                style = DuaGenAITextStyles.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("space_caught_up"),
+            )
+        }
+    }
+}
+
+/** The footer only says "You're all caught up" under a list at least this long. */
+internal const val CAUGHT_UP_MIN_ROWS: Int = 8

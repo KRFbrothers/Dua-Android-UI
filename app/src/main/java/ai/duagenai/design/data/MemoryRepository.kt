@@ -3,6 +3,9 @@ package ai.duagenai.design.data
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -69,7 +72,29 @@ data class MemoryItem(
     /** Server row times in epoch milliseconds; 0 when the server sent none (an older backend). */
     val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L,
+    /** Space Phase 1 importance, 0..100 (backend default 50). */
+    val importance: Int = 50,
+    /** When the owner opened it (ISO 8601), or null while unread. */
+    val readAt: String? = null,
+    /**
+     * The server's `is_new`: true while unread. Null when the server sent no
+     * read state (a backend from before Space Phase 1), so the time-based badge
+     * still applies.
+     */
+    val isNew: Boolean? = null,
 ) : Identifiable
+
+/**
+ * How many memories one page asks for: the backend maximum (50), because the
+ * Memory tab groups by topic and builds its overview from the loaded rows.
+ */
+const val MEMORIES_PAGE_SIZE: Int = 50
+
+/** The server-side half of the Memory list query: search (2+ characters) and the unread filter. */
+data class MemoryListQuery(
+    val q: String = "",
+    val unread: Boolean? = null,
+)
 
 /**
  * The memory page limits, the same numbers the backend enforces
@@ -190,6 +215,13 @@ internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
         topic = if (o.has("topic") && !o.isNull("topic")) o.optString("topic", "") else base.topic,
         createdAtMs = o.optLong("createdAtMs", base.createdAtMs),
         updatedAtMs = o.optLong("updatedAtMs", base.updatedAtMs),
+        importance = if (o.has("importance") && !o.isNull("importance")) o.optInt("importance", base.importance) else base.importance,
+        readAt = if (o.has("readAt")) {
+            o.optString("readAt", "").takeIf { !o.isNull("readAt") && it.isNotBlank() && it != "null" }
+        } else {
+            base.readAt
+        },
+        isNew = if (o.has("is_new") && !o.isNull("is_new")) o.optBoolean("is_new", false) else base.isNew,
     )
 }
 
@@ -301,6 +333,26 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
     /** Puts version [versionId] of page [id] back and returns the stored memory. */
     suspend fun restoreVersion(id: String, versionId: Long): MemoryItem =
         throw ApiError(status = 503, retryable = false, userMessage = "Memory history yahan available nahi hai.")
+
+    /** True when [getMemories] searches and filters on the server, so a query change reloads page 1. */
+    val supportsServerQuery: Boolean get() = false
+
+    /**
+     * One page of `GET /api/memories?limit=&cursor=&q=&unread=`, with the
+     * server's `unread_count`. The default is the whole [fetch] as one last page.
+     */
+    suspend fun getMemories(
+        q: String? = null,
+        unread: Boolean? = null,
+        cursor: String? = null,
+        limit: Int = MEMORIES_PAGE_SIZE,
+    ): CursorPage<MemoryItem> = CursorPage(fetch())
+
+    /** `POST /api/memories/:id/read`: the stored row, or null when the source keeps no read state. */
+    suspend fun markMemoryRead(id: String): MemoryItem? = null
+
+    /** `POST /api/memories/read-all`: how many memories were marked read. */
+    suspend fun markAllMemoriesRead(): Int = 0
 }
 
 /**
@@ -380,6 +432,25 @@ class InMemoryMemoryDataSource(
         items[at] = restored
         return restored
     }
+
+    override suspend fun markMemoryRead(id: String): MemoryItem? {
+        val at = items.indexOfFirst { it.id == id }
+        if (at < 0) return null
+        val read = items[at].copy(isNew = false)
+        items[at] = read
+        return read
+    }
+
+    override suspend fun markAllMemoriesRead(): Int {
+        var updated = 0
+        for (i in items.indices) {
+            if (items[i].isNew == true) {
+                items[i] = items[i].copy(isNew = false)
+                updated++
+            }
+        }
+        return updated
+    }
 }
 
 /**
@@ -455,6 +526,60 @@ class RemoteMemoryDataSource(
         val root = runCatching { JSONObject(response.trim()) }.getOrNull()
         val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory page save ka jawab samajh nahi aaya. Dobara try karo.")
         parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
+    }
+
+    override val supportsServerQuery: Boolean get() = true
+
+    override suspend fun getMemories(
+        q: String?,
+        unread: Boolean?,
+        cursor: String?,
+        limit: Int,
+    ): CursorPage<MemoryItem> = withContext(Dispatchers.IO) {
+        val url = withQuery(
+            baseUrl,
+            listOf(
+                "limit" to limit.coerceIn(1, 50).toString(),
+                "cursor" to cursor,
+                "q" to q?.trim()?.takeIf { it.length >= 2 },
+                "unread" to unread?.toString(),
+            ),
+        )
+        parseCursorPage(
+            client.requestOrThrow("GET", url, label = "Memory request"),
+            key = "memories",
+            label = "Memory request",
+        ) { parseMemoryObject(it) }
+    }
+
+    override suspend fun markMemoryRead(id: String): MemoryItem? = withContext(Dispatchers.IO) {
+        val response = client.requestOrThrow("POST", "$baseUrl/${encodePathSegment(id)}/read", "{}", label = "Memory request")
+        val o = runCatching { JSONObject(response.trim()) }.getOrNull()?.optJSONObject("memory")
+            ?: return@withContext null
+        parseMemoryObject(o)
+    }
+
+    override suspend fun markAllMemoriesRead(): Int = withContext(Dispatchers.IO) {
+        val response = client.requestOrThrow("POST", "$baseUrl/read-all", "{}", label = "Memory request")
+        runCatching { JSONObject(response.trim()).optInt("updated", 0) }.getOrDefault(0)
+    }
+
+    /** One memory object of a list or a single-row answer, or null without a usable id. */
+    private fun parseMemoryObject(o: JSONObject): MemoryItem? {
+        val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: return null
+        return withMemoryPageFields(
+            MemoryItem(
+                id = id,
+                title = o.optString("title", "").ifBlank { "Untitled memory" },
+                summary = o.optString("summary", ""),
+                timestamp = o.optString("timestamp", ""),
+                category = o.optString("category", "").ifBlank { "Note" },
+                url = o.optString("url", "").takeIf { it.isNotBlank() && it != "null" },
+                scope = o.optString("scope", "global"),
+                sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" },
+            ),
+            o,
+        )
     }
 
     override suspend fun reorganize(): MemoryReorganizeResult = withContext(Dispatchers.IO) {
@@ -578,6 +703,96 @@ class MemoryRepository(
 
     /** Shown when a memory could not be deleted. */
     override val deleteFailureFallback: String = "Memory delete nahi ho payi."
+
+    // ---- Space Phase 1: cursor pages, server search / unread filter, read state.
+
+    /** The server-side list query. Set through [setListQuery]. */
+    var listQuery: MemoryListQuery = MemoryListQuery()
+        private set
+
+    /** Sets the list query; true when the source filters on the server, so page 1 must reload. */
+    fun setListQuery(query: MemoryListQuery): Boolean {
+        if (query == listQuery) return false
+        listQuery = query
+        return (source as MemoryDataSource).supportsServerQuery
+    }
+
+    private val _unreadCount = MutableStateFlow(0)
+
+    /** Unread memories: the server's `unread_count`, else the loaded rows with `is_new`. */
+    val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
+
+    override suspend fun fetchPage(cursor: String?): CursorPage<MemoryItem> =
+        (source as MemoryDataSource).getMemories(
+            q = listQuery.q.trim().takeIf { it.length >= 2 },
+            unread = listQuery.unread,
+            cursor = cursor,
+            limit = MEMORIES_PAGE_SIZE,
+        )
+
+    override fun onPageLoaded(page: CursorPage<MemoryItem>, first: Boolean) {
+        val server = page.unreadCount
+        _unreadCount.value = when {
+            server != null -> server
+            first -> page.items.count { it.isNew == true }
+            else -> _unreadCount.value + page.items.count { it.isNew == true }
+        }
+    }
+
+    /** Shown when marking memories read failed and the error carries no message of its own. */
+    val markReadFailureFallback: String = "Memories read mark nahi ho payi."
+
+    /**
+     * Opening a memory: `isNew` clears and the unread count drops at once, then
+     * `POST /api/memories/:id/read` stores it. A failure keeps the row read on
+     * screen (an older server has no such route); the next load shows the truth.
+     */
+    suspend fun markRead(id: String): WriteResult {
+        val current = itemsOf(_state.value) ?: return WriteResult.Success
+        val target = current.firstOrNull { it.id == id } ?: return WriteResult.Success
+        if (target.isNew != true) return WriteResult.Success
+        _state.value = loadedState(current.map { if (it.id == id) it.copy(isNew = false) else it })
+        _unreadCount.value = (_unreadCount.value - 1).coerceAtLeast(0)
+        return try {
+            val stored = (source as MemoryDataSource).markMemoryRead(id)
+            val readAt = stored?.readAt
+            if (readAt != null) {
+                itemsOf(_state.value)?.let { list ->
+                    _state.value = loadedState(list.map { if (it.id == id) it.copy(readAt = readAt, isNew = false) else it })
+                }
+            }
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WriteResult.Failure((e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: markReadFailureFallback)
+        }
+    }
+
+    /**
+     * "Mark all memories read": every loaded row clears and the count goes to 0 at
+     * once, then `POST /api/memories/read-all`. A failure rolls both back.
+     */
+    suspend fun markAllRead(): WriteResult {
+        val current = itemsOf(_state.value) ?: return WriteResult.Failure(errorFallback)
+        val unreadIds = current.filter { it.isNew == true }.mapTo(HashSet()) { it.id }
+        val countBefore = _unreadCount.value
+        if (unreadIds.isEmpty() && countBefore == 0) return WriteResult.Success
+        _state.value = loadedState(current.map { if (it.id in unreadIds) it.copy(isNew = false) else it })
+        _unreadCount.value = 0
+        return try {
+            (source as MemoryDataSource).markAllMemoriesRead()
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            itemsOf(_state.value)?.let { list ->
+                _state.value = loadedState(list.map { if (it.id in unreadIds) it.copy(isNew = true) else it })
+            }
+            _unreadCount.value = countBefore
+            WriteResult.Failure((e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: markReadFailureFallback)
+        }
+    }
 
     /** Shown when a memory page could not be saved and the error carries no message of its own. */
     val pageSaveFailureFallback: String = "Memory page save nahi ho payi."

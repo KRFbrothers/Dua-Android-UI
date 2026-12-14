@@ -125,6 +125,22 @@ sealed interface WriteResult {
 }
 
 /**
+ * The cursor state of a paged list (Space Phase 1).
+ *
+ * @param nextCursor where the next page starts, or null on the last page.
+ * @param hasMore true while the server has more rows behind [nextCursor].
+ * @param loadingMore true while a next page (or a quiet page-1 reload) is in flight.
+ * @param loadMoreError the failure of the last next-page load, shown as an inline
+ *   retry row under the rows that did load; null when there is none.
+ */
+data class PagingState(
+    val nextCursor: String? = null,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
+    val loadMoreError: String? = null,
+)
+
+/**
  * The shared load / refresh / add / delete engine both repositories use.
  *
  * @param T the item type ([ArtifactItem] or [MemoryItem]).
@@ -271,6 +287,98 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     var loadCount: Int = 0
         private set
 
+    // ---- cursor paging (Space Phase 1). A repository opts in by overriding
+    // ---- [fetchPage]; the default keeps the one-shot `source.fetch()`.
+
+    private val _paging = MutableStateFlow(PagingState())
+
+    /** The list's cursor state: more rows, a load-more in flight, or its failure. */
+    val paging: StateFlow<PagingState> = _paging.asStateFlow()
+
+    /** Bumped by every page-1 load, so a next page that lands after a reload is dropped. */
+    private var pageGeneration: Int = 0
+
+    /** One page from [cursor] (null = page 1), or null when this repository does not page. */
+    protected open suspend fun fetchPage(cursor: String?): CursorPage<T>? = null
+
+    /** Called after a page landed; [first] is true for page 1. Memory reads `unread_count` here. */
+    protected open fun onPageLoaded(page: CursorPage<T>, first: Boolean) {}
+
+    /** Page 1 for [load] and [refresh]: [fetchPage] when the repository pages, else [RemoteDataSource.fetch]. */
+    private suspend fun fetchFirstPage(): List<T> {
+        val generation = ++pageGeneration
+        val page = fetchPage(null)
+        if (page == null) {
+            val all = source.fetch()
+            if (generation == pageGeneration) _paging.value = PagingState()
+            return all
+        }
+        if (generation == pageGeneration) {
+            _paging.value = PagingState(nextCursor = page.nextCursor, hasMore = page.hasMore)
+            onPageLoaded(page, first = true)
+        }
+        return page.items
+    }
+
+    /**
+     * Appends the next page to the loaded list.
+     *
+     * A no-op on the last page, while one is already loading, or with no loaded
+     * list. A failure keeps every loaded row and is published on [paging] for
+     * the inline retry row. A `400 INVALID_CURSOR` is recovered silently: the
+     * cursor is dropped and page 1 is loaded again.
+     */
+    suspend fun loadNextPage(): WriteResult {
+        val current = _paging.value
+        val cursor = current.nextCursor
+        if (!current.hasMore || cursor == null || current.loadingMore) return WriteResult.Success
+        if (itemsOf(_state.value) == null) return WriteResult.Success
+        val generation = pageGeneration
+        _paging.value = current.copy(loadingMore = true, loadMoreError = null)
+        return try {
+            val page = fetchPage(cursor) ?: CursorPage(emptyList())
+            if (generation != pageGeneration) return WriteResult.Success
+            val items = itemsOf(_state.value).orEmpty()
+            val seen = items.mapTo(HashSet()) { it.id }
+            _state.value = loadedState(items + page.items.filter { seen.add(it.id) })
+            _paging.value = PagingState(nextCursor = page.nextCursor, hasMore = page.hasMore)
+            onPageLoaded(page, first = false)
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            _paging.value = _paging.value.copy(loadingMore = false)
+            throw e
+        } catch (e: Exception) {
+            if (generation != pageGeneration) return WriteResult.Success
+            if (e.isInvalidCursor) {
+                reloadFirstPageQuietly()
+            } else {
+                val message = loadFailureMessage(e)
+                _paging.value = current.copy(loadingMore = false, loadMoreError = message)
+                WriteResult.Failure(message)
+            }
+        }
+    }
+
+    /** The inline retry row: the failed next page again, or page 1 when the cursor is gone. */
+    suspend fun retryNextPage(): WriteResult =
+        if (_paging.value.nextCursor == null) reloadFirstPageQuietly() else loadNextPage()
+
+    /** Page 1 again without the Loading state; a failure keeps the list and shows the retry row. */
+    private suspend fun reloadFirstPageQuietly(): WriteResult {
+        _paging.value = PagingState(loadingMore = true)
+        return try {
+            _state.value = loadedState(fetchFirstPage())
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            _paging.value = PagingState()
+            throw e
+        } catch (e: Exception) {
+            val message = loadFailureMessage(e)
+            _paging.value = PagingState(loadMoreError = message)
+            WriteResult.Failure(message)
+        }
+    }
+
     /**
      * Loads the items from the data source.
      *
@@ -283,7 +391,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         loadCount++
         if (showLoading) _state.value = loadingState()
         _state.value = try {
-            loadedState(source.fetch())
+            loadedState(fetchFirstPage())
         } catch (e: CancellationException) {
             // A cancelled load is not a failure: rethrow so the caller's
             // structured concurrency keeps working, and leave the state alone.
@@ -321,7 +429,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         try {
             loadCount++
             val fresh = try {
-                source.fetch()
+                fetchFirstPage()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

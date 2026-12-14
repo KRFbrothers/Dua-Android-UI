@@ -118,6 +118,12 @@ data class ApiError(
     val retryable: Boolean,
     val userMessage: String,
     val timedOut: Boolean = false,
+    /**
+     * The machine-readable `code` of the server's `{"error":"...","code":"..."}`
+     * body, or null. Space Phase 1 lists send `INVALID_CURSOR` with a 400 for a
+     * stale cursor; see [isInvalidCursor].
+     */
+    val code: String? = null,
 ) : Exception(userMessage) {
 
     companion object {
@@ -496,7 +502,7 @@ class JsonHttpClient(
                 // A cancelled coroutine is not a failed request. Never retry it.
                 throw e
             } catch (e: HttpStatusException) {
-                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body))
+                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
                 lastError = error
                 // A 4xx is not retryable: retrying a 401 or a 422 just burns the
                 // user's battery and delays the honest message.
@@ -556,7 +562,7 @@ class JsonHttpClient(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpStatusException) {
-                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body))
+                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
                 lastError = error
                 if (!error.retryable || receivedAnyLine || attempt == attempts) throw error
             } catch (e: IOException) {
@@ -708,6 +714,96 @@ fun errorMessageOf(body: String?): String? {
     return runCatching {
         org.json.JSONObject(text).optString("error", "").takeIf { it.isNotBlank() }
     }.getOrNull()
+}
+
+/**
+ * The machine-readable `code` of a `{"error":"...","code":"..."}` body, or null.
+ *
+ * Space Phase 1 lists answer a stale or tampered cursor with
+ * `400 {"code":"INVALID_CURSOR"}`. The user message alone cannot tell that
+ * apart from any other 400, so the code travels on [ApiError.code].
+ */
+fun errorCodeOf(body: String?): String? {
+    val text = body?.trim() ?: return null
+    if (text.isEmpty() || !text.startsWith("{")) return null
+    return runCatching {
+        org.json.JSONObject(text).optString("code", "").takeIf { it.isNotBlank() }
+    }.getOrNull()
+}
+
+/** The `code` dua-backend sends with a 400 for a stale or tampered list cursor. */
+const val INVALID_CURSOR_CODE: String = "INVALID_CURSOR"
+
+/** True for the backend's `400 INVALID_CURSOR`: the caller drops the cursor and reloads page 1. */
+val Throwable.isInvalidCursor: Boolean
+    get() = this is ApiError && status == 400 && code == INVALID_CURSOR_CODE
+
+/**
+ * One page of a cursor-paged list (`GET /api/artifacts`, `GET /api/memories`).
+ *
+ * @param nextCursor the opaque cursor for the next page, or null on the last page.
+ * @param hasMore true only when the server said so AND sent a cursor to follow.
+ * @param unreadCount the Memory list's `unread_count`, or null when the server sent none.
+ */
+data class CursorPage<T>(
+    val items: List<T>,
+    val nextCursor: String? = null,
+    val hasMore: Boolean = false,
+    val unreadCount: Int? = null,
+)
+
+/**
+ * Parses a cursor page, leniently.
+ *
+ * The list is read through [unwrapList], so the old shapes still work: a bare
+ * array, or `{"<key>":[...]}` without `has_more` / `next_cursor` (a server from
+ * before Space Phase 1, or a request without `limit`). Either is one last page.
+ * A missing `has_more` falls back to "is there a cursor". A row without a usable
+ * id costs that row only.
+ */
+fun <T> parseCursorPage(
+    body: String,
+    key: String,
+    label: String,
+    parseItem: (JSONObject) -> T?,
+): CursorPage<T> {
+    val array = unwrapList(body, key, label)
+    val items = ArrayList<T>(array.length())
+    for (i in 0 until array.length()) {
+        val o = array.optJSONObject(i) ?: continue
+        items += parseItem(o) ?: continue
+    }
+    val text = body.trim()
+    val root = if (text.startsWith("{")) runCatching { JSONObject(text) }.getOrNull() else null
+    val cursor = root
+        ?.takeIf { it.has("next_cursor") && !it.isNull("next_cursor") }
+        ?.optString("next_cursor", "")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+    val more = when {
+        root == null -> false
+        root.has("has_more") && !root.isNull("has_more") -> root.optBoolean("has_more", false)
+        else -> cursor != null
+    }
+    val unread = root
+        ?.takeIf { it.has("unread_count") && !it.isNull("unread_count") }
+        ?.optInt("unread_count", 0)
+        ?.coerceAtLeast(0)
+    return CursorPage(
+        items = items,
+        nextCursor = if (more) cursor else null,
+        hasMore = more && cursor != null,
+        unreadCount = unread,
+    )
+}
+
+/** [url] plus the non-empty [params] as a percent-encoded query string. */
+fun withQuery(url: String, params: List<Pair<String, String?>>): String {
+    val query = params.mapNotNull { (name, value) ->
+        value?.takeIf { it.isNotEmpty() }?.let { encodePathSegment(name) + "=" + encodePathSegment(it) }
+    }
+    if (query.isEmpty()) return url
+    return url + (if (url.contains('?')) "&" else "?") + query.joinToString("&")
 }
 
 /**

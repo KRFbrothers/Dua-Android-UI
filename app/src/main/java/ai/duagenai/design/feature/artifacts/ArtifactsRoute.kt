@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.artifacts
 
 import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.TokenStore
@@ -42,12 +43,17 @@ fun ArtifactsRoute(
     onOpenMemory: () -> Unit = {},
     shareGroups: List<ConversationItem> = emptyList(),
     groupsDataSource: RemoteGroupsDataSource? = null,
+    /** Opens a chat (id, title): the detail sheet's "Open source chat". Null hides it. */
+    onOpenChat: ((String, String) -> Unit)? = null,
+    /** Unread memories for the Memory cell of the Space toggle. */
+    memoryUnreadCount: Int = 0,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val bookmarkSyncFailed = stringResource(R.string.artifacts_bookmark_sync_failed)
+    val bookmarkFailed = stringResource(R.string.artifacts_bookmark_failed)
     val realtimeUpdatedMsg = stringResource(R.string.realtime_artifacts_updated)
     val context = androidx.compose.ui.platform.LocalContext.current
     val realtimeEvents = remember(context) {
@@ -100,7 +106,7 @@ fun ArtifactsRoute(
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
         onDelete = viewModel::delete,
-        onToggleBookmark = { id -> viewModel.toggleBookmark(id, bookmarkSyncFailed) },
+        onToggleBookmark = { id -> viewModel.toggleBookmark(id, bookmarkSyncFailed, bookmarkFailed) },
         onFetchVersions = viewModel::fetchVersions,
         onRevise = viewModel::reviseArtifact,
         onFetchFileUrl = viewModel::fileUrl,
@@ -117,5 +123,15 @@ fun ArtifactsRoute(
         onOpenNotifications = onOpenNotifications,
         shareGroups = shareGroups,
         groupsDataSource = groupsDataSource,
+        onSourceFilterChange = viewModel::setSourceFilter,
+        onLoadMore = viewModel::loadMore,
+        onRetryLoadMore = viewModel::retryLoadMore,
+        onOpenSourceChat = onOpenChat?.let { open ->
+            { artifact: ArtifactItem ->
+                val chatId = artifact.conversationId
+                if (chatId != null) open(chatId, artifact.title)
+            }
+        },
+        memoryUnreadCount = memoryUnreadCount,
     )
 }

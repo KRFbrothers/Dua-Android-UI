@@ -2485,6 +2485,8 @@ internal fun ListSearchRow(
     filterCd: String = stringResource(R.string.agents_filter_cd),
     /** Drawn after the filter (the Space list / grid toggle). */
     trailing: (@Composable () -> Unit)? = null,
+    /** Active filters, drawn as a small count badge on the filter button; 0 draws none. */
+    filterCount: Int = 0,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
@@ -2510,8 +2512,22 @@ internal fun ListSearchRow(
             Spacer(Modifier.width(spacing.smd))
             // The Dua Warm filter circle: the shared round icon button, tinted
             // while the sort row is open.
-            DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
-                Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+            if (filterCount > 0) {
+                androidx.compose.material3.BadgedBox(
+                    badge = {
+                        androidx.compose.material3.Badge(modifier = Modifier.testTag("filter_count_badge")) {
+                            Text(text = filterCount.toString())
+                        }
+                    },
+                ) {
+                    DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
+                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                    }
+                }
+            } else {
+                DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
+                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                }
             }
         }
         if (trailing != null) {
