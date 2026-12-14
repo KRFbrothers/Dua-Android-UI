@@ -143,6 +143,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -314,6 +315,8 @@ fun HomeScreen(
     morningBrief: MorningBriefTime = MorningBriefTime.NotScheduled,
     /** The rows on the Today card. Signed out starts empty. */
     today: TodaySchedule = TodaySchedule.Loaded(emptyList()),
+    /** Tasks waiting or running, for the Tasks tile. Null (signed out, loading or failed) keeps the plain subtitle. */
+    openTasks: Int? = null,
     /** Header "+" menu. Every entry must DO something real today. */
     onCreateAgent: () -> Unit = {},
     onNewGroup: () -> Unit = {},
@@ -438,6 +441,7 @@ fun HomeScreen(
                         onOpenComputers = onOpenComputers,
                         morningBrief = morningBrief,
                         today = today,
+                        openTasks = openTasks,
                         modifier = Modifier.fillMaxSize(),
                     )
                     HomeBottomNav(
@@ -673,6 +677,7 @@ private fun DuaHomeFeed(
     onOpenComputers: () -> Unit,
     morningBrief: MorningBriefTime,
     today: TodaySchedule,
+    openTasks: Int?,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -700,6 +705,8 @@ private fun DuaHomeFeed(
         )
         DuaHomeSectionHeader(title = stringResource(R.string.dua_home_jump_back_in))
         DuaJumpBackInGrid(
+            openTasks = openTasks,
+            today = today,
             onOpenTasks = onOpenTasks,
             onOpenSchedule = onOpenSchedule,
             onOpenMake = onOpenMake,
@@ -994,6 +1001,8 @@ private fun DuaHomeSectionHeader(
 
 @Composable
 private fun DuaJumpBackInGrid(
+    openTasks: Int?,
+    today: TodaySchedule,
     onOpenTasks: () -> Unit,
     onOpenSchedule: () -> Unit,
     onOpenMake: () -> Unit,
@@ -1015,7 +1024,11 @@ private fun DuaJumpBackInGrid(
             DuaJumpBackInTile(
                 icon = Icons.Outlined.CheckBox,
                 title = stringResource(R.string.dua_bar_tasks),
-                subtitle = stringResource(R.string.dua_home_tile_tasks_sub),
+                subtitle = when {
+                    openTasks == null -> stringResource(R.string.dua_home_tile_tasks_sub)
+                    openTasks == 0 -> stringResource(R.string.dua_home_tile_tasks_none)
+                    else -> pluralStringResource(R.plurals.dua_home_tile_tasks_open, openTasks, openTasks)
+                },
                 iconTint = iconTint,
                 iconShape = iconShape,
                 onClick = onOpenTasks,
@@ -1024,7 +1037,11 @@ private fun DuaJumpBackInGrid(
             DuaJumpBackInTile(
                 icon = Icons.Outlined.CalendarMonth,
                 title = stringResource(R.string.schedule_title),
-                subtitle = stringResource(R.string.dua_home_tile_schedule_sub),
+                subtitle = when {
+                    today !is TodaySchedule.Loaded -> stringResource(R.string.dua_home_tile_schedule_sub)
+                    today.items.isEmpty() -> stringResource(R.string.dua_home_tile_schedule_none)
+                    else -> pluralStringResource(R.plurals.dua_home_tile_schedule_today, today.items.size, today.items.size)
+                },
                 iconTint = iconTint,
                 iconShape = iconShape,
                 onClick = onOpenSchedule,

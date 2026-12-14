@@ -244,4 +244,56 @@ class ScheduleTriggersTest {
         compose.onNodeWithText("Nothing scheduled for today").assertExists()
         compose.onNodeWithText("Midday check-in").assertDoesNotExist()
     }
+
+    @Test
+    fun `open tasks are the ones waiting or running`() {
+        fun task(id: String, state: DuaTaskState) = DuaTask(id, "Task $id", state, createdAtMs = 0L)
+        val tasks = listOf(
+            task("q", DuaTaskState.Queued),
+            task("r", DuaTaskState.Running),
+            task("c", DuaTaskState.Completed),
+            task("f", DuaTaskState.Failed),
+            task("s", DuaTaskState.Stopped),
+            task("t", DuaTaskState.TimedOut),
+        )
+        assertEquals(2, countOpenTasks(tasks))
+        assertEquals(0, countOpenTasks(emptyList()))
+    }
+
+    @Test
+    fun `the Tasks and Schedule tiles show real counts`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    openTasks = 2,
+                    today = TodaySchedule.Loaded(listOf(TodayItem(11, 0, brief))),
+                )
+            }
+        }
+        compose.onNodeWithText("2 open tasks").assertExists()
+        compose.onNodeWithText("1 today").assertExists()
+    }
+
+    @Test
+    fun `the tiles say when nothing is open or scheduled`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, openTasks = 0, today = TodaySchedule.Loaded(emptyList()))
+            }
+        }
+        compose.onNodeWithText("No open tasks").assertExists()
+        compose.onNodeWithText("Nothing today").assertExists()
+    }
+
+    @Test
+    fun `before the counts load the tiles keep their plain subtitles`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, openTasks = null, today = TodaySchedule.Loading)
+            }
+        }
+        compose.onNodeWithText("Open tasks").assertExists()
+        compose.onNodeWithText("Upcoming").assertExists()
+    }
 }
