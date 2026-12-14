@@ -300,4 +300,33 @@ class FriendGroupsTest {
         // Not the artifact's owner and not the author of anything else: only the own comment is deletable.
         compose.onNodeWithTag("artifact_comment_delete_c9").assertExists()
     }
+
+    @Test
+    fun `group rename, disband, and conversation clearMessages hit the expected endpoints`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.method == "PUT" -> """{"conversation":{"id":"g1","title":"New Squad","agentId":"friend-group","ownerId":"u1","mine":true}}"""
+                call.method == "DELETE" -> """{"ok":true}"""
+                else -> """{}"""
+            }
+        }
+        val groups = source(server)
+        val renamed = groups.rename("g1", "  New Squad  ")
+        val renameCall = server.calls.last()
+        assertEquals("PUT", renameCall.method)
+        assertEquals("https://api.example/api/conversations/g1", renameCall.url)
+        assertEquals("New Squad", JSONObject(renameCall.body!!).getString("title"))
+        assertEquals("New Squad", renamed.title)
+
+        val conversations = RemoteConversationsDataSource(client = JsonHttpClient(transport = server))
+        conversations.clearMessages("g1")
+        val clearCall = server.calls.last()
+        assertEquals("DELETE", clearCall.method)
+        assertEquals("https://api.example/api/conversations/g1/messages", clearCall.url)
+
+        groups.disband("g1")
+        val disbandCall = server.calls.last()
+        assertEquals("DELETE", disbandCall.method)
+        assertEquals("https://api.example/api/conversations/g1", disbandCall.url)
+    }
 }

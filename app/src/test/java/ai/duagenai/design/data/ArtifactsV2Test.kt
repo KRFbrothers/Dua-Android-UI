@@ -439,4 +439,54 @@ class ArtifactsV2Test {
         assertTrue(error.ownerOnly)
         assertFalse(error.retryable)
     }
+
+    @Test
+    fun `editArtifact and restoreArtifactVersion hit the Studio endpoints and parse the returned version`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.url.endsWith("/edit") -> """
+                    {"artifact":{"id":"art_web","title":"Bakery Landing","type":"Website","timestamp":"Just now","sizeBytes":42,"kind":"website"},
+                     "version":{"id":"ver_2","artifactId":"art_web","versionNum":2,"content":"<h1>New</h1>","promptNote":"Edited directly","createdAt":"now"}}
+                """.trimIndent()
+                call.url.endsWith("/restore") -> """
+                    {"artifact":{"id":"art_web","title":"Bakery Landing","type":"Website","timestamp":"Just now","sizeBytes":30,"kind":"website"},
+                     "version":{"id":"ver_3","artifactId":"art_web","versionNum":3,"content":"<h1>Old</h1>","promptNote":"Restored from v1","createdAt":"now"}}
+                """.trimIndent()
+                else -> pageOne
+            }
+        }
+        val remote = source(server)
+
+        val edited = remote.editArtifact("art_web", "<h1>New</h1>")!!
+        val editCall = server.calls.last()
+        assertEquals("POST", editCall.method)
+        assertEquals("https://api.example/api/artifacts/art_web/edit", editCall.url)
+        assertEquals("<h1>New</h1>", JSONObject(editCall.body!!).getString("content"))
+        assertEquals(2, edited.second.versionNum)
+        assertEquals("<h1>New</h1>", edited.second.content)
+
+        val restored = remote.restoreArtifactVersion("art_web", "ver_1")!!
+        val restoreCall = server.calls.last()
+        assertEquals("POST", restoreCall.method)
+        assertEquals("https://api.example/api/artifacts/art_web/restore", restoreCall.url)
+        assertEquals("ver_1", JSONObject(restoreCall.body!!).getString("versionId"))
+        assertEquals(3, restored.second.versionNum)
+        assertEquals("<h1>Old</h1>", restored.second.content)
+    }
+
+    @Test
+    fun `in-memory editArtifact and restoreArtifactVersion preserve history non-destructively`() = runBlocking {
+        val mem = InMemoryArtifactsDataSource(
+            seed = listOf(ArtifactItem(id = "a1", title = "Site", type = "Website", timestamp = "now", sizeBytes = 10L)),
+            loadDelayMs = 0L,
+        )
+        val (_, v1) = mem.editArtifact("a1", "<p>v1</p>")!!
+        val (_, v2) = mem.editArtifact("a1", "<p>v2</p>")!!
+        val (_, v3) = mem.restoreArtifactVersion("a1", v1.id)!!
+
+        val history = mem.fetchVersions("a1")
+        assertEquals(listOf(3, 2, 1), history.map { it.versionNum })
+        assertEquals("<p>v1</p>", v3.content)
+        assertEquals("<p>v2</p>", v2.content)
+    }
 }

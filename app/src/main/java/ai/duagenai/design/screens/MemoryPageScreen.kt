@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -115,6 +116,7 @@ fun MemoryPageScreen(
     onCloseHistory: () -> Unit = {},
     onRestore: (MemoryVersion) -> Unit = {},
     onExport: (() -> Unit)? = null,
+    onSaveMarkdown: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -147,6 +149,15 @@ fun MemoryPageScreen(
                             modifier = Modifier.align(Alignment.CenterEnd),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            if (onSaveMarkdown != null) {
+                                DuaIconButton(
+                                    onClick = onSaveMarkdown,
+                                    contentDescription = stringResource(R.string.memory_export_md_action),
+                                    modifier = Modifier.testTag("memory_page_export_md"),
+                                ) {
+                                    Icon(Icons.Outlined.Download, contentDescription = null)
+                                }
+                            }
                             if (onExport != null) {
                                 DuaIconButton(
                                     onClick = onExport,

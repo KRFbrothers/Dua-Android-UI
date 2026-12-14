@@ -98,6 +98,8 @@ fun MemoryRoute(
         onSignIn = onSignIn,
         bottomBar = bottomBar,
         onTopicChange = viewModel::setTopic,
+        onTagChange = viewModel::setTag,
+        onSortByUpdatesChange = viewModel::setSortByUpdates,
         onOpenPage = { viewModel.openPage(it.id, markReadFailed) },
         onClosePage = viewModel::closePage,
         onSavePage = { memory, edit, savedMessage ->

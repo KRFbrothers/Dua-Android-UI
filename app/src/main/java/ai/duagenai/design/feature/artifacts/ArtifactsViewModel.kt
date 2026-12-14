@@ -321,6 +321,12 @@ class ArtifactsViewModel(
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? =
         bound?.reviseArtifact(artifactId, instruction)
 
+    suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? =
+        bound?.editArtifact(artifactId, content)
+
+    suspend fun restoreArtifactVersion(artifactId: String, versionId: String): Pair<ArtifactItem, ArtifactVersionItem>? =
+        bound?.restoreArtifactVersion(artifactId, versionId)
+
     /** The stored file's short-lived link, or null when it could not be fetched. */
     suspend fun fileUrl(artifactId: String): String? = try {
         bound?.fileUrl(artifactId)
