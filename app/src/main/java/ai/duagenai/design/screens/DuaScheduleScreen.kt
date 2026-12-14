@@ -13,7 +13,6 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.data.AgentTriggerItem
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +42,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,24 +56,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** One demo row on the Schedule screen. Copy lives in `strings.xml`. */
-data class DuaScheduleItem(
-    val id: String,
-    @StringRes val titleRes: Int,
-    @StringRes val whenRes: Int,
-    val enabled: Boolean,
-)
-
-/** The three schedules on the canvas Schedule screen. They are demo copy, not saved alarms. */
-val DuaScheduleDemoItems = listOf(
-    DuaScheduleItem("weekly", R.string.schedule_weekly_title, R.string.schedule_weekly_when, enabled = true),
-    DuaScheduleItem("morning", R.string.schedule_morning_title, R.string.schedule_morning_when, enabled = true),
-    DuaScheduleItem("backup", R.string.schedule_backup_title, R.string.schedule_backup_when, enabled = false),
-)
-
 /**
- * What the Schedule screen shows. [Demo] is the canvas copy (signed out). The other
- * three are the signed-in owner's Dua AI schedules from `GET /api/agents/dua-ai/triggers`.
+ * What the Schedule screen shows. [Demo] is signed out: no saved rows.
+ * The other three are the signed-in owner's Dua AI schedules from `GET /api/agents/dua-ai/triggers`.
  */
 sealed interface ScheduleLoad {
     data object Demo : ScheduleLoad
@@ -123,8 +106,6 @@ fun formatClock12(hour: Int, minute: Int): String {
 
 /** What the home Morning brief card says about its time. */
 sealed interface MorningBriefTime {
-    /** Signed out: the canvas demo time. */
-    data object Demo : MorningBriefTime
     /** Signed in, still loading or the load failed: no time shown. */
     data object Unknown : MorningBriefTime
     /** Signed in, Dua AI has no schedule that reads as a brief. */
@@ -148,8 +129,6 @@ fun pickMorningBrief(triggers: List<AgentTriggerItem>): AgentTriggerItem? {
 
 /** What the home Today card shows. */
 sealed interface TodaySchedule {
-    /** Signed out: the canvas demo rows. */
-    data object Demo : TodaySchedule
     /** Signed in, Dua AI's schedules are still loading. */
     data object Loading : TodaySchedule
     /** Signed in, the schedules could not be read. */
@@ -214,17 +193,14 @@ private fun stringArrayResourceSafe(id: Int, index: Int): String =
     stringArrayResource(id).getOrElse(index) { "" }
 
 /**
- * Canvas Schedule screen: Back and the title on the base layer, then a rounded sheet with
- * Upcoming, a switch on each row, a primary New schedule button, and the demo notice.
- * A switch moves on this screen only. The caller decides what that tap means.
+ * Schedule screen: Back and the title, then Upcoming.
+ * Signed out ([ScheduleLoad.Demo]) shows the empty line. Signed in shows the owner's rows.
  */
 @Composable
 fun DuaScheduleScreen(
     onBack: () -> Unit,
-    onToggle: (DuaScheduleItem) -> Unit,
     onNewSchedule: () -> Unit,
     modifier: Modifier = Modifier,
-    items: List<DuaScheduleItem> = DuaScheduleDemoItems,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     load: ScheduleLoad = ScheduleLoad.Demo,
     onToggleTrigger: (AgentTriggerItem, Boolean) -> Unit = { _, _ -> },
@@ -282,14 +258,12 @@ fun DuaScheduleScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                     when (load) {
-                        ScheduleLoad.Demo -> DuaCard(Modifier.fillMaxWidth()) {
-                            Column {
-                                items.forEachIndexed { index, item ->
-                                    if (index > 0) DuaDivider()
-                                    ScheduleSwitchRow(item, onToggle = { onToggle(item) })
-                                }
-                            }
-                        }
+                        ScheduleLoad.Demo -> Text(
+                            stringResource(R.string.schedule_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("schedule_empty"),
+                        )
                         ScheduleLoad.Loading -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(Modifier.testTag("schedule_loading"))
                         }
@@ -343,23 +317,8 @@ fun DuaScheduleScreen(
     }
 }
 
-@Composable
-private fun ScheduleSwitchRow(item: DuaScheduleItem, onToggle: () -> Unit) {
-    var enabled by rememberSaveable(item.id) { mutableStateOf(item.enabled) }
-    DuaSwitchRow(
-        title = stringResource(item.titleRes),
-        summary = stringResource(item.whenRes),
-        checked = enabled,
-        onCheckedChange = {
-            enabled = it
-            onToggle()
-        },
-    )
-}
-
 /**
- * Signed out ([load] null): demo only. The canvas says what Dua AI can schedule is not
- * recorded, so a switch and New schedule show that notice instead of saving a schedule.
+ * Signed out ([load] null): no saved rows. New schedule shows the notice instead of saving.
  *
  * Signed in: [load] reads the owner's Dua AI schedules, a switch calls [setEnabled] and
  * puts the row back if the server says no, and New schedule runs [onNewSchedule].
@@ -403,7 +362,6 @@ fun DuaScheduleRoute(
     }
     DuaScheduleScreen(
         onBack = onBack,
-        onToggle = { show(notice) },
         onNewSchedule = { onNewSchedule?.invoke() ?: show(notice) },
         modifier = modifier,
         snackbar = snackbar,
@@ -432,6 +390,6 @@ fun DuaScheduleRoute(
 @Composable
 private fun DuaScheduleScreenPreview() {
     DuaGenAITheme(darkTheme = false) {
-        DuaScheduleScreen(onBack = {}, onToggle = {}, onNewSchedule = {})
+        DuaScheduleScreen(onBack = {}, onNewSchedule = {})
     }
 }

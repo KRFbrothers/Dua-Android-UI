@@ -3386,9 +3386,9 @@ class DuaGenAINavHostTest {
             assertEquals(key, currentKey())
             if (key == DuaNavKey.Code) {
                 assertVisible("Recent sessions")
-                assertVisible("Fix login crash")
+                assertNotVisible("Fix login crash")
                 assertVisible("New session")
-                assertVisible("Sessions are demo. What Code can do is NOT RECORDED.")
+                assertVisible("No code sessions yet. Nothing is saved.")
             }
             compose.activity.onBackPressedDispatcher.onBackPressed()
             compose.waitForIdle()
@@ -3396,7 +3396,7 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Dua home's Schedule tile opens the demo Schedule screen; Back returns Home. */
+    /** Dua home's Schedule tile opens Schedule. Signed out shows no fake rows. Back returns Home. */
     @Test
     fun duaHomeSchedulePillOpensTheScheduleScreen() {
         launch()
@@ -3404,12 +3404,11 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(DuaNavKey.Schedule, currentKey())
         assertVisible("Upcoming")
-        assertVisible("Weekly summary")
-        assertVisible("Every Friday, 6:00 PM")
-        assertVisible("Morning brief")
-        assertVisible("Backup check")
+        assertVisible("No Dua AI schedules yet. Tap New schedule to add one, like a Morning brief at 11:00 AM.")
+        assertNotVisible("Weekly summary")
+        assertNotVisible("Backup check")
         assertVisible("New schedule")
-        assertVisible("Schedules are demo. What Dua AI can schedule is NOT RECORDED.")
+        assertVisible("Sign in to save a Dua AI schedule.")
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())

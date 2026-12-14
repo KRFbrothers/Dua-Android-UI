@@ -8,28 +8,21 @@ import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIconButton
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -42,41 +35,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** One demo row on the Code screen. Titles live in `strings.xml`. */
-data class DuaCodeSession(
-    val id: String,
-    @StringRes val titleRes: Int,
-    @StringRes val metaRes: Int,
-)
-
-/** The three sessions on the canvas Code screen. They are demo copy, not a real session list. */
-val DuaCodeDemoSessions = listOf(
-    DuaCodeSession("login", R.string.code_session_login_title, R.string.code_session_login_meta),
-    DuaCodeSession("dark", R.string.code_session_dark_title, R.string.code_session_dark_meta),
-    DuaCodeSession("tasks", R.string.code_session_tasks_title, R.string.code_session_tasks_meta),
-)
-
 /**
- * Canvas Code screen: Back and the title on the base layer, then a rounded sheet with
- * Recent sessions, a primary New session button, and the demo notice.
- * Stateless: the caller supplies the rows and what a tap does.
+ * Code screen: Back and the title, then Recent sessions.
+ * There is no saved session list yet, so the sheet shows that notice and New session.
  */
 @Composable
 fun DuaCodeScreen(
     onBack: () -> Unit,
-    onSession: (DuaCodeSession) -> Unit,
     onNewSession: () -> Unit,
     modifier: Modifier = Modifier,
-    sessions: List<DuaCodeSession> = DuaCodeDemoSessions,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -130,14 +103,6 @@ fun DuaCodeScreen(
                         color = scheme.onSurfaceVariant,
                         modifier = Modifier.semantics { heading() },
                     )
-                    DuaCard(Modifier.fillMaxWidth()) {
-                        Column {
-                            sessions.forEachIndexed { index, session ->
-                                if (index > 0) DuaDivider()
-                                CodeSessionRow(session, onClick = { onSession(session) })
-                            }
-                        }
-                    }
                     DuaButton(
                         onClick = onNewSession,
                         modifier = Modifier.fillMaxWidth().testTag("code_new_session"),
@@ -156,46 +121,8 @@ fun DuaCodeScreen(
     }
 }
 
-@Composable
-private fun CodeSessionRow(session: DuaCodeSession, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val spacing = LocalDuaGenAISpacing.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .sizeIn(minHeight = 64.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = spacing.lg, vertical = spacing.s12),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(session.titleRes),
-                style = MaterialTheme.typography.titleMedium,
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                stringResource(session.metaRes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = scheme.onSurfaceVariant,
-        )
-    }
-}
-
 /**
- * Demo only. The canvas says what Code can do is not recorded, so a row and New session
- * show that notice instead of starting a session.
+ * No session is saved yet. New session shows that notice instead of inventing a row.
  */
 @Composable
 fun DuaCodeRoute(
@@ -213,7 +140,6 @@ fun DuaCodeRoute(
     }
     DuaCodeScreen(
         onBack = onBack,
-        onSession = { showNotice() },
         onNewSession = showNotice,
         modifier = modifier,
         snackbar = snackbar,
@@ -224,6 +150,6 @@ fun DuaCodeRoute(
 @Composable
 private fun DuaCodeScreenPreview() {
     DuaGenAITheme(darkTheme = false) {
-        DuaCodeScreen(onBack = {}, onSession = {}, onNewSession = {})
+        DuaCodeScreen(onBack = {}, onNewSession = {})
     }
 }
