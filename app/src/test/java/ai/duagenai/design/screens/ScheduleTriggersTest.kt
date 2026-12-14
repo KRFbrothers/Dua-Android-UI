@@ -3,6 +3,7 @@ package ai.duagenai.design.screens
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AgentTriggerItem
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -17,6 +18,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -127,6 +131,61 @@ class ScheduleTriggersTest {
             compose.onAllNodes(hasText("Only the Dua AI owner can use agent triggers.")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNode(row).assertIsOff()
+    }
+
+    /**
+     * The Morning brief time and a Today row each open Schedule.
+     * The floating dock covers the bottom of the sheet. Scroll to the end
+     * first so the feed's bottom inset lifts the Today row clear of the dock,
+     * the same way the home tests lift a bottom row before tapping it.
+     */
+    @Test
+    fun `the brief time and a today row open the schedule screen`() {
+        var opens = 0
+        val plants = AgentTriggerItem("p", "dua-ai", cronExpr = "45 16 * * *", prompt = "Water the plants")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    morningBrief = MorningBriefTime.At(brief),
+                    today = TodaySchedule.Loaded(listOf(TodayItem(16, 45, plants))),
+                    onOpenSchedule = { opens++ },
+                )
+            }
+        }
+        compose.onNodeWithTag("dua_home_brief_time").performScrollTo().performClick()
+        compose.onNodeWithTag("dua_home_today_row").performScrollTo()
+        compose.onNodeWithTag("dua_home_feed").performTouchInput { swipeUp() }
+        compose.onNodeWithTag("dua_home_today_row").performClick()
+        assertEquals(2, opens)
+    }
+
+    @Test
+    fun `turning a schedule off on the schedule screen removes it from the Today card`() {
+        var triggers by mutableStateOf(listOf(brief))
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                Column {
+                    DuaScheduleRoute(
+                        onBack = {},
+                        sharedTriggers = triggers,
+                        onSetEnabled = { trigger, on ->
+                            triggers = triggers.map { if (it.id == trigger.id) it.copy(enabled = on) else it }
+                        },
+                    )
+                    HomeScreen(
+                        mode = HomeMode.Dua,
+                        today = TodaySchedule.Loaded(pickTodaySchedule(triggers, todayCronDay())),
+                    )
+                }
+            }
+        }
+        waitForText("Morning brief")
+        compose.onNodeWithText("Nothing scheduled for today").assertDoesNotExist()
+        val row = hasText("Morning brief", substring = false).and(isToggleable())
+        compose.onNode(row).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Nothing scheduled for today").assertExists()
     }
 
     @Test

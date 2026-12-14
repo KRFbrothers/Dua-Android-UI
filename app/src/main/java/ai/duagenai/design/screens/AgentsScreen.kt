@@ -6,7 +6,6 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.WorkflowExecutionItem
 import ai.duagenai.design.feature.agents.AgentsSort
 import ai.duagenai.design.feature.agents.AgentsTab
@@ -125,15 +124,14 @@ fun AgentsScreen(
     visibleAgents: List<AgentItem>? = null,
     /** Non-null shows the "Browse ready-made agents" row that opens the agent catalog. */
     onBrowseCatalog: (() -> Unit)? = null,
-    /** Non-null shows one agent's schedules in place of the tab; the callbacks below drive it. */
+    /** Non-null shows one agent's schedules in place of the tab. The list is read-only. */
     automations: AgentAutomationsUi? = null,
-    /** Non-null makes each agent in the Automations tab open its schedules. */
-    onOpenAutomations: ((AgentItem) -> Unit)? = null,
+    /**
+     * Non-null shows the Automations sub-tab. A row passes that agent's id;
+     * "Schedule mein kholo" passes null so the Schedule screen shows every agent.
+     */
+    onOpenSchedule: ((agentId: String?) -> Unit)? = null,
     onCloseAutomations: () -> Unit = {},
-    onSaveTrigger: (AgentTriggerItem?, String, String, Boolean) -> Unit = { _, _, _, _ -> },
-    onToggleTrigger: (AgentTriggerItem) -> Unit = {},
-    onRunTrigger: (AgentTriggerItem) -> Unit = {},
-    onDeleteTrigger: (AgentTriggerItem) -> Unit = {},
     /**
      * Non-null renders the Agent Teams sub-tab (team templates with Create)
      * for the current search query and list padding. Null keeps the empty
@@ -141,12 +139,11 @@ fun AgentsScreen(
      */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
     /**
-     * Non-null (with [onOpenAutomations]) shows the Automations sub-tab:
+     * Non-null (with [onOpenSchedule]) shows the Automations sub-tab:
      * My Automations, and the Work / Life starter templates.
      */
     myAutomations: MyAutomationsUi? = null,
     onLoadMyAutomations: () -> Unit = {},
-    onToggleListedTrigger: (AgentTriggerItem) -> Unit = {},
     /** A starter template's prompt: opens a new schedule with it. */
     onStartTemplate: (String) -> Unit = {},
     onLoadWorkflowRuns: () -> Unit = {},
@@ -154,13 +151,14 @@ fun AgentsScreen(
     onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
 ) {
     if (automations != null) {
+        val agentId = automations.agent.id
         AgentAutomationsScreen(
             state = automations,
             onBack = onCloseAutomations,
-            onSave = onSaveTrigger,
-            onToggle = onToggleTrigger,
-            onRun = onRunTrigger,
-            onDelete = onDeleteTrigger,
+            onOpenSchedule = {
+                onCloseAutomations()
+                onOpenSchedule?.invoke(agentId)
+            },
             modifier = modifier,
         )
         return
@@ -376,15 +374,14 @@ fun AgentsScreen(
                                             icon = { DuaEmptyIcon(Icons.Rounded.Person) },
                                 )
 
-                                AgentsTab.Automations -> if (onOpenAutomations != null && myAutomations != null && agents.isNotEmpty()) {
+                                AgentsTab.Automations -> if (onOpenSchedule != null && myAutomations != null) {
                                     AutomationsTabContent(
                                         agents = agents,
                                         state = myAutomations,
                                         query = queryState,
                                         contentPadding = listPadding,
                                         onLoad = onLoadMyAutomations,
-                                        onOpenAgent = onOpenAutomations,
-                                        onToggle = onToggleListedTrigger,
+                                        onOpenSchedule = onOpenSchedule,
                                         onStartTemplate = onStartTemplate,
                                         onLoadWorkflowRuns = onLoadWorkflowRuns,
                                         onCancelWorkflowRun = onCancelWorkflowRun,

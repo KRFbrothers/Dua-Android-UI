@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.home
 import ai.duagenai.design.R
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.LatestMorningBrief
+import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MorningBriefState
@@ -61,6 +62,14 @@ fun HomeRoute(
     onSignIn: () -> Unit = {},
     /** Signed in: reads Dua AI's schedules for the Morning brief time and the Today card. Null (signed out) shows nothing scheduled. */
     loadBriefTriggers: (suspend () -> List<AgentTriggerItem>)? = null,
+    /**
+     * Signed in: the Morning brief time and the Today card read [sharedTriggers]
+     * (Dua AI only) from the same list the Schedule screen edits.
+     */
+    useSharedSchedules: Boolean = false,
+    sharedTriggers: List<AgentTriggerItem>? = null,
+    sharedSchedulesLoading: Boolean = false,
+    sharedSchedulesFailed: Boolean = false,
     /** Signed in: reads the latest generated Morning brief from `GET /api/brief/latest`. Null keeps the fallback summary. */
     loadLatestBrief: (suspend () -> LatestMorningBrief?)? = null,
     /** Signed in: reads the owner's tasks for the Tasks tile count. Null (signed out) keeps the plain subtitle. */
@@ -73,7 +82,7 @@ fun HomeRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { message -> snackbarHostState.showSnackbar(message) }
     }
-    val signedIn = loadBriefTriggers != null
+    val signedIn = !useSharedSchedules && loadBriefTriggers != null
     var morningBrief by remember(signedIn) {
         mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.NotScheduled)
     }
@@ -83,7 +92,7 @@ fun HomeRoute(
     var today by remember(signedIn) {
         mutableStateOf<TodaySchedule>(if (signedIn) TodaySchedule.Loading else TodaySchedule.Loaded(emptyList()))
     }
-    if (loadBriefTriggers != null) {
+    if (loadBriefTriggers != null && !useSharedSchedules) {
         LaunchedEffect(signedIn) {
             // One read of Dua AI's schedules feeds both the Morning brief time and the Today card.
             try {
@@ -108,6 +117,25 @@ fun HomeRoute(
                 MorningBriefState.Fallback
             }
         }
+    }
+    val duaTriggers = sharedTriggers.orEmpty().filter { it.agentId == OFFICIAL_AGENT_ID }
+    val shownBrief = if (useSharedSchedules) {
+        when {
+            sharedSchedulesFailed && sharedTriggers == null -> MorningBriefTime.Unknown
+            sharedSchedulesLoading && sharedTriggers == null -> MorningBriefTime.Unknown
+            else -> pickMorningBrief(duaTriggers)?.let { MorningBriefTime.At(it) } ?: MorningBriefTime.NotScheduled
+        }
+    } else {
+        morningBrief
+    }
+    val shownToday = if (useSharedSchedules) {
+        when {
+            sharedSchedulesFailed && sharedTriggers == null -> TodaySchedule.Failed
+            sharedSchedulesLoading && sharedTriggers == null -> TodaySchedule.Loading
+            else -> TodaySchedule.Loaded(pickTodaySchedule(duaTriggers, todayCronDay()))
+        }
+    } else {
+        today
     }
     var openTasks by remember(loadTasks != null) { mutableStateOf<Int?>(null) }
     if (loadTasks != null) {
@@ -139,9 +167,9 @@ fun HomeRoute(
         onOpenMake = onOpenMake,
         onOpenCode = onOpenCode,
         onOpenComputers = onOpenComputers,
-        morningBrief = morningBrief,
+        morningBrief = shownBrief,
         latestBrief = latestBrief,
-        today = today,
+        today = shownToday,
         openTasks = openTasks,
         onCreateAgent = onCreateAgent,
         onNewGroup = onNewGroup,
