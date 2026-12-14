@@ -2321,7 +2321,7 @@ class RemoteTasksDataSource(
         parseSingleDuaTask(body) ?: throw ApiError.forMalformedResponse("Task")
     }
 
-    override suspend fun create(prompt: String, requestId: String = java.util.UUID.randomUUID().toString()): DuaTask = withContext(Dispatchers.IO) {
+    override suspend fun create(prompt: String, requestId: String): DuaTask = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("prompt", prompt.trim())
             .put("team", JSONObject.NULL)
