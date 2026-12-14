@@ -6,8 +6,6 @@ import ai.duagenai.design.feature.chat.PlanCardUi
 import ai.duagenai.design.feature.chat.visiblePlanSteps
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
