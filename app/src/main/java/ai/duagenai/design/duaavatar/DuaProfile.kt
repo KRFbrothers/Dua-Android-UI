@@ -468,14 +468,14 @@ fun DuaMark(
 /** The 15 shapes the profile picker offers, in grid order. */
 enum class AgentSilhouette(val label: String) {
     Circle("Circle"),
-    Drop("Drop"),
+    Teardrop("Teardrop"),
     Tile("Tile"),
-    Sparkle("Sparkle"),
+    Starburst("Starburst"),
     Cloud("Cloud"),
     Pebble("Pebble"),
-    Scallop("Scallop"),
+    Badge("Badge"),
     Clover("Clover"),
-    Bean("Bean"),
+    Pill("Pill"),
     Triangle("Triangle"),
     Hexagon("Hexagon"),
     Star("Star"),
@@ -490,9 +490,21 @@ enum class AgentSilhouette(val label: String) {
         /** The default shape preselected by the profile picker. */
         val DEFAULT: AgentSilhouette = Circle
 
-        /** Parses a stored key, falling back to [DEFAULT]. */
+        /**
+         * Names stored before Teardrop, Starburst, Badge and Pill were renamed.
+         * The key is the enum name (`Drop.Mint`), and each of these still draws
+         * the polygon the user picked.
+         */
+        private val LEGACY_KEYS: Map<String, AgentSilhouette> = mapOf(
+            "Drop" to Teardrop,
+            "Sparkle" to Starburst,
+            "Scallop" to Badge,
+            "Bean" to Pill,
+        )
+
+        /** Parses a stored key, including a pre-rename one, falling back to [DEFAULT]. */
         fun fromKey(key: String?): AgentSilhouette =
-            entries.firstOrNull { it.name == key } ?: DEFAULT
+            entries.firstOrNull { it.name == key } ?: LEGACY_KEYS[key] ?: DEFAULT
     }
 }
 
@@ -573,7 +585,7 @@ private fun softStar(
 
 private fun buildSilhouette(s: AgentSilhouette): RoundedPolygon = when (s) {
     AgentSilhouette.Circle -> RoundedPolygon.circle(numVertices = 8)
-    AgentSilhouette.Drop -> RoundedPolygon(
+    AgentSilhouette.Teardrop -> RoundedPolygon(
         vertices = ring(3, -90f) { 1f },
         perVertexRounding = listOf(
             CornerRounding(0.2f, 0.6f),
@@ -582,12 +594,12 @@ private fun buildSilhouette(s: AgentSilhouette): RoundedPolygon = when (s) {
         ),
     )
     AgentSilhouette.Tile -> softPolygon(sides = 4, rounding = 0.3f, startDeg = -35f)
-    AgentSilhouette.Sparkle -> softStar(points = 4, inner = 0.5f, tipRounding = 0.25f, valleyRounding = 0.2f)
+    AgentSilhouette.Starburst -> softStar(points = 4, inner = 0.5f, tipRounding = 0.25f, valleyRounding = 0.2f)
     AgentSilhouette.Cloud -> softStar(points = 3, inner = 0.68f, tipRounding = 0.6f, valleyRounding = 0.15f)
     AgentSilhouette.Pebble -> softPolygon(sides = 5, rounding = 0.5f)
-    AgentSilhouette.Scallop -> softStar(points = 10, inner = 0.84f, tipRounding = 0.16f, valleyRounding = 0.06f)
+    AgentSilhouette.Badge -> softStar(points = 10, inner = 0.84f, tipRounding = 0.16f, valleyRounding = 0.06f)
     AgentSilhouette.Clover -> softStar(points = 4, inner = 0.52f, tipRounding = 0.5f, valleyRounding = 0.12f, startDeg = -45f)
-    AgentSilhouette.Bean -> RoundedPolygon(
+    AgentSilhouette.Pill -> RoundedPolygon(
         vertices = floatArrayOf(1f, -0.7f, 1f, 0.7f, -1f, 0.7f, -1f, -0.7f),
         rounding = CornerRounding(0.65f, 0.6f),
     )

@@ -4,6 +4,7 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.artifactContentDescription
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -1216,7 +1217,7 @@ private fun ArtifactRow(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val rowCd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
+    val rowCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
     val web = artifact.type == ArtifactFilter.Webpage.label
 
     DuaCard(modifier = modifier.fillMaxWidth()) {
@@ -1438,7 +1439,7 @@ private fun ArtifactCard(
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val palette = teamilyPalette()
-    val cardCd = stringResource(R.string.artifacts_row_cd, artifact.title, artifact.type)
+    val cardCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
 
     Surface(
         modifier = Modifier

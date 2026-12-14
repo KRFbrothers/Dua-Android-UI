@@ -13,6 +13,7 @@ import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.duaavatar.DuaProfileAvatar
 import ai.duagenai.design.duaavatar.agentShapeKey
 import ai.duagenai.design.duaavatar.LocalProfileLook
+import ai.duagenai.design.duaavatar.Monogram
 import android.graphics.Bitmap
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.semantics
@@ -925,7 +926,7 @@ fun DuaDivider(modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun DuaMeAvatar(photoPath: String?, userName: String) {
-    val initial = userName.trim().firstOrNull()?.uppercaseChar()
+    val initial = Monogram.initial(userName)
     if (photoPath == null && LocalProfileLook.current == null && initial != null) {
         val palette = teamilyPalette()
         Box(
@@ -933,7 +934,7 @@ internal fun DuaMeAvatar(photoPath: String?, userName: String) {
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = initial.toString(),
+                text = initial,
                 style = DuaGenAITextStyles.navLabel,
                 fontWeight = FontWeight.Bold,
                 color = palette.accentText,

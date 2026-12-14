@@ -289,7 +289,10 @@ fun DuaGenAINavHost(
                         onSelect = { destination ->
                             scope.launch { drawerState.close() }
                             when (destination) {
-                                DrawerDestination.NewChat -> navigator.resetToHome()
+                                DrawerDestination.NewChat -> {
+                                    navigator.resetToHome()
+                                    navigator.openNewDuaChat()
+                                }
                                 DrawerDestination.FriendGroups ->
                                     navigator.navigate(DuaNavKey.FriendGroups, singleTop = true)
                                 DrawerDestination.Tasks ->

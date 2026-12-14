@@ -94,6 +94,8 @@ data class ArtifactItem(
     val openedAt: String? = null,
     /** The server row's creation time (ISO 8601); empty from an older server. */
     val createdAt: String = "",
+    /** Server description of an image (`altText`). Null when the server did not send one. */
+    val altText: String? = null,
 ) : Identifiable
 
 /** How many artifacts one page asks for (the backend default; its maximum is 50). */
@@ -135,6 +137,7 @@ internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactIt
         base.openedAt
     },
     createdAt = o.optString("createdAt", "").takeIf { it.isNotBlank() && it != "null" } ?: base.createdAt,
+    altText = o.optString("altText", "").takeIf { it.isNotBlank() && it != "null" } ?: base.altText,
 )
 
 /**
@@ -456,6 +459,7 @@ class RemoteArtifactsDataSource(
                 put("filePath", item.filePath)
                 put("mimeType", item.mimeType)
             }
+            item.altText?.let { put("altText", it) }
         }.toString()
         // requestOrThrow so a refused write reaches WriteResult.Failure with a
         // typed ApiError, which BaseRemoteRepository.writeFailureMessage shows

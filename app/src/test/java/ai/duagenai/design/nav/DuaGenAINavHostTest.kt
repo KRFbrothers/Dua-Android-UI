@@ -1373,9 +1373,9 @@ class DuaGenAINavHostTest {
         AgentSwatch.values().filter { it != AgentSwatch.Ink }.forEach { assertVisibleDescCount("Color: ${it.label}", 1) }
         compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.DEFAULT.label}").assertIsSelected()
         compose.onNodeWithContentDescription("Color: ${AgentSwatch.DEFAULT.label}").assertIsSelected()
-        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Drop.label}").performClick()
+        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Teardrop.label}").performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Drop.label}").assertIsSelected()
+        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Teardrop.label}").assertIsSelected()
     }
 
     /** Create stays disabled for an empty and for a whitespace-only name. */
@@ -1798,6 +1798,18 @@ class DuaGenAINavHostTest {
                 kotlin.math.abs(left - expected) <= tolerance,
             )
         }
+    }
+
+    /** Empty Chats: "Start a chat" opens a new Dua thread, it does not stay on Home. */
+    @Test
+    fun emptyChatsStartAChatOpensANewDuaThread() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText("Start a chat").performClick()
+        compose.waitForIdle()
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertTrue(chatKey.chatId.startsWith("dua-"))
+        assertEquals(DuaNavKey.Home, backStack[backStack.lastIndex - 1])
     }
 
     /**
@@ -3454,7 +3466,10 @@ class DuaGenAINavHostTest {
         )
     }
 
-    /** The new-chat circle is the old New chat: back to the home list. */
+    /**
+     * The footer circle is labelled "Start a new chat", so it opens a new Dua
+     * thread. Home stays underneath, and the circle does not change mode.
+     */
     @Test
     fun theDrawerChatPillStartsANewChat() {
         launch()
@@ -3462,11 +3477,10 @@ class DuaGenAINavHostTest {
         assertVisible("Friend groups")
         compose.onNodeWithContentDescription("Start a new chat").performClick()
         compose.waitForIdle()
-        // The drawer closed and launch home (Dua) is showing. The new-chat circle
-        // does not change mode.
         assertNotVisible("Friend groups")
-        assertEquals(DuaNavKey.Home, currentKey())
-        assertVisible(DUA_GREETING)
+        val chatKey = currentKey() as DuaNavKey.Chat
+        assertTrue(chatKey.chatId.startsWith("dua-"))
+        assertEquals(DuaNavKey.Home, backStack[backStack.lastIndex - 1])
     }
 
     private fun openDrawerIfClosed() {

@@ -6,10 +6,13 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.imageAltText
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.ImageAltText
 import ai.duagenai.design.data.BuildApi
+import ai.duagenai.design.duaavatar.Monogram
 import ai.duagenai.design.data.BuildPullRequest
 import ai.duagenai.design.data.BuildReply
 import ai.duagenai.design.data.ImagineApi
@@ -610,7 +613,7 @@ internal fun PublicProfileScreen(
                         .clickable(role = Role.Button, onClickLabel = editCd, onClick = onEditProfile),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val initial = displayName.trim().firstOrNull()?.uppercaseChar()
+                    val initial = Monogram.initial(displayName)
                     if (photoPath != null || LocalProfileLook.current != null) {
                         // The photo, or the avatar look chosen in Profile: the same face the dock shows.
                         DuaAvatar(
@@ -629,7 +632,7 @@ internal fun PublicProfileScreen(
                         ) {
                             if (initial != null) {
                                 Text(
-                                    text = initial.toString(),
+                                    text = initial,
                                     style = DuaGenAITextStyles.screenTitle,
                                     fontWeight = FontWeight.Bold,
                                     color = palette.accentText,
@@ -2433,6 +2436,7 @@ private fun ImagineStudioPanel(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    var picturePrompt by remember { mutableStateOf<String?>(null) }
     val failed = stringResource(R.string.imagine_failed)
     if (!signedIn) {
         Text(
@@ -2457,7 +2461,12 @@ private fun ImagineStudioPanel(
                     val image = imagine.generateImage(text.take(ImagineApi.MAX_PROMPT_CHARS))
                     val bytes = imagine.download(image.url)
                     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (bitmap == null) error = failed else picture = bitmap.asImageBitmap()
+                    if (bitmap == null) {
+                        error = failed
+                    } else {
+                        picture = bitmap.asImageBitmap()
+                        picturePrompt = text.take(ImagineApi.MAX_PROMPT_CHARS)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -2475,10 +2484,12 @@ private fun ImagineStudioPanel(
     ) {
         Text(stringResource(if (busy) R.string.imagine_generating else R.string.imagine_generate))
     }
-    picture?.let {
+    val shown = picture
+    if (shown != null) {
+        val alt = imageAltText(ImageAltText.resolve(serverAlt = null, prompt = picturePrompt, title = null))
         Image(
-            bitmap = it,
-            contentDescription = stringResource(R.string.imagine_result_cd),
+            bitmap = shown,
+            contentDescription = alt,
             modifier = Modifier.fillMaxWidth(),
             contentScale = ContentScale.Fit,
         )
