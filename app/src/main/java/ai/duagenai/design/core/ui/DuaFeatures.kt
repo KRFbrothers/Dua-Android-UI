@@ -69,6 +69,14 @@ object DuaFeatures {
     var mcpToggle: Boolean = false
         private set
 
+    /** Morning brief quick-action rows inside the card (Tasks, Schedule, Code). */
+    var briefRows: Boolean = false
+        private set
+
+    /** The "Dua AI suggests" section and card on Dua home (fixed copy for now). */
+    var homeSuggests: Boolean = false
+        private set
+
     /** Shows every hidden part, so tests written for those screens keep testing them. */
     @VisibleForTesting
     fun showAllForTests() = setAll(true)
@@ -91,5 +99,7 @@ object DuaFeatures {
         noEffectSettings = shown
         socialProfile = shown
         mcpToggle = shown
+        briefRows = shown
+        homeSuggests = shown
     }
 }

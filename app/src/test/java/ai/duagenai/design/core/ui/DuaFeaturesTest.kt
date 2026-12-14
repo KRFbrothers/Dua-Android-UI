@@ -41,6 +41,8 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.noEffectSettings)
         assertFalse(DuaFeatures.socialProfile)
         assertFalse(DuaFeatures.mcpToggle)
+        assertFalse(DuaFeatures.briefRows)
+        assertFalse(DuaFeatures.homeSuggests)
     }
 
     @Test
@@ -66,7 +68,11 @@ class DuaFeaturesTest {
             listOf("agent", "group", "dm"),
             visibleHomeConversations(chats, "", HomeFilter.All).map { it.id },
         )
+        assertTrue(DuaFeatures.briefRows)
+        assertTrue(DuaFeatures.homeSuggests)
         DuaFeatures.resetForTests()
         assertFalse(DuaFeatures.friends)
+        assertFalse(DuaFeatures.briefRows)
+        assertFalse(DuaFeatures.homeSuggests)
     }
 }
