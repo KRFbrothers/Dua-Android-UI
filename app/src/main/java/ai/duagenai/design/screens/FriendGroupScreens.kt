@@ -60,6 +60,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue

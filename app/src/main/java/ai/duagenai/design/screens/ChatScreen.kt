@@ -4280,8 +4280,8 @@ private fun MemoryPickerSheet(
                 color = scheme.onSurface,
             )
             DuaSearchField(
-                value = query,
-                onValueChange = { query = it },
+                query = query,
+                onQueryChange = { query = it },
                 placeholder = stringResource(R.string.chat_attach_memory_search),
                 modifier = Modifier.fillMaxWidth(),
             )

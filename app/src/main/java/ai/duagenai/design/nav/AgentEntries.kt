@@ -420,7 +420,12 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                     withContext(Dispatchers.IO) {
                         val signed = filesDataSource.signUpload(fileName, "audio/mp4", bytes.size.toLong())
                         filesDataSource.uploadSignedBytes(signed.uploadUrl, signed.headers, bytes)
-                        val transcript = filesDataSource.transcribeAudio(signed.path, fileName, signed.mimeType)
+                        val transcript = filesDataSource.transcribeAudio(
+                            signed.path,
+                            fileName,
+                            signed.mimeType,
+                            bytes.size.toLong(),
+                        )
                         meetingNoteFromTranscript(
                             transcript = transcript,
                             durationSeconds = durationSeconds,

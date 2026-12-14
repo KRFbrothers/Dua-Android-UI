@@ -1464,6 +1464,7 @@
     <string name="friend_group_member_role">Circle member</string>
     <string name="friend_group_member_message">Send message</string>
     <string name="friend_group_member_dm_failed">Could not open chat with member.</string>
+    <string name="friend_group_member_profile_cd">%1$s profile</string>
     <string name="meeting_notes_record">Record meeting</string>
     <string name="meeting_notes_stop">Stop &amp; transcribe</string>
     <string name="meeting_notes_recording">Recording %1$s</string>
