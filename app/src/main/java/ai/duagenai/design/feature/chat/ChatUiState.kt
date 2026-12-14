@@ -96,6 +96,12 @@ data class ChatUiState(
     val pinBusyIds: Set<String> = emptySet(),
     /** Available conversations to forward messages to. */
     val forwardTargets: List<ai.duagenai.design.data.ConversationItem> = emptyList(),
+    /** Memories explicitly attached to the upcoming message (`data.memory`). */
+    val attachedMemories: List<ai.duagenai.design.data.MemoryItem> = emptyList(),
+    /** Owner's loaded memories available for picking into [attachedMemories]. */
+    val availableMemories: List<ai.duagenai.design.data.MemoryItem> = emptyList(),
+    /** True while `POST /api/memories/enhance-prompt` is in flight. */
+    val enhancingPrompt: Boolean = false,
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming

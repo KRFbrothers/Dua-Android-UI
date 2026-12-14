@@ -532,6 +532,7 @@ interface ChatDataSource {
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
         thinkingLevel: String? = null,
         replyLanguage: String? = null,
+        memory: String? = null,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
@@ -667,12 +668,13 @@ class RemoteChatDataSource(
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
         replyLanguage: String?,
+        memory: String?,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
             files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
-            replyLanguage = replyLanguage,
+            replyLanguage = replyLanguage, memory = memory,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val spaceSink = coroutineContext[SpaceSaveSink]
@@ -765,6 +767,7 @@ class RemoteChatDataSource(
         contextActions: List<String> = emptyList(),
         thinkingLevel: String? = null,
         replyLanguage: String? = null,
+        memory: String? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -818,6 +821,8 @@ class RemoteChatDataSource(
             val actions = contextActions.filter { it in CONTEXT_ACTIONS }.distinct()
             if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
         }
+        val cleanMemory = memory?.trim()?.take(2800)?.takeIf { it.isNotEmpty() }
+        if (cleanMemory != null) payload.put("memory", cleanMemory)
         return payload
     }
 }

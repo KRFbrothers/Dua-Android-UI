@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -142,6 +143,9 @@ fun ChatBar(
     onAgentModeClick: (() -> Unit)? = null,
     /** Non-null shows the emoji button before Dictate. */
     onEmojiClick: (() -> Unit)? = null,
+    /** Non-null shows the prompt-enhance wand when text is present and idle. */
+    onEnhanceClick: (() -> Unit)? = null,
+    enhancingPrompt: Boolean = false,
     /** The agent-mode chip's text (Auto, Instant, Agentic); null shows "Auto". */
     agentModeLabel: String? = null,
     /**
@@ -164,6 +168,7 @@ fun ChatBar(
     val agentModeCd = stringResource(R.string.chat_agent_mode_cd)
     val modeLabel = agentModeLabel ?: stringResource(R.string.chat_agent_mode_auto)
     val emojiCd = stringResource(R.string.chat_emoji_cd)
+    val enhanceCd = stringResource(R.string.chat_enhance_prompt_cd)
     val voiceCd = voiceContentDescription ?: stringResource(R.string.voice_note_cd)
 
     val hasText by remember(state) {
@@ -403,6 +408,20 @@ fun ChatBar(
                     }
     }
 
+    val enhanceButton: @Composable () -> Unit = {
+        if (!sending && onEnhanceClick != null && hasText) {
+            ComposerIconButton(
+                icon = Icons.Outlined.AutoFixHigh,
+                contentDescription = enhanceCd,
+                enabled = enabled && !enhancingPrompt,
+                onClick = {
+                    haptics.virtualKey()
+                    onEnhanceClick()
+                },
+            )
+        }
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -519,6 +538,7 @@ fun ChatBar(
                             .heightIn(max = 188.dp)
                             .padding(horizontal = 4.dp),
                     )
+                    enhanceButton()
                     if (!sending) {
                         ComposerIconButton(
                             icon = Icons.Outlined.Mic,
@@ -545,7 +565,8 @@ fun ChatBar(
                 val chipWidth = 100.dp
                 // The working controls always fit; the optional extras join
                 // only when the row still has room for them.
-                val base = touch * (if (onSkillsClick != null) 4 else 3)
+                val enhanceWidth = if (!sending && onEnhanceClick != null && hasText) touch else 0.dp
+                val base = touch * (if (onSkillsClick != null) 4 else 3) + enhanceWidth
                 val showAgentMode = onAgentModeClick != null && base + chipWidth + divider <= maxWidth
                 val afterChip = base + if (showAgentMode) chipWidth + divider else 0.dp
                 val showEmoji = onEmojiClick != null && afterChip + touch + divider <= maxWidth
@@ -587,6 +608,7 @@ fun ChatBar(
                             onClick = onEmojiClick,
                         )
                     }
+                    enhanceButton()
                     if (!sending) {
                         ComposerIconButton(
                             icon = Icons.Outlined.Mic,

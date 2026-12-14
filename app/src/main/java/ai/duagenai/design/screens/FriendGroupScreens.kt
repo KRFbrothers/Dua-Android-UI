@@ -405,6 +405,7 @@ fun FriendGroupScreen(
     /** After this account left the group. */
     onLeft: () -> Unit = onBack,
     isDirectMessage: Boolean = false,
+    onOpenDm: ((ConversationItem) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
@@ -623,6 +624,12 @@ fun FriendGroupScreen(
                 showMembers = false
                 onLeft()
             },
+            onOpenDm = onOpenDm?.let { open ->
+                { dm ->
+                    showMembers = false
+                    open(dm)
+                }
+            },
             onDismiss = { showMembers = false },
         )
     }
@@ -645,6 +652,7 @@ internal fun GroupMembersDialog(
     onDismiss: () -> Unit,
     currentTitle: String = "",
     onRenamed: (String) -> Unit = {},
+    onOpenDm: ((ConversationItem) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
@@ -654,6 +662,7 @@ internal fun GroupMembersDialog(
     var statusNotice by remember { mutableStateOf<String?>(null) }
     var titleDraft by rememberSaveable(conversationId, currentTitle) { mutableStateOf(currentTitle) }
     var confirmDisband by remember { mutableStateOf(false) }
+    var selectedMemberId by remember { mutableStateOf<String?>(null) }
     val noConnection = stringResource(R.string.sign_in_no_connection)
     val inviteClipLabel = stringResource(R.string.friend_group_invite_external)
     val isOwner = members != null && me != null && members.ownerId == me
@@ -723,9 +732,18 @@ internal fun GroupMembersDialog(
                             }
                         }
                     }
-                    MemberRow(name = nameOf(members.ownerId), badge = stringResource(R.string.friend_group_owner_badge))
+                    MemberRow(
+                        name = nameOf(members.ownerId),
+                        badge = stringResource(R.string.friend_group_owner_badge),
+                        onClick = { selectedMemberId = members.ownerId },
+                        modifier = Modifier.testTag("friend_group_member_${members.ownerId}"),
+                    )
                     members.memberIds.forEach { userId ->
-                        MemberRow(name = nameOf(userId)) {
+                        MemberRow(
+                            name = nameOf(userId),
+                            onClick = { selectedMemberId = userId },
+                            modifier = Modifier.testTag("friend_group_member_$userId"),
+                        ) {
                             if (isOwner) {
                                 TextButton(enabled = !busy, onClick = {
                                     launchCall {
@@ -829,11 +847,104 @@ internal fun GroupMembersDialog(
             },
         )
     }
+
+    val cardMemberId = selectedMemberId
+    if (cardMemberId != null && members != null) {
+        val cardIsOwner = cardMemberId == members.ownerId
+        val cardName = nameOf(cardMemberId)
+        val dmFailedText = stringResource(R.string.friend_group_member_dm_failed)
+        DuaAlertDialog(
+            onDismissRequest = { selectedMemberId = null },
+            title = { Text(cardName) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Text(
+                        text = stringResource(
+                            if (cardIsOwner) R.string.friend_group_member_owner_role else R.string.friend_group_member_role,
+                        ),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    error?.let {
+                        Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    if (isOwner && !cardIsOwner) {
+                        TextButton(
+                            enabled = !busy,
+                            onClick = {
+                                selectedMemberId = null
+                                launchCall {
+                                    dataSource.removeMember(conversationId, cardMemberId)
+                                    onChanged()
+                                }
+                            },
+                            modifier = Modifier.minTouchTarget(),
+                        ) { Text(stringResource(R.string.friend_circle_remove)) }
+                    }
+                    if (onOpenDm != null && cardMemberId != me) {
+                        DuaButton(
+                            enabled = !busy,
+                            onClick = {
+                                busy = true
+                                error = null
+                                scope.launch {
+                                    try {
+                                        val dm = dataSource.openOrCreateDm(cardMemberId)
+                                        selectedMemberId = null
+                                        onOpenDm(dm.copy(title = cardName.ifBlank { dm.title }))
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: ApiError) {
+                                        error = e.userMessage.ifBlank { dmFailedText }
+                                    } catch (_: Exception) {
+                                        error = dmFailedText
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.minTouchTarget().testTag("friend_group_member_message"),
+                        ) { Text(stringResource(R.string.friend_group_member_message)) }
+                    } else {
+                        TextButton(
+                            onClick = { selectedMemberId = null },
+                            modifier = Modifier.minTouchTarget(),
+                        ) { Text(stringResource(R.string.friend_circle_done)) }
+                    }
+                }
+            },
+        )
+    }
 }
 
 @Composable
-private fun MemberRow(name: String, badge: String? = null, action: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun MemberRow(
+    name: String,
+    badge: String? = null,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    action: @Composable () -> Unit = {},
+) {
+    val profileCd = if (onClick != null) stringResource(R.string.friend_group_member_profile_cd, name) else null
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .clickable(role = Role.Button, onClick = onClick)
+                        .semantics { if (profileCd != null) contentDescription = profileCd }
+                } else {
+                    Modifier
+                },
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(name, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         if (badge != null) {
             Text(badge, style = DuaGenAITextStyles.meta, color = teamilyPalette().accentText)

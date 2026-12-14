@@ -2,6 +2,9 @@ package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaSegment
+import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSheet
@@ -891,7 +894,11 @@ fun ChatScreen(
     onDeleteMessage: (SavedMessage, String) -> Unit = { _, _ -> },
     onSaveMessagesToSpace: (List<SavedMessage>, String, String) -> Unit = { _, _, _ -> },
     onLoadForwardTargets: () -> Unit = {},
-    onForwardMessages: (String, List<SavedMessage>, String, String) -> Unit = { _, _, _, _ -> },
+    onForwardMessages: (String, List<SavedMessage>, String, String, Boolean) -> Unit = { _, _, _, _, _ -> },
+    onLoadAvailableMemories: () -> Unit = {},
+    onAttachMemory: (MemoryItem) -> Unit = {},
+    onDetachMemory: (String) -> Unit = {},
+    onEnhancePrompt: (draft: String, emptyMsg: String, failedMsg: String, appliedMsg: String, onApply: (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
 ) {
     val chatId = uiState.chatId
     val chatTitle = uiState.chatTitle
@@ -931,6 +938,7 @@ fun ChatScreen(
     var actionMessage by remember { mutableStateOf<SavedMessage?>(null) }
     var selectedIndices by remember(chatId) { mutableStateOf<Set<Int>>(emptySet()) }
     var pinnedSheetOpen by remember { mutableStateOf(false) }
+    var attachMemoryOpen by remember { mutableStateOf(false) }
     var forwardMessagesPending by remember { mutableStateOf<List<SavedMessage>?>(null) }
     val copiedMsg = stringResource(R.string.chat_copied)
     val savedToSpaceMsg = stringResource(R.string.chat_saved_to_space)
@@ -939,6 +947,9 @@ fun ChatScreen(
     val deleteFailedMsg = stringResource(R.string.chat_delete_msg_failed)
     val forwardSentMsg = stringResource(R.string.chat_forward_sent)
     val forwardFailedMsg = stringResource(R.string.chat_forward_failed)
+    val enhanceEmptyMsg = stringResource(R.string.chat_enhance_empty)
+    val enhanceFailedMsg = stringResource(R.string.chat_enhance_failed)
+    val enhanceAppliedMsg = stringResource(R.string.chat_enhance_applied)
     val copyMessagesText: (List<SavedMessage>) -> Unit = { list ->
         val plain = list.joinToString("\n\n") { it.text }.trim()
         if (plain.isNotEmpty()) {
@@ -1386,6 +1397,23 @@ fun ChatScreen(
                         },
                     )
                 }
+                if (uiState.attachedMemories.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = spacing.gutter, vertical = spacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        uiState.attachedMemories.forEach { memory ->
+                            DuaChip(
+                                label = memory.title,
+                                selected = true,
+                                onClick = { onDetachMemory(memory.id) },
+                            )
+                        }
+                    }
+                }
                 ChatBar(
                     state = draftState,
                     hasMessages = messages.isNotEmpty(),
@@ -1417,6 +1445,19 @@ fun ChatScreen(
                     agentModeLabel = agentModeOptions
                         .firstOrNull { it.id == uiState.selectedMode }?.label,
                     onEmojiClick = showComingSoon,
+                    onEnhanceClick = if (isOfficialAgent) {
+                        {
+                            onEnhancePrompt(
+                                draftState.text.toString(),
+                                enhanceEmptyMsg,
+                                enhanceFailedMsg,
+                                enhanceAppliedMsg,
+                            ) { improved ->
+                                draftState.edit { replace(0, length, improved) }
+                            }
+                        }
+                    } else null,
+                    enhancingPrompt = uiState.enhancingPrompt,
                     // Dua Warm composer is for Dua AI only.
                     warm = isOfficialAgent,
                     modifier = Modifier.padding(
@@ -1697,6 +1738,13 @@ fun ChatScreen(
                     showComingSoon()
                 }
             },
+            onAttachMemory = if (isOfficialAgent) {
+                {
+                    sheet = ComposerSheet.None
+                    onLoadAvailableMemories()
+                    attachMemoryOpen = true
+                }
+            } else null,
         )
         ComposerSheet.Skills -> ComposerSkillsSheet(
             enabledSkillIds = skills,
@@ -1809,11 +1857,23 @@ fun ChatScreen(
     if (forwarding != null) {
         ForwardTargetsSheet(
             targets = uiState.forwardTargets,
+            canChooseMode = forwarding.size > 1,
             onDismiss = { forwardMessagesPending = null },
-            onPick = { target ->
+            onPick = { target, combine ->
                 forwardMessagesPending = null
-                onForwardMessages(target.id, forwarding, forwardSentMsg, forwardFailedMsg)
+                onForwardMessages(target.id, forwarding, forwardSentMsg, forwardFailedMsg, !combine)
             },
+        )
+    }
+
+    if (attachMemoryOpen) {
+        MemoryPickerSheet(
+            memories = uiState.availableMemories,
+            attachedIds = uiState.attachedMemories.map { it.id }.toSet(),
+            onToggleMemory = { memory, attached ->
+                if (attached) onDetachMemory(memory.id) else onAttachMemory(memory)
+            },
+            onDismiss = { attachMemoryOpen = false },
         )
     }
 }
@@ -4123,11 +4183,13 @@ private fun PinnedMessagesSheet(
 @Composable
 private fun ForwardTargetsSheet(
     targets: List<ai.duagenai.design.data.ConversationItem>,
+    canChooseMode: Boolean = false,
     onDismiss: () -> Unit,
-    onPick: (ai.duagenai.design.data.ConversationItem) -> Unit,
+    onPick: (ai.duagenai.design.data.ConversationItem, Boolean) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
+    var combine by remember { mutableStateOf(true) }
     DuaSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -4141,6 +4203,18 @@ private fun ForwardTargetsSheet(
                 style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
             )
+            if (canChooseMode) {
+                DuaSegmentedControl(
+                    segments = listOf(
+                        DuaSegment(label = stringResource(R.string.chat_forward_mode_combine)),
+                        DuaSegment(label = stringResource(R.string.chat_forward_mode_one_by_one)),
+                    ),
+                    selectedIndex = if (combine) 0 else 1,
+                    onSelect = { combine = it == 0 },
+                    role = androidx.compose.ui.semantics.Role.RadioButton,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             if (targets.isEmpty()) {
                 Text(
                     text = stringResource(R.string.chat_forward_empty),
@@ -4151,7 +4225,7 @@ private fun ForwardTargetsSheet(
             } else {
                 targets.take(20).forEach { target ->
                     Surface(
-                        onClick = { onPick(target) },
+                        onClick = { onPick(target, combine) },
                         shape = TeamilyShapes.card,
                         color = scheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, scheme.outlineVariant),
@@ -4165,6 +4239,106 @@ private fun ForwardTargetsSheet(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun MemoryPickerSheet(
+    memories: List<MemoryItem>,
+    attachedIds: Set<String>,
+    onToggleMemory: (MemoryItem, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(memories, query) {
+        val needle = query.trim()
+        if (needle.isEmpty()) memories
+        else memories.filter {
+            it.title.contains(needle, ignoreCase = true) ||
+                it.summary.contains(needle, ignoreCase = true) ||
+                it.topic.contains(needle, ignoreCase = true)
+        }
+    }
+    DuaSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.gutter, vertical = spacing.md)
+                .windowInsetsPadding(WindowInsets.navigationBars),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.chat_attach_memory_title),
+                style = DuaGenAITextStyles.cardTitle,
+                color = scheme.onSurface,
+            )
+            DuaSearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.chat_attach_memory_search),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (filtered.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.chat_attach_memory_empty),
+                    style = DuaGenAITextStyles.meta,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = spacing.md),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    items(filtered, key = { it.id }) { memory ->
+                        val attached = memory.id in attachedIds
+                        Surface(
+                            onClick = { onToggleMemory(memory, attached) },
+                            shape = TeamilyShapes.card,
+                            color = if (attached) scheme.primaryContainer else scheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, if (attached) scheme.primary else scheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("attach_memory_${memory.id}"),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.md, vertical = spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = memory.title,
+                                        style = DuaGenAITextStyles.rowTitle,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val preview = memory.summary.ifBlank { memory.body }
+                                    if (preview.isNotBlank()) {
+                                        Text(
+                                            text = preview,
+                                            style = DuaGenAITextStyles.meta,
+                                            color = scheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (attached) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = scheme.primary,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

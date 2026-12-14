@@ -17,10 +17,13 @@ import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ai.duagenai.design.data.canCreateTeamAgents
 import ai.duagenai.design.data.isNewDuaChatId
 import ai.duagenai.design.data.isOfficialAgentId
@@ -50,6 +53,8 @@ import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.madeAgentLine
+import ai.duagenai.design.screens.meetingClock
+import ai.duagenai.design.screens.meetingNoteFromTranscript
 import ai.duagenai.design.screens.nextActionsFromMemoryBody
 import ai.duagenai.design.screens.plusLine
 import ai.duagenai.design.screens.sampleMeetingNote
@@ -115,6 +120,10 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                     navigator.popBack()
                 },
                 isDirectMessage = friendThread.isDm,
+                onOpenDm = { dm ->
+                    scope.launch { conversationsRepository.refresh() }
+                    navigator.openChat(dm.id, dm.title)
+                },
             )
         } else {
             ChatRoute(
@@ -388,11 +397,40 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     }
 
     entry<DuaNavKey.MeetingNotes> {
-        val askPrompt = stringResource(R.string.meeting_notes_ask_prompt, sampleMeetingNote.title)
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val askTemplate = stringResource(R.string.meeting_notes_ask_prompt, "__TITLE__")
+        val recordedTitle = stringResource(R.string.meeting_notes_recorded_title)
+        val recordedMetaTemplate = stringResource(R.string.meeting_notes_recorded_meta)
+        val filesDataSource = remember { RemoteFilesDataSource() }
         MeetingNotesScreen(
             note = sampleMeetingNote,
             onBack = navigator::popBack,
-            onAskDua = { navigator.openNewDuaChat(initialMessage = askPrompt) },
+            onAskDua = { active ->
+                val basePrompt = askTemplate.replace("__TITLE__", active.title)
+                val prompt = if (active.isSample) {
+                    basePrompt
+                } else {
+                    val notes = active.highlights.joinToString("\n") { "- ${it.text}" }
+                    if (notes.isBlank()) basePrompt else "$basePrompt\n\n$notes"
+                }
+                navigator.openNewDuaChat(initialMessage = prompt)
+            },
+            onRecordTranscribeAndSummarize = if (sessionToken != null) {
+                { localPath, fileName, bytes, durationSeconds ->
+                    withContext(Dispatchers.IO) {
+                        val signed = filesDataSource.signUpload(fileName, "audio/mp4", bytes.size.toLong())
+                        filesDataSource.uploadSignedBytes(signed.uploadUrl, signed.headers, bytes)
+                        val transcript = filesDataSource.transcribeAudio(signed.path, fileName, signed.mimeType)
+                        meetingNoteFromTranscript(
+                            transcript = transcript,
+                            durationSeconds = durationSeconds,
+                            title = recordedTitle,
+                            meta = String.format(recordedMetaTemplate, meetingClock(durationSeconds)),
+                            audioPath = localPath,
+                        )
+                    }
+                }
+            } else null,
         )
     }
 
