@@ -43,7 +43,17 @@
     <string name="dua_home_reply_dua">Reply to Dua</string>
     <string name="dua_home_jump_back_in">Jump back in</string>
     <string name="dua_home_tile_tasks_sub">Open tasks</string>
+    <string name="dua_home_tile_tasks_none">No open tasks</string>
+    <plurals name="dua_home_tile_tasks_open">
+        <item quantity="one">%d open task</item>
+        <item quantity="other">%d open tasks</item>
+    </plurals>
     <string name="dua_home_tile_schedule_sub">Upcoming</string>
+    <string name="dua_home_tile_schedule_none">Nothing today</string>
+    <plurals name="dua_home_tile_schedule_today">
+        <item quantity="one">%d today</item>
+        <item quantity="other">%d today</item>
+    </plurals>
     <string name="dua_home_tile_make_sub">Create something</string>
     <string name="dua_home_tile_code_sub">Recent sessions</string>
     <string name="dua_home_tile_computers_sub">Manage devices</string>

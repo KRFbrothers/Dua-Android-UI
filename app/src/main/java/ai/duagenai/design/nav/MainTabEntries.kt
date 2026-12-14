@@ -88,9 +88,16 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         // Signed in: the Morning brief card reads its time from Dua AI's schedules. Signed out: demo time, no call.
         val homeSessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val homeTasksSource = remember { RemoteTasksDataSource() }
         HomeRoute(
             loadBriefTriggers = if (homeSessionToken != null) {
                 { agentsRepository.fetchTriggers(OFFICIAL_AGENT_ID) }
+            } else {
+                null
+            },
+            // Signed in: the Tasks tile counts tasks still waiting or running. Read only, no model call.
+            loadTasks = if (homeSessionToken != null) {
+                { homeTasksSource.fetchAll() }
             } else {
                 null
             },

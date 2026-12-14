@@ -82,6 +82,10 @@ data class DuaTask(
     val thoughtsSummary: String = "",
 )
 
+/** Tasks still waiting or running, the count the home Tasks tile shows. */
+fun countOpenTasks(tasks: List<DuaTask>): Int =
+    tasks.count { it.state == DuaTaskState.Queued || it.state == DuaTaskState.Running }
+
 /** Action available from a task card row. */
 enum class DuaTaskAction { Start, Continue, Cancel, Retry }
 

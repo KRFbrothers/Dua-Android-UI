@@ -5,7 +5,9 @@ import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MorningBriefTime
+import ai.duagenai.design.screens.DuaTask
 import ai.duagenai.design.screens.TodaySchedule
+import ai.duagenai.design.screens.countOpenTasks
 import ai.duagenai.design.screens.pickMorningBrief
 import ai.duagenai.design.screens.pickTodaySchedule
 import ai.duagenai.design.screens.todayCronDay
@@ -56,6 +58,8 @@ fun HomeRoute(
     onSignIn: () -> Unit = {},
     /** Signed in: reads Dua AI's schedules for the Morning brief time and the Today card. Null (signed out) shows nothing scheduled. */
     loadBriefTriggers: (suspend () -> List<AgentTriggerItem>)? = null,
+    /** Signed in: reads the owner's tasks for the Tasks tile count. Null (signed out) keeps the plain subtitle. */
+    loadTasks: (suspend () -> List<DuaTask>)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -86,6 +90,18 @@ fun HomeRoute(
             }
         }
     }
+    var openTasks by remember(loadTasks != null) { mutableStateOf<Int?>(null) }
+    if (loadTasks != null) {
+        LaunchedEffect(true) {
+            openTasks = try {
+                countOpenTasks(loadTasks())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
     HomeScreen(
         modifier = modifier,
         onOpenDrawer = onOpenDrawer,
@@ -106,6 +122,7 @@ fun HomeRoute(
         onOpenComputers = onOpenComputers,
         morningBrief = morningBrief,
         today = today,
+        openTasks = openTasks,
         onCreateAgent = onCreateAgent,
         onNewGroup = onNewGroup,
         searchQuery = uiState.searchQuery,
