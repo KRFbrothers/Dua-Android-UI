@@ -122,6 +122,8 @@ fun ArtifactsRoute(
         onToggleBookmark = { id -> viewModel.toggleBookmark(id, bookmarkSyncFailed, bookmarkFailed) },
         onFetchVersions = viewModel::fetchVersions,
         onRevise = viewModel::reviseArtifact,
+        onEdit = viewModel::editArtifact,
+        onRestoreVersion = viewModel::restoreArtifactVersion,
         onFetchFileUrl = viewModel::fileUrl,
         onUploadFile = if (sessionToken != null) viewModel::uploadFile else null,
         onRename = viewModel::rename,

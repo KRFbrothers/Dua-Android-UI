@@ -1260,6 +1260,35 @@ class ChatViewModel(
         }
     }
 
+    /** Clears all messages in this thread (and on the server when signed in with a conversation ID). */
+    fun clearChatHistory(clearFailedMsg: String = "") {
+        if (sessionToken() == null) {
+            transcriptStore.clear(chatId)
+            _uiState.update { it.copy(pinnedMessages = emptyList()) }
+            syncMessages()
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val convId = activeServerConversationId()
+                    ?: if (isOfficialAgent) duaAiConversation(create = false) else null
+                if (convId.isNullOrBlank()) {
+                    if (clearFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(clearFailedMsg))
+                    return@launch
+                }
+                withContext(ioDispatcher) { conversations().clearMessages(convId) }
+                transcriptStore.clear(chatId)
+                _uiState.update { it.copy(pinnedMessages = emptyList()) }
+                syncMessages()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: clearFailedMsg
+                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
+            }
+        }
+    }
+
     /** Deletes a message from this conversation (`DELETE /api/conversations/:id/messages/:msgId`). */
     fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) {
         if (sessionToken() == null) {

@@ -45,6 +45,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -363,6 +365,8 @@ fun MemoryScreen(
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     onTopicChange: (String?) -> Unit = {},
+    onTagChange: (String?) -> Unit = {},
+    onSortByUpdatesChange: (Boolean) -> Unit = {},
     onOpenPage: (MemoryItem) -> Unit = {},
     onClosePage: () -> Unit = {},
     onSavePage: (MemoryItem, MemoryPageEdit, String) -> Unit = { _, _, _ -> },
@@ -395,8 +399,22 @@ fun MemoryScreen(
     val undoFailedToastText = stringResource(R.string.memory_undo_failed_toast)
     // The memory page replaces the list in the same window while it is open.
     uiState.memories.firstOrNull { it.id == uiState.openPageId }?.let { page ->
+        val context = LocalContext.current
         val savedMessage = stringResource(R.string.memory_page_saved)
         val restoredMessage = stringResource(R.string.memory_history_restored)
+        val exportedMdMsg = stringResource(R.string.memory_exported_md)
+        val exportMdFailedMsg = stringResource(R.string.memory_export_md_failed)
+        val exportLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("text/markdown"),
+        ) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val ok = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(memoryMarkdown(page).toByteArray(Charsets.UTF_8))
+                } != null
+            }.getOrDefault(false)
+            onShowSnackbar(if (ok) exportedMdMsg else exportMdFailedMsg)
+        }
         MemoryPageScreen(
             memory = page,
             saving = uiState.pageSaving,
@@ -414,14 +432,11 @@ fun MemoryScreen(
             onCloseHistory = onCloseHistory,
             onRestore = { version -> onRestoreVersion(page, version, restoredMessage) },
             onExport = {
-                val exported = buildString {
-                    append("# ").append(page.title)
-                    if (page.topic.isNotBlank()) append("\nTopic: ").append(page.topic)
-                    if (page.tags.isNotEmpty()) append("\nTags: ").append(page.tags.joinToString(", "))
-                    val content = page.body.ifBlank { page.summary }
-                    if (content.isNotBlank()) append("\n\n").append(content)
-                }
-                memorySharer.share(exported, page.url)
+                memorySharer.share(memoryMarkdown(page), page.url)
+            },
+            onSaveMarkdown = {
+                val slug = page.title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "memory" }
+                exportLauncher.launch("$slug.md")
             },
             onDelete = {
                 onClosePage()
@@ -466,7 +481,8 @@ fun MemoryScreen(
     var createOpen by rememberSaveable { mutableStateOf(false) }
     // Topic groups the owner folded away, by topic name.
     var collapsed by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val unfiltered = query.isEmpty() && category == MemoryCategory.All && uiState.topic == null
+    val unfiltered = query.isEmpty() && category == MemoryCategory.All &&
+        uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates
     val comingSoon = stringResource(R.string.composer_coming_soon)
     val otherTopic = stringResource(R.string.memory_group_other)
 
@@ -492,7 +508,7 @@ fun MemoryScreen(
                 query = query,
                 onQueryChange = onQueryChange,
                 searchHint = stringResource(R.string.memory_search_placeholder),
-                filterActive = !(category == MemoryCategory.All && uiState.topic == null),
+                filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
                 onOpenFilter = { filterOpen = true },
                 filterCd = stringResource(R.string.memory_filters_cd),
                 viewToggle = {
@@ -584,6 +600,8 @@ fun MemoryScreen(
                                         onQueryChange("")
                                         onCategoryChange(MemoryCategory.All)
                                         onTopicChange(null)
+                                        onTagChange(null)
+                                        onSortByUpdatesChange(false)
                                     },
                                     modifier = Modifier.padding(horizontal = spacing.gutter),
                                 )
@@ -614,25 +632,32 @@ fun MemoryScreen(
                                         )
                                     }
                                 }
-                                // Memories grouped by topic, most used topic first, a
-                                // memory with no topic under "Other".
-                                val groups = visible.groupBy { it.topic.ifBlank { otherTopic } }
-                                    .entries
-                                    .sortedWith(
-                                        compareBy<Map.Entry<String, List<MemoryItem>>> { it.key == otherTopic }
-                                            .thenByDescending { it.value.size },
-                                    )
-                                groups.forEach { (topic, members) ->
-                                    val folded = topic in collapsed
-                                    item(key = "group:$topic") {
-                                        MemoryTopicHeader(
-                                            topic = topic,
-                                            count = members.size,
-                                            expanded = !folded,
-                                            onToggle = {
-                                                collapsed = if (folded) collapsed - topic else collapsed + topic
-                                            },
+                                // Memories grouped by topic (most used topic first, blank under
+                                // "Other"), or flat chronological order when "Recent updates" sort is on.
+                                val groups = if (uiState.sortByUpdates) {
+                                    listOf<Pair<String?, List<MemoryItem>>>(null to visible)
+                                } else {
+                                    visible.groupBy { it.topic.ifBlank { otherTopic } }
+                                        .entries
+                                        .sortedWith(
+                                            compareBy<Map.Entry<String, List<MemoryItem>>> { it.key == otherTopic }
+                                                .thenByDescending { it.value.size },
                                         )
+                                        .map { it.key to it.value }
+                                }
+                                groups.forEach { (topic, members) ->
+                                    val folded = topic != null && topic in collapsed
+                                    if (topic != null) {
+                                        item(key = "group:$topic") {
+                                            MemoryTopicHeader(
+                                                topic = topic,
+                                                count = members.size,
+                                                expanded = !folded,
+                                                onToggle = {
+                                                    collapsed = if (folded) collapsed - topic else collapsed + topic
+                                                },
+                                            )
+                                        }
                                     }
                                     if (!folded) {
                                         items(members, key = { it.id }) { memory ->
@@ -703,6 +728,8 @@ fun MemoryScreen(
                 uiState = uiState,
                 onCategoryChange = onCategoryChange,
                 onTopicChange = onTopicChange,
+                onTagChange = onTagChange,
+                onSortByUpdatesChange = onSortByUpdatesChange,
             )
         }
     }
@@ -1683,11 +1710,21 @@ private fun MemoryTopicHeader(topic: String, count: Int, expanded: Boolean, onTo
 }
 
 /** The Memory filter sheet: category chips, then topic chips when memories have topics. */
+private fun memoryMarkdown(page: MemoryItem): String = buildString {
+    append("# ").append(page.title)
+    if (page.topic.isNotBlank()) append("\nTopic: ").append(page.topic)
+    if (page.tags.isNotEmpty()) append("\nTags: ").append(page.tags.joinToString(", "))
+    val content = page.body.ifBlank { page.summary }
+    if (content.isNotBlank()) append("\n\n").append(content)
+}
+
 @Composable
 private fun MemoryFilterSheet(
     uiState: MemoryTabState,
     onCategoryChange: (MemoryCategory) -> Unit,
     onTopicChange: (String?) -> Unit,
+    onTagChange: (String?) -> Unit,
+    onSortByUpdatesChange: (Boolean) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Column(
@@ -1741,6 +1778,36 @@ private fun MemoryFilterSheet(
                         modifier = Modifier
                             .semantics { contentDescription = topicCd },
                         label = stringResource(R.string.memory_topic_chip, entry.topic, entry.count),
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.memory_filters_sort),
+            style = DuaGenAITextStyles.eyebrow,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            DuaChip(
+                selected = uiState.sortByUpdates,
+                onClick = { onSortByUpdatesChange(!uiState.sortByUpdates) },
+                modifier = Modifier.testTag("memory_sort_updates_chip"),
+                label = stringResource(R.string.memory_filter_recent_updates),
+            )
+        }
+        if (uiState.availableTags.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.memory_filters_tags),
+                style = DuaGenAITextStyles.eyebrow,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                uiState.availableTags.forEach { tag ->
+                    val tagSelected = uiState.tag.equals(tag, ignoreCase = true)
+                    DuaChip(
+                        selected = tagSelected,
+                        onClick = { onTagChange(if (tagSelected) null else tag) },
+                        label = tag,
                     )
                 }
             }

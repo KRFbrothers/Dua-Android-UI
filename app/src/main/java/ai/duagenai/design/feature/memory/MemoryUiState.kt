@@ -25,6 +25,9 @@ data class MemoryUiState(
     val category: MemoryCategory = MemoryCategory.All,
     /** The topic chip that is on, or null for every topic. */
     val topic: String? = null,
+    val tag: String? = null,
+    val availableTags: List<String> = emptyList(),
+    val sortByUpdates: Boolean = false,
     /**
      * The topic chips: each non-empty topic with its memory count, most first. From the server's
      * `GET /api/memories/topics` (every memory) when the source has it, else from the loaded rows.
@@ -155,12 +158,39 @@ internal fun matchesMemoryQuery(item: MemoryItem, query: String): Boolean {
         item.tags.any { it.lowercase().contains(q) }
 }
 
+/** Non-empty distinct tags across [memories], sorted case-insensitively. */
+internal fun availableMemoryTags(memories: List<MemoryItem>): List<String> =
+    memories.asSequence()
+        .filter { !it.isGeneratedPage }
+        .flatMap { it.tags.asSequence() }
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinctBy { it.lowercase() }
+        .sortedBy { it.lowercase() }
+        .toList()
+
 internal fun visibleMemories(
     memories: List<MemoryItem>,
     query: String,
     category: MemoryCategory,
     topic: String? = null,
-): List<MemoryItem> = memories.filter {
-    // The Profile and Next actions pages live in the overview, not in the list.
-    !it.isGeneratedPage && category.matches(it) && (topic == null || it.topic == topic) && matchesMemoryQuery(it, query)
+    tag: String? = null,
+    sortByUpdates: Boolean = false,
+): List<MemoryItem> {
+    val filtered = memories.filter {
+        // The Profile and Next actions pages live in the overview, not in the list.
+        !it.isGeneratedPage &&
+            category.matches(it) &&
+            (topic == null || it.topic == topic) &&
+            (tag == null || it.tags.any { t -> t.equals(tag, ignoreCase = true) }) &&
+            matchesMemoryQuery(it, query)
+    }
+    return if (sortByUpdates) {
+        filtered.sortedWith(
+            compareByDescending<MemoryItem> { maxOf(it.updatedAtMs, it.createdAtMs) }
+                .thenBy { it.title },
+        )
+    } else {
+        filtered
+    }
 }

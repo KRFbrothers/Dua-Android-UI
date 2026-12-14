@@ -1423,4 +1423,30 @@
     <string name="chat_space_saved_memory">Saved to Memory</string>
     <string name="chat_space_saved_artifact_titled">Saved to Artifacts · %1$s</string>
     <string name="chat_space_saved_memory_titled">Saved to Memory · %1$s</string>
+    <!-- Phase 2C: Studio edit/restore/preview -->
+    <string name="artifacts_edit_action">Edit</string>
+    <string name="artifacts_edit_save">Save edit</string>
+    <string name="artifacts_edit_hint">Edit content directly\u2026</string>
+    <string name="artifacts_edit_failed">Could not save edit. Retry.</string>
+    <string name="artifacts_restore_version">Restore</string>
+    <string name="artifacts_restore_failed">Could not restore version.</string>
+    <string name="artifacts_preview_code">Code</string>
+    <string name="artifacts_preview_mobile">Mobile</string>
+    <string name="artifacts_preview_desktop">Desktop</string>
+    <!-- Phase 2C: Group info & clear chat -->
+    <string name="friend_group_rename">Rename group</string>
+    <string name="friend_group_rename_hint">Group name</string>
+    <string name="friend_group_save_name">Save</string>
+    <string name="friend_group_disband">Disband group</string>
+    <string name="friend_group_disband_confirm_title">Disband group?</string>
+    <string name="friend_group_disband_confirm_body">This deletes the group and its messages for everyone.</string>
+    <string name="friend_group_invite_external">Invite friend by code</string>
+    <string name="friend_group_invite_created">Invite code copied: %1$s</string>
+    <!-- Phase 2C: Memory updates, tags, export -->
+    <string name="memory_filters_sort">Order</string>
+    <string name="memory_filter_recent_updates">Recent updates</string>
+    <string name="memory_filters_tags">Tags</string>
+    <string name="memory_export_md_action">Export Markdown</string>
+    <string name="memory_exported_md">Saved Markdown file</string>
+    <string name="memory_export_md_failed">Could not save Markdown file</string>
 </resources>

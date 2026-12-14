@@ -46,6 +46,8 @@ class MemoryViewModel(
                 MemoryCategory.entries.firstOrNull { it.name == name }
             } ?: MemoryCategory.All,
             topic = saved.get<String>(KEY_TOPIC),
+            tag = saved.get<String>(KEY_TAG),
+            sortByUpdates = saved.get<Boolean>(KEY_UPDATES) ?: false,
             openPageId = saved.get<String>(KEY_PAGE),
         ),
     )
@@ -88,12 +90,16 @@ class MemoryViewModel(
                         ?: memoryTopics(memories)
                     // A topic chip whose last memory is gone turns itself off rather than hiding everything.
                     val topic = it.topic?.takeIf { selected -> state !is MemoryLoadState.Loaded || topics.any { t -> t.topic == selected } }
+                    val tags = availableMemoryTags(memories)
+                    val tag = it.tag?.takeIf { selected -> state !is MemoryLoadState.Loaded || selected in tags }
                     it.copy(
                         loadState = state,
                         memories = memories,
                         topics = topics,
                         topic = topic,
-                        visibleMemories = visibleMemories(memories, it.searchQuery, it.category, topic),
+                        availableTags = tags,
+                        tag = tag,
+                        visibleMemories = visibleMemories(memories, it.searchQuery, it.category, topic, tag, it.sortByUpdates),
                         isRefreshing = refreshing,
                         paging = paging,
                         unreadCount = unread,
@@ -122,7 +128,7 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 searchQuery = query,
-                visibleMemories = visibleMemories(it.memories, query, it.category, it.topic),
+                visibleMemories = visibleMemories(it.memories, query, it.category, it.topic, it.tag, it.sortByUpdates),
             )
         }
         scheduleServerQuery()
@@ -187,7 +193,7 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 category = category,
-                visibleMemories = visibleMemories(it.memories, it.searchQuery, category, it.topic),
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, category, it.topic, it.tag, it.sortByUpdates),
             )
         }
     }
@@ -202,10 +208,32 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 topic = topic,
-                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, topic),
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, topic, it.tag, it.sortByUpdates),
             )
         }
         reloadForListQuery()
+    }
+
+    /** Turns a tag chip on, or clears it with null. */
+    fun setTag(tag: String?) {
+        saved[KEY_TAG] = tag
+        _uiState.update {
+            it.copy(
+                tag = tag,
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, it.topic, tag, it.sortByUpdates),
+            )
+        }
+    }
+
+    /** Toggles chronological Updates sorting across visible memories. */
+    fun setSortByUpdates(sortByUpdates: Boolean) {
+        saved[KEY_UPDATES] = sortByUpdates
+        _uiState.update {
+            it.copy(
+                sortByUpdates = sortByUpdates,
+                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, it.topic, it.tag, sortByUpdates),
+            )
+        }
     }
 
     /** Opens the page editor for [id]; [markReadFailed] is the snackbar if marking it read fails. */
@@ -412,6 +440,8 @@ class MemoryViewModel(
         private const val KEY_QUERY = "memory_query"
         private const val KEY_CATEGORY = "memory_category"
         private const val KEY_TOPIC = "memory_topic"
+        private const val KEY_TAG = "memory_tag"
+        private const val KEY_UPDATES = "memory_updates"
         private const val KEY_PAGE = "memory_open_page"
 
         /** How long typing must pause before the search goes to the server. */

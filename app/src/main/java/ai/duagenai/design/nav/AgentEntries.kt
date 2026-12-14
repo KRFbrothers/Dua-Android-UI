@@ -253,7 +253,28 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             replyLanguage = settingsState.replyLanguage,
             onReplyLanguageChange = if (isOfficialAgentId(id)) settingsViewModel::setReplyLanguage else null,
             onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
-            onClearHistory = { transcriptStore.clear(id) },
+            onClearHistory = {
+                transcriptStore.clear(id)
+                if (TokenStore.token != null) {
+                    scope.launch {
+                        runCatching {
+                            val list = conversationsRepository.filter(null)
+                            val matching = list.filter { conv ->
+                                if (isOfficialAgentId(id)) {
+                                    isOfficialAgentId(conv.agentId)
+                                } else {
+                                    conv.agentId == id
+                                }
+                            }
+                            matching.forEach { conv ->
+                                conversationsRepository.clearMessages(conv.id)
+                                transcriptStore.clear(conv.id)
+                                transcriptStore.clear("dua-${conv.id}")
+                            }
+                        }
+                    }
+                }
+            },
             canDelete = isUserMadeAgent(id) && remoteAgents.firstOrNull { it.id == id }?.editable != false,
             avatar = remoteAgents.firstOrNull { it.id == id }?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
             canEditLook = remoteAgents.firstOrNull { it.id == id }?.editable == true,

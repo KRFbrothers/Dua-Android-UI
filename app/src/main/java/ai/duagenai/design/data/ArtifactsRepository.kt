@@ -260,6 +260,12 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
 
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
 
+    /** `POST /api/artifacts/:id/edit`: saves manually edited [content] as a new version without AI. */
+    suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
+
+    /** `POST /api/artifacts/:id/restore`: restores an older [versionId] into a new latest version. */
+    suspend fun restoreArtifactVersion(artifactId: String, versionId: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
+
     /** `GET /api/artifacts/:id/file`: a short-lived link to the artifact's stored file. Throws on failure. */
     suspend fun fileUrl(artifactId: String): String =
         throw ApiError(status = 404, retryable = false, userMessage = "File abhi available nahi hai.")
@@ -388,6 +394,44 @@ class InMemoryArtifactsDataSource(
             versionNum = nextVersionNum,
             content = "Revised: $instruction",
             promptNote = instruction,
+            createdAt = nowLabel(),
+        )
+        list.add(0, version)
+        return artifact to version
+    }
+
+    override suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+        val artifact = items.firstOrNull { it.id == artifactId } ?: return null
+        val clean = content.trim()
+        if (clean.isEmpty()) return null
+        val list = versions.getOrPut(artifactId) { mutableListOf() }
+        val nextVersionNum = (list.maxOfOrNull { it.versionNum } ?: 0) + 1
+        val version = ArtifactVersionItem(
+            id = java.util.UUID.randomUUID().toString(),
+            artifactId = artifactId,
+            versionNum = nextVersionNum,
+            content = clean,
+            promptNote = "Edited directly",
+            createdAt = nowLabel(),
+        )
+        list.add(0, version)
+        return artifact to version
+    }
+
+    override suspend fun restoreArtifactVersion(
+        artifactId: String,
+        versionId: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? {
+        val artifact = items.firstOrNull { it.id == artifactId } ?: return null
+        val list = versions[artifactId] ?: return null
+        val target = list.firstOrNull { it.id == versionId } ?: return null
+        val nextVersionNum = (list.maxOfOrNull { it.versionNum } ?: 0) + 1
+        val version = ArtifactVersionItem(
+            id = java.util.UUID.randomUUID().toString(),
+            artifactId = artifactId,
+            versionNum = nextVersionNum,
+            content = target.content,
+            promptNote = "Restored from v${target.versionNum}",
             createdAt = nowLabel(),
         )
         list.add(0, version)
@@ -606,6 +650,34 @@ class RemoteArtifactsDataSource(
             "$baseUrl/${encodePathSegment(artifactId)}/revise",
             payload,
             label = "Artifact revision request",
+        )
+        parseArtifactRevision(response, artifactId)
+    }
+
+    override suspend fun editArtifact(
+        artifactId: String,
+        content: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("content", content).toString()
+        val response = client.requestOrThrow(
+            "POST",
+            "$baseUrl/${encodePathSegment(artifactId)}/edit",
+            payload,
+            label = "Artifact edit request",
+        )
+        parseArtifactRevision(response, artifactId)
+    }
+
+    override suspend fun restoreArtifactVersion(
+        artifactId: String,
+        versionId: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("versionId", versionId).toString()
+        val response = client.requestOrThrow(
+            "POST",
+            "$baseUrl/${encodePathSegment(artifactId)}/restore",
+            payload,
+            label = "Artifact restore request",
         )
         parseArtifactRevision(response, artifactId)
     }
@@ -916,6 +988,20 @@ class ArtifactsRepository(
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? {
         val result = (source as? ArtifactsDataSource)?.reviseArtifact(artifactId, instruction) ?: return null
         load()
+        return result
+    }
+
+    /** Saves directly edited [content] as a new artifact version without invoking AI. */
+    suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+        val result = (source as? ArtifactsDataSource)?.editArtifact(artifactId, content) ?: return null
+        load(showLoading = false)
+        return result
+    }
+
+    /** Restores an earlier [versionId] by creating a new latest version with its content. */
+    suspend fun restoreArtifactVersion(artifactId: String, versionId: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+        val result = (source as? ArtifactsDataSource)?.restoreArtifactVersion(artifactId, versionId) ?: return null
+        load(showLoading = false)
         return result
     }
 

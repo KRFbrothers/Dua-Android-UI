@@ -326,4 +326,29 @@ class MemoryPagesViewModelTest {
         assertEquals(listOf(true, true, false), vm.uiState.value.memories.map { it.isNew })
         assertEquals(MemoryUiEvent.ShowSnackbar("Read mark nahi hua."), vm.events.first())
     }
+
+    @Test
+    fun `tag filter and Recent updates sort filter and order visible memories`() = runTest(dispatcher) {
+        val datedSeed = listOf(
+            MemoryItem("m1", "Old kotlin note", "s", "", "Note", tags = listOf("kotlin"), updatedAtMs = 100L),
+            MemoryItem("m2", "Newer android note", "s", "", "Note", tags = listOf("Android", "ui"), updatedAtMs = 300L),
+            MemoryItem("m3", "Mid android note", "s", "", "Note", tags = listOf("android"), updatedAtMs = 200L),
+        )
+        val repo = MemoryRepository(seed = datedSeed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(listOf("Android", "kotlin", "ui"), vm.uiState.value.availableTags)
+
+        vm.setSortByUpdates(true)
+        assertEquals(listOf("m2", "m3", "m1"), vm.uiState.value.visibleMemories.map { it.id })
+
+        vm.setTag("android")
+        assertEquals(listOf("m2", "m3"), vm.uiState.value.visibleMemories.map { it.id })
+
+        vm.setTag(null)
+        vm.setSortByUpdates(false)
+        assertEquals(3, vm.uiState.value.visibleMemories.size)
+    }
 }

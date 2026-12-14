@@ -1327,4 +1327,61 @@ class ChatViewModelTest {
         assertEquals(listOf(unsynced), noConvVm.uiState.value.messages)
         assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), noConvVm.events.first())
     }
+
+    @Test
+    fun `clearChatHistory clears server messages when signed in and falls back cleanly when conversationId missing`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111118"
+        val convSource = InMemoryConversationsDataSource()
+        convSource.postConversationMessage(convId, "Hello server")
+
+        val store = ChatTranscriptStore()
+        store.append("conv-$convId", SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now"))
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-clear-ok-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.clearChatHistory("clear failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.messages.isEmpty())
+        assertTrue(convSource.fetchMessages(convId).isEmpty())
+
+        // Signed-in without a server conversationId: keeps local messages and emits error snackbar.
+        val missingStore = ChatTranscriptStore()
+        val kept = SavedMessage(who = SavedMessage.USER, text = "Keep me", time = "Now")
+        missingStore.append("chat_missing_clear", kept)
+        val missingFactory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "chat_missing_clear", chatTitle = "Planner", conversationId = null),
+                    transcriptStore = missingStore,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val missingVm = ViewModelProvider(viewModelStore, missingFactory)["vm-clear-fail-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        missingVm.clearChatHistory("clear failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf(kept), missingVm.uiState.value.messages)
+        assertEquals(ChatUiEvent.ShowSnackbar("clear failed"), missingVm.events.first())
+    }
 }

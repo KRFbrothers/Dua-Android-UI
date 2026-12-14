@@ -6,6 +6,8 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import android.webkit.WebView
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -360,6 +362,10 @@ fun ArtifactsScreen(
     onToggleBookmark: (String) -> Unit = {},
     onFetchVersions: suspend (String) -> List<ArtifactVersionItem> = { emptyList() },
     onRevise: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
+    /** Saves manually edited [content] as a new version without AI. */
+    onEdit: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
+    /** Restores an older versionId as a new latest version. */
+    onRestoreVersion: suspend (String, String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { _, _ -> null },
     /** A short-lived link to an artifact's stored file (by id), or null when it cannot be fetched. */
     onFetchFileUrl: suspend (String) -> String? = { null },
     /** Uploads a local file (<= 50 MB) to Space; null hides the header upload button. */
@@ -849,6 +855,12 @@ fun ArtifactsScreen(
             onFetchVersions = { onFetchVersions(artifact.id) },
             onRevise = { instruction ->
                 onRevise(artifact.id, instruction)
+            },
+            onEdit = { content ->
+                onEdit(artifact.id, content)
+            },
+            onRestoreVersion = { versionId ->
+                onRestoreVersion(artifact.id, versionId)
             },
             onOpenFile = if (artifact.filePath != null) {
                 { onFetchFileUrl(artifact.id)?.let { urlOpener.open(it) } == true }
@@ -2072,6 +2084,10 @@ internal fun ArtifactRevisionSheet(
     onDismiss: () -> Unit,
     onFetchVersions: suspend () -> List<ArtifactVersionItem>,
     onRevise: suspend (String) -> Pair<ArtifactItem, ArtifactVersionItem>?,
+    /** Saves a manual content edit without invoking AI. */
+    onEdit: suspend (String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { null },
+    /** Restores a previous versionId by creating a new latest version. */
+    onRestoreVersion: suspend (String) -> Pair<ArtifactItem, ArtifactVersionItem>? = { null },
     /** Opens the stored file; true when a link was opened. Null when the artifact has no file. */
     onOpenFile: (suspend () -> Boolean)? = null,
     /** Downloads the artifact file when available. */
@@ -2091,6 +2107,10 @@ internal fun ArtifactRevisionSheet(
     var isLoading by remember { mutableStateOf(true) }
     var instructionText by remember { mutableStateOf("") }
     var isSubmitting by remember { mutableStateOf(false) }
+    var isEditing by remember { mutableStateOf(false) }
+    var draftContent by remember { mutableStateOf("") }
+    // 0 = Code, 1 = Mobile preview, 2 = Desktop preview
+    var previewMode by remember { mutableStateOf(0) }
     // A failed fetch or revise used to escape the coroutine and take the app
     // down. Both now land here and are shown in the sheet instead.
     var errorText by remember { mutableStateOf<String?>(null) }
@@ -2099,6 +2119,8 @@ internal fun ArtifactRevisionSheet(
     // them out of those scopes.
     val revisionsFailedText = stringResource(R.string.artifacts_revisions_failed)
     val reviseFailedText = stringResource(R.string.artifacts_revise_failed)
+    val editFailedText = stringResource(R.string.artifacts_edit_failed)
+    val restoreFailedText = stringResource(R.string.artifacts_restore_failed)
 
     LaunchedEffect(artifact.id) {
         isLoading = true
@@ -2242,64 +2264,229 @@ internal fun ArtifactRevisionSheet(
                     )
                 } else {
                     // The viewer: the chosen version's content (newest by default),
-                    // selectable so it can be copied, in a bounded scrolling box.
+                    // selectable so it can be copied, with manual Edit and Website WebView preview.
                     val shown = versions.firstOrNull { it.id == shownVersionId } ?: versions.first()
-                    Text(
-                        text = stringResource(R.string.artifacts_content_title, shown.versionNum),
-                        style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(spacing.xs))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 240.dp)
-                            .clip(DuaGenAITheme.shapes.card)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .verticalScroll(rememberScrollState())
-                            .padding(spacing.sm)
-                            .testTag("artifact_content"),
+                    val isHtmlContent = artifact.kind == "website" ||
+                        artifact.type.equals("Website", ignoreCase = true) ||
+                        artifact.type.equals("Webpage", ignoreCase = true) ||
+                        shown.content.trimStart().startsWith("<")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SelectionContainer {
+                        Text(
+                            text = stringResource(R.string.artifacts_content_title, shown.versionNum),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(
+                            onClick = {
+                                if (!isEditing) {
+                                    draftContent = shown.content
+                                    isEditing = true
+                                } else {
+                                    isEditing = false
+                                }
+                            },
+                            modifier = Modifier.minTouchTarget().testTag("artifact_edit_toggle"),
+                        ) {
                             Text(
-                                text = shown.content.ifBlank { stringResource(R.string.artifacts_content_empty) },
-                                style = DuaGenAITextStyles.snippet.copy(
-                                    fontFamily = if (artifact.kind == "website" || shown.content.trimStart().startsWith("<")) {
-                                        FontFamily.Monospace
-                                    } else {
-                                        DuaGenAITextStyles.snippet.fontFamily
-                                    },
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
+                                text = stringResource(if (isEditing) R.string.action_cancel else R.string.artifacts_edit_action),
+                                style = DuaGenAITextStyles.button,
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.height(spacing.xs))
+                    if (isEditing) {
+                        DuaTextField(
+                            value = draftContent,
+                            onValueChange = { draftContent = it },
+                            modifier = Modifier.fillMaxWidth().testTag("artifact_edit_field"),
+                            singleLine = false,
+                            maxLines = 8,
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.artifacts_edit_hint),
+                                    style = DuaGenAITextStyles.snippet,
+                                )
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(spacing.xs))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            DuaButton(
+                                onClick = {
+                                    if (draftContent.isBlank() || isSubmitting) return@DuaButton
+                                    isSubmitting = true
+                                    errorText = null
+                                    scope.launch {
+                                        try {
+                                            val result = onEdit(draftContent)
+                                            if (result == null) {
+                                                errorText = editFailedText
+                                            } else {
+                                                isEditing = false
+                                                shownVersionId = null
+                                                versions = onFetchVersions()
+                                            }
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            errorText = e.message?.takeIf { it.isNotBlank() } ?: editFailedText
+                                        } finally {
+                                            isSubmitting = false
+                                        }
+                                    }
+                                },
+                                enabled = draftContent.isNotBlank() && !isSubmitting,
+                                modifier = Modifier.minTouchTarget().testTag("artifact_edit_save"),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.artifacts_edit_save),
+                                    style = DuaGenAITextStyles.button,
+                                )
+                            }
+                        }
+                    } else {
+                        if (isHtmlContent) {
+                            DuaSegmentedControl(
+                                segments = listOf(
+                                    DuaSegment(label = stringResource(R.string.artifacts_preview_code)),
+                                    DuaSegment(label = stringResource(R.string.artifacts_preview_mobile)),
+                                    DuaSegment(label = stringResource(R.string.artifacts_preview_desktop)),
+                                ),
+                                selectedIndex = previewMode,
+                                onSelect = { previewMode = it },
+                                role = Role.Tab,
+                                modifier = Modifier.fillMaxWidth().testTag("artifact_preview_toggle"),
+                            )
+                            Spacer(modifier = Modifier.height(spacing.xs))
+                        }
+                        if (isHtmlContent && previewMode != 0) {
+                            val html = shown.content
+                            val desktop = previewMode == 2
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(260.dp)
+                                    .clip(DuaGenAITheme.shapes.card)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                AndroidView(
+                                    factory = { context ->
+                                        WebView(context).apply {
+                                            settings.javaScriptEnabled = false
+                                            settings.allowFileAccess = false
+                                            settings.allowContentAccess = false
+                                        }
+                                    },
+                                    update = { webView ->
+                                        webView.settings.useWideViewPort = desktop
+                                        webView.settings.loadWithOverviewMode = desktop
+                                        webView.setInitialScale(if (desktop) 50 else 0)
+                                        webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                                    },
+                                    modifier = Modifier
+                                        .then(if (desktop) Modifier.fillMaxWidth() else Modifier.widthIn(max = 360.dp).fillMaxWidth())
+                                        .height(260.dp)
+                                        .testTag("artifact_webview"),
+                                )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 240.dp)
+                                    .clip(DuaGenAITheme.shapes.card)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(spacing.sm)
+                                    .testTag("artifact_content"),
+                            ) {
+                                SelectionContainer {
+                                    Text(
+                                        text = shown.content.ifBlank { stringResource(R.string.artifacts_content_empty) },
+                                        style = DuaGenAITextStyles.snippet.copy(
+                                            fontFamily = if (isHtmlContent) {
+                                                FontFamily.Monospace
+                                            } else {
+                                                DuaGenAITextStyles.snippet.fontFamily
+                                            },
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(spacing.sm))
-                    versions.forEach { version ->
+                    versions.forEachIndexed { idx, version ->
                         val showCd = stringResource(R.string.artifacts_show_version_cd, version.versionNum)
-                        Column(
-                            Modifier
+                        Row(
+                            modifier = Modifier
                                 .fillMaxWidth()
                                 .minTouchTarget()
                                 .clickable { shownVersionId = version.id }
                                 .semantics { contentDescription = showCd }
                                 .padding(vertical = spacing.xs),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = stringResource(R.string.artifacts_version_label, version.versionNum),
-                                style = DuaGenAITextStyles.rowTitle,
-                                color = if (version.id == shown.id) {
-                                    teamilyPalette().accentText
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                            )
-                            version.promptNote?.takeIf { it.isNotBlank() }?.let { note ->
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = stringResource(R.string.artifacts_instruction, note),
-                                    style = DuaGenAITextStyles.meta,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = stringResource(R.string.artifacts_version_label, version.versionNum),
+                                    style = DuaGenAITextStyles.rowTitle,
+                                    color = if (version.id == shown.id) {
+                                        teamilyPalette().accentText
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
                                 )
+                                version.promptNote?.takeIf { it.isNotBlank() }?.let { note ->
+                                    Text(
+                                        text = stringResource(R.string.artifacts_instruction, note),
+                                        style = DuaGenAITextStyles.meta,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            if (idx > 0) {
+                                TextButton(
+                                    onClick = {
+                                        if (isSubmitting) return@TextButton
+                                        isSubmitting = true
+                                        errorText = null
+                                        scope.launch {
+                                            try {
+                                                val restored = onRestoreVersion(version.id)
+                                                if (restored == null) {
+                                                    errorText = restoreFailedText
+                                                } else {
+                                                    shownVersionId = null
+                                                    isEditing = false
+                                                    versions = onFetchVersions()
+                                                }
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                errorText = e.message?.takeIf { it.isNotBlank() } ?: restoreFailedText
+                                            } finally {
+                                                isSubmitting = false
+                                            }
+                                        }
+                                    },
+                                    enabled = !isSubmitting,
+                                    modifier = Modifier.minTouchTarget().testTag("artifact_restore_${version.versionNum}"),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.artifacts_restore_version),
+                                        style = DuaGenAITextStyles.button,
+                                    )
+                                }
                             }
                         }
                     }

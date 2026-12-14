@@ -617,6 +617,8 @@ interface ConversationsDataSource : RemoteDataSource<ConversationItem> {
     suspend fun pinMessage(conversationId: String, messageId: String, pinned: Boolean): Boolean = false
     suspend fun deleteMessage(conversationId: String, messageId: String) {}
     suspend fun postConversationMessage(conversationId: String, content: String): SavedMessage? = null
+    suspend fun rename(id: String, title: String): ConversationItem = ConversationItem(id = id, title = title)
+    suspend fun clearMessages(conversationId: String) {}
 }
 
 class InMemoryConversationsDataSource(
@@ -700,6 +702,24 @@ class InMemoryConversationsDataSource(
         )
         messages.getOrPut(conversationId) { mutableListOf() }.add(msg)
         return msg
+    }
+
+    override suspend fun rename(id: String, title: String): ConversationItem {
+        val clean = title.trim()
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            val updated = items[index].copy(title = clean)
+            items[index] = updated
+            return updated
+        }
+        val created = ConversationItem(id = id, title = clean)
+        items.add(0, created)
+        return created
+    }
+
+    override suspend fun clearMessages(conversationId: String) {
+        messages.remove(conversationId)
+        pinnedMessageIds.remove(conversationId)
     }
 }
 
@@ -827,6 +847,28 @@ class RemoteConversationsDataSource(
                 parseSingleMessageObject(obj)
             }.getOrNull()
         }
+
+    override suspend fun rename(id: String, title: String): ConversationItem = withContext(Dispatchers.IO) {
+        val clean = title.trim()
+        val payload = JSONObject().put("title", clean).toString()
+        val body = client.requestOrThrow(
+            "PUT",
+            ApiConfig.url("/api/conversations/${encodePathSegment(id)}"),
+            body = payload,
+            label = "Rename conversation",
+        )
+        parseSingleConversation(body) ?: ConversationItem(id = id, title = clean)
+    }
+
+    override suspend fun clearMessages(conversationId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "DELETE",
+                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages"),
+                label = "Clear chat history",
+            )
+        }
+    }
 }
 
 fun parseConversations(body: String): List<ConversationItem> {
@@ -1022,6 +1064,21 @@ class ConversationsRepository(
     suspend fun fetchAgents(id: String): List<ConversationAgentItem> = conversationsSource.fetchAgents(id)
     suspend fun addAgent(id: String, agentId: String): ConversationAgentItem = conversationsSource.addAgent(id, agentId)
     suspend fun removeAgent(id: String, agentId: String) = conversationsSource.removeAgent(id, agentId)
+
+    /** Renames a conversation (`PUT /api/conversations/:id`) and updates the cached list row. */
+    suspend fun rename(id: String, title: String): ConversationItem {
+        val updated = conversationsSource.rename(id, title)
+        _state.update { current ->
+            val items = itemsOf(current) ?: return@update current
+            ConversationsUiState.Loaded(items.map { if (it.id == id) it.copy(title = updated.title) else it })
+        }
+        return updated
+    }
+
+    /** Clears all server messages for [conversationId] (`DELETE /api/conversations/:id/messages`). */
+    suspend fun clearMessages(conversationId: String) {
+        conversationsSource.clearMessages(conversationId)
+    }
 }
 
 /* ============================================================================
@@ -3007,6 +3064,29 @@ class RemoteGroupsDataSource(
                 "DELETE",
                 ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/members/${encodePathSegment(userId)}"),
                 label = "Remove member",
+            )
+        }
+    }
+
+    /** `PUT /api/conversations/:id`: renames the group title (owner-only). */
+    suspend fun rename(conversationId: String, title: String): ConversationItem = withContext(Dispatchers.IO) {
+        val clean = title.trim()
+        val body = client.requestOrThrow(
+            "PUT",
+            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}"),
+            body = JSONObject().put("title", clean).toString(),
+            label = "Rename group",
+        )
+        parseSingleConversation(body) ?: ConversationItem(id = conversationId, title = clean, agentId = FRIEND_GROUP_AGENT_ID)
+    }
+
+    /** `DELETE /api/conversations/:id`: owner disbands the group and its messages. */
+    suspend fun disband(conversationId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "DELETE",
+                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}"),
+                label = "Disband group",
             )
         }
     }

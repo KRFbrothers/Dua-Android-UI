@@ -13,6 +13,7 @@ import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.GroupMembers
 import ai.duagenai.design.data.GroupMessage
 import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.RemoteInvitesDataSource
 import ai.duagenai.design.data.SharedArtifact
 import ai.duagenai.design.data.SharedArtifactView
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -414,6 +415,7 @@ fun FriendGroupScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var draft by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var currentTitle by rememberSaveable(conversationId) { mutableStateOf(title) }
     var showMembers by rememberSaveable { mutableStateOf(false) }
     // In-window panes, not dialogs: the group's shared artifacts, and one opened.
     var showShared by rememberSaveable { mutableStateOf(false) }
@@ -470,7 +472,7 @@ fun FriendGroupScreen(
     Scaffold(
         topBar = {
             DuaSubScreenTopBar(
-                title = title,
+                title = currentTitle,
                 onBack = ::back,
                 backContentDescription = stringResource(R.string.friend_groups_back),
                 action = {
@@ -614,6 +616,8 @@ fun FriendGroupScreen(
             circle = circle,
             me = me,
             nameOf = ::nameOf,
+            currentTitle = currentTitle,
+            onRenamed = { updated -> currentTitle = updated },
             onChanged = { scope.launch { reload() } },
             onLeft = {
                 showMembers = false
@@ -625,8 +629,8 @@ fun FriendGroupScreen(
 }
 
 /**
- * Who is in the group. The owner can add anyone from the friend circle and
- * remove members; a member can leave.
+ * Who is in the group. The owner can rename, invite, add/remove members,
+ * or disband; a member can leave.
  */
 @Composable
 internal fun GroupMembersDialog(
@@ -639,18 +643,26 @@ internal fun GroupMembersDialog(
     onChanged: () -> Unit,
     onLeft: () -> Unit,
     onDismiss: () -> Unit,
+    currentTitle: String = "",
+    onRenamed: (String) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var statusNotice by remember { mutableStateOf<String?>(null) }
+    var titleDraft by rememberSaveable(conversationId, currentTitle) { mutableStateOf(currentTitle) }
+    var confirmDisband by remember { mutableStateOf(false) }
     val noConnection = stringResource(R.string.sign_in_no_connection)
+    val inviteClipLabel = stringResource(R.string.friend_group_invite_external)
     val isOwner = members != null && me != null && members.ownerId == me
     val inGroup = members?.let { setOf(it.ownerId) + it.memberIds }.orEmpty()
 
     fun launchCall(action: suspend () -> Unit) {
         busy = true
         error = null
+        statusNotice = null
         scope.launch {
             try {
                 action()
@@ -677,6 +689,40 @@ internal fun GroupMembersDialog(
                 if (members == null) {
                     CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
                 } else {
+                    if (isOwner) {
+                        Text(
+                            text = stringResource(R.string.friend_group_rename),
+                            style = DuaGenAITextStyles.eyebrow,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        ) {
+                            DuaTextField(
+                                value = titleDraft,
+                                onValueChange = { titleDraft = it.take(200) },
+                                modifier = Modifier.weight(1f).testTag("friend_group_rename_field"),
+                                placeholder = { Text(stringResource(R.string.friend_group_rename_hint)) },
+                                singleLine = true,
+                            )
+                            TextButton(
+                                enabled = !busy && titleDraft.trim().isNotEmpty() && titleDraft.trim() != currentTitle.trim(),
+                                onClick = {
+                                    val clean = titleDraft.trim()
+                                    launchCall {
+                                        val updated = dataSource.rename(conversationId, clean)
+                                        onRenamed(updated.title)
+                                        onChanged()
+                                    }
+                                },
+                                modifier = Modifier.minTouchTarget().testTag("friend_group_rename_save"),
+                            ) {
+                                Text(stringResource(R.string.friend_group_save_name))
+                            }
+                        }
+                    }
                     MemberRow(name = nameOf(members.ownerId), badge = stringResource(R.string.friend_group_owner_badge))
                     members.memberIds.forEach { userId ->
                         MemberRow(name = nameOf(userId)) {
@@ -712,6 +758,29 @@ internal fun GroupMembersDialog(
                             }
                         }
                     }
+                    if (isOwner) {
+                        val inviteCopiedTemplate = stringResource(R.string.friend_group_invite_created)
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            enabled = !busy,
+                            onClick = {
+                                launchCall {
+                                    val created = RemoteInvitesDataSource().create()
+                                    context.getSystemService(android.content.ClipboardManager::class.java)
+                                        ?.setPrimaryClip(android.content.ClipData.newPlainText(inviteClipLabel, created.code))
+                                    statusNotice = String.format(inviteCopiedTemplate, created.code)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("friend_group_invite_external"),
+                        ) { Text(stringResource(R.string.friend_group_invite_external)) }
+
+                        DuaButton(
+                            variant = DuaButtonVariant.Destructive,
+                            enabled = !busy,
+                            onClick = { confirmDisband = true },
+                            modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("friend_group_disband"),
+                        ) { Text(stringResource(R.string.friend_group_disband)) }
+                    }
                     if (!isOwner && me != null) {
                         DuaButton(
                             enabled = !busy,
@@ -721,10 +790,11 @@ internal fun GroupMembersDialog(
                                     onLeft()
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().testTag("friend_group_leave"),
+                            modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("friend_group_leave"),
                         ) { Text(stringResource(R.string.friend_group_leave)) }
                     }
                 }
+                statusNotice?.let { Text(it, style = DuaGenAITextStyles.meta, color = teamilyPalette().accentText) }
                 error?.let { Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -732,6 +802,33 @@ internal fun GroupMembersDialog(
             DuaButton(onClick = onDismiss) { Text(stringResource(R.string.friend_circle_done)) }
         },
     )
+
+    if (confirmDisband) {
+        DuaAlertDialog(
+            onDismissRequest = { confirmDisband = false },
+            title = { Text(stringResource(R.string.friend_group_disband_confirm_title)) },
+            text = { Text(stringResource(R.string.friend_group_disband_confirm_body)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    enabled = !busy,
+                    onClick = {
+                        confirmDisband = false
+                        launchCall {
+                            dataSource.disband(conversationId)
+                            onLeft()
+                        }
+                    },
+                    modifier = Modifier.testTag("friend_group_disband_confirm"),
+                ) { Text(stringResource(R.string.friend_group_disband)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDisband = false }, modifier = Modifier.minTouchTarget()) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
