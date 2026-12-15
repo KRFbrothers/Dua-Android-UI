@@ -473,15 +473,17 @@ fun QuickActionSheetContent(
                 }
 
                 // 4-column icon-above-label grid (48.dp+ hit area per tile). Website makes
-                // one private page (DuaFeatures.websiteTile, on by default). Slides,
-                // spreadsheet, music and 3D model have no real maker yet, so they stay
-                // hidden (DuaFeatures.demoCreateTiles, owner decision 14 Dec 2026).
+                // one private page (DuaFeatures.websiteTile, on by default) and Slides makes
+                // one private deck (DuaFeatures.slidesTile, on by default). Spreadsheet,
+                // music and 3D model have no real maker yet, so they stay hidden
+                // (DuaFeatures.demoCreateTiles, owner decision 14 Dec 2026).
                 val demo = DuaFeatures.demoCreateTiles
                 val website = DuaFeatures.websiteTile
+                val slides = DuaFeatures.slidesTile
                 val createTiles = listOfNotNull(
                     CreateTileSpec(Icons.Outlined.Public, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { website },
                     CreateTileSpec(Icons.Outlined.Description, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
-                    CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { demo },
+                    CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { slides },
                     CreateTileSpec(Icons.Outlined.TableChart, R.string.quick_actions_spreadsheet, TeamilyMarks.tileSheet, "spreadsheet").takeIf { demo },
                     CreateTileSpec(Icons.Outlined.Image, R.string.quick_actions_image, TeamilyMarks.tileImage, "image"),
                     CreateTileSpec(Icons.Outlined.PhotoCamera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video", isPro = true),

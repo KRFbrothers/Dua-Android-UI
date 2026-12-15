@@ -1083,11 +1083,6 @@ class ArtifactsRepository(
         val instruction = prompt.trim()
         if (instruction.isEmpty()) return WriteResult.Failure("Topic likho.")
         if (instruction.length > 5000) return WriteResult.Failure("Topic 5000 characters se chhota rakho.")
-        if (itemsOf(_state.value) == null) load(showLoading = false)
-        if (itemsOf(_state.value) == null) {
-            val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
-            return WriteResult.Failure(message)
-        }
         val title = instruction
             .lineSequence()
             .map { it.trim() }
@@ -1095,11 +1090,50 @@ class ArtifactsRepository(
             ?.take(200)
             ?: "Website"
         val id = "web" + java.util.UUID.randomUUID().toString().replace("-", "")
+        return saveCardThenWrite(id, title, "Website", "website", instruction, notWritten)
+    }
+
+    /**
+     * Saves a Slides card, then writes version 1 (one HTML deck) from [prompt].
+     *
+     * Same path as [createWebsite]: the card is created first, and a failed
+     * write deletes it so Space does not keep an empty deck. [notWritten] is
+     * the sentence shown when the deck comes back empty. The deck is private;
+     * nothing is published.
+     */
+    suspend fun createSlides(prompt: String, notWritten: String): WriteResult {
+        val instruction = prompt.trim()
+        if (instruction.isEmpty()) return WriteResult.Failure("Topic likho.")
+        if (instruction.length > 5000) return WriteResult.Failure("Topic 5000 characters se chhota rakho.")
+        val title = instruction
+            .lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() }
+            ?.take(200)
+            ?: "Slides"
+        val id = "sld" + java.util.UUID.randomUUID().toString().replace("-", "")
+        return saveCardThenWrite(id, title, "Slides", "slides", instruction, notWritten)
+    }
+
+    /** The card-first write that [createWebsite] and [createSlides] share. */
+    private suspend fun saveCardThenWrite(
+        id: String,
+        title: String,
+        type: String,
+        kind: String,
+        instruction: String,
+        notWritten: String,
+    ): WriteResult {
+        if (itemsOf(_state.value) == null) load(showLoading = false)
+        if (itemsOf(_state.value) == null) {
+            val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
+            return WriteResult.Failure(message)
+        }
         val added = add(ArtifactItem(
             id = id,
             title = title,
-            type = "Website",
-            kind = "website",
+            type = type,
+            kind = kind,
             timestamp = "Today",
             sizeBytes = 0L,
         ))

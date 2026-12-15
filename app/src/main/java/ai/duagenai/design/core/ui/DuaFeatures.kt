@@ -89,24 +89,36 @@ object DuaFeatures {
     var websiteTile: Boolean = true
         private set
 
+    /** The Slides create tile. It makes one private slide deck. On by default. */
+    var slidesTile: Boolean = true
+        private set
+
     /** Shows every hidden part, so tests written for those screens keep testing them. */
     @VisibleForTesting
     fun showAllForTests() {
         setAll(true)
         websiteTile = true
+        slidesTile = true
     }
 
-    /** Back to the app's defaults. Hidden flags go off. The Website tile stays on. */
+    /** Back to the app's defaults. Hidden flags go off. The Website and Slides tiles stay on. */
     @VisibleForTesting
     fun resetForTests() {
         setAll(false)
         websiteTile = true
+        slidesTile = true
     }
 
     /** Hides or shows only the Website tile. [resetForTests] turns it back on. */
     @VisibleForTesting
     fun setWebsiteTileForTests(shown: Boolean) {
         websiteTile = shown
+    }
+
+    /** Hides or shows only the Slides tile. [resetForTests] turns it back on. */
+    @VisibleForTesting
+    fun setSlidesTileForTests(shown: Boolean) {
+        slidesTile = shown
     }
 
     private fun setAll(shown: Boolean) {

@@ -2216,6 +2216,12 @@ internal fun CreateKindScreen(
                     stringResource(R.string.create_website_step_look),
                     stringResource(R.string.create_website_step_space),
                 )
+            } else if (kind == "slides") {
+                listOf(
+                    stringResource(R.string.create_slides_step_topic),
+                    stringResource(R.string.create_slides_step_look),
+                    stringResource(R.string.create_slides_step_space),
+                )
             } else {
                 tile.steps
             }
@@ -2226,11 +2232,15 @@ internal fun CreateKindScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            if ((kind == "document" || kind == "website") && onBanao != null) {
+            if ((kind == "document" || kind == "website" || kind == "slides") && onBanao != null) {
                 if (!signedIn) {
                     Text(
                         text = stringResource(
-                            if (kind == "website") R.string.create_website_sign_in else R.string.create_document_sign_in,
+                            when (kind) {
+                                "website" -> R.string.create_website_sign_in
+                                "slides" -> R.string.create_slides_sign_in
+                                else -> R.string.create_document_sign_in
+                            },
                         ),
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
