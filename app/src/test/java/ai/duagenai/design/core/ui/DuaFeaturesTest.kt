@@ -1,7 +1,7 @@
 package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.feature.agents.AgentsTab
-import ai.duagenai.design.feature.agents.visibleAgentsTabs
+import ai.duagenai.design.feature.agents.ui.AgentsTab
+import ai.duagenai.design.feature.agents.ui.visibleAgentsTabs
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

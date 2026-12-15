@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.agents
+package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.AgentItem

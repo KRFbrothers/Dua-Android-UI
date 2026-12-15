@@ -311,7 +311,7 @@ claim("1", "TabViewModelSupport.kt exists under feature/", () =>
 claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiState with collectAsStateWithLifecycle", () => {
   const files = [
     "app/src/main/java/ai/duagenai/design/feature/home/HomeRoute.kt",
-    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsRoute.kt",
   ];
@@ -346,7 +346,7 @@ claim("1", "AppContainer registers the four tab ViewModels", () => {
 claim("1", "tab ViewModels bind the current repository instead of holding a stale one", () => {
   const files = [
     "app/src/main/java/ai/duagenai/design/feature/home/HomeViewModel.kt",
-    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsViewModel.kt",
   ];

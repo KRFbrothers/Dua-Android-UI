@@ -10,7 +10,7 @@ import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.canCreateTeamAgents
 import ai.duagenai.design.feature.agentcatalog.ui.AgentCatalogScreen
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
-import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.newMadeAgentId
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator

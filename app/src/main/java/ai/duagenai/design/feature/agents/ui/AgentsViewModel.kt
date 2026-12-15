@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.agents
+package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository

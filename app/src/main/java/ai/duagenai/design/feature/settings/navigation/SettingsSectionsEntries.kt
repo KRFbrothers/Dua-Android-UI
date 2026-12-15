@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.settings.navigation
 
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.linesOf
 import ai.duagenai.design.feature.settings.ui.AppearanceRoute
 import ai.duagenai.design.feature.settings.ui.NotificationsRoute

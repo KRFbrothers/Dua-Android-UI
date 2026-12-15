@@ -82,7 +82,7 @@ object DuaFeatures {
     /**
      * The Agent Teams sub-tab on the Agents screen and the catalog's Teams chip. On since the
      * team templates were seeded (15 Dec 2026). Off hides both again;
-     * [ai.duagenai.design.feature.agents.AgentsTab.Teams] and the Teams pane stay.
+     * [ai.duagenai.design.feature.agents.ui.AgentsTab.Teams] and the Teams pane stay.
      */
     var agentTeamsTab: Boolean = true
         private set

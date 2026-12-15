@@ -1,12 +1,10 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.feature.agents.AutomationsSegment
-import ai.duagenai.design.feature.agents.triggerMatches
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +33,6 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.WorkflowExecutionItem
-import ai.duagenai.design.feature.agents.AutomationsNotice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +70,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
+import ai.duagenai.design.screens.ListErrorState
+import ai.duagenai.design.screens.ListLoadingState
 
 /** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
 data class AgentAutomationsUi(

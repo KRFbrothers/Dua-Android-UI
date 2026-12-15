@@ -41,7 +41,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.screens.AgentsScreen
+import ai.duagenai.design.feature.agents.ui.AgentsScreen
 
 /** The agent catalog screen against an in-memory catalog: list, filter, preview and Chat. */
 @RunWith(AndroidJUnit4::class)

@@ -1,9 +1,6 @@
-package ai.duagenai.design.feature.agents
+package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.screens.AgentAutomationsUi
-import ai.duagenai.design.screens.AgentsScreen
-import ai.duagenai.design.screens.MyAutomationsUi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

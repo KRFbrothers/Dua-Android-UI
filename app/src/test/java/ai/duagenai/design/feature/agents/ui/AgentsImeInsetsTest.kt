@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.agents.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

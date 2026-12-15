@@ -8,15 +8,13 @@ import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteBriefDataSource
 import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.feature.agents.AgentsRoute
-import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.HomeRoute
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeTab
 import androidx.compose.runtime.Composable
@@ -26,7 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -109,35 +106,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onSignIn = openSignIn,
             onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
             onNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup()) },
-        )
-    }
-
-    entry<DuaNavKey.Agents> {
-        AgentsRoute(
-            viewModel = agentsViewModel,
-            onSignIn = openSignIn,
-            onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
-            bottomBar = tabDock,
-            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
-            onBrowseCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) },
-            catalogRepository = agentsRepository,
-            onOpenCatalogChat = { chatId, title ->
-                scope.launch { conversationsRepository.refresh() }
-                navigator.openChat(chatId, title)
-            },
-            onScheduleNavigate = { navigator.navigate(DuaNavKey.Schedule) },
-            teamsPane = { query, padding ->
-                AgentTeamsPane(
-                    repository = agentsRepository,
-                    query = query,
-                    contentPadding = padding,
-                    onOpenChat = { chatId, title ->
-                        scope.launch { conversationsRepository.refresh() }
-                        navigator.openChat(chatId, title)
-                    },
-                )
-            },
         )
     }
 

@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.me.navigation
 
-import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.ProfileListScreen
 import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.feature.me.ui.profileArtifactRows

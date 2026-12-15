@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.agents.ui
 
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -15,9 +15,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
-import ai.duagenai.design.feature.agents.AgentsTab
-import ai.duagenai.design.feature.agents.AgentsRoute
-import ai.duagenai.design.feature.agents.AgentsViewModel
 import androidx.compose.material3.Text
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -50,6 +47,7 @@ import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.feature.schedule.ui.ScheduleLoad
 import ai.duagenai.design.feature.schedule.ui.DuaScheduleScreen
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
+import ai.duagenai.design.screens.FilterTabs
 
 /**
  * The one-line agent create flow and the schedules pane. Both open in the same window (no dialogs),

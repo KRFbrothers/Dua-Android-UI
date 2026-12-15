@@ -22,7 +22,7 @@ import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.feature.agents.AgentsViewModel
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.home.HomeViewModel
@@ -100,6 +100,7 @@ import ai.duagenai.design.feature.login.navigation.loginEntries
 import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
 import ai.duagenai.design.feature.memory.navigation.memoryEntries
 import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
+import ai.duagenai.design.feature.agents.navigation.agentsEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -379,6 +380,15 @@ fun DuaGenAINavHost(
                                 conversationsRepository = conversationsRepository,
                                 accountDataSource = accountDataSource,
                                 transcriptStore = transcriptStore,
+                            )
+                            agentsEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                openSignIn = openSignIn,
+                                tabDock = tabDock,
+                                agentsViewModel = agentsViewModel,
+                                agentsRepository = agentsRepository,
+                                conversationsRepository = conversationsRepository,
                             )
                             artifactsEntries(
                                 navigator = navigator,

@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AGENT_KIND_PERSONAL
@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
+import ai.duagenai.design.screens.AgentKindBadge
 
 /** Team agents (backend `kind` and `editable`): parsing, the owner check, the badge and the create switch. */
 @RunWith(AndroidJUnit4::class)
