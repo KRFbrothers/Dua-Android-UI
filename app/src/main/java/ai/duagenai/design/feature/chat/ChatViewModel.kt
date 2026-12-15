@@ -68,8 +68,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.ArrayList
 
-/** How long the typing indicator shows before Agent's offline reply lands. */
-
 /**
  * Which thread a [ChatViewModel] serves. Fixed for the ViewModel's life except
  * the fields [ChatViewModel.updateArgs] refreshes.
