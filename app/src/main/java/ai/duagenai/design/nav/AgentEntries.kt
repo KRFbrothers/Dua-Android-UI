@@ -3,6 +3,7 @@ package ai.duagenai.design.nav
 import ai.duagenai.design.duaavatar.agentShapeKey
 import ai.duagenai.design.duaavatar.parseProfileLook
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.duaavatar.AgentSilhouette
 import ai.duagenai.design.duaavatar.AgentSwatch
@@ -161,7 +162,13 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                     agentsViewModel.selectTab(AgentsTab.Automations)
                     navigator.navigateToTab(HomeTab.Managed)
                 },
-                onOpenDiscover = { navigator.navigateToTab(HomeTab.Discover) },
+                onOpenDiscover = {
+                    if (DuaFeatures.discoverTab) {
+                        navigator.navigateToTab(HomeTab.Discover)
+                    } else {
+                        navigator.navigate(DuaNavKey.AgentCatalog)
+                    }
+                },
                 mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
                 skillsRepository = skillsRepository,
                 onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },

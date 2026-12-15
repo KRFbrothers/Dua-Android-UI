@@ -35,6 +35,7 @@ import ai.duagenai.design.screens.DuaTaskAction
 import ai.duagenai.design.screens.DuaTasksRoute
 import ai.duagenai.design.screens.MakeTemplates
 import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.screens.AgentCatalogScreen
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.CreateKindScreen
 import ai.duagenai.design.screens.DUA_AI_TITLE
@@ -171,21 +172,36 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Discover> {
-        val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val artifactsLoad = artifactsState.loadState
-        DiscoverScreen(
-            bottomBar = tabDock,
-            artifacts = (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts,
-            artifactsError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
-            onRetryArtifacts = artifactsViewModel::retry,
-            catalogRepository = agentsRepository,
-            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
-            onNewChat = { navigator.openNewDuaChat() },
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
-            onFetchVersions = artifactsViewModel::fetchVersions,
-            onRevise = artifactsViewModel::reviseArtifact,
-            onFetchFileUrl = artifactsViewModel::fileUrl,
-        )
+        // The key stays registered so a saved back stack still resolves.
+        // While Discover is hidden, that restore shows the catalog, not a blank page.
+        if (!DuaFeatures.discoverTab) {
+            AgentCatalogScreen(
+                repository = agentsRepository,
+                onBack = navigator::popBack,
+                onOpenChat = { chatId, title ->
+                    scope.launch { conversationsRepository.refresh() }
+                    navigator.replaceTop(DuaNavKey.Chat(chatId, title))
+                },
+                loadCircle = { groupsDataSource.circle() },
+                loadAccountId = { groupsDataSource.accountId() },
+            )
+        } else {
+            val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+            val artifactsLoad = artifactsState.loadState
+            DiscoverScreen(
+                bottomBar = tabDock,
+                artifacts = (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts,
+                artifactsError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
+                onRetryArtifacts = artifactsViewModel::retry,
+                catalogRepository = agentsRepository,
+                onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+                onNewChat = { navigator.openNewDuaChat() },
+                onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
+                onFetchVersions = artifactsViewModel::fetchVersions,
+                onRevise = artifactsViewModel::reviseArtifact,
+                onFetchFileUrl = artifactsViewModel::fileUrl,
+            )
+        }
     }
 
     entry<DuaNavKey.Memory> {

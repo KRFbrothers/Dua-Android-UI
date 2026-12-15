@@ -203,8 +203,8 @@ import java.util.TimeZone
  *        tapping it opens the Dua AI thread
  *      • canvas rows with no card boxes: "Pinned · 1" → Dua AI ✓, a thin
  *        divider, then "Chats · N"; both section headers collapse
- *      • bottom: floating 5-tab capsule dock (Chats · Agents · Discover ·
- *        Memory · Artifacts) drawn over the list, as in the reference.
+ *      • bottom: floating capsule dock drawn over the list, as in the reference.
+ *        Discover is omitted while `DuaFeatures.discoverTab` is false.
  *
  *  Everything visual comes from the kit's own tokens — the green palette, Lato,
  *  the 20dp card radius, the 4dp spacing grid. The mockups' purple (#7C3AED) and
@@ -421,8 +421,9 @@ fun HomeScreen(
                  * Top bar: sidebar menu circle · settings gear circle.
                  * Sheet: date + greeting, Morning brief card, Jump back in grid
                  * (Tasks, Schedule, Make, Code, Computers), Today schedule card,
-                 * Dua AI suggests (Make) card, with the floating 5-tab dock
-                 * overlaid at the bottom. */
+                 * Dua AI suggests (Make) card, with the floating dock
+                 * overlaid at the bottom. Discover is omitted while
+                 * `DuaFeatures.discoverTab` is false. */
                 DuaHomeTopBar(
                     onOpenDrawer = onOpenDrawer,
                     onOpenSettings = onOpenSettings,
@@ -656,7 +657,8 @@ private fun DuaSidebarMenuGlyph(tint: Color, modifier: Modifier = Modifier) {
  *  Header (avatar · badge + "Dua Gen AI" · plus) → filter + Search pill →
  *  ONE filled hero card (Dua AI) → canvas rows with no card boxes
  *  (Pinned · N → Dua AI ✓ + pinned chats, divider, Chats · N → listed chats) →
- *  floating 5-tab dock drawn OVER the list, so the last row sits under it.
+ *  floating dock drawn OVER the list, so the last row sits under it.
+ *  Discover is omitted while `DuaFeatures.discoverTab` is false.
  * ==========================================================================*/
 
 /** Official pinned agent identity (Dua AI). Copy in UI reads from `strings.xml`. */
@@ -2189,11 +2191,14 @@ private fun AgentHomeHeaderBlock(
 /**
  * The floating bottom dock: a detached capsule (16dp side margin) on
  * `surfaceContainerLow` with a 1dp `outline` rim and no shadow, as in the
- * Dua Warm LabeledBottomBar. Five tabs; the active one sits in a `navTabFill`
- * block with a 1dp outline, every tab uses `onSurface`.
+ * Dua Warm LabeledBottomBar. Draws every [HomeTab] except Discover while
+ * [DuaFeatures.discoverTab] is false, so the default dock is Dua, Chats,
+ * Agents and Space. The active tab sits in a `navTabFill` block with a 1dp
+ * outline, every tab uses `onSurface`.
  *
- * Internal so the nav host can hand the SAME dock to the four tab screens
- * (Agents, Discover, Memory, Artifacts) through their `bottomBar` slot.
+ * Internal so the nav host can hand the SAME dock to the tab screens
+ * (Agents, Discover when the flag is on, Memory, Artifacts) through their
+ * `bottomBar` slot.
  */
 @Composable
 internal fun HomeBottomNav(
@@ -2226,12 +2231,14 @@ internal fun HomeBottomNav(
     ) {
         val haptics = rememberDuaHaptics()
         Row(
-            // `selectableGroup()` makes the five tabs one tab list for TalkBack
-            // (the HTML preview's role="tablist").
+            // `selectableGroup()` makes the tabs that are showing one tab list
+            // for TalkBack (the HTML preview's role="tablist"). Discover is
+            // left out while the flag is off, so the list is four tabs.
             modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HomeTab.entries.forEach { tab ->
+                if (tab == HomeTab.Discover && !DuaFeatures.discoverTab) return@forEach
                 val active = tab == selected
                 val tabLabel = stringResource(tab.labelRes)
                 val spaceCd = if (hasUnreadSpace) {

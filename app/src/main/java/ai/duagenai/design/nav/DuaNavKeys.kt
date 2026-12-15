@@ -1,5 +1,6 @@
 package ai.duagenai.design.nav
 
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeMode
@@ -213,7 +214,10 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
                 return
             }
             HomeTab.Managed -> DuaNavKey.Agents
-            HomeTab.Discover -> DuaNavKey.Discover
+            // Discover stays a tab in the enum. While the flag is off the dock
+            // hides it, and any caller still lands on the agent catalog.
+            HomeTab.Discover ->
+                if (DuaFeatures.discoverTab) DuaNavKey.Discover else DuaNavKey.AgentCatalog
             HomeTab.Space -> DuaNavKey.Artifacts
         }
         if (backStack.lastOrNull() == target) return

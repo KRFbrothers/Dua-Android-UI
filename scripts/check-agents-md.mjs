@@ -979,6 +979,37 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // Claims that cannot be checked mechanically, listed so they are not forgotten
 // ---------------------------------------------------------------------------
 
+claim("6.19", "discoverTab defaults to false and the dock can hide Discover", () => {
+  const features = read("app/src/main/java/ai/duagenai/design/core/ui/DuaFeatures.kt");
+  const setAllStart = features.indexOf("private fun setAll");
+  const setAll = setAllStart >= 0 ? features.slice(setAllStart) : "";
+  const bodyEnd = setAll.indexOf("\n    }");
+  const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
+  const home = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const nav = read("app/src/main/java/ai/duagenai/design/nav/DuaNavKeys.kt");
+  const mainTabs = read("app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt");
+  const chat = read("app/src/main/java/ai/duagenai/design/nav/AgentEntries.kt");
+  const agents = read("AGENTS.md");
+  const ok = features.includes("var discoverTab: Boolean = false")
+    && body.includes("discoverTab = shown")
+    && !body.includes("websiteTile")
+    && home.includes("DuaFeatures.discoverTab")
+    && home.includes("HomeTab.Discover")
+    && nav.includes("DuaFeatures.discoverTab")
+    && nav.includes("DuaNavKey.AgentCatalog")
+    && mainTabs.includes("entry<DuaNavKey.Discover>")
+    && mainTabs.includes("DiscoverScreen")
+    && mainTabs.includes("AgentCatalogScreen")
+    && exists("app/src/main/java/ai/duagenai/design/screens/DiscoverScreen.kt")
+    && chat.includes("DuaNavKey.AgentCatalog")
+    && agents.includes("`DuaFeatures.discoverTab` defaults to `false`");
+  return {
+    ok,
+    expected: "discoverTab false, inside setAll, dock and nav honor it, DiscoverScreen and its entry stay",
+    actual: ok ? "holds" : "discover tab flag, dock, or nav entry drifted",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/ui/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

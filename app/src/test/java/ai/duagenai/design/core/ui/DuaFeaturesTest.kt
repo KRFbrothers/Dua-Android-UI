@@ -43,6 +43,7 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.mcpToggle)
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
+        assertFalse(DuaFeatures.discoverTab)
         assertTrue(DuaFeatures.websiteTile)
     }
 
@@ -85,10 +86,12 @@ class DuaFeaturesTest {
         )
         assertTrue(DuaFeatures.briefRows)
         assertTrue(DuaFeatures.homeSuggests)
+        assertTrue(DuaFeatures.discoverTab)
         DuaFeatures.resetForTests()
         assertFalse(DuaFeatures.friends)
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
+        assertFalse(DuaFeatures.discoverTab)
         assertTrue(DuaFeatures.websiteTile)
         assertFalse(DuaFeatures.demoCreateTiles)
     }
