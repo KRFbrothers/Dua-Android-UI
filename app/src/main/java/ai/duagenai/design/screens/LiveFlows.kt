@@ -482,7 +482,6 @@ internal fun createTile(key: String): CreateTile =
 @Composable
 internal fun ProfileListScreen(
     title: String,
-    kicker: String,
     rows: List<ProfileListRow>,
     onBack: () -> Unit,
     onOpenRow: (ProfileListRow) -> Unit,
@@ -510,21 +509,11 @@ internal fun ProfileListScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = LocalDuaGenAISpacing.current.xxl),
+                contentPadding = PaddingValues(
+                    top = LocalDuaGenAISpacing.current.sm,
+                    bottom = LocalDuaGenAISpacing.current.xxl,
+                ),
             ) {
-                item {
-                    Text(
-                        text = stringResource(R.string.flow_section_count, kicker, rows.size),
-                        style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(
-                            start = LocalDuaGenAISpacing.current.gutter,
-                            end = LocalDuaGenAISpacing.current.gutter,
-                            top = LocalDuaGenAISpacing.current.md,
-                            bottom = LocalDuaGenAISpacing.current.sm,
-                        ),
-                    )
-                }
                 items(rows, key = { it.id }) { row ->
                     SettingsRow(
                         title = row.title,
@@ -2687,7 +2676,6 @@ private fun <T> List<T>.moved(from: Int, to: Int): List<T> {
 private fun ProfileListLight() = DuaGenAITheme(darkTheme = false) {
     ProfileListScreen(
         title = "Chats",
-        kicker = "CHATS",
         rows = profileChatRows(),
         onBack = {},
         onOpenRow = {},
@@ -2699,7 +2687,6 @@ private fun ProfileListLight() = DuaGenAITheme(darkTheme = false) {
 private fun ProfileListDark() = DuaGenAITheme(darkTheme = true) {
     ProfileListScreen(
         title = "Chats",
-        kicker = "CHATS",
         rows = profileChatRows(),
         onBack = {},
         onOpenRow = {},

@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -72,7 +74,11 @@ import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaCollapsingHeaderState
+import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
+import ai.duagenai.design.core.ui.DuaCollapsingTopBar
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
 
 /** The two Discover sub-tabs. */
 enum class DiscoverTab { Following, Feeds }
@@ -130,14 +136,16 @@ fun DiscoverScreen(
         bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
+        val headerState = rememberDuaCollapsingHeaderState()
+        LaunchedEffect(tab) { headerState.reset() }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner),
         ) {
             // Layered look (canvas `Discover`): the top bar sits on the base
-            // layer; the Following / Feeds tabs, the category chips and the
-            // feed sit in a rounded sheet.
+            // layer; the large "Discover" title collapses into it as the
+            // rounded sheet scrolls up.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -146,6 +154,7 @@ fun DiscoverScreen(
             ) {
                 Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
                     DiscoverTopBar(
+                        headerState = headerState,
                         filterOpen = categoriesOpen || filter != ArtifactFilter.All,
                         onToggleFilter = { categoriesOpen = !categoriesOpen },
                         onOpenSearch = onOpenSearch,
@@ -154,11 +163,23 @@ fun DiscoverScreen(
                 }
             }
 
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                DuaCollapsingLargeTitle(
+                    title = stringResource(R.string.discover_screen_title),
+                    state = headerState,
+                    modifier = Modifier.widthIn(max = MaxContentWidth),
+                )
+            }
+
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(palette.bgCanvas, TeamilyShapes.sheetTop),
+                    .background(palette.bgCanvas, TeamilyShapes.sheetTop)
+                    .nestedScroll(headerState.nestedScrollConnection),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(
@@ -273,42 +294,32 @@ fun DiscoverScreen(
 }
 
 /**
- * Canvas `Discover` top bar on the base layer: filter circle, title, the
- * search circle (opens the global search) and the green `+` (a new chat).
+ * Canvas `Discover` top bar on the base layer: filter circle, search circle
+ * (opens global search) and green `+` (a new chat). The "Discover" title sits
+ * below this bar at rest and moves into it as the sheet scrolls up.
  */
 @Composable
 private fun DiscoverTopBar(
+    headerState: DuaCollapsingHeaderState,
     filterOpen: Boolean,
     onToggleFilter: () -> Unit,
     onOpenSearch: () -> Unit,
     onNewChat: () -> Unit,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.md, bottom = spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    DuaCollapsingTopBar(
+        title = stringResource(R.string.discover_screen_title),
+        state = headerState,
+        leftActions = {
+            DuaIconButton(
+                onClick = onToggleFilter,
+                contentDescription = stringResource(R.string.discover_filter_cd),
+                selected = filterOpen,
+            ) {
+                FilterBarsGlyph()
+            }
+        },
     ) {
-        DuaIconButton(
-            onClick = onToggleFilter,
-            contentDescription = stringResource(R.string.discover_filter_cd),
-            selected = filterOpen,
-        ) {
-            FilterBarsGlyph()
-        }
-        Text(
-            text = stringResource(R.string.discover_screen_title),
-            style = DuaGenAITextStyles.screenTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
         DuaIconButton(
             onClick = onOpenSearch,
             contentDescription = stringResource(R.string.agents_search_cd),

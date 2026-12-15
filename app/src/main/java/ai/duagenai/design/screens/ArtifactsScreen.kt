@@ -89,6 +89,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -127,6 +128,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -170,6 +172,9 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
+import ai.duagenai.design.core.ui.DuaCollapsingTopBar
+import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.
@@ -542,63 +547,41 @@ fun ArtifactsScreen(
         bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
-        Column(
+        SpaceShell(
+            pane = ArtifactPane.Artifact,
+            onSelectPane = onSelectPane,
+            onNew = onNew,
+            onOpenNotifications = onOpenNotifications,
+            onUploadClick = if (onUploadFile != null && !uiState.isUploading) {
+                { uploadLauncher.launch(arrayOf("*/*")) }
+            } else null,
+            isUploading = uiState.isUploading,
+            query = query,
+            onQueryChange = onQueryChange,
+            searchHint = stringResource(R.string.artifacts_search_hint),
+            filterActive = uiState.activeFilterCount > 0,
+            filterCount = uiState.activeFilterCount,
+            memoryUnreadCount = memoryUnreadCount,
+            onOpenFilter = { sheetOpen = true },
+            filterCd = stringResource(R.string.filter),
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            viewToggle = {
+                DuaSegmentedControl(
+                    segments = listOf(
+                        DuaSegment(label = stringResource(R.string.artifacts_view_list), icon = Icons.AutoMirrored.Filled.ViewList),
+                        DuaSegment(label = stringResource(R.string.artifacts_view_grid), icon = Icons.Filled.GridView),
+                    ),
+                    selectedIndex = viewMode.ordinal,
+                    onSelect = { onViewModeChange(ArtifactViewMode.entries[it]) },
+                    role = Role.RadioButton,
+                )
+            },
         ) {
-            // The approved Space header: title, bell and +, the Artifact | Memory
-            // control, then search, filter and the list / grid toggle.
-            SpaceHeader(
-                pane = ArtifactPane.Artifact,
-                onSelectPane = onSelectPane,
-                onNew = onNew,
-                onOpenNotifications = onOpenNotifications,
-                onUploadClick = if (onUploadFile != null && !uiState.isUploading) {
-                    { uploadLauncher.launch(arrayOf("*/*")) }
-                } else null,
-                isUploading = uiState.isUploading,
-                query = query,
-                onQueryChange = onQueryChange,
-                searchHint = stringResource(R.string.artifacts_search_hint),
-                filterActive = uiState.activeFilterCount > 0,
-                filterCount = uiState.activeFilterCount,
-                memoryUnreadCount = memoryUnreadCount,
-                onOpenFilter = { sheetOpen = true },
-                filterCd = stringResource(R.string.filter),
-                viewToggle = {
-                    DuaSegmentedControl(
-                        segments = listOf(
-                            DuaSegment(label = stringResource(R.string.artifacts_view_list), icon = Icons.AutoMirrored.Filled.ViewList),
-                            DuaSegment(label = stringResource(R.string.artifacts_view_grid), icon = Icons.Filled.GridView),
-                        ),
-                        selectedIndex = viewMode.ordinal,
-                        onSelect = { onViewModeChange(ArtifactViewMode.entries[it]) },
-                        role = Role.RadioButton,
-                    )
-                },
-            )
-            Column(
-                modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                // Pull-to-refresh. The box wraps the whole content area, so the
-                // gesture works over the list AND over the empty / error /
-                // no-match states (each of which is scrollable — see
-                // [ScrollableCentered]). `isRefreshing` drives the M3 indicator;
-                // the content underneath is never replaced by a spinner, so the
-                // list stays visible while a refresh runs.
-                PullToRefreshBox(
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    when (val s = state) {
+            when (val s = state) {
                         is ArtifactsUiState.Loading -> {
                             ArtifactsLoading(modifier = Modifier.fillMaxSize())
                         }
@@ -783,8 +766,6 @@ fun ArtifactsScreen(
                     }
                 }
             }
-        }
-    }
 
     // The filter sheet. Applying is immediate (a chip tap updates `filter`,
     // which recomputes the visible list) and Clear resets it.
@@ -937,7 +918,7 @@ internal fun readBoundedUploadBytes(
 }
 
 @Composable
-internal fun SpaceHeader(
+internal fun SpaceShell(
     pane: ArtifactPane,
     onSelectPane: (ArtifactPane) -> Unit,
     onNew: () -> Unit,
@@ -948,6 +929,9 @@ internal fun SpaceHeader(
     onOpenFilter: () -> Unit,
     filterCd: String,
     viewToggle: @Composable () -> Unit,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenNotifications: (() -> Unit)? = null,
     onUploadClick: (() -> Unit)? = null,
     isUploading: Boolean = false,
@@ -955,11 +939,18 @@ internal fun SpaceHeader(
     filterCount: Int = 0,
     /** Unread memories on the Memory cell; 0 keeps the plain label. */
     memoryUnreadCount: Int = 0,
+    subHeaderExtra: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    Column(Modifier.fillMaxWidth()) {
+    val headerState = rememberDuaCollapsingHeaderState()
+    LaunchedEffect(pane) { headerState.reset() }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -967,68 +958,111 @@ internal fun SpaceHeader(
                 .statusBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                ListScreenHeader(
-                    title = stringResource(R.string.space_screen_title),
-                    addCd = stringResource(R.string.space_new_cd),
-                    onAdd = onNew,
-                ) {
-                    if (onUploadClick != null) {
-                        val uploadCd = stringResource(R.string.artifacts_upload_cd)
-                        DuaIconButton(
-                            onClick = onUploadClick,
-                            contentDescription = uploadCd,
-                            modifier = Modifier.testTag("space_upload_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CloudUpload,
-                                contentDescription = null,
-                                modifier = Modifier.size(sizes.iconBase),
-                            )
-                        }
-                        Spacer(Modifier.width(spacing.smd))
-                    }
-                    if (onOpenNotifications != null) {
-                        val bellCd = stringResource(R.string.space_notifications_cd)
-                        DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = null,
-                                modifier = Modifier.size(sizes.iconBase),
-                            )
-                        }
-                        Spacer(Modifier.width(spacing.smd))
+            DuaCollapsingTopBar(
+                title = stringResource(R.string.space_screen_title),
+                state = headerState,
+                modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxWidth(),
+            ) {
+                if (onUploadClick != null) {
+                    val uploadCd = stringResource(R.string.artifacts_upload_cd)
+                    DuaIconButton(
+                        onClick = onUploadClick,
+                        contentDescription = uploadCd,
+                        modifier = Modifier.testTag("space_upload_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CloudUpload,
+                            contentDescription = null,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
                     }
                 }
-                if (isUploading) {
-                    val uploadingCd = stringResource(R.string.artifacts_uploading)
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.lg, vertical = spacing.xxs)
-                            .semantics { contentDescription = uploadingCd },
+                if (onOpenNotifications != null) {
+                    val bellCd = stringResource(R.string.space_notifications_cd)
+                    DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = null,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    }
+                }
+                DuaIconButton(
+                    onClick = onNew,
+                    contentDescription = stringResource(R.string.space_new_cd),
+                    primary = true,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(sizes.iconLg),
                     )
                 }
-                ArtifactPaneToggle(
-                    selected = pane,
-                    onSelect = onSelectPane,
-                    memoryUnreadCount = memoryUnreadCount,
-                    modifier = Modifier.padding(horizontal = spacing.lg),
-                )
-                ListSearchRow(
-                    query = query,
-                    onQueryChange = onQueryChange,
-                    placeholder = searchHint,
-                    showFilter = true,
-                    filterOpen = filterActive,
-                    onToggleFilter = onOpenFilter,
-                    filterCd = filterCd,
-                    filterCount = filterCount,
-                    trailing = viewToggle,
-                )
             }
         }
-        DuaDivider()
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.listHeader),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
+                        DuaCollapsingLargeTitle(
+                            title = stringResource(R.string.space_screen_title),
+                            state = headerState,
+                        )
+                        if (isUploading) {
+                            val uploadingCd = stringResource(R.string.artifacts_uploading)
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = spacing.lg, vertical = spacing.xxs)
+                                    .semantics { contentDescription = uploadingCd },
+                            )
+                        }
+                        ArtifactPaneToggle(
+                            selected = pane,
+                            onSelect = onSelectPane,
+                            memoryUnreadCount = memoryUnreadCount,
+                            modifier = Modifier.padding(horizontal = spacing.lg),
+                        )
+                        ListSearchRow(
+                            query = query,
+                            onQueryChange = onQueryChange,
+                            placeholder = searchHint,
+                            showFilter = true,
+                            filterOpen = filterActive,
+                            onToggleFilter = onOpenFilter,
+                            filterCd = filterCd,
+                            filterCount = filterCount,
+                            trailing = viewToggle,
+                        )
+                    }
+                    DuaDivider()
+                }
+                subHeaderExtra()
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .nestedScroll(headerState.nestedScrollConnection),
+                ) {
+                    content()
+                }
+            }
+        }
     }
 }
 

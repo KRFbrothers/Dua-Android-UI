@@ -104,7 +104,6 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
@@ -480,63 +479,45 @@ fun HomeScreen(
                     ),
                 )
                 // The hero card and the list live in the rounded sheet (canvas `Chats`).
-                Column(
+                Box(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .background(palette.bgCanvas, TeamilyShapes.sheetTop),
                 ) {
-                    // Dua AI hero card is FIXED: remains pinned at top during scroll
-                    DuaAiHeroCard(
-                        onClick = onOpenDuaAiChat,
-                        // Teamily's pinned card is wider than the rows above it:
-                        // 8dp from each screen edge, ~20dp under the search pill,
-                        // with the Chats header right under it.
-                        modifier = Modifier.padding(
-                            start = spacing.smd,
-                            end = spacing.smd,
-                            top = spacing.s12,
-                            bottom = spacing.xxs,
-                        ),
-                    )
-                    Box(
+                    PullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxSize()
+                            .testTag("home_pull_to_refresh"),
                     ) {
-                        PullToRefreshBox(
-                            isRefreshing = isRefreshing,
-                            onRefresh = onRefresh,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("home_pull_to_refresh"),
-                        ) {
-                            AgentHomeList(
-                                conversationsState = effectiveConversationsState,
-                                filteredConversations = displayedConversations,
-                                hasActiveFilter = hasActiveFilter,
-                                activeQuery = activeQuery,
-                                activeFilter = activeFilter,
-                                onClearFilter = {
-                                    updateQuery("")
-                                    updateFilter(HomeFilter.All)
-                                },
-                                onOpenListedChat = onOpenListedChat,
-                                onTogglePinConversation = onTogglePinConversation,
-                                onRequestDeleteConversation = { item -> pendingDeleteId = item.id },
-                                onStartChat = onNewChat,
-                                onRetry = onRetryConversations,
-                                onSignIn = onSignIn,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                        HomeBottomNav(
-                            selected = HomeTab.Chats,
-                            onSelect = onSelectTab,
-                            hasUnreadSpace = hasUnreadSpace,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                        AgentHomeList(
+                            onOpenDuaAiChat = onOpenDuaAiChat,
+                            conversationsState = effectiveConversationsState,
+                            filteredConversations = displayedConversations,
+                            hasActiveFilter = hasActiveFilter,
+                            activeQuery = activeQuery,
+                            activeFilter = activeFilter,
+                            onClearFilter = {
+                                updateQuery("")
+                                updateFilter(HomeFilter.All)
+                            },
+                            onOpenListedChat = onOpenListedChat,
+                            onTogglePinConversation = onTogglePinConversation,
+                            onRequestDeleteConversation = { item -> pendingDeleteId = item.id },
+                            onStartChat = onNewChat,
+                            onRetry = onRetryConversations,
+                            onSignIn = onSignIn,
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
+                    HomeBottomNav(
+                        selected = HomeTab.Chats,
+                        onSelect = onSelectTab,
+                        hasUnreadSpace = hasUnreadSpace,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
                 }
             }
         }
@@ -1900,13 +1881,14 @@ private fun SectionHeader(
 }
 
 /**
- * Agent home's scrolling body: Pinned section (only the user's real pinned
- * chats, hidden when there are none) and Chats section, matching the exact Teamily AI mobile app hierarchy.
- * The Dua AI hero card remains fixed at the top during scroll.
+ * Agent home's scrolling body: Dua AI hero card, Pinned section (only the user's
+ * real pinned chats, hidden when there are none) and Chats section. The hero
+ * card scrolls with the list when the user scrolls up.
  */
 @Composable
 private fun AgentHomeList(
     modifier: Modifier = Modifier,
+    onOpenDuaAiChat: () -> Unit = {},
     conversationsState: ConversationsUiState = ConversationsUiState.Loaded(emptyList()),
     filteredConversations: List<ConversationItem> = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty(),
     hasActiveFilter: Boolean = false,
@@ -1929,34 +1911,51 @@ private fun AgentHomeList(
     val conversations = filteredConversations
     val pinnedChats = remember(conversations) { conversations.filter { it.pinned } }
     val regularChats = remember(conversations) { conversations.filterNot { it.pinned } }
+    val heroModifier = Modifier.padding(
+        start = spacing.smd,
+        end = spacing.smd,
+        top = spacing.s12,
+        bottom = spacing.xxs,
+    )
 
     if (conversationsState is ConversationsUiState.Loading) {
-        ListLoadingState(
-            contentDescription = stringResource(R.string.conversations_loading_cd),
-            modifier = modifier.fillMaxSize(),
-            testTag = "home_conversations_loading",
-        )
+        Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            DuaAiHeroCard(onClick = onOpenDuaAiChat, modifier = heroModifier)
+            ListLoadingState(
+                contentDescription = stringResource(R.string.conversations_loading_cd),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                testTag = "home_conversations_loading",
+            )
+        }
         return
     }
     if (conversationsState is ConversationsUiState.Error) {
-        ListErrorState(
-            message = conversationsState.message,
-            onRetry = onRetry,
-            retryable = conversationsState.retryable,
-            onSignIn = onSignIn,
-            retryContentDescription = stringResource(R.string.conversations_retry_cd),
-            signInContentDescription = stringResource(R.string.conversations_sign_in_cd),
-            modifier = modifier.fillMaxSize(),
-            testTag = "home_conversations_error",
-        )
+        Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            DuaAiHeroCard(onClick = onOpenDuaAiChat, modifier = heroModifier)
+            ListErrorState(
+                message = conversationsState.message,
+                onRetry = onRetry,
+                retryable = conversationsState.retryable,
+                onSignIn = onSignIn,
+                retryContentDescription = stringResource(R.string.conversations_retry_cd),
+                signInContentDescription = stringResource(R.string.conversations_sign_in_cd),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                testTag = "home_conversations_error",
+            )
+        }
         return
     }
 
     if (conversations.isEmpty()) {
-        // Nothing to scroll. The empty copy sits under the Chats header with
-        // one section gap. Centring it in the leftover height left a large
-        // blank under the header and parked the message above the dock.
-        Column(modifier = modifier.fillMaxWidth()) {
+        // Nothing to scroll past the empty message, though the whole sheet
+        // scrolls cleanly for pull-to-refresh and clear of the dock.
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = spacing.s112),
+        ) {
+            DuaAiHeroCard(onClick = onOpenDuaAiChat, modifier = heroModifier)
             AgentHomeHeaderBlock(
                 pinnedExpanded = pinnedExpanded,
                 chatsExpanded = chatsExpanded,
@@ -1998,9 +1997,12 @@ private fun AgentHomeList(
             state = listState,
             cacheWindow = cacheWindow,
             modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(top = spacing.xxs, bottom = spacing.s112),
+            contentPadding = PaddingValues(bottom = spacing.s112),
         ) {
-            item {
+            item(key = "home_hero_card") {
+                DuaAiHeroCard(onClick = onOpenDuaAiChat, modifier = heroModifier)
+            }
+            item(key = "home_section_headers") {
                 AgentHomeHeaderBlock(
                     pinnedExpanded = pinnedExpanded,
                     chatsExpanded = chatsExpanded,
@@ -2430,45 +2432,6 @@ private fun TabGlyph(
                     lineTo(21f * u, 16.5f * u)
                 }
                 drawPath(low, color = tint, style = stroke)
-            }
-        }
-    }
-}
-
-/**
- * A list screen's header row: the [title] on the left, optional [actions]
- * (the Space bell), and the green `+` [DuaIconButton], the same button as the
- * Chats header (the Agents screen / "Space"). Used by Agents and Space. Without
- * [onAdd] the `+` is left out (Discover keeps it in its search row).
- */
-@Composable
-internal fun ListScreenHeader(
-    title: String,
-    addCd: String? = null,
-    onAdd: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = spacing.lg, end = spacing.s12, top = spacing.smd, bottom = spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = DuaGenAITextStyles.screenTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
-        actions()
-        if (onAdd != null && addCd != null) {
-            DuaIconButton(onClick = onAdd, contentDescription = addCd, primary = true) {
-                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }
         }
     }

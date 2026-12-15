@@ -351,11 +351,6 @@ fun SettingsScreen(
                             }
                         }
 
-                        Text(
-                            text = stringResource(R.string.settings_section_account),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -440,11 +435,6 @@ fun SettingsScreen(
                             }
                         }
 
-                        Text(
-                            text = stringResource(R.string.settings_section_about),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = segmentedShape(SegmentedItemPosition.Single),
@@ -1545,13 +1535,6 @@ fun AppearanceScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             item {
-                Text(
-                    text = stringResource(R.string.appearance_section_theme),
-                    style = DuaGenAITextStyles.eyebrow,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = DuaGenAITheme.shapes.card,
@@ -1696,13 +1679,6 @@ fun NotificationsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            item {
-                Text(
-                    text = stringResource(R.string.notifications_section_alerts),
-                    style = DuaGenAITextStyles.eyebrow,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),

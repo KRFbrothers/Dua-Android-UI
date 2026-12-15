@@ -445,4 +445,32 @@ class HomeScreenTest {
         compose.onNodeWithText("brief failed").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
     }
+
+    @Test
+    fun `Chats home hero card scrolls up with the conversation list`() {
+        val many = (1..20).map { idx ->
+            ConversationItem(
+                id = "c-$idx",
+                title = "Conversation $idx",
+                agentId = "writer-agent",
+                lastMessagePreview = "Preview $idx",
+            )
+        }
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversationsState = ConversationsUiState.Loaded(many),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        val initialTop = compose.onNodeWithTag("home_hero_card").fetchSemanticsNode().boundsInRoot.top
+        compose.onNodeWithTag("home_pull_to_refresh").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+
+        val nodesAfter = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("home_hero_card")).fetchSemanticsNodes()
+        assertTrue(nodesAfter.isEmpty() || nodesAfter.first().boundsInRoot.top < initialTop)
+    }
 }
