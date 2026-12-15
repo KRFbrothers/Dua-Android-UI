@@ -1,11 +1,10 @@
-package ai.duagenai.design.feature.artifacts
+package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.screens.ArtifactPane
-import ai.duagenai.design.screens.ArtifactsScreen
+import ai.duagenai.design.core.model.ArtifactPane
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult

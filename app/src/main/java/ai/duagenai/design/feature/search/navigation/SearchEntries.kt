@@ -7,7 +7,7 @@ import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.search.ui.SearchCommand
 import ai.duagenai.design.feature.search.ui.SearchKind

@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature
+package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ApiConfig
@@ -10,11 +10,6 @@ import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
-import ai.duagenai.design.screens.ArtifactFilter
-import ai.duagenai.design.screens.ArtifactSourceFilter
-import ai.duagenai.design.screens.readBoundedUploadBytes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

@@ -10,8 +10,7 @@ import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
 import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ArtifactsRoute
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.HomeRoute
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
@@ -139,20 +138,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
                     },
                 )
             },
-        )
-    }
-
-    entry<DuaNavKey.Artifacts> {
-        val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
-        ArtifactsRoute(
-            viewModel = artifactsViewModel,
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
-            bottomBar = tabDock,
-            onNew = { navigator.openNewDuaChat() },
-            onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
-            onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
-            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
-            memoryUnreadCount = memoryState.unreadCount,
         )
     }
 

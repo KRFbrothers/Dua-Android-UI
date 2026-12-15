@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.data.ArtifactItem
 import android.webkit.WebView
@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.feature.search.ui.matches
+import ai.duagenai.design.screens.matches
 
 /** The Space viewer shows a Slides deck like a Website: as a page, with JavaScript off. */
 @RunWith(AndroidJUnit4::class)

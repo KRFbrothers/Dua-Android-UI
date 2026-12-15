@@ -89,7 +89,7 @@ import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.parseMessages
-import ai.duagenai.design.screens.ArtifactsScreen
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsScreen
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.feature.memory.ui.MemoryScreen

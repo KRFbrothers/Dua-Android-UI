@@ -19,7 +19,7 @@ import ai.duagenai.design.data.isNewDuaChatId
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel

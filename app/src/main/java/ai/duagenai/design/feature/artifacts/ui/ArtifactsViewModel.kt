@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.artifacts
+package ai.duagenai.design.feature.artifacts.ui
 
 import kotlinx.coroutines.CancellationException
 
@@ -14,10 +14,7 @@ import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.artifactTypeAndKindFromMime
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
-import ai.duagenai.design.screens.ArtifactFilter
-import ai.duagenai.design.screens.ArtifactPane
-import ai.duagenai.design.screens.ArtifactSourceFilter
-import ai.duagenai.design.screens.ArtifactViewMode
+import ai.duagenai.design.core.model.ArtifactPane
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

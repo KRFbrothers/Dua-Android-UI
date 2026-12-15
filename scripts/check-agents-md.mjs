@@ -313,7 +313,7 @@ claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiSta
     "app/src/main/java/ai/duagenai/design/feature/home/HomeRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/agents/AgentsRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryRoute.kt",
-    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsRoute.kt",
   ];
   const missing = files.filter((f) => !read(f).includes("collectAsStateWithLifecycle()"));
   return {
@@ -348,7 +348,7 @@ claim("1", "tab ViewModels bind the current repository instead of holding a stal
     "app/src/main/java/ai/duagenai/design/feature/home/HomeViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/agents/AgentsViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryViewModel.kt",
-    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsViewModel.kt",
   ];
   const missing = files.filter((f) => !read(f).includes("fun bind"));
   return {
@@ -1033,7 +1033,7 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   const bodyEnd = setAll.indexOf("\n    }");
   const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
   const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
-  const viewer = read("app/src/main/java/ai/duagenai/design/screens/ArtifactsScreen.kt");
+  const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
   const agents = read("AGENTS.md");
   const ok = features.includes("var websiteTile: Boolean = true")
     && body.includes("demoCreateTiles = shown")

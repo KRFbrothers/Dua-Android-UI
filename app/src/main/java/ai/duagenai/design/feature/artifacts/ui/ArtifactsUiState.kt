@@ -1,13 +1,9 @@
-package ai.duagenai.design.feature.artifacts
+package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.PagingState
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
-import ai.duagenai.design.screens.ArtifactFilter
-import ai.duagenai.design.screens.ArtifactPane
-import ai.duagenai.design.screens.ArtifactSourceFilter
-import ai.duagenai.design.screens.ArtifactViewMode
-import ai.duagenai.design.screens.matchesArtifactQuery
+import ai.duagenai.design.core.model.ArtifactPane
 import androidx.compose.runtime.Immutable
 
 /**

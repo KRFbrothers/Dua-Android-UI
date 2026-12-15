@@ -132,11 +132,11 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.feature.search.ui.matches
-import ai.duagenai.design.screens.ArtifactPane
-import ai.duagenai.design.screens.SpaceListSkeleton
-import ai.duagenai.design.screens.SpaceOwnerOnlyState
-import ai.duagenai.design.screens.SpacePagingFooter
-import ai.duagenai.design.screens.SpaceShell
+import ai.duagenai.design.core.model.ArtifactPane
+import ai.duagenai.design.core.ui.SpaceListSkeleton
+import ai.duagenai.design.core.ui.SpaceOwnerOnlyState
+import ai.duagenai.design.core.ui.SpacePagingFooter
+import ai.duagenai.design.core.ui.SpaceShell
 import ai.duagenai.design.screens.matches
 import ai.duagenai.design.screens.sampleMemories
 

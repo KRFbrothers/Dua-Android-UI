@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import ai.duagenai.design.data.SpaceSaveEvents
 import ai.duagenai.design.data.SpaceSavedEvent
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.chat.ChatViewModel
 import ai.duagenai.design.feature.home.HomeViewModel

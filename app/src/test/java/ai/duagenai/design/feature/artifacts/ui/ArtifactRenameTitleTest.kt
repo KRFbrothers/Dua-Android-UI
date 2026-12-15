@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.artifacts.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
