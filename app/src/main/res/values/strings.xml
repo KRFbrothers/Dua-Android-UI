@@ -582,11 +582,6 @@
     <string name="profile_name_sync_failed">Name saved on this phone. It will sync to your account after the next save.</string>
     <string name="artifacts_open_file">Open file</string>
     <string name="artifacts_open_file_failed">The file could not be opened. Retry.</string>
-    <string name="artifact_comments_title">Comments (%1$d)</string>
-    <string name="artifact_comments_empty">No comments yet.</string>
-    <string name="artifact_comment_placeholder">Add a comment</string>
-    <string name="artifact_comment_send">Post comment</string>
-    <string name="artifact_comment_delete">Delete comment</string>
     <!-- Memory detail dialog actions -->
     <string name="memory_action_open_source">Open source</string>
     <string name="memory_action_copy_text">Copy text</string>
