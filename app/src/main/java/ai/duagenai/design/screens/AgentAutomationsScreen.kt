@@ -70,6 +70,9 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 /** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
 data class AgentAutomationsUi(
@@ -476,9 +479,9 @@ private fun MyAutomationRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                trigger.lastRunAt?.let { lastRun ->
+                trigger.lastRunAt?.let(::formatLastRunAt)?.let { lastRun ->
                     Text(
-                        text = stringResource(R.string.automations_last_run, lastRun.take(16).replace('T', ' ')),
+                        text = stringResource(R.string.automations_last_run, lastRun),
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -488,6 +491,19 @@ private fun MyAutomationRow(
             }
         }
     }
+}
+
+/**
+ * A schedule's last run (a server timestamptz such as `2026-12-14T15:55:00+00:00`) in the phone's
+ * time zone, e.g. "14 Dec, 9:25 PM". Null when it is not an ISO timestamp, so no raw value shows.
+ * SimpleDateFormat, like [formatChatTime], because java.time needs API 26 and minSdk is 24.
+ */
+internal fun formatLastRunAt(raw: String, zone: TimeZone = TimeZone.getDefault()): String? {
+    // SimpleDateFormat (minSdk 24) cannot read microseconds, so drop the fraction.
+    val iso = raw.trim().replace(Regex("\\.\\d+"), "")
+    val at = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(iso) }.getOrNull()
+        ?: return null
+    return SimpleDateFormat("d MMM, h:mm a", Locale.US).apply { timeZone = zone }.format(at)
 }
 
 /** One starter template: glyph on `templateIconFill`, title and prompt. Tap starts a schedule with it. */

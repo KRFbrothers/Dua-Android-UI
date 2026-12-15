@@ -9,6 +9,7 @@ import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.WorkflowExecutionItem
 import ai.duagenai.design.feature.agents.AgentsSort
 import ai.duagenai.design.feature.agents.AgentsTab
+import ai.duagenai.design.feature.agents.visibleAgentsTabs
 import ai.duagenai.design.data.AgentsUiState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
@@ -180,7 +181,9 @@ fun AgentsScreen(
     var localTab by rememberSaveable { mutableStateOf(AgentsTab.Agents) }
     var localSort by rememberSaveable { mutableStateOf(AgentsSort.Newest) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
-    val selectedTabState = selectedTab ?: localTab
+    val agentsTabs = visibleAgentsTabs()
+    // A hidden tab (Agent Teams while its flag is off) shows Agents instead.
+    val selectedTabState = (selectedTab ?: localTab).takeIf { it in agentsTabs } ?: AgentsTab.Agents
     val selectTab: (AgentsTab) -> Unit = onSelectTab ?: { localTab = it }
     val queryState = query.orEmpty()
     val sortState = sort ?: localSort
@@ -308,13 +311,17 @@ fun AgentsScreen(
                                 .padding(top = spacing.s12),
                         ) {
                             FilterTabs(
-                                labels = listOf(
-                                    stringResource(R.string.agents_tab_agents),
-                                    stringResource(R.string.agents_tab_teams),
-                                    stringResource(R.string.agents_tab_automations),
-                                ),
-                                selectedIndex = AgentsTab.entries.indexOf(selectedTabState),
-                                onSelect = { selectTab(AgentsTab.entries[it]) },
+                                labels = agentsTabs.map { tab ->
+                                    stringResource(
+                                        when (tab) {
+                                            AgentsTab.Agents -> R.string.agents_tab_agents
+                                            AgentsTab.Teams -> R.string.agents_tab_teams
+                                            AgentsTab.Automations -> R.string.agents_tab_automations
+                                        },
+                                    )
+                                },
+                                selectedIndex = agentsTabs.indexOf(selectedTabState),
+                                onSelect = { selectTab(agentsTabs[it]) },
                             )
                         }
 

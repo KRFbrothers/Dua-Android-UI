@@ -89,6 +89,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -2450,7 +2451,8 @@ private fun TabGlyph(
 /**
  * The filter tabs of the Agents, Discover and Me headers (Dua Warm `dw-filters`):
  * the selected label sits on a `surface-muted` 10dp highlight, the rest stay
- * `onSurfaceVariant`. With [fillWidth] the tabs split the row into equal columns.
+ * `onSurfaceVariant`. With [fillWidth] the tabs split the row into equal columns;
+ * without it the row scrolls sideways when the labels are wider than the screen.
  */
 @Composable
 internal fun FilterTabs(
@@ -2463,9 +2465,13 @@ internal fun FilterTabs(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
+    val scrollState = rememberScrollState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // Without equal columns the row scrolls sideways when the labels do not fit,
+            // so a label is never cut ("Automati"). fillWidth rows keep their columns.
+            .then(if (fillWidth) Modifier else Modifier.horizontalScroll(scrollState))
             .padding(horizontal = spacing.lg)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(spacing.s14),
