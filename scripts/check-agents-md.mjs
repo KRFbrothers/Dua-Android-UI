@@ -962,7 +962,8 @@ claim("9", "RECORD_AUDIO is declared in the manifest", () =>
 );
 claim("9", "RECORD_AUDIO is requested at runtime from Kotlin", () => {
   const hook = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
-  const screen = read("app/src/main/java/ai/duagenai/design/screens/ChatScreen.kt");
+  // VoiceLiveScreen moved out of ChatScreen.kt into feature/voice/ui/VoiceLiveScreen.kt.
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/voice/ui/VoiceLiveScreen.kt");
   const ok =
     hook.includes("Manifest.permission.RECORD_AUDIO") &&
     hook.includes("ActivityResultContracts.RequestPermission()") &&
@@ -970,7 +971,7 @@ claim("9", "RECORD_AUDIO is requested at runtime from Kotlin", () => {
     screen.includes("RequestAudioPermissionOnOpen(");
   return {
     ok,
-    expected: "NotificationPermission.kt requests RECORD_AUDIO and ChatScreen.kt wires VoiceLiveScreen",
+    expected: "NotificationPermission.kt requests RECORD_AUDIO and VoiceLiveScreen.kt wires the mic permission",
     actual: ok ? "present" : "missing",
   };
 });
