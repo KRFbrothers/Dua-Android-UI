@@ -29,10 +29,6 @@ object DuaFeatures {
     var soonRows: Boolean = false
         private set
 
-    /** Meeting notes (always one sample meeting): agent workspace tile and Memory "My Meetings". */
-    var meetings: Boolean = false
-        private set
-
     /** Create tiles that never generate anything: slides, spreadsheet, music, 3D model. */
     var demoCreateTiles: Boolean = false
         private set
@@ -190,7 +186,6 @@ object DuaFeatures {
         code = shown
         computers = shown
         soonRows = shown
-        meetings = shown
         demoCreateTiles = shown
         agentMailApiSites = shown
         demoConnectors = shown

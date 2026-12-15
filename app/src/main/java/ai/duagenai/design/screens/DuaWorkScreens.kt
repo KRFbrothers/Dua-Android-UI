@@ -1478,7 +1478,7 @@ private fun ConversationRow(
 // 07  Agent workspace
 // ---------------------------------------------------------------------------
 
-enum class AgentWorkspaceDestination { Overview, Channels, LiveSites, Mail, Artifacts, AgentApi, MeetingNotes, NextActions }
+enum class AgentWorkspaceDestination { Overview, Channels, LiveSites, Mail, Artifacts, AgentApi, NextActions }
 
 /**
  * SVG 07 — Agent workspace matching official Teamily AI app parity.
@@ -1677,8 +1677,6 @@ fun DuaAgentWorkspaceScreen(
                 Triple("layers", stringResource(R.string.agent_artifacts_title), AgentWorkspaceDestination.Artifacts),
                 Triple("api", stringResource(R.string.agent_api_title), AgentWorkspaceDestination.AgentApi)
                     .takeIf { DuaFeatures.agentMailApiSites },
-                Triple("book", stringResource(R.string.meeting_notes_title), AgentWorkspaceDestination.MeetingNotes)
-                    .takeIf { DuaFeatures.meetings },
                 Triple("check", stringResource(R.string.next_actions_title), AgentWorkspaceDestination.NextActions),
             )
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
