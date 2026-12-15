@@ -1,10 +1,10 @@
 package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.HttpStatusException
-import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState

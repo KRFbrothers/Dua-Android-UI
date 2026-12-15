@@ -7,10 +7,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
 
 /* ============================================================================
  *  Live Voice: the dua-api session contract and the Gemini Live wire format

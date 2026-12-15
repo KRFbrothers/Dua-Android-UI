@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.data.RemoteWorkflowsDataSource

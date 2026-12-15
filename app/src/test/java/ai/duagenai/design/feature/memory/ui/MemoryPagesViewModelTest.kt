@@ -7,7 +7,7 @@ import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

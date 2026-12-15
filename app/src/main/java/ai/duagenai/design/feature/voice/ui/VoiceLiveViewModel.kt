@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.voice.ui
 
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.feature.voice.data.GeminiLiveEvent
 import ai.duagenai.design.feature.voice.data.GeminiLiveProtocol
 import ai.duagenai.design.core.network.LiveSocket

@@ -12,9 +12,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.data.TokenStore
 
 /**

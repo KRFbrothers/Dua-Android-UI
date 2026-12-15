@@ -16,12 +16,12 @@ import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryListQuery
 import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.core.model.MemoryVersion
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpStatusException
-import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.RetryPolicy
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.RetryPolicy
 import ai.duagenai.design.data.TokenStore
 
 /**

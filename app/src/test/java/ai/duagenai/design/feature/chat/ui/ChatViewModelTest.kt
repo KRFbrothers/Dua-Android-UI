@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.data.AgentSuggestion
 import ai.duagenai.design.core.data.AgentActionResult
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
 import ai.duagenai.design.core.data.ChatDataSource

@@ -1,7 +1,7 @@
 package ai.duagenai.design.core.notifications
 
 import ai.duagenai.design.DuaGenAIApplication
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository

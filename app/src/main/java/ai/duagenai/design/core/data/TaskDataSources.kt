@@ -9,12 +9,12 @@ import org.json.JSONObject
 import ai.duagenai.design.core.model.LatestMorningBrief
 import ai.duagenai.design.core.model.MorningBriefStatus
 import ai.duagenai.design.core.model.WorkflowExecutionItem
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.encodePathSegment
-import ai.duagenai.design.data.unwrapList
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.unwrapList
 
 /**
  * Reads `GET /api/tasks` (`{ "tasks": [ task ] }`, newest 30 by update time) into Tasks screen rows.

@@ -23,6 +23,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.TokenProvider
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.UrlConnectionTransport
+import ai.duagenai.design.core.network.ApiConfig
 
 /* ============================================================================
  *  The session — where the bearer token actually comes from

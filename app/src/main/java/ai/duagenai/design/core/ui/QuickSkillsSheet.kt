@@ -3,7 +3,7 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.SkillItem

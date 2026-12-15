@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.model.McpDiscoveryResult
-import ai.duagenai.design.data.TokenProvider
+import ai.duagenai.design.core.network.TokenProvider
 
 /**
  * MCP tool discovery asks the server, and reports what it actually said.

@@ -9,13 +9,13 @@ import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.ParsedSkillMarkdown
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.encodePathSegment
-import ai.duagenai.design.data.unwrapList
+import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.unwrapList
 
 sealed interface SkillsUiState {
     object Loading : SkillsUiState

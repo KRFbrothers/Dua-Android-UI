@@ -6,7 +6,7 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.model.AgentInstructionItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.model.ConversationItem

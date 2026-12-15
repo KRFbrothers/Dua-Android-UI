@@ -11,7 +11,7 @@ import ai.duagenai.design.core.model.AgentCatalogPage
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.AgentsDataSource
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.performTextReplacement

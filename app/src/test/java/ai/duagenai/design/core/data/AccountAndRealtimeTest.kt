@@ -17,10 +17,10 @@ import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.network.RealtimeScheduler
 import ai.duagenai.design.core.network.SupabaseRealtimeClient
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.data.TokenStore
 
 /**

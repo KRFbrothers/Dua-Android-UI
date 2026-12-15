@@ -11,13 +11,13 @@ import ai.duagenai.design.core.model.AccountProfile
 import ai.duagenai.design.core.model.AccountSessionSnapshot
 import ai.duagenai.design.core.model.BackendConfig
 import ai.duagenai.design.core.model.RealtimeConfig
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.encodePathSegment
-import ai.duagenai.design.data.unwrapList
+import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.unwrapList
 
 fun parseAccountProfile(obj: JSONObject): AccountProfile {
     val rawTags = obj.optJSONArray("tags")

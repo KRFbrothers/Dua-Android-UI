@@ -8,7 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.core.network.ApiConfig
 
 /* ============================================================================
  *  Asking the backends whether they are actually up

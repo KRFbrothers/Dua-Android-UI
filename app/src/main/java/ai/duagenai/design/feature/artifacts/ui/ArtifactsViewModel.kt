@@ -399,7 +399,7 @@ class ArtifactsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = (e as? ai.duagenai.design.data.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+                val msg = (e as? ai.duagenai.design.core.network.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
                     ?: failureMessage
                 _events.send(ArtifactsUiEvent.ShowSnackbar(msg, longDuration = true))
             } finally {

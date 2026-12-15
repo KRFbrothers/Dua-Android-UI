@@ -19,13 +19,13 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import org.json.JSONArray
 import org.json.JSONObject
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.UrlConnectionTransport
+import ai.duagenai.design.core.network.UrlConnectionTransport
 
 /* ============================================================================
  *  ChatTranscriptStore — where a thread's messages LIVE.

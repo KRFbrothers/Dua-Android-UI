@@ -16,13 +16,13 @@ import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.TeamTemplateAgent
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.encodePathSegment
-import ai.duagenai.design.data.unwrapList
+import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.unwrapList
 
 const val AGENT_KIND_PERSONAL = "personal"
 const val AGENT_KIND_TEAM = "team"

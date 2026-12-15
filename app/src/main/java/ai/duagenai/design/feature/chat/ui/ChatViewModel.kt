@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL

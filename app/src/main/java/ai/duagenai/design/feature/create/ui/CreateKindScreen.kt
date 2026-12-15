@@ -4,7 +4,7 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.imageAltText
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.ImageAltText
 import ai.duagenai.design.core.data.BuildApi
 import ai.duagenai.design.core.model.BuildPullRequest

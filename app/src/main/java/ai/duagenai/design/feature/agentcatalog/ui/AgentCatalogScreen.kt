@@ -20,7 +20,7 @@ import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaProfileCard
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.TEAM_TITLE_MAX
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate

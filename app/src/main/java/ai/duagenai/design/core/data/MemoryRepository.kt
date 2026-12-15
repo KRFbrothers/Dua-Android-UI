@@ -13,15 +13,15 @@ import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryListQuery
 import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.core.model.MemoryVersion
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.CursorPage
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.encodePathSegment
-import ai.duagenai.design.data.parseCursorPage
-import ai.duagenai.design.data.unwrapList
-import ai.duagenai.design.data.withQuery
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CursorPage
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.parseCursorPage
+import ai.duagenai.design.core.network.unwrapList
+import ai.duagenai.design.core.network.withQuery
 
 /* ============================================================================
  *  Memory — the data source

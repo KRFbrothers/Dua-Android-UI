@@ -12,8 +12,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import ai.duagenai.design.core.model.McpDiscoveryResult
 import ai.duagenai.design.core.model.McpToolInfo
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.TokenProvider
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.TokenProvider
 
 /* ============================================================================
  *  Asking an MCP server what tools it actually exposes

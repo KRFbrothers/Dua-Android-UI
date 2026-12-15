@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.network
 
 import ai.duagenai.design.BuildConfig
 

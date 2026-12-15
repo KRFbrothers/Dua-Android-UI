@@ -3,7 +3,7 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.nextCatalogOffset

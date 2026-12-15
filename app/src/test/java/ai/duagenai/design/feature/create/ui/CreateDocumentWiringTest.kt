@@ -6,7 +6,7 @@ import ai.duagenai.design.core.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.data.EncryptedTokenStore
-import ai.duagenai.design.data.HttpClientProvider
+import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.core.data.WriteResult

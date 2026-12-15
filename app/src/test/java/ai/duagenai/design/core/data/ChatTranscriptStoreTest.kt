@@ -1,12 +1,12 @@
 package ai.duagenai.design.core.data
 
 import androidx.compose.ui.test.onNodeWithContentDescription
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
-import ai.duagenai.design.data.HttpStatusException
-import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.chat.ui.ChatUiState
 
@@ -1149,7 +1149,7 @@ class ChatTranscriptStoreTest {
         val client = JsonHttpClient(
             transport = failing,
             label = "Artifacts request",
-            retryPolicy = ai.duagenai.design.data.RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
+            retryPolicy = ai.duagenai.design.core.network.RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
         )
 
         val started = System.currentTimeMillis()

@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.login.ui
 
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
-import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.data.EncryptedTokenStore
 import ai.duagenai.design.data.GoogleSignIn
 import ai.duagenai.design.data.GoogleSignInException

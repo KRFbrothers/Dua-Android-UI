@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.network
 
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -11,6 +11,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
+import ai.duagenai.design.data.TokenStore
 
 /* ============================================================================
  *  The shared HTTP + JSON transport

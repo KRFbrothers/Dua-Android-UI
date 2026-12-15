@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import ai.duagenai.design.core.model.PagingState
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.CursorPage
-import ai.duagenai.design.data.isInvalidCursor
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CursorPage
+import ai.duagenai.design.core.network.isInvalidCursor
 
 /* ============================================================================
  *  The shared repository engine — load / refresh / add / delete, once.

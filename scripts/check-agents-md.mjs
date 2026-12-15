@@ -883,10 +883,10 @@ claim("7", "ChatTranscriptStoreTest.kt cites sse.mjs", () =>
   has("app/src/test/java/ai/duagenai/design/core/data/ChatTranscriptStoreTest.kt", "sse.mjs"),
 );
 claim("7", "X-Dua-Native: 1 is sent from JsonHttpClient", () =>
-  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
+  has("app/src/main/java/ai/duagenai/design/core/network/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
 );
 claim("7", "instanceFollowRedirects is false on authenticated requests", () =>
-  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", "instanceFollowRedirects = false"),
+  has("app/src/main/java/ai/duagenai/design/core/network/JsonHttpClient.kt", "instanceFollowRedirects = false"),
 );
 
 // ---------------------------------------------------------------------------
@@ -896,7 +896,7 @@ claim("7", "instanceFollowRedirects is false on authenticated requests", () =>
 // Fixed: the Apps Script secret and its client are gone. The check is kept and
 // inverted rather than deleted, so a reintroduction fails here.
 claim("9", "ApiConfig no longer declares sheetSecretKey", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/data/ApiConfig.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/network/ApiConfig.kt");
   const there = src.includes("sheetSecretKey") || src.includes("SHEET_WEB_APP_URL");
   return {
     ok: !there,

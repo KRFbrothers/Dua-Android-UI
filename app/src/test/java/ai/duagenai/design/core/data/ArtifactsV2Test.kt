@@ -14,14 +14,14 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactListQuery
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.HttpStatusException
-import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.RetryPolicy
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.RetryPolicy
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.parseCursorPage
+import ai.duagenai.design.core.network.parseCursorPage
 
 /**
  * Artifacts v2 client: the new fields on list / create / revise responses,
