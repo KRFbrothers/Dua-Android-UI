@@ -130,15 +130,19 @@ class DuaFeaturesTest {
     }
 
     @Test
-    fun `the Agent Teams tab is hidden by default and comes back with showAllForTests`() {
+    fun `the Agent Teams tab is shown by default, hides with its flag, and resetForTests brings it back`() {
+        assertTrue(DuaFeatures.agentTeamsTab)
+        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Teams, AgentsTab.Automations), visibleAgentsTabs())
+        DuaFeatures.setAgentTeamsTabForTests(false)
         assertFalse(DuaFeatures.agentTeamsTab)
         assertEquals(listOf(AgentsTab.Agents, AgentsTab.Automations), visibleAgentsTabs())
         DuaFeatures.showAllForTests()
         assertTrue(DuaFeatures.agentTeamsTab)
         assertEquals(listOf(AgentsTab.Agents, AgentsTab.Teams, AgentsTab.Automations), visibleAgentsTabs())
+        DuaFeatures.setAgentTeamsTabForTests(false)
         DuaFeatures.resetForTests()
-        assertFalse(DuaFeatures.agentTeamsTab)
-        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Automations), visibleAgentsTabs())
+        assertTrue(DuaFeatures.agentTeamsTab)
+        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Teams, AgentsTab.Automations), visibleAgentsTabs())
     }
 
     @Test

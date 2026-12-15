@@ -253,8 +253,9 @@ class AgentCatalogUiTest {
     }
 
     @Test
-    fun `the Teams chip hides with the Agent Teams tab and the Agents list stays`() {
+    fun `with the Teams flag off the Teams chip hides and the Agents list stays`() {
         DuaFeatures.resetForTests()
+        DuaFeatures.setAgentTeamsTabForTests(false)
         val source = FakeCatalogSource()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {

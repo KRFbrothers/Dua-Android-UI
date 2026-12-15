@@ -379,6 +379,7 @@ class CoreTabViewModelsTest {
     @Test
     fun `a saved Agent Teams tab falls back to Agents while the tab is hidden`() {
         DuaFeatures.resetForTests()
+        DuaFeatures.setAgentTeamsTabForTests(false)
         val hidden = remember { AgentsViewModel(savedState = SavedStateHandle(mapOf("agents_tab" to "Teams"))) }
         assertEquals(AgentsTab.Agents, hidden.uiState.value.selectedTab)
         val automations = remember { AgentsViewModel(savedState = SavedStateHandle(mapOf("agents_tab" to "Automations"))) }

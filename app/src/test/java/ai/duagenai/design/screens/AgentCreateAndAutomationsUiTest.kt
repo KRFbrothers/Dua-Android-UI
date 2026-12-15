@@ -239,7 +239,8 @@ class AgentCreateAndAutomationsUiTest {
     private val originalZone: TimeZone = TimeZone.getDefault()
 
     @Test
-    fun `the Agent Teams tab is hidden and tapping Automations opens Automations`() {
+    fun `with the Teams flag off the Agent Teams tab is hidden and tapping Automations opens Automations`() {
+        DuaFeatures.setAgentTeamsTabForTests(false)
         var picked: AgentsTab? = null
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -253,7 +254,8 @@ class AgentCreateAndAutomationsUiTest {
     }
 
     @Test
-    fun `a hidden Teams selection shows the Agents tab instead`() {
+    fun `with the Teams flag off a hidden Teams selection shows the Agents tab instead`() {
+        DuaFeatures.setAgentTeamsTabForTests(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentsScreen(selectedTab = AgentsTab.Teams, onSelectTab = {})
