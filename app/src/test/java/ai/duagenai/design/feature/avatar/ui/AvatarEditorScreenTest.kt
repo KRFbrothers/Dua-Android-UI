@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.avatar.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.AgentSilhouette
+import ai.duagenai.design.core.ui.AgentSwatch
+import ai.duagenai.design.core.ui.profileLookKey
 import ai.duagenai.design.data.AgentLook
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
