@@ -28,6 +28,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class McpToolDiscoveryTest {
 
+    private companion object {
+        /** A stand-in for the Dua API host (ApiConfig.BASE_URL in the app). */
+        const val DUA_API = "https://api.dua.test"
+    }
+
     /** Records every request so a test can assert the handshake really happened. */
     private class FakeServer(
         private val respond: (method: String, call: Int) -> McpHttpResponse,
@@ -244,6 +249,9 @@ class McpToolDiscoveryTest {
 
     // ---- The auth header on the handshake ------------------------------------
     //
+    // The Dua token goes only to the Dua API host ([DUA_API]); see the "other host"
+    // tests below. These three use that host because they pin the header itself.
+    //
     // The bug this pins: `tools/list` sent `Authorization: Bearer <token>` and
     // `initialize` sent `emptyMap()`. An auth-gated server answered the
     // handshake with 401, no session id was issued, and the user was told the
@@ -259,8 +267,8 @@ class McpToolDiscoveryTest {
             }
         }
 
-        McpToolDiscovery(server, TokenProvider { "tok-abc" })
-            .discover("http", "https://mcp.example.com/rpc")
+        McpToolDiscovery(server, TokenProvider { "tok-abc" }, { DUA_API })
+            .discover("http", "$DUA_API/mcp")
 
         assertEquals(
             listOf("initialize", "notifications/initialized", "tools/list"),
@@ -317,8 +325,8 @@ class McpToolDiscoveryTest {
             }
         }
 
-        McpToolDiscovery(server, TokenProvider { null })
-            .discover("http", "https://mcp.example.com/rpc")
+        McpToolDiscovery(server, TokenProvider { null }, { DUA_API })
+            .discover("http", "$DUA_API/mcp")
 
         server.headers.forEach { headers ->
             assertFalse("an anonymous server must not get an empty bearer", headers.containsKey("Authorization"))
@@ -335,11 +343,96 @@ class McpToolDiscoveryTest {
             }
         }
 
-        McpToolDiscovery(server, TokenProvider { "   " })
-            .discover("http", "https://mcp.example.com/rpc")
+        McpToolDiscovery(server, TokenProvider { "   " }, { DUA_API })
+            .discover("http", "$DUA_API/mcp")
 
         server.headers.forEach { headers ->
             assertFalse("whitespace is not a token", headers.containsKey("Authorization"))
+        }
+    }
+
+    // ---- The Dua token never reaches another host ------------------------------
+    //
+    // The bug this pins: the discovery sent `Authorization: Bearer <Dua token>` to ANY
+    // server URL the user added, so a third-party MCP server received the owner's
+    // Dua session.
+
+    private fun answeringServer() = FakeServer { method, _ ->
+        when (method) {
+            "initialize" -> McpHttpResponse(200, """{"jsonrpc":"2.0","id":1,"result":{}}""")
+            "notifications/initialized" -> McpHttpResponse(202, "")
+            else -> jsonRpc("""{"tools":[{"name":"a"}]}""")
+        }
+    }
+
+    @Test
+    fun `another host gets no Authorization header on any call`() = runBlocking {
+        val server = answeringServer()
+
+        val result = McpToolDiscovery(server, TokenProvider { "tok-secret" }, { DUA_API })
+            .discover("http", "https://mcp.example.com/rpc")
+
+        assertTrue("discovery still works without the token", result is McpDiscoveryResult.Found)
+        assertEquals(
+            listOf("initialize", "notifications/initialized", "tools/list"),
+            server.methods,
+        )
+        server.headers.forEachIndexed { index, headers ->
+            assertFalse(
+                "call ${server.methods[index]} must not carry Authorization",
+                headers.keys.any { it.equals("Authorization", ignoreCase = true) },
+            )
+            assertFalse("the token must not travel in any header", headers.values.any { "tok-secret" in it })
+        }
+    }
+
+    @Test
+    fun `a look-alike host does not get the token`() = runBlocking {
+        val lookAlikes = listOf(
+            "https://api.dua.test.evil.example/mcp",
+            "https://evil-api.dua.test/mcp",
+            "https://api.dua.test@evil.example/mcp",
+            "https://evil.example/mcp?host=api.dua.test",
+            "https://evil.example/api.dua.test/mcp",
+        )
+        for (url in lookAlikes) {
+            val server = answeringServer()
+
+            McpToolDiscovery(server, TokenProvider { "tok-secret" }, { DUA_API }).discover("http", url)
+
+            assertEquals("$url must be asked", 3, server.methods.size)
+            server.headers.forEach { headers ->
+                assertFalse("$url must not get Authorization", headers.containsKey("Authorization"))
+            }
+        }
+    }
+
+    @Test
+    fun `the Dua host gets the token on every call, whatever its letter case`() = runBlocking {
+        val server = answeringServer()
+
+        McpToolDiscovery(server, TokenProvider { "tok-abc" }, { DUA_API })
+            .discover("http", "https://API.Dua.Test/mcp")
+
+        assertEquals(3, server.headers.size)
+        server.headers.forEach { headers -> assertEquals("Bearer tok-abc", headers["Authorization"]) }
+    }
+
+    // ---- https only -----------------------------------------------------------
+
+    @Test
+    fun `an http URL is refused with a clear message and no request`() = runBlocking {
+        for (url in listOf("http://mcp.example.com/rpc", "http://api.dua.test/mcp", "HTTP://mcp.example.com/rpc")) {
+            val server = FakeServer { _, _ -> error("must not be called for $url") }
+
+            val result = McpToolDiscovery(server, TokenProvider { "tok-secret" }, { DUA_API })
+                .discover("http", url)
+
+            assertTrue("expected Failed for $url, got $result", result is McpDiscoveryResult.Failed)
+            val failed = result as McpDiscoveryResult.Failed
+            assertTrue("the message must name https, got: ${failed.message}", failed.message.contains("https://"))
+            assertFalse("retrying http will never work", failed.retryable)
+            assertTrue("no request for $url", server.methods.isEmpty())
         }
     }
 }

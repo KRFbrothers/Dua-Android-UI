@@ -44,8 +44,10 @@ fun VoiceLiveRoute(
     val cameraPermission = rememberCameraPermission()
     var cameraWanted by rememberSaveable { mutableStateOf(false) }
 
+    // The call never starts by itself: the owner taps Start. Losing the mic grant or the
+    // session while the screen is open still ends it.
     LaunchedEffect(audioPermission.granted, signedIn) {
-        if (audioPermission.granted && signedIn) vm.start(VoiceLiveMode.Audio) else vm.stop()
+        if (!(audioPermission.granted && signedIn)) vm.stop()
     }
     // Turn the camera on once the grant the toggle asked for comes back.
     LaunchedEffect(cameraPermission.granted, cameraWanted) {
@@ -85,6 +87,7 @@ fun VoiceLiveRoute(
             }
         },
         onSwitchCamera = vm::switchCamera,
+        onStart = { vm.start(VoiceLiveMode.Audio) },
         onReconnect = vm::reconnect,
         onOpenAppSettings = cameraPermission.openSettings,
     )

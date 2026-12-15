@@ -44,6 +44,8 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
         assertFalse(DuaFeatures.discoverTab)
+        assertFalse(DuaFeatures.agentConnectorsRow)
+        assertFalse(DuaFeatures.createGroup)
         assertTrue(DuaFeatures.websiteTile)
         assertTrue(DuaFeatures.slidesTile)
     }
@@ -110,5 +112,18 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.discoverTab)
         assertTrue(DuaFeatures.websiteTile)
         assertFalse(DuaFeatures.demoCreateTiles)
+    }
+
+    @Test
+    fun `the fake connectors row and the New Group entry are hidden by default`() {
+        assertFalse(DuaFeatures.agentConnectorsRow)
+        assertFalse(DuaFeatures.createGroup)
+        DuaFeatures.showAllForTests()
+        assertTrue(DuaFeatures.agentConnectorsRow)
+        assertTrue(DuaFeatures.createGroup)
+        DuaFeatures.resetForTests()
+        assertFalse(DuaFeatures.agentConnectorsRow)
+        assertFalse(DuaFeatures.createGroup)
+        assertTrue(DuaFeatures.websiteTile)
     }
 }

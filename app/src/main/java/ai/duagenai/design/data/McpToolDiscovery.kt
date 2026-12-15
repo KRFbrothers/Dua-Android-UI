@@ -3,6 +3,7 @@ package ai.duagenai.design.data
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
+import java.net.URI
 import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -167,12 +168,14 @@ class UrlConnectionMcpTransport(
  *
  * @param transport where the request goes. Defaults to the real
  *   [UrlConnectionMcpTransport]; a test injects a fake.
- * @param tokenProvider the auth seam, for a server behind a bearer token.
+ * @param tokenProvider the auth seam. The Dua token it returns is sent ONLY to
+ *   the Dua API host; any other host gets no `Authorization` header.
  *   Defaults to [TokenProvider.None] \u2014 an anonymous request.
  */
 class McpToolDiscovery(
     private val transport: McpHttpTransport = UrlConnectionMcpTransport(),
     private val tokenProvider: TokenProvider = TokenProvider.None,
+    private val duaApiBaseUrl: () -> String = { ApiConfig.BASE_URL },
 ) {
 
     /**
@@ -193,9 +196,16 @@ class McpToolDiscovery(
             }
 
             val url = endpoint.trim()
-            if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            if (url.startsWith("http://", ignoreCase = true)) {
+                // Plain http would send the request (and any header) in the clear.
                 return@withContext McpDiscoveryResult.Failed(
-                    message = "Endpoint http(s) URL nahi hai.",
+                    message = "Sirf https:// URL chalega. http:// server se connect nahi hota.",
+                    retryable = false,
+                )
+            }
+            if (!url.startsWith("https://", ignoreCase = true)) {
+                return@withContext McpDiscoveryResult.Failed(
+                    message = "Endpoint https:// URL nahi hai.",
                     retryable = false,
                 )
             }
@@ -210,7 +220,7 @@ class McpToolDiscovery(
                 }
                 val headers = buildMap {
                     sessionId?.let { put(SESSION_HEADER, it) }
-                    putAll(authHeaders())
+                    putAll(authHeaders(url))
                 }
                 val response = transport.post(
                     url,
@@ -263,10 +273,23 @@ class McpToolDiscovery(
      * handshake with 401, no session id was issued, and the user was told the
      * server had failed \u2014 with a token that was perfectly valid.
      */
-    private fun authHeaders(): Map<String, String> {
+    private fun authHeaders(url: String): Map<String, String> {
+        // The token is the user's Dua session. A server the user typed in is a
+        // third party, so it never sees it: only the Dua API host gets the header.
+        if (!isDuaApiHost(url)) return emptyMap()
         val token = tokenProvider.token()?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyMap()
         return mapOf("Authorization" to "Bearer $token")
     }
+
+    /** True only when [url] is https and its host equals the host of [duaApiBaseUrl]. */
+    private fun isDuaApiHost(url: String): Boolean {
+        val target = hostOf(url) ?: return false
+        val dua = hostOf(duaApiBaseUrl()) ?: return false
+        return url.startsWith("https://", ignoreCase = true) && target == dua
+    }
+
+    private fun hostOf(url: String): String? =
+        runCatching { URI(url.trim()).host }.getOrNull()?.lowercase()?.takeIf { it.isNotEmpty() }
 
     /**
      * Runs the MCP handshake and returns the session id, if the server issued one.
@@ -288,7 +311,7 @@ class McpToolDiscovery(
                 put("clientInfo", JSONObject().put("name", CLIENT_NAME).put("version", CLIENT_VERSION))
             },
         )
-        val response = transport.post(url, body, authHeaders())
+        val response = transport.post(url, body, authHeaders(url))
         if (response.status !in 200..299) {
             return InitializeOutcome.Rejected(
                 message = when (response.status) {
@@ -314,7 +337,7 @@ class McpToolDiscovery(
                     .toString(),
                 buildMap {
                     sessionId?.let { put(SESSION_HEADER, it) }
-                    putAll(authHeaders())
+                    putAll(authHeaders(url))
                 },
             )
         }
