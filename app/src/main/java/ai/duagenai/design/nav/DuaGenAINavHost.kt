@@ -92,6 +92,7 @@ import kotlinx.coroutines.launch
 import ai.duagenai.design.feature.tasks.navigation.tasksEntries
 import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
 import ai.duagenai.design.feature.search.navigation.searchEntries
+import ai.duagenai.design.feature.skills.navigation.skillsEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -401,6 +402,10 @@ fun DuaGenAINavHost(
                                 settingsViewModel = settingsViewModel,
                                 agentsRepository = agentsRepository,
                                 conversationsRepository = conversationsRepository,
+                                skillsRepository = skillsRepository,
+                            )
+                            skillsEntries(
+                                navigator = navigator,
                                 skillsRepository = skillsRepository,
                             )
                             settingsEntries(

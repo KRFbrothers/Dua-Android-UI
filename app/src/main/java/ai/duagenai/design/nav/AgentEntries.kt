@@ -4,8 +4,6 @@ import ai.duagenai.design.core.ui.agentShapeKey
 import ai.duagenai.design.core.ui.parseProfileLook
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.core.ui.AgentSilhouette
-import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.screens.CreateAgentScreen
 import ai.duagenai.design.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.data.AGENT_KIND_TEAM
@@ -42,7 +40,6 @@ import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
 import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.screens.SkillLibraryScreen
 import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isOfficialAgentThread
@@ -153,14 +150,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             onBack = navigator::popBack,
             signedIn = sessionToken != null,
             userName = settingsState.profileName,
-        )
-    }
-
-    entry<DuaNavKey.SkillLibrary> { key ->
-        SkillLibraryScreen(
-            repository = skillsRepository,
-            isReadOnly = key.readOnly,
-            onBack = navigator::popBack,
         )
     }
 
