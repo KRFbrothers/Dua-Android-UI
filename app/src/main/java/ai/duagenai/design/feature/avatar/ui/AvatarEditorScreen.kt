@@ -17,6 +17,7 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.SilhouetteAvatar
+import ai.duagenai.design.core.ui.parseProfileLook
 import ai.duagenai.design.core.ui.profileLookKey
 import ai.duagenai.design.data.AgentLook
 import androidx.annotation.StringRes
