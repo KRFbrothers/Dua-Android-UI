@@ -3,10 +3,10 @@ package ai.duagenai.design.feature.settings.navigation
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.linesOf
-import ai.duagenai.design.feature.settings.AppearanceRoute
-import ai.duagenai.design.feature.settings.NotificationsRoute
-import ai.duagenai.design.feature.settings.SettingsViewModel
-import ai.duagenai.design.feature.settings.StorageRoute
+import ai.duagenai.design.feature.settings.ui.AppearanceRoute
+import ai.duagenai.design.feature.settings.ui.NotificationsRoute
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.StorageRoute
 import ai.duagenai.design.feature.settings.ui.AddConnectorScreen
 import ai.duagenai.design.feature.settings.ui.CatalogApp
 import ai.duagenai.design.feature.settings.ui.ChannelsScreen

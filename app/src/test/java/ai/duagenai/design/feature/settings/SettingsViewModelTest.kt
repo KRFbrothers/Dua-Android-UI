@@ -6,9 +6,9 @@ import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SettingsRepository
 import ai.duagenai.design.data.SettingsStore
-import ai.duagenai.design.screens.NotificationSetting
-import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.defaultNotificationState
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.model.defaultNotificationState
 import android.graphics.Bitmap
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +31,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException as CE
+import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 
 /**
  * Theme update, notification toggles, and safe error handling for

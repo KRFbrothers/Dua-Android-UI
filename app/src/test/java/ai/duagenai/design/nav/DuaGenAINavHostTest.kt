@@ -108,11 +108,11 @@ import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.core.ui.AgentSilhouette
 import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.core.ui.UrlOpener
-import ai.duagenai.design.screens.ProfileScreen
-import ai.duagenai.design.screens.SETTINGS_EDIT_PROFILE_LABEL
-import ai.duagenai.design.screens.SETTINGS_SIGN_IN_LABEL
-import ai.duagenai.design.screens.SETTINGS_SIGN_OUT_LABEL
-import ai.duagenai.design.screens.SettingsScreen
+import ai.duagenai.design.feature.settings.ui.ProfileScreen
+import ai.duagenai.design.feature.settings.ui.SETTINGS_EDIT_PROFILE_LABEL
+import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_IN_LABEL
+import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_OUT_LABEL
+import ai.duagenai.design.feature.settings.ui.SettingsScreen
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_AI_HERO_SUBTITLE

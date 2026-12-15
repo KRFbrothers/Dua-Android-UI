@@ -1,43 +1,37 @@
-package ai.duagenai.design.nav
+package ai.duagenai.design.feature.settings.navigation
 
 import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.settings.ProfileRoute
-import ai.duagenai.design.feature.settings.SettingsRoute
-import ai.duagenai.design.feature.settings.SettingsViewModel
-import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.feature.settings.ui.APP_LANGUAGES
-import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.feature.settings.ui.decodeConnectors
 import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.feature.me.ui.profileArtifactRows
 import ai.duagenai.design.feature.me.ui.profileChatRows
+import ai.duagenai.design.feature.settings.ui.APP_LANGUAGES
+import ai.duagenai.design.feature.settings.ui.ProfileRoute
+import ai.duagenai.design.feature.settings.ui.SettingsRoute
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.decodeConnectors
+import ai.duagenai.design.nav.DuaNavKey
+import ai.duagenai.design.nav.DuaNavigator
+import ai.duagenai.design.nav.ProfileListKinds
+import ai.duagenai.design.nav.SettingsSections
+import ai.duagenai.design.nav.WorkspaceTabs
+import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.screens.DUA_AI_TITLE
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
-/**
- * Registers Settings, Profile, ProfileList, SettingsSection sub-pages and Login
- * entries. NotificationInbox lives in `feature/notifications/navigation`.
- *
- * State is read inside each `entry<...>` composable so updates propagate to
- * entries already on the back stack.
- */
-internal fun EntryProviderScope<NavKey>.settingsEntries(
+/** Registers the settingsScreen entries (moved unchanged from SettingsEntries.kt). */
+internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     navigator: DuaNavigator,
     agentsViewModel: AgentsViewModel,
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
-    skillsRepository: SkillsRepository,
     nameSyncFailedText: String,
     connectorState: MutableState<String>,
-    recentConnectorsState: MutableState<String>,
-    channelState: MutableState<String>,
     languageIdState: MutableState<String>,
-    enabledSkillsState: MutableState<String>,
 ) {
     entry<DuaNavKey.Settings> {
         val connectors = decodeConnectors(connectorState.value)
@@ -64,7 +58,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenNotifications = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.NOTIFICATIONS)) },
         )
     }
-
     entry<DuaNavKey.Profile> {
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         ProfileRoute(
@@ -80,5 +73,4 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenAvatarPicker = { navigator.navigate(DuaNavKey.AvatarPicker) },
         )
     }
-
 }

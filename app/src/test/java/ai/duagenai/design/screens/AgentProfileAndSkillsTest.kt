@@ -46,6 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
 import ai.duagenai.design.feature.me.ui.ProfileListScreen
+import ai.duagenai.design.core.ui.SettingsRow
 
 /**
  * Tests for the agent profile Instructions/Triggers loading and running,

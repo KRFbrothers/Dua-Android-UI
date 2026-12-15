@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.me.navigation
 
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.PublicProfileScreen
-import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.Composable

@@ -7,8 +7,8 @@ import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.MainActivity
 import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.NotificationSetting
-import ai.duagenai.design.screens.defaultNotificationState
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.defaultNotificationState
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel

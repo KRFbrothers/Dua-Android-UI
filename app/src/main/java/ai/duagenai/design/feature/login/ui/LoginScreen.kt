@@ -82,9 +82,9 @@ import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.screens.SegmentedItemPosition
-import ai.duagenai.design.screens.SettingsRow
-import ai.duagenai.design.screens.maskBearerToken
+import ai.duagenai.design.core.ui.SegmentedItemPosition
+import ai.duagenai.design.core.ui.SettingsRow
+import ai.duagenai.design.core.common.maskBearerToken
 
 /**
  * Login screen UI that accepts a user bearer token, validates and normalises

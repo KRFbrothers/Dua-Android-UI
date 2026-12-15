@@ -1,8 +1,8 @@
 package ai.duagenai.design.data
 
-import ai.duagenai.design.screens.NotificationSetting
-import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.defaultNotificationState
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.model.defaultNotificationState
 
 import android.content.Context
 import android.graphics.Bitmap

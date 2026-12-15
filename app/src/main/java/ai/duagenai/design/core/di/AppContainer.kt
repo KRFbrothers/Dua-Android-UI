@@ -36,7 +36,7 @@ import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.chat.ChatViewModel
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryViewModel
-import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer

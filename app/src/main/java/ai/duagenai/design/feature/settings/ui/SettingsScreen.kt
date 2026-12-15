@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
@@ -42,7 +42,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -90,14 +89,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -110,7 +106,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -123,9 +118,15 @@ import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.text.style.TextOverflow
-import ai.duagenai.design.feature.settings.ui.SettingsDirectory
 import ai.duagenai.design.feature.login.ui.AccountSignInDialog
 import ai.duagenai.design.feature.login.ui.LoginScreen
+import ai.duagenai.design.core.ui.SegmentedItemPosition
+import ai.duagenai.design.core.ui.SettingsRow
+import ai.duagenai.design.core.ui.segmentedShape
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.model.defaultNotificationState
+import ai.duagenai.design.screens.HomeBottomNav
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.
@@ -514,28 +515,9 @@ fun SettingsScreen(
     }
 }
 
-/** Masks a stored token for UI preview while keeping its prefix/suffix identifiable. */
-internal fun maskBearerToken(token: String): String {
-    val clean = token.trim()
-    if (clean.length <= 8) return "••••"
-    return "${clean.take(4)}••••${clean.takeLast(4)}"
-}
-
 // ---------------------------------------------------------------------------
 // Appearance
 // ---------------------------------------------------------------------------
-
-/**
- * The three theme choices, in the order the product model lists them.
- *
- * [label] is the exact string the Profile row's subtitle shows, so the row and
- * this screen can never disagree about what "System default" means.
- */
-enum class ThemeMode(val label: String) {
-    System("System default"),
-    Light("Light"),
-    Dark("Dark"),
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -643,26 +625,6 @@ private fun ThemeRow(
 // ---------------------------------------------------------------------------
 // Notifications
 // ---------------------------------------------------------------------------
-
-/**
- * The three notification switches, in the order the product model lists them.
- *
- * [id] is the stable key the host persists against; [label] is what the row
- * shows. Keeping the id separate from the label means a copy change never
- * rewrites a stored preference.
- */
-enum class NotificationSetting(val id: String, val label: String) {
-    Push("push", "Push notifications"),
-    TaskUpdates("task_updates", "Task updates"),
-    WeeklySummary("weekly_summary", "Weekly summary"),
-}
-
-/** The default state: everything on except the weekly summary. */
-val defaultNotificationState: Map<NotificationSetting, Boolean> = mapOf(
-    NotificationSetting.Push to true,
-    NotificationSetting.TaskUpdates to true,
-    NotificationSetting.WeeklySummary to false,
-)
 
 /** `"5 of 7 on"`-style summary, derived from the SAME map the switches read. */
 fun notificationSummary(state: Map<NotificationSetting, Boolean>): String {
@@ -937,20 +899,6 @@ private fun formatGb(value: Double): String {
 // ---------------------------------------------------------------------------
 // Profile & shared Settings rows
 // ---------------------------------------------------------------------------
-
-internal enum class SegmentedItemPosition {
-    Single,
-    First,
-    Middle,
-    Last,
-}
-
-internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape = when (position) {
-    SegmentedItemPosition.Single -> TeamilyShapes.segmentSingle
-    SegmentedItemPosition.First -> TeamilyShapes.segmentFirst
-    SegmentedItemPosition.Middle -> TeamilyShapes.segmentMiddle
-    SegmentedItemPosition.Last -> TeamilyShapes.segmentLast
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1434,119 +1382,6 @@ private fun StatTile(
                 style = DuaGenAITextStyles.kicker,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-internal fun SettingsRow(
-    title: String,
-    subtitle: String,
-    icon: ImageVector?,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    /** Optional leading slot, drawn before the icon. Used by "Choose cube" to
-     *  show the current cube as a thumbnail. */
-    leading: (@Composable () -> Unit)? = null,
-    /**
-     * Whether the row can be tapped.
-     *
-     * A disabled row is not clickable AND publishes `disabled()` semantics, so a
-     * screen reader announces the state instead of the user discovering it by
-     * tapping a dead control. Its chevron is hidden too: a row that cannot go
-     * anywhere must not advertise that it can.
-     */
-    enabled: Boolean = true,
-    /** Overrides the title colour. [Color.Unspecified] keeps the enabled/disabled ink. */
-    titleColor: Color = Color.Unspecified,
-    /** Overrides the subtitle colour. [Color.Unspecified] keeps onSurfaceVariant. */
-    subtitleColor: Color = Color.Unspecified,
-    position: SegmentedItemPosition? = null,
-    shape: Shape = if (position != null) segmentedShape(position) else TeamilyShapes.lg,
-) {
-    // the Settings screen rows: a surface card with a 1dp outline when the row
-    // stands alone in a segmented group; transparent inside a grouped card.
-    val containerColor = if (position != null) MaterialTheme.colorScheme.surface else Color.Transparent
-    val borderStroke = if (position != null) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    } else {
-        null
-    }
-
-    Surface(
-        shape = shape,
-        color = containerColor,
-        border = borderStroke,
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null && enabled) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (enabled) {
-                    Modifier
-                } else {
-                    Modifier.semantics(mergeDescendants = true) { disabled() }
-                },
-            ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leading != null) {
-                leading()
-                Spacer(Modifier.width(16.dp))
-            } else if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = when {
-                        titleColor != Color.Unspecified -> titleColor
-                        enabled -> MaterialTheme.colorScheme.onSurface
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-                if (subtitle.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (subtitleColor != Color.Unspecified) {
-                            subtitleColor
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-            }
-            if (enabled) {
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }

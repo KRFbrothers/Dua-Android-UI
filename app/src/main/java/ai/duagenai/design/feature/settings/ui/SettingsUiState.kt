@@ -1,10 +1,9 @@
-package ai.duagenai.design.feature.settings
+package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.data.SettingsStore
-import ai.duagenai.design.screens.NotificationSetting
-import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.defaultNotificationState
-import ai.duagenai.design.screens.notificationSummary
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.model.defaultNotificationState
 import androidx.compose.runtime.Immutable
 import kotlin.math.round
 

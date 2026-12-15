@@ -22,7 +22,7 @@ import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.home.HomeViewModel
-import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.voice.VoiceLiveRoute
 import ai.duagenai.design.screens.AgentWorkspaceDestination
 import ai.duagenai.design.screens.DuaAgentConnectAppScreen

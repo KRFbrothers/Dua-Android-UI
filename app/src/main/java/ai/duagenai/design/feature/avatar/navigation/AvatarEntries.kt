@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.avatar.navigation
 
 import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
-import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.getValue

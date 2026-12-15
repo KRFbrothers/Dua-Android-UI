@@ -114,8 +114,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.FlowPage
 import ai.duagenai.design.screens.Message
-import ai.duagenai.design.screens.SETTINGS_SIGN_OUT_LABEL
-import ai.duagenai.design.screens.SettingsRow
+import ai.duagenai.design.core.ui.SettingsRow
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:

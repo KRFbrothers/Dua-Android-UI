@@ -1,12 +1,7 @@
-package ai.duagenai.design.feature.settings
+package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.screens.AppearanceScreen
-import ai.duagenai.design.screens.NotificationSetting
-import ai.duagenai.design.screens.NotificationsScreen
-import ai.duagenai.design.screens.ProfileScreen
-import ai.duagenai.design.screens.SettingsScreen
-import ai.duagenai.design.screens.StorageScreen
+import ai.duagenai.design.core.model.NotificationSetting
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

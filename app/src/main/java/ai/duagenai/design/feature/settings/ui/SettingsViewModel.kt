@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.settings
+package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.data.GoogleSignIn
@@ -6,8 +6,8 @@ import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SettingsRepository
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.screens.NotificationSetting
-import ai.duagenai.design.screens.ThemeMode
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ThemeMode
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel

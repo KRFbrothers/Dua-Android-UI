@@ -355,7 +355,7 @@ claim("1", "tab ViewModels bind the current repository instead of holding a stal
 
 claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and StorageRoute collect uiState with collectAsStateWithLifecycle", () => {
   const files = [
-    "app/src/main/java/ai/duagenai/design/feature/settings/SettingsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsRoute.kt",
   ];
   const src = read(files[0]);
   const ok = src.includes("fun SettingsRoute(") &&
@@ -372,10 +372,9 @@ claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and
 });
 
 claim("1", "the SETTINGS, PROFILE, APPEARANCE, NOTIFICATIONS and STORAGE destinations render their Route composables", () => {
-  // The entries moved from nav/SettingsEntries.kt into feature/settings/navigation/; read both places.
+  // The settings entries moved from feature/settings/navigation/SettingsScreenEntries.kt into feature/settings/navigation/.
   const navDir = "app/src/main/java/ai/duagenai/design/feature/settings/navigation";
   const src = [
-    read("app/src/main/java/ai/duagenai/design/nav/SettingsEntries.kt"),
     ...(existsSync(join(ROOT, navDir)) ? readdirSync(join(ROOT, navDir)).map((f) => read(navDir + "/" + f)) : []),
   ].join("\n");
   const ok = src.includes("SettingsRoute(") && src.includes("ProfileRoute(") &&
@@ -389,7 +388,7 @@ claim("1", "AppContainer registers SettingsViewModel", () =>
 );
 
 claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-backed event flow", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/feature/settings/SettingsViewModel.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsViewModel.kt");
   const ok = src.includes("class SettingsViewModel(") &&
     src.includes("StateFlow<SettingsUiState>") &&
     src.includes("Channel<SettingsUiEvent>(Channel.BUFFERED)") &&

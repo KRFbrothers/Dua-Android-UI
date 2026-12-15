@@ -31,8 +31,8 @@ import ai.duagenai.design.feature.make.navigation.makeEntries
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
 import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
-import ai.duagenai.design.feature.settings.SettingsUiEvent
-import ai.duagenai.design.feature.settings.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.feature.settings.ui.DEFAULT_CHANNEL_STATE
 import ai.duagenai.design.feature.settings.ui.DEFAULT_CONNECTOR_STATE
@@ -42,7 +42,7 @@ import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.core.ui.LocalProfileLook
 import ai.duagenai.design.screens.LocalFailedChatIds
-import ai.duagenai.design.screens.ThemeMode
+import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
 import android.widget.Toast
@@ -99,6 +99,7 @@ import ai.duagenai.design.feature.me.navigation.profileListEntries
 import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
 import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
 import ai.duagenai.design.feature.login.navigation.loginEntries
+import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -431,18 +432,14 @@ fun DuaGenAINavHost(
                                 navigator = navigator,
                                 skillsRepository = skillsRepository,
                             )
-                            settingsEntries(
+                            settingsScreenEntries(
                                 navigator = navigator,
                                 agentsViewModel = agentsViewModel,
                                 settingsViewModel = settingsViewModel,
                                 accountDataSource = accountDataSource,
-                                skillsRepository = skillsRepository,
                                 nameSyncFailedText = nameSyncFailedText,
                                 connectorState = connectorState,
-                                recentConnectorsState = recentConnectorsState,
-                                channelState = channelState,
                                 languageIdState = languageIdState,
-                                enabledSkillsState = enabledSkillsState,
                             )
                             loginEntries(
                                 navigator = navigator,
