@@ -157,6 +157,7 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.text.style.TextOverflow
+import ai.duagenai.design.feature.settings.ui.SettingsDirectory
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.

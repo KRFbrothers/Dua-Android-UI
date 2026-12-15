@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.settings.ui
 
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.test.ext.junit.runners.AndroidJUnit4

@@ -71,7 +71,7 @@ import androidx.compose.ui.graphics.PathEffect
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.DuaAvatar
-import ai.duagenai.design.screens.FlowPage
+import ai.duagenai.design.core.ui.FlowPage
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.SettingsRow
 import ai.duagenai.design.screens.DUA_AI_TITLE

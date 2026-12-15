@@ -53,7 +53,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.screens.FlowPage
+import ai.duagenai.design.core.ui.FlowPage
 
 internal data class CreateTile(
     val key: String,

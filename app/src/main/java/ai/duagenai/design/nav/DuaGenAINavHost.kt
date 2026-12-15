@@ -34,8 +34,8 @@ import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
 import ai.duagenai.design.feature.settings.SettingsUiEvent
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DEFAULT_CHANNEL_STATE
-import ai.duagenai.design.screens.DEFAULT_CONNECTOR_STATE
+import ai.duagenai.design.feature.settings.ui.DEFAULT_CHANNEL_STATE
+import ai.duagenai.design.feature.settings.ui.DEFAULT_CONNECTOR_STATE
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeBottomNav
 import ai.duagenai.design.screens.HomeMode
@@ -97,6 +97,7 @@ import ai.duagenai.design.feature.create.navigation.createEntries
 import ai.duagenai.design.feature.me.navigation.meEntries
 import ai.duagenai.design.feature.me.navigation.profileListEntries
 import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
+import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -436,6 +437,17 @@ fun DuaGenAINavHost(
                                 accountDataSource = accountDataSource,
                                 skillsRepository = skillsRepository,
                                 nameSyncFailedText = nameSyncFailedText,
+                                connectorState = connectorState,
+                                recentConnectorsState = recentConnectorsState,
+                                channelState = channelState,
+                                languageIdState = languageIdState,
+                                enabledSkillsState = enabledSkillsState,
+                            )
+                            settingsSectionsEntries(
+                                navigator = navigator,
+                                agentsViewModel = agentsViewModel,
+                                settingsViewModel = settingsViewModel,
+                                skillsRepository = skillsRepository,
                                 connectorState = connectorState,
                                 recentConnectorsState = recentConnectorsState,
                                 channelState = channelState,

@@ -1,6 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
@@ -17,7 +17,6 @@ import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
 import androidx.compose.foundation.Image
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -68,15 +67,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -116,6 +112,10 @@ import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.FlowPage
+import ai.duagenai.design.screens.Message
+import ai.duagenai.design.screens.SETTINGS_SIGN_OUT_LABEL
+import ai.duagenai.design.screens.SettingsRow
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -1599,25 +1599,6 @@ internal fun SkillConfigScreen(
             },
         )
     }
-}
-
-@Composable
-internal fun FlowPage(
-    title: String,
-    onBack: () -> Unit,
-    snackbar: SnackbarHostState? = null,
-    content: @Composable () -> Unit,
-) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { if (snackbar != null) SnackbarHost(snackbar) },
-        topBar = {
-            DuaSubScreenTopBar(title = title, onBack = onBack)
-        },
-        content = { inner ->
-            Box(Modifier.fillMaxSize().padding(inner)) { content() }
-        },
-    )
 }
 
 @Composable
