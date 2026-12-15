@@ -125,21 +125,18 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
         when (key.kind) {
             ProfileListKinds.CHATS -> ProfileListScreen(
                 title = "Chats",
-                kicker = "Conversations",
                 rows = profileChatRows(),
                 onBack = navigator::popBack,
                 onOpenRow = { row -> navigator.openChat(row.id, row.title) },
             )
             ProfileListKinds.AGENTS -> ProfileListScreen(
                 title = "Agents",
-                kicker = "Your agents",
                 rows = profileAgentRows(linesOf(madeAgentsState.value)),
                 onBack = navigator::popBack,
                 onOpenRow = { row -> navigator.openChat(row.id, row.title) },
             )
             else -> ProfileListScreen(
                 title = "Artifacts",
-                kicker = "Saved outputs",
                 rows = profileArtifactRows(),
                 onBack = navigator::popBack,
                 onOpenRow = { _ -> },

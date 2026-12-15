@@ -502,55 +502,39 @@ fun MemoryScreen(
         bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
-        Column(
+        SpaceShell(
+            pane = ArtifactPane.Memory,
+            onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
+            onNew = if (onCreatePage != null) { { createOpen = true } } else onNew,
+            query = query,
+            onQueryChange = onQueryChange,
+            searchHint = stringResource(R.string.memory_search_placeholder),
+            filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
+            onOpenFilter = { filterOpen = true },
+            filterCd = stringResource(R.string.memory_filters_cd),
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            viewToggle = {
+                DuaSegmentedControl(
+                    segments = listOf(
+                        DuaSegment(label = stringResource(R.string.memory_view_list), icon = Icons.AutoMirrored.Filled.ViewList),
+                        DuaSegment(label = stringResource(R.string.memory_view_overview), icon = Icons.Filled.AccountTree),
+                    ),
+                    selectedIndex = if (overview) 1 else 0,
+                    onSelect = { overview = it == 1 },
+                    role = Role.RadioButton,
+                )
+            },
+            subHeaderExtra = {
+                if (uiState.unreadCount > 0) {
+                    MemoryUnreadHeader(unreadCount = uiState.unreadCount, onMarkAllRead = onMarkAllRead)
+                }
+            },
         ) {
-            // The approved Space header, Memory pane: no bell, "Search topics",
-            // the filter (category and topic) and the List | Overview toggle.
-            SpaceHeader(
-                pane = ArtifactPane.Memory,
-                onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
-                onNew = if (onCreatePage != null) { { createOpen = true } } else onNew,
-                query = query,
-                onQueryChange = onQueryChange,
-                searchHint = stringResource(R.string.memory_search_placeholder),
-                filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
-                onOpenFilter = { filterOpen = true },
-                filterCd = stringResource(R.string.memory_filters_cd),
-                viewToggle = {
-                    DuaSegmentedControl(
-                        segments = listOf(
-                            DuaSegment(label = stringResource(R.string.memory_view_list), icon = Icons.AutoMirrored.Filled.ViewList),
-                            DuaSegment(label = stringResource(R.string.memory_view_overview), icon = Icons.Filled.AccountTree),
-                        ),
-                        selectedIndex = if (overview) 1 else 0,
-                        onSelect = { overview = it == 1 },
-                        role = Role.RadioButton,
-                    )
-                },
-            )
-
-            // Space Phase 1: the Memory screen's own header row (unread count and
-            // "Mark all memories read"), under the frozen Space header.
-            if (uiState.unreadCount > 0) {
-                MemoryUnreadHeader(unreadCount = uiState.unreadCount, onMarkAllRead = onMarkAllRead)
-            }
-            // Pull-to-refresh. The box wraps the whole content area, so the
-            // gesture works over the list AND over the empty / error /
-            // no-match states (each of which is scrollable — see
-            // [ScrollableCentered]).
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                when (val s = state) {
+            when (val s = state) {
                     is MemoryUiState.Loading -> {
                         MemoryLoading(modifier = Modifier.fillMaxSize())
                     }
@@ -731,7 +715,6 @@ fun MemoryScreen(
                 }
             }
         }
-    }
 
     // The filter sheet: the category chips and, when memories have topics, the
     // topic chips. A chip applies at once.
@@ -1785,8 +1768,8 @@ private fun MemoryTopicHeader(topic: String, count: Int, expanded: Boolean, onTo
         )
         Spacer(Modifier.width(spacing.xs))
         Text(
-            text = topic.uppercase(),
-            style = DuaGenAITextStyles.eyebrow.copy(fontWeight = FontWeight.Bold),
+            text = topic,
+            style = DuaGenAITextStyles.sectionLabel,
             color = palette.memorySection,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1795,7 +1778,7 @@ private fun MemoryTopicHeader(topic: String, count: Int, expanded: Boolean, onTo
         Spacer(Modifier.width(spacing.sm))
         Text(
             text = count.toString(),
-            style = DuaGenAITextStyles.eyebrow,
+            style = DuaGenAITextStyles.sectionLabel,
             color = palette.memorySection,
         )
     }

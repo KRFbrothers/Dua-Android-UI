@@ -618,15 +618,7 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(spacing.smd),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(top = spacing.xs)) {
-                    if (template.category.isNotBlank()) {
-                        Text(
-                            text = stringResource(agentCategoryLabelRes(template.category)).uppercase(),
-                            style = DuaGenAITextStyles.eyebrow,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = template.name,
                         style = DuaGenAITextStyles.cardTitle,

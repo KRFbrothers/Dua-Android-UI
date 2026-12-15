@@ -154,9 +154,7 @@
     <string name="profile_camera_denied">Camera permission is needed to take a photo</string>
     <string name="profile_camera_unavailable">No camera app found on this device</string>
     <string name="profile_photo_failed">Couldn\'t load that photo</string>
-    <string name="settings_section_account">ACCOUNT</string>
     <string name="settings_sign_in_subtitle">Use your Dua account email and password.</string>
-    <string name="settings_section_about">ABOUT</string>
     <string name="settings_about_app_name">Dua Gen AI</string>
     <string name="settings_about_kit">Design kit · Material 3</string>
     <!-- Agent header pill / profile / overview -->
@@ -470,7 +468,6 @@
     <string name="memory_empty_body">Jo cheezein Dua ko aapke baare me pata hongi woh yahan dikhengi — aap kisi bhi waqt Forget kar sakte hain.</string>
     <string name="flow_empty_title">Abhi kuch nahi hai</string>
     <string name="flow_empty_body">Yahan jo aap banayenge wahi dikhega.</string>
-    <string name="flow_section_count">%1$s · %2$d</string>
     <string name="flow_no_match">Kuch nahi mila</string>
     <string name="flow_no_match_hint">Doosra shabd try karein.</string>
     <string name="capability_engine_title">Agent Capability Engine</string>
@@ -498,10 +495,8 @@
     <string name="create_document_sign_in">Document save karne ke liye pehle sign in karo.</string>
     <string name="create_navigation_only">Yahan generation nahi hoti. Yeh screen sirf navigation hai.</string>
     <string name="appearance_title">Appearance</string>
-    <string name="appearance_section_theme">THEME</string>
     <string name="appearance_system_hint">System default follows your device\'s light / dark setting.</string>
     <string name="notifications_title">Notifications</string>
-    <string name="notifications_section_alerts">ALERTS</string>
     <string name="storage_title">Storage</string>
     <string name="storage_used_label">USED</string>
     <string name="storage_used_of_total">%1$s of %2$s</string>

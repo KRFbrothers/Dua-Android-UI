@@ -35,12 +35,15 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -85,6 +89,10 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaCollapsingHeaderState
+import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
+import ai.duagenai.design.core.ui.DuaCollapsingTopBar
+import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
 
 @Composable
 fun AgentsScreen(
@@ -231,8 +239,11 @@ fun AgentsScreen(
                     bottom = bottomPadding,
                 ),
         ) {
-            // Base layer: filter, title, search and the green + in one row
-            // (canvas `Agents`), then the sort chips while the filter is open.
+            // Base layer: filter, search and the green + in one row; the
+            // large "Agents" title sits below it at rest and collapses into
+            // the top bar as the sheet scrolls up.
+            val headerState = rememberDuaCollapsingHeaderState()
+            LaunchedEffect(selectedTabState) { headerState.reset() }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -241,6 +252,7 @@ fun AgentsScreen(
             ) {
                 Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
                     AgentsTopBar(
+                        headerState = headerState,
                         showFilter = selectedTabState == AgentsTab.Agents,
                         filterOpen = filterOpen,
                         onToggleFilter = { filterOpen = !filterOpen },
@@ -259,144 +271,184 @@ fun AgentsScreen(
                 }
             }
 
-            // The sheet: the three sub-tabs on its top edge, the list below.
-            Column(
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(palette.bgCanvas, TeamilyShapes.sheetTop),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .testTag("agents_pull_to_refresh"),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                Column(
-                    Modifier
-                        .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth()
-                        .padding(top = spacing.s12),
-                ) {
-                    FilterTabs(
-                        labels = listOf(
-                            stringResource(R.string.agents_tab_agents),
-                            stringResource(R.string.agents_tab_teams),
-                            stringResource(R.string.agents_tab_automations),
-                        ),
-                        selectedIndex = AgentsTab.entries.indexOf(selectedTabState),
-                        onSelect = { selectTab(AgentsTab.entries[it]) },
-                    )
-                }
+                Column(Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DuaCollapsingLargeTitle(
+                            title = stringResource(R.string.agents_screen_title),
+                            state = headerState,
+                            modifier = Modifier.widthIn(max = MaxContentWidth),
+                        )
+                    }
 
-                PullToRefreshBox(
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .testTag("agents_pull_to_refresh"),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize()) {
-                        // Team templates do not depend on the agent roster, so the
-                        // Agent Teams sub-tab shows them whatever the roster's state.
-                        if (selectedTabState == AgentsTab.Teams && teamsPane != null) {
-                            Box(Modifier.weight(1f).fillMaxWidth()) {
-                                teamsPane(queryState, listPadding)
-                            }
-                        } else when (val load = effectiveAgentsState) {
-                            is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
-                                ListLoadingState(
-                                    contentDescription = stringResource(R.string.agents_loading_cd),
-                                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                                    testTag = "agents_loading",
-                                )
-                            } else {
-                                AgentsSecondaryTab(selectedTabState, onCreateAgent)
-                            }
-                            is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
-                                ListErrorState(
-                                    message = load.message,
-                                    onRetry = onRetry,
-                                    retryable = load.retryable,
-                                    onSignIn = onSignIn,
-                                    retryContentDescription = stringResource(R.string.agents_retry_cd),
-                                    signInContentDescription = stringResource(R.string.agents_sign_in_cd),
-                                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                                    testTag = "agents_error",
-                                )
-                            } else {
-                                AgentsSecondaryTab(selectedTabState, onCreateAgent)
-                            }
-                            is AgentsUiState.Loaded -> when (selectedTabState) {
-                                AgentsTab.Agents -> {
-                                    if (onBrowseCatalog != null) {
-                                        AgentCatalogEntryRow(onClick = onBrowseCatalog)
-                                    }
-                                    if (visible.isEmpty()) {
-                                        DuaEmptyState(
-                                            modifier = Modifier.weight(1f),
-                                            title = stringResource(
-                                                if (agents.isEmpty()) R.string.public_profile_no_agents
-                                                else R.string.agents_no_results_title,
-                                            ),
-                                            body = stringResource(
-                                                if (agents.isEmpty()) R.string.agents_empty_body
-                                                else R.string.agents_no_results_body,
-                                            ),
-                                            actionLabel = if (agents.isEmpty()) {
-                                                stringResource(R.string.agents_empty_action)
-                                            } else {
-                                                null
-                                            },
-                                            onAction = onCreateAgent,
-                                            icon = { DuaEmptyIcon(Icons.Rounded.Person) },
-                                        )
-                                    } else {
-                                        LazyColumn(
-                                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(spacing.s14),
-                                            contentPadding = listPadding,
-                                        ) {
-                                            items(visible.size, key = { visible[it].id }) { idx ->
-                                                val agent = visible[idx]
-                                                AgentCard(
-                                                    agent = agent,
-                                                    onChat = { onOpenChat(agent.id, agent.name) },
+                    // The sheet: the three sub-tabs on its top edge, the list below.
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .background(palette.bgCanvas, TeamilyShapes.sheetTop)
+                            .nestedScroll(headerState.nestedScrollConnection),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Column(
+                            Modifier
+                                .widthIn(max = MaxContentWidth)
+                                .fillMaxWidth()
+                                .padding(top = spacing.s12),
+                        ) {
+                            FilterTabs(
+                                labels = listOf(
+                                    stringResource(R.string.agents_tab_agents),
+                                    stringResource(R.string.agents_tab_teams),
+                                    stringResource(R.string.agents_tab_automations),
+                                ),
+                                selectedIndex = AgentsTab.entries.indexOf(selectedTabState),
+                                onSelect = { selectTab(AgentsTab.entries[it]) },
+                            )
+                        }
+
+                        Column(Modifier.widthIn(max = MaxContentWidth).weight(1f).fillMaxWidth()) {
+                            // Team templates do not depend on the agent roster, so the
+                            // Agent Teams sub-tab shows them whatever the roster's state.
+                            if (selectedTabState == AgentsTab.Teams && teamsPane != null) {
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    teamsPane(queryState, listPadding)
+                                }
+                            } else when (val load = effectiveAgentsState) {
+                                is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
+                                    ListLoadingState(
+                                        contentDescription = stringResource(R.string.agents_loading_cd),
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        testTag = "agents_loading",
+                                    )
+                                } else {
+                                    AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                                }
+                                is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
+                                    ListErrorState(
+                                        message = load.message,
+                                        onRetry = onRetry,
+                                        retryable = load.retryable,
+                                        onSignIn = onSignIn,
+                                        retryContentDescription = stringResource(R.string.agents_retry_cd),
+                                        signInContentDescription = stringResource(R.string.agents_sign_in_cd),
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        testTag = "agents_error",
+                                    )
+                                } else {
+                                    AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                                }
+                                is AgentsUiState.Loaded -> when (selectedTabState) {
+                                    AgentsTab.Agents -> {
+                                        if (visible.isEmpty()) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth()
+                                                    .verticalScroll(rememberScrollState()),
+                                            ) {
+                                                if (onBrowseCatalog != null) {
+                                                    AgentCatalogEntryRow(onClick = onBrowseCatalog)
+                                                }
+                                                DuaEmptyState(
+                                                    modifier = Modifier.fillMaxWidth().padding(vertical = spacing.xxl),
+                                                    title = stringResource(
+                                                        if (agents.isEmpty()) R.string.public_profile_no_agents
+                                                        else R.string.agents_no_results_title,
+                                                    ),
+                                                    body = stringResource(
+                                                        if (agents.isEmpty()) R.string.agents_empty_body
+                                                        else R.string.agents_no_results_body,
+                                                    ),
+                                                    actionLabel = if (agents.isEmpty()) {
+                                                        stringResource(R.string.agents_empty_action)
+                                                    } else {
+                                                        null
+                                                    },
+                                                    onAction = onCreateAgent,
+                                                    icon = { DuaEmptyIcon(Icons.Rounded.Person) },
                                                 )
+                                            }
+                                        } else {
+                                            LazyColumn(
+                                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(spacing.s14),
+                                                contentPadding = listPadding,
+                                            ) {
+                                                if (onBrowseCatalog != null) {
+                                                    item(key = "agents_browse_catalog") {
+                                                        AgentCatalogEntryRow(onClick = onBrowseCatalog)
+                                                    }
+                                                }
+                                                items(visible.size, key = { visible[it].id }) { idx ->
+                                                    val agent = visible[idx]
+                                                    AgentCard(
+                                                        agent = agent,
+                                                        onChat = { onOpenChat(agent.id, agent.name) },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-                                }
 
-                                AgentsTab.Teams -> DuaEmptyState(
-                                    modifier = Modifier.weight(1f),
-                                    title = stringResource(R.string.agents_teams_empty_title),
-                                    body = stringResource(R.string.agents_teams_empty_body),
-                                    actionLabel = stringResource(R.string.agents_teams_action),
-                                    onAction = onCreateAgent,
+                                    AgentsTab.Teams -> Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .verticalScroll(rememberScrollState()),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        DuaEmptyState(
+                                            title = stringResource(R.string.agents_teams_empty_title),
+                                            body = stringResource(R.string.agents_teams_empty_body),
+                                            actionLabel = stringResource(R.string.agents_teams_action),
+                                            onAction = onCreateAgent,
                                             icon = { DuaEmptyIcon(Icons.Rounded.Person) },
-                                )
+                                        )
+                                    }
 
-                                AgentsTab.Automations -> if (onOpenSchedule != null && myAutomations != null) {
-                                    AutomationsTabContent(
-                                        agents = agents,
-                                        state = myAutomations,
-                                        query = queryState,
-                                        contentPadding = listPadding,
-                                        onLoad = onLoadMyAutomations,
-                                        onOpenSchedule = onOpenSchedule,
-                                        onStartTemplate = onStartTemplate,
-                                        onLoadWorkflowRuns = onLoadWorkflowRuns,
-                                        onCancelWorkflowRun = onCancelWorkflowRun,
-                                        onRetryWorkflowRun = onRetryWorkflowRun,
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                                    )
-                                } else {
-                                    DuaEmptyState(
-                                        modifier = Modifier.weight(1f),
-                                        title = stringResource(R.string.agents_automations_empty_title),
-                                        body = stringResource(R.string.agents_automations_empty_body),
-                                        actionLabel = stringResource(R.string.agents_automations_action),
-                                        onAction = onCreateAgent,
-                                            icon = { DuaEmptyIcon(Icons.Rounded.Person) },
-                                    )
+                                    AgentsTab.Automations -> if (onOpenSchedule != null && myAutomations != null) {
+                                        AutomationsTabContent(
+                                            agents = agents,
+                                            state = myAutomations,
+                                            query = queryState,
+                                            contentPadding = listPadding,
+                                            onLoad = onLoadMyAutomations,
+                                            onOpenSchedule = onOpenSchedule,
+                                            onStartTemplate = onStartTemplate,
+                                            onLoadWorkflowRuns = onLoadWorkflowRuns,
+                                            onCancelWorkflowRun = onCancelWorkflowRun,
+                                            onRetryWorkflowRun = onRetryWorkflowRun,
+                                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth()
+                                                .verticalScroll(rememberScrollState()),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            DuaEmptyState(
+                                                title = stringResource(R.string.agents_automations_empty_title),
+                                                body = stringResource(R.string.agents_automations_empty_body),
+                                                actionLabel = stringResource(R.string.agents_automations_action),
+                                                onAction = onCreateAgent,
+                                                icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -409,46 +461,35 @@ fun AgentsScreen(
 
 /**
  * The Agents top bar on the base layer (canvas `Agents`): the filter circle
- * (Agents sub-tab only; it reveals the sort chips), the "Agents" title, the
- * search circle that opens Global search, and the green "+" that creates an
- * agent. Every circle keeps a 48dp touch target through [DuaIconButton].
+ * (Agents sub-tab only; it reveals the sort chips), the search circle that
+ * opens Global search, and the green "+" that creates an agent. The "Agents"
+ * title sits below this bar at rest and moves into the bar on scroll.
  */
 @Composable
 private fun AgentsTopBar(
+    headerState: DuaCollapsingHeaderState,
     showFilter: Boolean,
     filterOpen: Boolean,
     onToggleFilter: () -> Unit,
     onOpenSearch: () -> Unit,
     onCreateAgent: () -> Unit,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.md, bottom = spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-    ) {
-        if (showFilter) {
-            DuaIconButton(
-                onClick = onToggleFilter,
-                contentDescription = stringResource(R.string.agents_filter_cd),
-                selected = filterOpen,
-            ) {
-                FilterBarsGlyph()
+    DuaCollapsingTopBar(
+        title = stringResource(R.string.agents_screen_title),
+        state = headerState,
+        leftActions = if (showFilter) {
+            {
+                DuaIconButton(
+                    onClick = onToggleFilter,
+                    contentDescription = stringResource(R.string.agents_filter_cd),
+                    selected = filterOpen,
+                ) {
+                    FilterBarsGlyph()
+                }
             }
-        }
-        Text(
-            text = stringResource(R.string.agents_screen_title),
-            style = DuaGenAITextStyles.screenTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
+        } else null,
+    ) {
         DuaIconButton(
             onClick = onOpenSearch,
             contentDescription = stringResource(R.string.agents_search_cd),
