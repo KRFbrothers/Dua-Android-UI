@@ -21,7 +21,7 @@ import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.SkillsRepository
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.code.navigation.codeEntries

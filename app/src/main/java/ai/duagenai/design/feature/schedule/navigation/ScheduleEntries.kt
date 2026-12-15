@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.schedule.navigation
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.agents.ui.AutomationsNotice
 import ai.duagenai.design.feature.schedule.ui.DuaScheduleRoute

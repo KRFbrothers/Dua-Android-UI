@@ -31,7 +31,7 @@ import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.chatHistoryBefore
 import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.isOfficialAgentId

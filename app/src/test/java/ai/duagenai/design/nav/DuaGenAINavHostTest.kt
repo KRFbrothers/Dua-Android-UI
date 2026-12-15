@@ -67,7 +67,7 @@ import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.network.TokenProvider
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
@@ -5743,7 +5743,7 @@ class DuaGenAINavHostTest {
     @Test
     fun theSessionPersistenceSavesAndClearsTheToken() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.data.SessionPersistence.get(context)
+        val persistence = ai.duagenai.design.core.auth.SessionPersistence.get(context)
         runBlocking {
             persistence.write("tok-saved")
             assertEquals("tok-saved", persistence.read())
@@ -5752,7 +5752,7 @@ class DuaGenAINavHostTest {
         }
         // noBackupFilesDir is `<data>/no_backup`, which Auto Backup never includes.
         assertEquals(context.noBackupFilesDir.name, persistence.file.parentFile?.name)
-        assertEquals(ai.duagenai.design.data.SessionPersistence.FILE_NAME, persistence.file.name)
+        assertEquals(ai.duagenai.design.core.auth.SessionPersistence.FILE_NAME, persistence.file.name)
         assertTrue("the session file must exist after a write", persistence.file.exists())
     }
 
@@ -5760,7 +5760,7 @@ class DuaGenAINavHostTest {
     @Test
     fun persistToRestoresTheSavedTokenAndSignOutClearsIt() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.data.SessionPersistence.get(context)
+        val persistence = ai.duagenai.design.core.auth.SessionPersistence.get(context)
         runBlocking { persistence.write("tok-restored") }
         TokenStore.token = null
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)

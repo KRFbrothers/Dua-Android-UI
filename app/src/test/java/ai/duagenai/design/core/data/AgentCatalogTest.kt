@@ -18,7 +18,7 @@ import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 
 /**
  * Agent catalog client (`GET /api/agents/catalog`, `GET /api/agents/catalog/:slug`,

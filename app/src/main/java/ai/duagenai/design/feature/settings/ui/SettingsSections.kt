@@ -14,7 +14,7 @@ import ai.duagenai.design.core.model.McpToolInfo
 import ai.duagenai.design.core.data.RuntimeProbe
 import ai.duagenai.design.core.data.RuntimeStatus
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import androidx.compose.foundation.Image
 
 import androidx.compose.foundation.clickable

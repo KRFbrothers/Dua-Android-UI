@@ -5,7 +5,7 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel

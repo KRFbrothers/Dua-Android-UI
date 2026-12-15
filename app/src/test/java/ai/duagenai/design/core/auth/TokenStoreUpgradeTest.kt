@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.auth
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider

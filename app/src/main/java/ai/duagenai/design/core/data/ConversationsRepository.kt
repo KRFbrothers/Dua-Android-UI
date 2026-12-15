@@ -14,7 +14,7 @@ import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.encodePathSegment
 import ai.duagenai.design.core.network.unwrapList
 

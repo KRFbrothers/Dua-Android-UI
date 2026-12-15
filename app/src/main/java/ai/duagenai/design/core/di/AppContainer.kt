@@ -16,7 +16,7 @@ import ai.duagenai.design.core.data.RemoteSkillsDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.network.SupabaseRealtimeClient
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

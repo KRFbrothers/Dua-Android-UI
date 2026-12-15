@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.tasks.navigation
 
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.feature.tasks.ui.DuaTasksRoute

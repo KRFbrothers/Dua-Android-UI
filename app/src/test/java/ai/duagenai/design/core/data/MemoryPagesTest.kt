@@ -22,7 +22,7 @@ import ai.duagenai.design.core.network.HttpStatusException
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.RetryPolicy
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 
 /**
  * Memory pages client: body, tags, topic and the row times on list / create / PUT responses,

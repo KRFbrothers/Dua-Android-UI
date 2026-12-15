@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 
 /**
  * Skill catalog client (`GET /api/skills/catalog`, `GET /api/skills/catalog/:slug`,

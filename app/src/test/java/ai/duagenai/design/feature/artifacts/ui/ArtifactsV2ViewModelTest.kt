@@ -9,7 +9,7 @@ import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.data.RemoteFilesDataSource
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

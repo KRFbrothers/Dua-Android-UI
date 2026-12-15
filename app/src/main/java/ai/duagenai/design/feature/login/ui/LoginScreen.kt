@@ -3,12 +3,12 @@ package ai.duagenai.design.feature.login.ui
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.data.EncryptedTokenStore
-import ai.duagenai.design.data.GoogleSignIn
-import ai.duagenai.design.data.GoogleSignInException
+import ai.duagenai.design.core.auth.EncryptedTokenStore
+import ai.duagenai.design.core.auth.GoogleSignIn
+import ai.duagenai.design.core.auth.GoogleSignInException
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsStore
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

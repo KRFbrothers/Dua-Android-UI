@@ -11,7 +11,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 
 /* ============================================================================
  *  The shared HTTP + JSON transport

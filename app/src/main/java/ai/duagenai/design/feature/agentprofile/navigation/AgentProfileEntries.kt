@@ -12,7 +12,7 @@ import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.feature.agentprofile.ui.AgentWorkspaceDestination

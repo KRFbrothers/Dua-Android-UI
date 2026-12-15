@@ -6,7 +6,7 @@ import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.data.SettingsStore
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.NotificationSetting
 import android.content.Context
 import androidx.work.Constraints

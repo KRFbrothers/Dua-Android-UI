@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.voice.navigation
 
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.voice.ui.VoiceLiveRoute
 import ai.duagenai.design.nav.DuaNavKey

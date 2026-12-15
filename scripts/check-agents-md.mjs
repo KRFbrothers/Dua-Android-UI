@@ -915,7 +915,7 @@ claim("9", "allowBackup is disabled in AndroidManifest.xml", () =>
   has("app/src/main/AndroidManifest.xml", 'android:allowBackup="false"'),
 );
 claim("9", "SessionStore stores the token in noBackupFilesDir", () =>
-  has("app/src/main/java/ai/duagenai/design/data/SessionStore.kt", "noBackupFilesDir"),
+  has("app/src/main/java/ai/duagenai/design/core/auth/SessionStore.kt", "noBackupFilesDir"),
 );
 claim("9", "the oversized test class line count matches AGENTS.md", () => {
   const claimed = claimedNumber(/One (\d+)-line test class in `nav\/`/);

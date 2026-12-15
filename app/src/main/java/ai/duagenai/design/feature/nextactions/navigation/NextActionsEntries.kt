@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.nextactions.navigation
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.ui.NextActionsScreen
 import ai.duagenai.design.feature.nextactions.ui.nextActionsFromMemoryBody

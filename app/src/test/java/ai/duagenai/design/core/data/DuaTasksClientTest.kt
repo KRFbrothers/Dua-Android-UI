@@ -16,7 +16,7 @@ import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.HttpStatusException
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 
 /** Tasks screen data: `GET /api/tasks` read through [RemoteAccountDataSource.fetchDuaTasks]. */
 @RunWith(AndroidJUnit4::class)

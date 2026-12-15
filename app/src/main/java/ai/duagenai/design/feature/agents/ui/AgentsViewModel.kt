@@ -246,7 +246,7 @@ class AgentsViewModel(
 
     /** Loads workflow execution history (`GET /api/workflow-executions`). */
     fun loadWorkflowRuns() {
-        if (ai.duagenai.design.data.TokenStore.token == null) {
+        if (ai.duagenai.design.core.auth.TokenStore.token == null) {
             _uiState.update { it.copy(workflowRuns = emptyList(), workflowRunsLoading = false, workflowRunsError = null) }
             return
         }

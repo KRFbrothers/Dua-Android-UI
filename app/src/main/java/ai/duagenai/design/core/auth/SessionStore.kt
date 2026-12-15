@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.auth
 
 import android.annotation.SuppressLint
 import android.content.Context

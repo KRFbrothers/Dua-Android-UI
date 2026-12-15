@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.auth
 
 import ai.duagenai.design.BuildConfig
 import android.content.Context

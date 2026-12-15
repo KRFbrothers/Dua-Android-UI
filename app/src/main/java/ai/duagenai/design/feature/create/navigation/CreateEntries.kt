@@ -4,7 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.RemoteBuildApi
 import ai.duagenai.design.core.data.RemoteImagineApi
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.create.ui.CreateKindScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
