@@ -20,7 +20,6 @@ import ai.duagenai.design.screens.ConnectorsScreen
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.LanguageScreen
 import ai.duagenai.design.screens.LoginScreen
-import ai.duagenai.design.screens.NotificationsInboxScreen
 import ai.duagenai.design.screens.ProfileListScreen
 import ai.duagenai.design.screens.RuntimesScreen
 import ai.duagenai.design.screens.SkillConfigScreen
@@ -41,8 +40,8 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 
 /**
- * Registers Settings, Profile, ProfileList, SettingsSection sub-pages, Login,
- * and NotificationInbox entries.
+ * Registers Settings, Profile, ProfileList, SettingsSection sub-pages and Login
+ * entries. NotificationInbox lives in `feature/notifications/navigation`.
  *
  * State is read inside each `entry<...>` composable so updates propagate to
  * entries already on the back stack.
@@ -221,15 +220,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
         LoginScreen(
             onBack = navigator::popBack,
             onAuthenticated = navigator::popBack,
-        )
-    }
-
-
-    entry<DuaNavKey.NotificationInbox> {
-        NotificationsInboxScreen(
-            load = accountDataSource::fetchNotifications,
-            markRead = accountDataSource::markNotificationRead,
-            onBack = navigator::popBack,
         )
     }
 }

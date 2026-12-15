@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.notifications.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.NotificationItem

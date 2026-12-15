@@ -26,6 +26,7 @@ import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
 import ai.duagenai.design.feature.settings.SettingsUiEvent
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
@@ -393,6 +394,10 @@ fun DuaGenAINavHost(
                                 channelState = channelState,
                                 languageIdState = languageIdState,
                                 enabledSkillsState = enabledSkillsState,
+                            )
+                            notificationsEntries(
+                                accountDataSource = accountDataSource,
+                                navigator = navigator,
                             )
                         },
                     )
