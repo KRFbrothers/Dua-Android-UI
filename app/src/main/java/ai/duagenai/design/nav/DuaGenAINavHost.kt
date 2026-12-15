@@ -96,6 +96,7 @@ import ai.duagenai.design.feature.skills.navigation.skillsEntries
 import ai.duagenai.design.feature.create.navigation.createEntries
 import ai.duagenai.design.feature.me.navigation.meEntries
 import ai.duagenai.design.feature.me.navigation.profileListEntries
+import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -416,6 +417,13 @@ fun DuaGenAINavHost(
                                 agentsRepository = agentsRepository,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
+                            )
+                            agentCatalogEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                agentsViewModel = agentsViewModel,
+                                agentsRepository = agentsRepository,
+                                conversationsRepository = conversationsRepository,
                             )
                             skillsEntries(
                                 navigator = navigator,

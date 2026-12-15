@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.agentcatalog.ui
 
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
@@ -42,6 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.screens.AgentsScreen
 
 /** The agent catalog screen against an in-memory catalog: list, filter, preview and Chat. */
 @RunWith(AndroidJUnit4::class)

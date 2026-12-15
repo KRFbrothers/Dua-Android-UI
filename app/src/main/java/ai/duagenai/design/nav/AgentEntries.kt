@@ -1,14 +1,8 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.core.ui.agentShapeKey
-import ai.duagenai.design.core.ui.parseProfileLook
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.screens.CreateAgentScreen
-import ai.duagenai.design.data.AGENT_KIND_PERSONAL
-import ai.duagenai.design.data.AGENT_KIND_TEAM
 import ai.duagenai.design.data.AgentInstructionItem
-import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
@@ -21,7 +15,6 @@ import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
-import ai.duagenai.design.data.canCreateTeamAgents
 import ai.duagenai.design.data.isNewDuaChatId
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.feature.agents.AgentsTab
@@ -31,7 +24,6 @@ import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.feature.voice.VoiceLiveRoute
-import ai.duagenai.design.screens.AgentCatalogScreen
 import ai.duagenai.design.screens.AgentWorkspaceDestination
 import ai.duagenai.design.screens.DuaAgentConnectAppScreen
 import ai.duagenai.design.screens.DuaAgentNewGroupScreen
@@ -44,7 +36,6 @@ import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.screens.isUserMadeAgent
-import ai.duagenai.design.feature.me.ui.newMadeAgentId
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -150,49 +141,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             onBack = navigator::popBack,
             signedIn = sessionToken != null,
             userName = settingsState.profileName,
-        )
-    }
-
-    entry<DuaNavKey.AgentCatalog> {
-        AgentCatalogScreen(
-            repository = agentsRepository,
-            onBack = navigator::popBack,
-            onOpenChat = { chatId, title ->
-                scope.launch { conversationsRepository.refresh() }
-                navigator.replaceTop(DuaNavKey.Chat(chatId, title))
-            },
-        )
-    }
-
-    entry<DuaNavKey.CreateAgent> {
-        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
-        val remoteAgents = agentsState.agents
-        val createAgent = { team: Boolean ->
-            { name: String, avatar: String?, description: String, prompt: String ->
-                val (silhouette, swatch) = parseProfileLook(agentShapeKey(avatar))
-                scope.launch {
-                    agentsRepository.add(
-                        AgentItem(
-                            id = newMadeAgentId(),
-                            name = name,
-                            description = description.ifBlank { "Custom Agent ($name)" },
-                            systemPrompt = prompt,
-                            mode = "agent",
-                            avatar = avatar,
-                            icon = silhouette.name,
-                            color = swatch.name,
-                            kind = if (team) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL,
-                        ),
-                    )
-                }
-                navigator.replaceTop(DuaNavKey.ProfileList(ProfileListKinds.AGENTS))
-            }
-        }
-        CreateAgentScreen(
-            onGeneratePrompt = { description, name -> agentsRepository.generatePrompt(description, name) },
-            onCreate = createAgent(false),
-            onCreateTeam = if (canCreateTeamAgents(remoteAgents)) createAgent(true) else null,
-            onCancel = navigator::popBack,
         )
     }
 

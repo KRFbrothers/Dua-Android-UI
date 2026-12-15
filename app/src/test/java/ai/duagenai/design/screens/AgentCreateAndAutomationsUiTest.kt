@@ -49,6 +49,7 @@ import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.feature.schedule.ui.ScheduleLoad
 import ai.duagenai.design.feature.schedule.ui.DuaScheduleScreen
+import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
 
 /**
  * The one-line agent create flow and the schedules pane. Both open in the same window (no dialogs),
