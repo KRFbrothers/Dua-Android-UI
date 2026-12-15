@@ -751,7 +751,7 @@ claim("6.17", "DuaAgentSkills is removed and 0 hardcoded skill ids remain in app
 });
 
 claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to Dua AI", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/data/BaseRemoteRepository.kt") + read("app/src/main/java/ai/duagenai/design/core/data/ConversationsRepository.kt");
   const ok =
     src.includes('OFFICIAL_AGENT_ID = "dua-ai"') &&
     !src.includes("LEGACY_OFFICIAL_AGENT_ID") &&
@@ -765,13 +765,13 @@ claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy
 
 claim("6.17", "BaseRemoteRepository blocks delete via isOfficialAgentId", () =>
   has(
-    "app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt",
+    "app/src/main/java/ai/duagenai/design/core/data/AgentsRepository.kt",
     "if (isOfficialAgentId(id))",
   ),
 );
 
 claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/data/BaseRemoteRepository.kt") + read("app/src/main/java/ai/duagenai/design/core/data/SkillsRepository.kt");
   const hasSeed = src.includes("isStarter = true") || src.includes("Starter skills cannot be deleted.");
   return {
     ok: !hasSeed,
