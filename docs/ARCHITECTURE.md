@@ -63,7 +63,7 @@ How to read the labels:
 ### 1.4 Where the same thing is written in different ways
 
 1. **Two screen styles.** Route + ViewModel for 7 features, but local `remember` state + `suspend` lambdas for Tasks, Schedule, Notifications inbox and Discover.
-2. **Routes live in two places.** `HomeRoute`, `MemoryRoute` … are in `feature/`, but `DuaTasksRoute`, `DuaScheduleRoute`, `DuaCodeRoute` and `DuaComputersRoute` are in `screens/`.
+2. **Routes live in two places.** `HomeRoute`, `MemoryRoute` … are in `feature/`, but `DuaTasksRoute`, `DuaScheduleRoute` and `DuaCodeRoute` are in `screens/`.
 3. **Three ways to say "loading / done / failed".** Sealed `Loading / Loaded / Error` (`ConversationsUiState`, `AgentsUiState` … in `data/`), a private `TasksLoad` in `screens/DuaTasksScreen.kt`, and a nullable list plus an `error` string (`NotificationsInboxScreen`). None of them is called `Success`.
 4. **Same class name twice.** `AgentsUiState`, `MemoryUiState` and `ArtifactsUiState` each exist once in `data/` (the sealed load state) and once in `feature/…/` (the screen state). They are different classes with the same short name.
 5. **Data sources are created in many places.** In `AppContainer`, in the `DuaGenAINavHost` fallback, inside nav entries (`RemoteTasksDataSource`, `RemoteBriefDataSource`, `RemoteImagineApi`, `RemoteBuildApi`, `RemoteFilesDataSource`), inside ViewModels (`ChatViewModel`, and `SettingsViewModel` builds `RemoteAccountDataSource` in several functions) and inside screens (`SettingsScreen.kt`, and `LiveFlows.kt` builds `RuntimeProbe` and `McpToolDiscovery`).
@@ -217,7 +217,7 @@ Friend circle (friend groups, DMs, invites) was removed by PR #425, so it is not
 | 2 | Next actions | `screens/NextActionsScreen.kt`, entry in `nav/AgentEntries.kt` | `feature/nextactions/` | low | Entry reads `MemoryViewModel` state; that stays. |
 | 3 | Meeting notes (deleted) | Screen deleted. `nav/AgentEntries.kt` keeps an entry for `DuaNavKey.MeetingNotes` that goes straight back | none | n/a | Key and entry stay so a saved back stack still opens. |
 | 4 | Code (hidden: `DuaFeatures.code`) | `screens/DuaCodeScreen.kt` (with `DuaCodeRoute`), entry in `nav/MainTabEntries.kt` | `feature/code/` | low | Stays hidden, not deleted. |
-| 5 | Computers (hidden: `DuaFeatures.computers`) | `screens/DuaComputersScreen.kt` (with `DuaComputersRoute`), entry in `nav/MainTabEntries.kt` | `feature/computers/` | low | Stays hidden, not deleted. |
+| 5 | Computers (deleted) | Screen deleted. `nav/AgentEntries.kt` keeps an entry for `DuaNavKey.Computers` that goes straight back | none | n/a | Key and entry stay so a saved back stack still opens. |
 | 6 | Make | `screens/DuaMakeScreen.kt`, entry in `nav/MainTabEntries.kt` | `feature/make/` | low | |
 | 7 | Discover (hidden tab: `DuaFeatures.discoverTab`) | `screens/DiscoverScreen.kt`, entry in `nav/MainTabEntries.kt` | `feature/discover/` | low | Tab stays hidden; key and entry stay so a saved back stack still opens. |
 | 8 | Onboarding | `screens/OnboardingScreen.kt`, called from `nav/MainActivity.kt` | `feature/onboarding/ui/` | low | Not a nav entry; only the import in `MainActivity` changes. |

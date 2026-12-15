@@ -221,7 +221,6 @@ class HomeScreenTest {
         var schedule = 0
         var make = 0
         var code = false
-        var computers = false
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -231,7 +230,6 @@ class HomeScreenTest {
                     onOpenSchedule = { schedule += 1 },
                     onOpenMake = { make += 1 },
                     onOpenCode = { code = true },
-                    onOpenComputers = { computers = true },
                 )
             }
         }
@@ -239,16 +237,14 @@ class HomeScreenTest {
 
         compose.onAllNodesWithText(compose.activity.getString(R.string.dua_bar_tasks)).onLast().performScrollTo().performClick()
         compose.onAllNodesWithText(compose.activity.getString(R.string.schedule_title)).onLast().performScrollTo().performClick()
-        // Scroll the bottom of the sheet into view so Row 2 (Make/Code) and Row 3 (Computers) sit clear of the floating dock.
+        // Scroll the bottom of the sheet into view so Row 2 (Make/Code) sit clear of the floating dock.
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performScrollTo()
         compose.onAllNodesWithText(compose.activity.getString(R.string.dua_bar_make)).onLast().performScrollTo().performClick()
         compose.onAllNodesWithText(compose.activity.getString(R.string.drawer_dest_code)).onLast().performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_bar_computers)).performScrollTo().performClick()
         assertTrue("tasks", tasks)
         assertEquals("schedule", 1, schedule)
         assertEquals("make", 1, make)
         assertTrue("code", code)
-        assertTrue("computers", computers)
 
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_see_schedule)).performScrollTo().performClick()
         // Swipe to the bottom so the 112dp feed inset lifts Try it clear of the floating dock.

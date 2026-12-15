@@ -3462,9 +3462,9 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
-    /** Tasks / Make / Code / Computers rows and the footer Me avatar open their screens; Back returns Home. */
+    /** Tasks / Make / Code rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
-    fun drawerMeTasksMakeCodeAndComputerRowsOpenTheirScreens() {
+    fun drawerMeTasksMakeAndCodeRowsOpenTheirScreens() {
         launch()
         openDrawer()
         compose.onNodeWithTag("drawer_me").performClick()
@@ -3477,7 +3477,6 @@ class DuaGenAINavHostTest {
             "Tasks" to DuaNavKey.Tasks,
             "Make" to DuaNavKey.Make,
             "Code" to DuaNavKey.Code,
-            "Computers" to DuaNavKey.Computers,
         ).forEach { (label, key) ->
             openDrawerIfClosed()
             compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
