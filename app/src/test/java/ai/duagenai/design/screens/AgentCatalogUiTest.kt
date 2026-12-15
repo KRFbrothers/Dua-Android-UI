@@ -5,6 +5,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.graphics.Insets
 import android.view.ViewGroup
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentCatalogPage
 import ai.duagenai.design.data.AgentItem
@@ -35,6 +36,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +51,16 @@ class AgentCatalogUiTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun resetFeaturesBeforeTest() {
+        DuaFeatures.resetForTests()
+    }
+
+    @After
+    fun resetFeaturesAfterTest() {
+        DuaFeatures.resetForTests()
+    }
 
     private class FakeCatalogSource(
         private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource(),
@@ -290,6 +303,7 @@ class AgentCatalogUiTest {
 
     @Test
     fun `ready-made agents list the catalog agents not installed, under the user's own agents`() {
+        DuaFeatures.setAgentKindBadgeForTests(true)
         val source = FakeCatalogSource(installedSlugs = setOf("budget-coach"))
         var seeAll = 0
         val opened = mutableListOf<Pair<String, String>>()

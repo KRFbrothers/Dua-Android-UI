@@ -1,6 +1,7 @@
 package ai.duagenai.design.nav
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactsRepository
@@ -181,8 +182,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
                     scope.launch { conversationsRepository.refresh() }
                     navigator.replaceTop(DuaNavKey.Chat(chatId, title))
                 },
-                loadCircle = { groupsDataSource.circle() },
-                loadAccountId = { groupsDataSource.accountId() },
             )
         } else {
             val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
