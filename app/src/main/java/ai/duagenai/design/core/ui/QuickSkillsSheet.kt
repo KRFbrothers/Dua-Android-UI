@@ -63,8 +63,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import ai.duagenai.design.feature.skills.ui.SKILL_CATALOG_CATEGORIES
-import ai.duagenai.design.feature.skills.ui.SKILL_SEARCH_DEBOUNCE_MS
 
 /**
  * The catalog list plus install state, shared by the Quick Skills sheet and the
