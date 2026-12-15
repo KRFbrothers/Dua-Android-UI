@@ -717,14 +717,29 @@ claim("6.16", "no Room, no schema directory, no migration file, no SQL", () => {
   };
 });
 
-claim("6.17", "DuaAgentSkills hardcodes the number of starter skills AGENTS.md claims", () =>
-  numberClaim("the starter skill count", /hardcodes (\w+) starter skills/, () => {
-    const src = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
-    const block = src.slice(src.indexOf("object DuaAgentSkills"));
-    const body = block.slice(0, block.indexOf("val ids"));
-    return (body.match(/DuaAgentSkill\(/g) || []).length;
-  }),
-);
+claim("6.17", "DuaAgentSkills is removed and 0 hardcoded skill ids remain in app/src/main", () => {
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const agents = read("AGENTS.md");
+  const needles = [
+    "DuaAgentSkills",
+    "DEFAULT_DUA_SKILLS",
+    "frontend-developer",
+    "backend-architect",
+    "api-tester",
+    "devops-automator",
+    "code-reviewer",
+  ];
+  const counts = needles.map((n) => `${n}=${grepOccurrences(n, ["app/src/main"])}`);
+  const ok =
+    !sheets.includes("object DuaAgentSkills") &&
+    agents.includes("0 hardcoded skills in `app/src/main`") &&
+    counts.every((c) => c.endsWith("=0"));
+  return {
+    ok,
+    expected: "AGENTS.md states 0 hardcoded skills and every starter skill id has 0 matches in app/src/main",
+    actual: counts.join(", "),
+  };
+});
 
 claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to Dua AI", () => {
   const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
@@ -746,9 +761,15 @@ claim("6.17", "BaseRemoteRepository blocks delete via isOfficialAgentId", () =>
   ),
 );
 
-claim("6.17", "InMemorySkillsDataSource seeds every skill with isStarter = true", () =>
-  has("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt", "isStarter = true"),
-);
+claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
+  const hasSeed = src.includes("isStarter = true") || src.includes("Starter skills cannot be deleted.");
+  return {
+    ok: !hasSeed,
+    expected: "no isStarter = true seeding or starter delete block in BaseRemoteRepository.kt",
+    actual: hasSeed ? "present" : "absent",
+  };
+});
 
 claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so", () => {
   const src = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");

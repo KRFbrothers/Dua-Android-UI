@@ -688,6 +688,28 @@
     <string name="agent_skills_empty_title">No skills yet</string>
     <string name="agent_skills_empty_body">Add a skill to teach this agent something new.</string>
     <string name="agent_add_skill">+  Add Skill</string>
+    <string name="agent_instructions_title">Instructions</string>
+    <plurals name="agent_instructions_count">
+        <item quantity="one">%1$d instruction</item>
+        <item quantity="other">%1$d instructions</item>
+    </plurals>
+    <string name="agent_instructions_loading_cd">Loading instructions</string>
+    <string name="agent_instructions_load_failed">Instructions could not load.</string>
+    <string name="agent_instructions_empty">No instructions yet.</string>
+    <string name="agent_instruction_inactive">Paused</string>
+    <string name="agent_triggers_title">Triggers</string>
+    <plurals name="agent_triggers_count">
+        <item quantity="one">%1$d trigger</item>
+        <item quantity="other">%1$d triggers</item>
+    </plurals>
+    <string name="agent_triggers_loading_cd">Loading triggers</string>
+    <string name="agent_triggers_load_failed">Triggers could not load.</string>
+    <string name="agent_triggers_empty">No triggers yet.</string>
+    <string name="agent_trigger_paused">Paused</string>
+    <string name="agent_trigger_run">Run</string>
+    <string name="agent_trigger_run_cd">Run %1$s</string>
+    <string name="agent_trigger_run_success">Trigger started.</string>
+    <string name="agent_trigger_run_failed">Could not run trigger. Try again.</string>
     <string name="agent_connectors">Connectors</string>
     <string name="agent_connectors_connected">2 apps connected</string>
     <string name="agent_connect_app_button">+  Connect App</string>

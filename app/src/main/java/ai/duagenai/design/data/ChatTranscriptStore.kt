@@ -1,6 +1,5 @@
 package ai.duagenai.design.data
 
-import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.isOfficialAgentThread
@@ -1108,21 +1107,10 @@ internal fun chatHistoryBefore(
 }
 
 /**
- * Skill ids in catalog order, then any extra id the caller enabled.
- *
- * The engine rejects unknown ids, and a stable order keeps the request body
- * comparable. Catalog order matches the contract's skill table.
+ * Skill ids in a deterministic sorted order so the request body stays comparable.
  */
-private fun skillIds(enabled: Set<String>): JSONArray {
-    val ordered = ArrayList<String>(enabled.size)
-    for (id in DuaAgentSkills.ids) {
-        if (id in enabled) ordered += id
-    }
-    for (id in enabled) {
-        if (id !in ordered) ordered += id
-    }
-    return JSONArray().apply { ordered.forEach { put(it) } }
-}
+private fun skillIds(enabled: Set<String>): JSONArray =
+    JSONArray().apply { enabled.sorted().forEach { put(it) } }
 
 /**
  * Reads one chat reply, SSE or plain JSON, line by line.

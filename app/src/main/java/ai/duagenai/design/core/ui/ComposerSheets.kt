@@ -101,9 +101,8 @@ import androidx.compose.foundation.layout.PaddingValues
  *
  *  DATA, NOT COPY
  *  --------------
- *  • [DuaAgentSkills] mirrors Dua-ai's `com.dua.ai.model.DuaAgentSkills`
- *    one-for-one (same ids, titles and summaries), so the kit and the app never
- *    describe the same skill two ways.
+ *  • Skills are loaded from the server (`GET /api/skills`); no hardcoded list
+ *    is shipped by the client.
  *  • [ADK_BUILT_IN_TOOLS] is the exact built-in tool id list from the composer
  *    plan.
  *  • [ADK_MCP_SERVERS] is EMPTY on purpose. In Dua-ai it is a server-side
@@ -111,24 +110,6 @@ import androidx.compose.foundation.layout.PaddingValues
  *    there is no client-side list of names to reuse, and "nothing is exposed by
  *    default". So the sheet shows the none state instead of inventing servers.
  * ==========================================================================*/
-
-/** One of the skills installed inside Dua AI. Clients send the id. */
-data class DuaAgentSkill(val id: String, val title: String, val summary: String)
-
-/** The five Dua AI skills — mirrored from Dua-ai's `DuaAgentSkills`. */
-object DuaAgentSkills {
-    val all = listOf(
-        DuaAgentSkill("frontend-developer", "Frontend Developer", "UI, screens, design implementation, web pages"),
-        DuaAgentSkill("backend-architect", "Backend Architect", "API design, data model, server-side architecture"),
-        DuaAgentSkill("api-tester", "API Tester", "Endpoint testing, contract verification, edge cases"),
-        DuaAgentSkill("devops-automator", "DevOps Automator", "CI/CD, builds, deploys, release automation"),
-        DuaAgentSkill("code-reviewer", "Code Reviewer", "Code review, correctness, blockers, PR feedback"),
-    )
-    val ids = all.map { it.id }
-}
-
-/** Default: every skill enabled. */
-val DEFAULT_DUA_SKILLS: Set<String> = DuaAgentSkills.ids.toSet()
 
 /** Fallback list of configured external MCP servers; the live names come from `GET /api/agent/connectors`. */
 val ADK_MCP_SERVERS: List<String> = emptyList()
@@ -785,13 +766,21 @@ fun ComposerSkillsSheet(
                     )
                 }
             } else {
-                DuaAgentSkills.all.forEach { skill ->
-                    DuaSwitchRow(
-                        title = skill.title,
-                        checked = skill.id in enabledSkillIds,
-                        onCheckedChange = { onToggleSkill(skill.id) },
-                        summary = skill.summary,
-                        contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.gutter, vertical = spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    Text(
+                        text = stringResource(R.string.agent_skills_empty_title),
+                        style = DuaGenAITextStyles.rowTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.agent_skills_empty_body),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
