@@ -98,6 +98,7 @@ import ai.duagenai.design.feature.me.navigation.meEntries
 import ai.duagenai.design.feature.me.navigation.profileListEntries
 import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
 import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
+import ai.duagenai.design.feature.login.navigation.loginEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -442,6 +443,9 @@ fun DuaGenAINavHost(
                                 channelState = channelState,
                                 languageIdState = languageIdState,
                                 enabledSkillsState = enabledSkillsState,
+                            )
+                            loginEntries(
+                                navigator = navigator,
                             )
                             settingsSectionsEntries(
                                 navigator = navigator,

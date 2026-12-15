@@ -9,7 +9,6 @@ import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.feature.settings.ui.APP_LANGUAGES
 import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.LoginScreen
 import ai.duagenai.design.feature.settings.ui.decodeConnectors
 import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.feature.me.ui.profileArtifactRows
@@ -82,10 +81,4 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
         )
     }
 
-    entry<DuaNavKey.Login> {
-        LoginScreen(
-            onBack = navigator::popBack,
-            onAuthenticated = navigator::popBack,
-        )
-    }
 }
