@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.artifacts.ui
 
-import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.PagingState
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.model.ArtifactPane
 import androidx.compose.runtime.Immutable

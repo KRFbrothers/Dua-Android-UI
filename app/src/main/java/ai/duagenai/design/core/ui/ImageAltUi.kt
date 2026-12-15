@@ -1,8 +1,8 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.AltSource
-import ai.duagenai.design.data.ImageAlt
+import ai.duagenai.design.core.model.AltSource
+import ai.duagenai.design.core.model.ImageAlt
 import ai.duagenai.design.data.ImageAltText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource

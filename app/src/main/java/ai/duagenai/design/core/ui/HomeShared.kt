@@ -7,7 +7,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.ConversationItem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

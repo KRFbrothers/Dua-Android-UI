@@ -1235,13 +1235,13 @@ class ChatTranscriptStoreTest {
         )
 
         val stored = runBlocking {
-            source.add(ai.duagenai.design.data.ConversationItem(id = "group_$conversationUuid", title = "Team"))
+            source.add(ai.duagenai.design.core.model.ConversationItem(id = "group_$conversationUuid", title = "Team"))
         }
         assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("id"))
         assertEquals(conversationUuid, stored.id)
 
         bodies.clear()
-        runBlocking { source.add(ai.duagenai.design.data.ConversationItem(id = "chat_1", title = "Local")) }
+        runBlocking { source.add(ai.duagenai.design.core.model.ConversationItem(id = "chat_1", title = "Local")) }
         assertFalse("a chat_ id is never sent", JSONObject(bodies.single()!!).has("id"))
     }
 
@@ -1256,7 +1256,7 @@ class ChatTranscriptStoreTest {
         val created = mutableListOf<String>()
         val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
             ai.duagenai.design.data.InMemoryConversationsDataSource() {
-            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 created += item.id
                 return item.copy(id = ai.duagenai.design.core.data.serverConversationId(item.id)!!)
             }
@@ -1296,10 +1296,10 @@ class ChatTranscriptStoreTest {
      */
     @Test
     fun `a signed in dua ai thread sends its server conversation uuid to the engine`() {
-        val added = mutableListOf<ai.duagenai.design.data.ConversationItem>()
+        val added = mutableListOf<ai.duagenai.design.core.model.ConversationItem>()
         val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
             ai.duagenai.design.data.InMemoryConversationsDataSource() {
-            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 added += item
                 return item
             }
@@ -1333,13 +1333,13 @@ class ChatTranscriptStoreTest {
     /** An existing dua-ai conversation is reused, not created again. */
     @Test
     fun `a dua ai thread reuses the owners existing dua ai conversation`() {
-        val existing = ai.duagenai.design.data.ConversationItem(
+        val existing = ai.duagenai.design.core.model.ConversationItem(
             id = conversationUuid, title = "Dua AI", agentId = ai.duagenai.design.data.OFFICIAL_AGENT_ID,
         )
         var adds = 0
         val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
             ai.duagenai.design.data.InMemoryConversationsDataSource(listOf(existing)) {
-            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 adds++
                 return item
             }
@@ -1379,7 +1379,7 @@ class ChatTranscriptStoreTest {
         var adds = 0
         val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
             ai.duagenai.design.data.InMemoryConversationsDataSource() {
-            override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
+            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 adds++
                 return item
             }

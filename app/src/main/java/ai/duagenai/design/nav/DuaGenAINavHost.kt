@@ -7,11 +7,11 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteAgentsDataSource

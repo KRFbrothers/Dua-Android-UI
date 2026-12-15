@@ -2,8 +2,8 @@ package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
-import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.ArtifactVersionItem
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.InMemoryArtifactsDataSource

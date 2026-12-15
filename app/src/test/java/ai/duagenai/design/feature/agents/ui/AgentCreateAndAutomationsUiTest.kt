@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.assertIsEnabled

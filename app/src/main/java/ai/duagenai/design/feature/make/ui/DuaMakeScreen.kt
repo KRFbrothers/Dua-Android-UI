@@ -3,7 +3,7 @@ package ai.duagenai.design.feature.make.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

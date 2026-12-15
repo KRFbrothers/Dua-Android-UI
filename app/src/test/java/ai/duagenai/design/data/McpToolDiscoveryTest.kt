@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.model.McpDiscoveryResult
 
 /**
  * MCP tool discovery asks the server, and reports what it actually said.

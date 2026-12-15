@@ -1,7 +1,7 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.MemoryItem
 
 /* ============================================================================
  *  PREVIEW / TEST FIXTURES — NOT PRODUCTION DATA

@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.DuaGenAIApplication
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.core.model.ArtifactPane

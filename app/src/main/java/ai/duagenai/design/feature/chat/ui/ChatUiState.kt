@@ -6,7 +6,7 @@ import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.REPLY_LANGUAGES
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
@@ -96,11 +96,11 @@ data class ChatUiState(
     val pinnedMessages: List<SavedMessage> = emptyList(),
     val pinBusyIds: Set<String> = emptySet(),
     /** Available conversations to forward messages to. */
-    val forwardTargets: List<ai.duagenai.design.data.ConversationItem> = emptyList(),
+    val forwardTargets: List<ai.duagenai.design.core.model.ConversationItem> = emptyList(),
     /** Memories explicitly attached to the upcoming message (`data.memory`). */
-    val attachedMemories: List<ai.duagenai.design.data.MemoryItem> = emptyList(),
+    val attachedMemories: List<ai.duagenai.design.core.model.MemoryItem> = emptyList(),
     /** Owner's loaded memories available for picking into [attachedMemories]. */
-    val availableMemories: List<ai.duagenai.design.data.MemoryItem> = emptyList(),
+    val availableMemories: List<ai.duagenai.design.core.model.MemoryItem> = emptyList(),
     /** True while `POST /api/memories/enhance-prompt` is in flight. */
     val enhancingPrompt: Boolean = false,
     /** Plan cards for tasks this chat created. State comes from the task row. */

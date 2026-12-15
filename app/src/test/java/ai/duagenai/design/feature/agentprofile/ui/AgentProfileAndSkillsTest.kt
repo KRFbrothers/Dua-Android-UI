@@ -1,15 +1,15 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.data.AgentInstructionItem
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentInstructionItem
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.data.AgentsDataSource
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.InMemoryAgentsDataSource
 import ai.duagenai.design.data.InMemorySkillsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.nav.DuaGenAINavHost
 import ai.duagenai.design.nav.DuaNavKey

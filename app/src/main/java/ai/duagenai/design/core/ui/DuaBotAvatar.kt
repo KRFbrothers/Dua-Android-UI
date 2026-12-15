@@ -1,7 +1,7 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.core.designsystem.DuaBotArt
-import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.core.model.AgentLook
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable

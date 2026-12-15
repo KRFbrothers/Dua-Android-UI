@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.AgentTriggerItem
-import ai.duagenai.design.data.LatestMorningBrief
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.LatestMorningBrief
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.common.MorningBriefTime
 import ai.duagenai.design.core.model.DuaTask

@@ -2,12 +2,12 @@ package ai.duagenai.design.feature.artifacts.ui
 
 import kotlinx.coroutines.CancellationException
 
-import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.ArtifactListQuery
-import ai.duagenai.design.data.ArtifactVersionItem
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactListQuery
+import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
-import ai.duagenai.design.data.PagingState
+import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.WriteResult

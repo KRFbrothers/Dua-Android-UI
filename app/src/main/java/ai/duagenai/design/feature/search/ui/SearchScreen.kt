@@ -13,7 +13,7 @@ import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaSearchField
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll

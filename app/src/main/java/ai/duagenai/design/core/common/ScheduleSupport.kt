@@ -1,7 +1,7 @@
 package ai.duagenai.design.core.common
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringArrayResource

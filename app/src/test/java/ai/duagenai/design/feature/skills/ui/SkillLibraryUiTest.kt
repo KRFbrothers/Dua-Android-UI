@@ -2,10 +2,10 @@ package ai.duagenai.design.feature.skills.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
-import ai.duagenai.design.data.CatalogPage
-import ai.duagenai.design.data.CatalogSkill
+import ai.duagenai.design.core.model.CatalogPage
+import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.data.InMemorySkillsDataSource
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.data.SkillsDataSource
 import ai.duagenai.design.data.SkillsRepository
 import androidx.activity.ComponentActivity

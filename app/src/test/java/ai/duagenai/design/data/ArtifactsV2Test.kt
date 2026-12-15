@@ -12,6 +12,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactListQuery
 
 /**
  * Artifacts v2 client: the new fields on list / create / revise responses,

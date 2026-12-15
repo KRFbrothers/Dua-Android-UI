@@ -6,6 +6,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
+import ai.duagenai.design.core.model.ImagineImage
+import ai.duagenai.design.core.model.ImagineVideoJob
+import ai.duagenai.design.core.model.ImagineVideoStatus
 
 /* ============================================================================
  *  Imagine Studio: image generation through dua-api
@@ -16,25 +19,6 @@ import org.json.JSONObject
  *  the image as an `image` artifact on its own, so the app never saves it twice.
  *  Imagine is owner-only today: a friend gets a 403 and sees that message.
  * ==========================================================================*/
-
-/** One generated image: a short-lived signed link plus its type. */
-data class ImagineImage(val url: String, val mimeType: String)
-
-/** Video generation job from `POST /api/imagine/video`. */
-data class ImagineVideoJob(
-    val jobId: String,
-    val status: String,
-    val pollAfterSeconds: Int = 3,
-)
-
-/** Status update from `POST /api/imagine/status`. */
-data class ImagineVideoStatus(
-    val status: String,
-    val progress: Int = 0,
-    val pollAfterSeconds: Int = 3,
-    val videoUrl: String? = null,
-    val mimeType: String = "video/mp4",
-)
 
 /** What the Imagine Studio screen needs from the server. */
 interface ImagineApi {

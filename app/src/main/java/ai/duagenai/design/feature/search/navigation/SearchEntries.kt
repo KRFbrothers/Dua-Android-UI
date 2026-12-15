@@ -46,7 +46,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val threads = transcriptStore?.threads?.collectAsStateWithLifecycle()?.value.orEmpty()
-        var remoteConversations by remember { mutableStateOf<List<ai.duagenai.design.data.ConversationItem>>(emptyList()) }
+        var remoteConversations by remember { mutableStateOf<List<ai.duagenai.design.core.model.ConversationItem>>(emptyList()) }
         var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
         val conversations = remember(homeState.conversations, remoteConversations) {
             val seen = homeState.conversations.mapTo(HashSet()) { it.id }

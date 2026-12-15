@@ -3,11 +3,11 @@ package ai.duagenai.design.feature.home.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
-import ai.duagenai.design.data.AgentTriggerItem
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.LatestMorningBrief
-import ai.duagenai.design.data.MorningBriefStatus
+import ai.duagenai.design.core.model.LatestMorningBrief
+import ai.duagenai.design.core.model.MorningBriefStatus
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals

@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.artifacts.ui
 
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4

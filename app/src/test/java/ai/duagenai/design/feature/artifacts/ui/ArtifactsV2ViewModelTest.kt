@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.HttpTransport

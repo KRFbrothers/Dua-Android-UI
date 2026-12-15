@@ -53,7 +53,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ai.duagenai.design.BuildConfig
 import ai.duagenai.design.data.ApiConfig
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
@@ -63,7 +63,7 @@ import ai.duagenai.design.data.HttpStatusException
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.data.MemoryDataSource
-import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
 import ai.duagenai.design.data.TokenProvider
@@ -73,8 +73,8 @@ import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteArtifactsDataSource
 import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteMemoryDataSource
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.ConversationsRepository
@@ -85,7 +85,7 @@ import kotlinx.coroutines.CompletableDeferred
 import ai.duagenai.design.data.InMemoryAgentsDataSource
 import ai.duagenai.design.data.InMemorySkillsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.parseMessages

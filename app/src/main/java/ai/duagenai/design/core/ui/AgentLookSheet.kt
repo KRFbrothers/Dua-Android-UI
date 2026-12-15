@@ -3,7 +3,7 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.core.model.AgentLook
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -4,7 +4,7 @@ import ai.duagenai.design.core.ui.agentShapeKey
 import ai.duagenai.design.core.ui.parseProfileLook
 import ai.duagenai.design.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.data.AGENT_KIND_TEAM
-import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.canCreateTeamAgents

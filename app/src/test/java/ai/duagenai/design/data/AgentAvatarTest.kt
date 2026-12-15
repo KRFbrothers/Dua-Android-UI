@@ -19,6 +19,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.model.AgentLook
+import ai.duagenai.design.core.model.AgentItem
 
 /** Agent avatars: the `look:` value, how agents carry it from the backend, and that the avatar draws. */
 @RunWith(AndroidJUnit4::class)

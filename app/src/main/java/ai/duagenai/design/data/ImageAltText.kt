@@ -1,5 +1,8 @@
 package ai.duagenai.design.data
 
+import ai.duagenai.design.core.model.AltSource
+import ai.duagenai.design.core.model.ImageAlt
+
 /**
  * What the client can honestly say about a generated image.
  *
@@ -7,15 +10,6 @@ package ai.duagenai.design.data
  * A server description wins, then the prompt that was sent, then a title.
  * The prompt is a request, not a claim about the result.
  */
-
-enum class AltSource {
-    SERVER,
-    PROMPT,
-    TITLE,
-    NONE,
-}
-
-data class ImageAlt(val source: AltSource, val detail: String)
 
 object ImageAltText {
 

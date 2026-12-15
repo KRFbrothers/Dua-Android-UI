@@ -1,7 +1,7 @@
 package ai.duagenai.design.core.ui
 
 import androidx.compose.ui.platform.testTag
-import ai.duagenai.design.data.PagingState
+import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.material.icons.outlined.CloudUpload

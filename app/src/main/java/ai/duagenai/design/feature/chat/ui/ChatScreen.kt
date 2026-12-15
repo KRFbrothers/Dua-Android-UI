@@ -4,7 +4,7 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
-import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSheet
@@ -18,7 +18,7 @@ import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.core.data.PendingAgentApproval
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 
 import ai.duagenai.design.core.ui.DuaMark
@@ -172,7 +172,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatFilePayload
-import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.core.model.AgentItem
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
@@ -3546,10 +3546,10 @@ private fun PinnedMessagesSheet(
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ForwardTargetsSheet(
-    targets: List<ai.duagenai.design.data.ConversationItem>,
+    targets: List<ai.duagenai.design.core.model.ConversationItem>,
     canChooseMode: Boolean = false,
     onDismiss: () -> Unit,
-    onPick: (ai.duagenai.design.data.ConversationItem, Boolean) -> Unit,
+    onPick: (ai.duagenai.design.core.model.ConversationItem, Boolean) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme

@@ -15,7 +15,7 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

@@ -5,6 +5,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import ai.duagenai.design.core.model.BuildFileChange
+import ai.duagenai.design.core.model.BuildProposal
+import ai.duagenai.design.core.model.BuildPullRequest
+import ai.duagenai.design.core.model.BuildReply
 
 /* ============================================================================
  *  Build Studio: repo chat, change proposals, and the confirmed pull request
@@ -17,33 +21,6 @@ import org.json.JSONObject
  *  owner's Create PR tap ([BuildApi.createPullRequest]) opens a draft pull
  *  request, and the server never merges. Build is owner-only: a friend gets 403.
  * ==========================================================================*/
-
-/** One file in a proposal. [content] is absent for a delete; [baseSha] for a create. */
-data class BuildFileChange(
-    val path: String,
-    val action: String,
-    val content: String?,
-    val baseSha: String?,
-    val additions: Int,
-    val deletions: Int,
-)
-
-/** The `proposal` SSE event. Nothing in it has been written anywhere yet. */
-data class BuildProposal(
-    val id: String,
-    val repository: String,
-    val baseBranch: String,
-    val branch: String,
-    val title: String,
-    val summary: String,
-    val files: List<BuildFileChange>,
-)
-
-/** `POST /api/build/pr` result. */
-data class BuildPullRequest(val url: String, val number: Int, val existing: Boolean)
-
-/** What one Build chat turn produced. */
-data class BuildReply(val text: String, val proposal: BuildProposal?)
 
 interface BuildApi {
     suspend fun ask(repository: String, request: String): BuildReply

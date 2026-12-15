@@ -10,9 +10,9 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.CatalogSkill
-import ai.duagenai.design.data.ParsedSkillMarkdown
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.CatalogSkill
+import ai.duagenai.design.core.model.ParsedSkillMarkdown
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.SkillsUiState
 import ai.duagenai.design.data.WriteResult

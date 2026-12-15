@@ -11,10 +11,10 @@ import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.DuaTasksClient
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.InMemoryConversationsDataSource
-import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval

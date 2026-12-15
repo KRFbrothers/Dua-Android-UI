@@ -42,10 +42,10 @@ import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDuaHaptics
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.LatestMorningBrief
-import ai.duagenai.design.data.MorningBriefStatus
+import ai.duagenai.design.core.model.LatestMorningBrief
+import ai.duagenai.design.core.model.MorningBriefStatus
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.annotation.StringRes

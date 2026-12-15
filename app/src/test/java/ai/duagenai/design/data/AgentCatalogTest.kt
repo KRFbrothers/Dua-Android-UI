@@ -12,6 +12,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.model.CreatedTeam
+import ai.duagenai.design.core.model.TeamCreateRequest
 
 /**
  * Agent catalog client (`GET /api/agents/catalog`, `GET /api/agents/catalog/:slug`,

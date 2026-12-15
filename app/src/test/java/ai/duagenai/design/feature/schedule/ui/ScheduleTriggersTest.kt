@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.schedule.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.setValue

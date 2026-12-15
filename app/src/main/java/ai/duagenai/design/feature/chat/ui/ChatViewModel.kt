@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
@@ -11,10 +11,10 @@ import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.fetchAgentConnectors
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.PendingAgentApproval
@@ -28,7 +28,7 @@ import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.DuaTasksClient
 import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.createTaskWithoutStarting
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.data.TokenStore

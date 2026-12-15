@@ -18,12 +18,12 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaProfileCard
-import ai.duagenai.design.data.AgentCatalogItem
+import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.TEAM_TITLE_MAX
-import ai.duagenai.design.data.TeamCreateRequest
-import ai.duagenai.design.data.TeamTemplate
+import ai.duagenai.design.core.model.TeamCreateRequest
+import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.data.WriteResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

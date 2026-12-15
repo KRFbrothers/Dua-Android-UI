@@ -3,7 +3,7 @@ package ai.duagenai.design.feature.me.ui
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.R
-import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.ui.Monogram
 import ai.duagenai.design.data.isOfficialAgentId
 import android.content.Intent

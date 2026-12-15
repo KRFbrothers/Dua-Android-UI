@@ -1,6 +1,6 @@
 package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 
 import android.content.res.Configuration

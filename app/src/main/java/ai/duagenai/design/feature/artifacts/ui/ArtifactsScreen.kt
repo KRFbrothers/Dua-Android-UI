@@ -25,11 +25,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.selection.selectableGroup
 import ai.duagenai.design.data.RemoteFilesDataSource
-import ai.duagenai.design.data.ArtifactVersionItem
+import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.artifactSizeLabel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiState as ArtifactsTabState

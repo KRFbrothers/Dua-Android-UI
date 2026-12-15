@@ -1,12 +1,12 @@
 package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.ui.DuaFeatures
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.data.SkillsUiState
-import ai.duagenai.design.data.WorkflowExecutionItem
+import ai.duagenai.design.core.model.WorkflowExecutionItem
 import androidx.compose.runtime.Immutable
 
 /** The three segments of the Agents tab switcher. */

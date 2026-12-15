@@ -7,8 +7,8 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ImageAltText
 import ai.duagenai.design.data.BuildApi
-import ai.duagenai.design.data.BuildPullRequest
-import ai.duagenai.design.data.BuildReply
+import ai.duagenai.design.core.model.BuildPullRequest
+import ai.duagenai.design.core.model.BuildReply
 import ai.duagenai.design.data.ImagineApi
 import ai.duagenai.design.data.WriteResult
 import android.graphics.BitmapFactory

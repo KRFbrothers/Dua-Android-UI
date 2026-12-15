@@ -4,7 +4,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.AgentSilhouette
 import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.core.ui.profileLookKey
-import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.core.model.AgentLook
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed

@@ -1,7 +1,7 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.AgentCatalogItem
+import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CATALOG_PAGE_SIZE

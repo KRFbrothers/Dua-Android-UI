@@ -3,13 +3,13 @@ package ai.duagenai.design.feature.agentprofile.navigation
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.data.AgentInstructionItem
-import ai.duagenai.design.data.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentInstructionItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.TokenStore

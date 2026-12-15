@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.memory.ui
 
-import ai.duagenai.design.data.MemoryItem
-import ai.duagenai.design.data.MemoryListQuery
-import ai.duagenai.design.data.MemoryReorganizeResult
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.MemoryListQuery
+import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.data.WriteResult
@@ -483,7 +483,7 @@ class MemoryViewModel(
 private data class MemoryRepoSnapshot(
     val state: MemoryLoadState,
     val refreshing: Boolean,
-    val paging: ai.duagenai.design.data.PagingState,
+    val paging: ai.duagenai.design.core.model.PagingState,
     val unread: Int,
     val serverTopics: List<Pair<String, Int>>?,
 )

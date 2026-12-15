@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.notifications.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.data.NotificationItem
+import ai.duagenai.design.core.model.NotificationItem
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule

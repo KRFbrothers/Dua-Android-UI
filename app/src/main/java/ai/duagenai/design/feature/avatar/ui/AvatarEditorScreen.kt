@@ -19,7 +19,7 @@ import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.SilhouetteAvatar
 import ai.duagenai.design.core.ui.parseProfileLook
 import ai.duagenai.design.core.ui.profileLookKey
-import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.core.model.AgentLook
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

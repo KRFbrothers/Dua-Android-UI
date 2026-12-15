@@ -5,10 +5,10 @@
 
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.WorkflowExecutionItem
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.data.AgentsUiState
-import ai.duagenai.design.data.AgentCatalogItem
+import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField

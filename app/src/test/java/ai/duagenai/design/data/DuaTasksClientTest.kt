@@ -11,6 +11,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.model.MorningBriefStatus
 
 /** Tasks screen data: `GET /api/tasks` read through [RemoteAccountDataSource.fetchDuaTasks]. */
 @RunWith(AndroidJUnit4::class)

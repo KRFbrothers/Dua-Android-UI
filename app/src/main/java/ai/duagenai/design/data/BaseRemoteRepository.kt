@@ -1,6 +1,5 @@
 package ai.duagenai.design.data
 
-import ai.duagenai.design.core.model.ChatRow
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.common.DUA_AI_TITLE
@@ -20,6 +19,30 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import ai.duagenai.design.core.data.serverConversationId
+import ai.duagenai.design.core.model.AgentCatalogItem
+import ai.duagenai.design.core.model.AgentCatalogPage
+import ai.duagenai.design.core.model.AgentInstructionItem
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.CreatedTeam
+import ai.duagenai.design.core.model.TeamCreateRequest
+import ai.duagenai.design.core.model.TeamTemplate
+import ai.duagenai.design.core.model.TeamTemplateAgent
+import ai.duagenai.design.core.model.PagingState
+import ai.duagenai.design.core.model.ConversationAgentItem
+import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.CatalogPage
+import ai.duagenai.design.core.model.CatalogSkill
+import ai.duagenai.design.core.model.ParsedSkillMarkdown
+import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.model.NotificationItem
+import ai.duagenai.design.core.model.LatestMorningBrief
+import ai.duagenai.design.core.model.MorningBriefStatus
+import ai.duagenai.design.core.model.WorkflowExecutionItem
+import ai.duagenai.design.core.model.AccountProfile
+import ai.duagenai.design.core.model.AccountSessionSnapshot
+import ai.duagenai.design.core.model.BackendConfig
+import ai.duagenai.design.core.model.RealtimeConfig
 
 /* ============================================================================
  *  The shared repository engine — load / refresh / add / delete, once.
@@ -132,22 +155,6 @@ sealed interface WriteResult {
  */
 internal val Exception.isOwnerOnlyDenial: Boolean
     get() = (this as? ApiError)?.status == 403
-
-/**
- * The cursor state of a paged list (Space Phase 1).
- *
- * @param nextCursor where the next page starts, or null on the last page.
- * @param hasMore true while the server has more rows behind [nextCursor].
- * @param loadingMore true while a next page (or a quiet page-1 reload) is in flight.
- * @param loadMoreError the failure of the last next-page load, shown as an inline
- *   retry row under the rows that did load; null when there is none.
- */
-data class PagingState(
-    val nextCursor: String? = null,
-    val hasMore: Boolean = false,
-    val loadingMore: Boolean = false,
-    val loadMoreError: String? = null,
-)
 
 /**
  * The shared load / refresh / add / delete engine both repositories use.
@@ -560,26 +567,6 @@ const val OFFICIAL_AGENT_ID = "dua-ai"
 
 /** True when [id] is the official Dua AI agent. */
 fun isOfficialAgentId(id: String?): Boolean = id == OFFICIAL_AGENT_ID
-
-data class ConversationItem(
-    override val id: String,
-    val title: String,
-    val agentId: String = OFFICIAL_AGENT_ID,
-    val pinned: Boolean = false,
-    val isGroup: Boolean = false,
-    val lastMessagePreview: String = "",
-    val lastMessageAt: String = "",
-    val createdAt: String = "",
-    val updatedAt: String = "",
-) : Identifiable {
-    fun toChatRow(): ChatRow = ChatRow(chatId = id, name = title)
-}
-
-data class ConversationAgentItem(
-    val conversationId: String,
-    val agentId: String,
-    val addedAt: String = "",
-)
 
 sealed interface ConversationsUiState {
     object Loading : ConversationsUiState
@@ -1060,35 +1047,6 @@ class ConversationsRepository(
  *  Agents, Instructions, & Triggers
  * ==========================================================================*/
 
-data class AgentItem(
-    override val id: String,
-    val name: String,
-    val description: String = "",
-    val mode: String = "auto",
-    val systemPrompt: String = "",
-    val model: String? = null,
-    val pinned: Boolean = false,
-    val isOfficial: Boolean = false,
-    val icon: String? = null,
-    val color: String? = null,
-    val createdAt: String = "",
-    val updatedAt: String = "",
-    /** `"personal"` (private to its owner, the default) or `"team"` (the Dua AI owner's, shared read only). */
-    val kind: String = AGENT_KIND_PERSONAL,
-    /** False for a team agent seen by a friend: no edit, no delete. */
-    val editable: Boolean = true,
-    /**
-     * The agent's own avatar from the backend: an `AgentLook` value (`look:...`), a small `data:image/` picture,
-     * or null when none was chosen. An empty string sent on save clears it.
-     */
-    val avatar: String? = null,
-) : Identifiable {
-    val isTeam: Boolean get() = kind == AGENT_KIND_TEAM
-
-    /** [avatar], or a stable Dua Bot look drawn from the id, so every agent has its own face. */
-    val avatarOrDefault: String get() = avatar ?: AgentLook.fromSeed(id).encode()
-}
-
 const val AGENT_KIND_PERSONAL = "personal"
 const val AGENT_KIND_TEAM = "team"
 
@@ -1108,26 +1066,6 @@ internal fun agentEditableOf(obj: JSONObject): Boolean =
  * editable only for the Dua AI owner, the one account that creates them.
  */
 fun canCreateTeamAgents(agents: List<AgentItem>): Boolean = agents.any { it.isOfficial && it.editable }
-
-data class AgentInstructionItem(
-    override val id: String,
-    val agentId: String,
-    val instruction: String,
-    val isActive: Boolean = true,
-    val createdAt: String = "",
-) : Identifiable
-
-data class AgentTriggerItem(
-    override val id: String,
-    val agentId: String,
-    val conversationId: String? = null,
-    val triggerType: String = "schedule",
-    val cronExpr: String? = null,
-    val prompt: String = "",
-    val enabled: Boolean = true,
-    val lastRunAt: String? = null,
-    val createdAt: String = "",
-) : Identifiable
 
 sealed interface AgentsUiState {
     object Loading : AgentsUiState
@@ -1180,27 +1118,6 @@ interface AgentsDataSource : RemoteDataSource<AgentItem> {
 }
 
 /* ---------------------------------------------------------------- agent catalog */
-
-/** One shared catalog agent. [systemPrompt] is null in a list page and filled by the preview. */
-data class AgentCatalogItem(
-    val slug: String,
-    val name: String = slug,
-    val description: String = "",
-    val category: String = "",
-    val mode: String = "auto",
-    val version: String = "",
-    val installed: Boolean = false,
-    val systemPrompt: String? = null,
-)
-
-/** One page of `GET /api/agents/catalog`. */
-data class AgentCatalogPage(
-    val agents: List<AgentCatalogItem>,
-    val total: Int,
-    val limit: Int = CATALOG_PAGE_SIZE,
-    val offset: Int = 0,
-    val categories: List<String> = emptyList(),
-)
 
 /** Builds `/api/agents/catalog?q=&category=&limit=&offset=`, leaving out empty values. */
 fun agentCatalogPath(query: String, category: String?, limit: Int, offset: Int): String =
@@ -1264,36 +1181,6 @@ fun parseAgentCatalogDetail(body: String): AgentCatalogItem? = runCatching {
 /** A team allows 1 to [TEAM_MAX_AGENTS] agents (a group dispatches at most three). */
 const val TEAM_MAX_AGENTS = 3
 const val TEAM_TITLE_MAX = 100
-
-/** One agent of a team template. [available] is false when the catalog no longer has it. */
-data class TeamTemplateAgent(val slug: String, val name: String = slug, val available: Boolean = true)
-
-/** One row of `GET /api/teams/templates`. */
-data class TeamTemplate(
-    val slug: String,
-    val name: String = slug,
-    val description: String = "",
-    val category: String = "",
-    val tags: List<String> = emptyList(),
-    val agents: List<TeamTemplateAgent> = emptyList(),
-) {
-    /** Create works only when every agent is still in the catalog. */
-    val creatable: Boolean get() = agents.isNotEmpty() && agents.all { it.available }
-}
-
-/** The body of `POST /api/teams`. */
-data class TeamCreateRequest(
-    val templateSlug: String? = null,
-    val title: String? = null,
-    val agentSlugs: List<String>? = null,
-)
-
-/** What `POST /api/teams` made: the group conversation and its agents. */
-data class CreatedTeam(
-    val conversationId: String,
-    val title: String,
-    val agentSlugs: List<String>,
-)
 
 /** The JSON body of [request]; empty or null fields are left out, as the server expects. */
 fun teamCreatePayload(request: TeamCreateRequest): String = JSONObject().apply {
@@ -1746,21 +1633,6 @@ class AgentsRepository(
  *  Skills
  * ==========================================================================*/
 
-data class SkillItem(
-    override val id: String,
-    val agentId: String = OFFICIAL_AGENT_ID,
-    val title: String,
-    val summary: String = "",
-    val body: String = "",
-    val enabled: Boolean = true,
-    val isStarter: Boolean = false,
-    val createdAt: String? = null,
-    val updatedAt: String? = null,
-) : Identifiable {
-    val name: String get() = title
-    val description: String get() = summary
-}
-
 sealed interface SkillsUiState {
     object Loading : SkillsUiState
     data class Loaded(val skills: List<SkillItem>) : SkillsUiState
@@ -1797,26 +1669,6 @@ interface SkillsDataSource : RemoteDataSource<SkillItem> {
 
 /** The catalog page size the Skill Library asks for. The server caps `limit` at 50. */
 const val CATALOG_PAGE_SIZE = 25
-
-/** One shared catalog entry. [bodyMd] is null in a list page and filled by Details. */
-data class CatalogSkill(
-    val slug: String,
-    val title: String = slug,
-    val description: String = "",
-    val category: String = "",
-    val version: String = "",
-    val installed: Boolean = false,
-    val bodyMd: String? = null,
-)
-
-/** One page of `GET /api/skills/catalog`. */
-data class CatalogPage(
-    val skills: List<CatalogSkill>,
-    val total: Int,
-    val limit: Int = CATALOG_PAGE_SIZE,
-    val offset: Int = 0,
-    val categories: List<String> = emptyList(),
-)
 
 /**
  * The offset of the next page, or null when every row is already loaded.
@@ -1896,13 +1748,6 @@ fun parseCatalogDetail(body: String): CatalogSkill? = runCatching {
 }.getOrNull()
 
 /* ---------------------------------------------------------------- SKILL.md */
-
-/** What a `SKILL.md` upload holds: frontmatter `name` / `description` plus the Markdown body. */
-data class ParsedSkillMarkdown(
-    val name: String,
-    val description: String,
-    val body: String,
-)
 
 /**
  * Splits a `SKILL.md` file into YAML frontmatter and body.
@@ -2165,14 +2010,6 @@ class SkillsRepository(
 // Account sign-in, sign-out & notifications
 // ---------------------------------------------------------------------------
 
-data class NotificationItem(
-    val id: String,
-    val title: String,
-    val body: String,
-    val status: String = "unread",
-    val createdAt: String = "",
-)
-
 /**
  * Reads `GET /api/tasks` (`{ "tasks": [ task ] }`, newest 30 by update time) into Tasks screen rows.
  *
@@ -2305,31 +2142,6 @@ class RemoteTasksDataSource(
     }
 }
 
-/** Status of the owner's daily Morning brief returned by `GET /api/brief/latest`. */
-enum class MorningBriefStatus {
-    Ok,
-    Empty,
-    Failed,
-    Unknown,
-    ;
-
-    companion object {
-        fun fromWire(value: String?): MorningBriefStatus = when (value?.trim()?.lowercase()) {
-            "ok" -> Ok
-            "empty" -> Empty
-            "failed" -> Failed
-            else -> Unknown
-        }
-    }
-}
-
-/** Latest Morning brief payload returned by `GET /api/brief/latest`. */
-data class LatestMorningBrief(
-    val text: String,
-    val status: MorningBriefStatus,
-    val createdAt: String = "",
-)
-
 internal fun parseLatestMorningBrief(body: String): LatestMorningBrief? = runCatching {
     val trimmed = body.trim()
     if (trimmed.isEmpty() || trimmed == "{}") return@runCatching null
@@ -2359,20 +2171,6 @@ class RemoteBriefDataSource(
         parseLatestMorningBrief(body)
     }
 }
-
-/** One workflow execution from `GET /api/workflow-executions`. */
-data class WorkflowExecutionItem(
-    val id: String,
-    val workflowId: String,
-    val title: String,
-    val status: String,
-    val attempt: Int = 1,
-    val cancelRequested: Boolean = false,
-    val createdAt: String = "",
-    val updatedAt: String = "",
-    val finishedAt: String? = null,
-    val error: String? = null,
-)
 
 internal fun parseWorkflowExecutionObject(obj: JSONObject): WorkflowExecutionItem? {
     val id = obj.optString("id", "").trim()
@@ -2443,39 +2241,6 @@ class RemoteWorkflowsDataSource(
         parseSingleWorkflowExecution(body) ?: throw ApiError.forMalformedResponse(label)
     }
 }
-
-data class BackendConfig(
-    val realtimeEnabled: Boolean = false,
-    val passwordResetEnabled: Boolean = true,
-)
-
-data class AccountProfile(
-    val id: String = "",
-    val email: String = "",
-    val displayName: String = "",
-    val avatarUrl: String = "",
-    val phoneNumber: String = "",
-    val about: String = "",
-    val username: String = "",
-    val links: String = "",
-    val location: String = "",
-    val gender: String = "",
-    val tags: List<String> = emptyList(),
-)
-
-data class RealtimeConfig(
-    val enabled: Boolean = false,
-    val url: String = "",
-    val anonKey: String = "",
-    val tables: List<String> = emptyList(),
-)
-
-data class AccountSessionSnapshot(
-    val configured: Boolean = false,
-    val user: AccountProfile? = null,
-    val aiAccess: Boolean = false,
-    val realtime: RealtimeConfig = RealtimeConfig(),
-)
 
 fun parseAccountProfile(obj: JSONObject): AccountProfile {
     val rawTags = obj.optJSONArray("tags")

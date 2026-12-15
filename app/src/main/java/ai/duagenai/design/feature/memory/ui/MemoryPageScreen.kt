@@ -6,9 +6,9 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.data.MemoryItem
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.data.MemoryPageRules
-import ai.duagenai.design.data.MemoryVersion
+import ai.duagenai.design.core.model.MemoryVersion
 import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.cleanMemoryTopic

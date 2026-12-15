@@ -30,9 +30,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.AgentTriggerItem
-import ai.duagenai.design.data.WorkflowExecutionItem
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.WorkflowExecutionItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

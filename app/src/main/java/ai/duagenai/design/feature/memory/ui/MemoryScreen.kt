@@ -6,11 +6,11 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
-import ai.duagenai.design.data.MemoryItem
-import ai.duagenai.design.data.MemoryReorganizeResult
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
-import ai.duagenai.design.data.MemoryVersion
+import ai.duagenai.design.core.model.MemoryVersion
 import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 import ai.duagenai.design.R
 import androidx.compose.ui.res.pluralStringResource

@@ -7,7 +7,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.core.model.AgentLook
 import ai.duagenai.design.data.SettingsStore
 import android.graphics.Bitmap
 import androidx.compose.runtime.produceState

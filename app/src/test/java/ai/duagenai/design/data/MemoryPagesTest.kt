@@ -12,6 +12,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.MemoryListQuery
+import ai.duagenai.design.core.model.MemoryReorganizeResult
+import ai.duagenai.design.core.model.MemoryVersion
 
 /**
  * Memory pages client: body, tags, topic and the row times on list / create / PUT responses,

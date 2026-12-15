@@ -4,11 +4,11 @@ import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
-import ai.duagenai.design.data.AgentInstructionItem
-import ai.duagenai.design.data.AgentTriggerItem
-import ai.duagenai.design.data.ConversationItem
+import ai.duagenai.design.core.model.AgentInstructionItem
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -69,7 +69,7 @@ import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaTitlePill
-import ai.duagenai.design.data.AgentLook
+import ai.duagenai.design.core.model.AgentLook
 import ai.duagenai.design.core.ui.DuaBadgedAvatar
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
@@ -77,7 +77,7 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.data.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Code
