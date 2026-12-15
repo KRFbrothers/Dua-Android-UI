@@ -78,6 +78,13 @@ object DuaFeatures {
     var homeSuggests: Boolean = false
         private set
 
+    /**
+     * The Discover dock tab. Hidden by owner decision (15 Dec 2026).
+     * [ai.duagenai.design.screens.DiscoverScreen] and the Discover nav entry stay.
+     */
+    var discoverTab: Boolean = false
+        private set
+
     /** The Website create tile. It makes one private page. On by default. */
     var websiteTile: Boolean = true
         private set
@@ -118,5 +125,6 @@ object DuaFeatures {
         mcpToggle = shown
         briefRows = shown
         homeSuggests = shown
+        discoverTab = shown
     }
 }

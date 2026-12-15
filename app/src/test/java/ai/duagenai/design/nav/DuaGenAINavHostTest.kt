@@ -2047,6 +2047,63 @@ class DuaGenAINavHostTest {
         )
     }
 
+    /**
+     * Owner decision 15 Dec 2026: Discover stays in [HomeTab] but the dock
+     * draws four tabs and does not show the Discover label.
+     * [showHiddenParts] turns the flag on, so this test turns it off first.
+     */
+    @Test
+    fun theDockShowsFourTabsAndNoDiscoverLabelWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ai.duagenai.design.screens.HomeBottomNav(
+                    selected = HomeTab.Chats,
+                    onSelect = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        val tabs = compose.onAllNodes(
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+        ).fetchSemanticsNodes()
+        assertEquals(4, tabs.size)
+        assertEquals(0, compose.onAllNodesWithText("Discover").fetchSemanticsNodes().size)
+        for (label in listOf("Dua", "Chats", "Agents", "Space")) {
+            assertEquals(1, compose.onAllNodesWithText(label).fetchSemanticsNodes().size)
+        }
+    }
+
+    /** Chat "Explore more" opens the agent catalog while Discover is hidden. */
+    @Test
+    fun exploreMoreOpensTheAgentCatalogWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        openAgentThread()
+        compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Explore more").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.AgentCatalog, currentKey())
+        compose.onNodeWithTag("agent_catalog_screen").assertExists()
+        assertVisible("Agent catalog")
+    }
+
+    /**
+     * A back stack that still holds [DuaNavKey.Discover] must resolve.
+     * With the flag off that entry shows the catalog, not a blank page.
+     */
+    @Test
+    fun aRestoredDiscoverKeyShowsTheCatalogWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        launch()
+        compose.runOnIdle { backStack.add(DuaNavKey.Discover) }
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Discover, currentKey())
+        compose.onNodeWithTag("agent_catalog_screen").assertExists()
+        assertVisible("Agent catalog")
+        assertNotVisible("Following")
+    }
+
     @Test
     fun theMemoryTabOpensTheMemoryScreen() {
         launch()
