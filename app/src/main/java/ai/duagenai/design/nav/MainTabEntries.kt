@@ -15,7 +15,6 @@ import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
 import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.agents.AutomationsNotice
 import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.home.HomeRoute
@@ -23,7 +22,6 @@ import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
-import ai.duagenai.design.screens.DuaScheduleRoute
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.CreateKindScreen
@@ -219,46 +217,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onSignIn = { navigator.navigate(DuaNavKey.Settings) },
             imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
             build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
-        )
-    }
-
-    entry<DuaNavKey.Schedule> {
-        // Signed in: the shared schedule list (every agent, or the one Automations opened).
-        // Signed out: no call, and the screen stays empty.
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
-        val signedIn = sessionToken != null
-        val scheduleAgentIds = agentsState.agents.map { it.id }
-        LaunchedEffect(sessionToken, scheduleAgentIds) {
-            if (signedIn) agentsViewModel.ensureSchedulesLoaded()
-        }
-        val all = agentsState.allTriggers
-        val filterId = agentsState.scheduleAgentId
-        val shown = when {
-            all == null -> null
-            filterId == null -> all
-            else -> all.filter { it.agentId == filterId }
-        }
-        val banner = agentsState.automationsError ?: when (agentsState.automationsNotice) {
-            AutomationsNotice.Saved -> stringResource(R.string.automation_notice_saved)
-            AutomationsNotice.Deleted -> stringResource(R.string.automation_notice_deleted)
-            AutomationsNotice.Ran -> stringResource(R.string.automation_notice_ran)
-            null -> null
-        }
-        DuaScheduleRoute(
-            onBack = navigator::popBack,
-            sharedTriggers = if (signedIn) shown else null,
-            sharedLoading = signedIn && shown == null && agentsState.allTriggersError == null,
-            sharedError = if (signedIn && shown == null) agentsState.allTriggersError else null,
-            onSetEnabled = if (signedIn) agentsViewModel::setTriggerEnabled else null,
-            onSave = if (signedIn) agentsViewModel::saveTrigger else null,
-            onRun = if (signedIn) agentsViewModel::runTrigger else null,
-            onDelete = if (signedIn) agentsViewModel::deleteTrigger else null,
-            busy = agentsState.triggerBusy,
-            draftPrompt = agentsState.scheduleDraft,
-            onDraftConsumed = agentsViewModel::clearScheduleDraft,
-            onRetryShared = agentsViewModel::loadAllTriggers,
-            banner = banner,
         )
     }
 

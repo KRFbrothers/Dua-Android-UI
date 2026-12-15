@@ -90,6 +90,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
 import ai.duagenai.design.feature.tasks.navigation.tasksEntries
+import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -369,6 +370,10 @@ fun DuaGenAINavHost(
                                 conversationsRepository = conversationsRepository,
                                 accountDataSource = accountDataSource,
                                 transcriptStore = transcriptStore,
+                            )
+                            scheduleEntries(
+                                navigator = navigator,
+                                agentsViewModel = agentsViewModel,
                             )
                             tasksEntries(
                                 navigator = navigator,

@@ -167,6 +167,7 @@ import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import ai.duagenai.design.core.common.briefWhenText
 
 /* ============================================================================
  *  Dua AI — profile & workspace (approved SVG set 01 … 13)
