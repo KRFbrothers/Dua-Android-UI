@@ -160,6 +160,7 @@ import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.data.ArtifactsUiState
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.

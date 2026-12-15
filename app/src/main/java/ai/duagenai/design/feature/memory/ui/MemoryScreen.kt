@@ -989,7 +989,7 @@ fun MemoryScreen(
  * Matches the title, the summary and the category, case-insensitively — so any
  * of the ways a user might think of a memory finds it.
  */
-private fun matchesMemoryQuery(item: MemoryItem, query: String): Boolean {
+private fun matchesMemoryScreenQuery(item: MemoryItem, query: String): Boolean {
     val q = query.trim().lowercase()
     if (q.isEmpty()) return true
     return item.title.lowercase().contains(q) ||
