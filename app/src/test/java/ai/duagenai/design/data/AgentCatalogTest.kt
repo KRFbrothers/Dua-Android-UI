@@ -167,10 +167,10 @@ class AgentCatalogTest {
 
     @Test
     fun `team create payload omits empty fields and collapses the title`() {
-        val full = JSONObject(teamCreatePayload(TeamCreateRequest(templateSlug = "launch-crew", title = "  Big   launch ", memberIds = listOf("u1", "u2"))))
+        val full = JSONObject(teamCreatePayload(TeamCreateRequest(templateSlug = "launch-crew", title = "  Big   launch ")))
         assertEquals("launch-crew", full.getString("templateSlug"))
         assertEquals("Big launch", full.getString("title"))
-        assertEquals(2, full.getJSONArray("memberIds").length())
+        assertFalse(full.has("memberIds"))
         assertFalse(full.has("agentSlugs"))
 
         val bare = JSONObject(teamCreatePayload(TeamCreateRequest(agentSlugs = listOf("a"), title = "   ")))
@@ -194,10 +194,12 @@ class AgentCatalogTest {
         assertEquals(1, repo.fetchTeamTemplates().size)
         assertEquals("https://api.example/api/teams/templates", server.calls.last().url)
 
-        val (team, result) = repo.createTeam(TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch", memberIds = listOf("u1")))
+        val (team, result) = repo.createTeam(TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch"))
         assertEquals(WriteResult.Success, result)
-        assertEquals(CreatedTeam("c-1", "Big launch", listOf("copy-writer"), listOf("u1")), team)
-        assertEquals("launch-crew", JSONObject(server.calls.last().body!!).getString("templateSlug"))
+        assertEquals(CreatedTeam("c-1", "Big launch", listOf("copy-writer")), team)
+        val payload = JSONObject(server.calls.last().body!!)
+        assertEquals("launch-crew", payload.getString("templateSlug"))
+        assertFalse(payload.has("memberIds"))
     }
 
     @Test

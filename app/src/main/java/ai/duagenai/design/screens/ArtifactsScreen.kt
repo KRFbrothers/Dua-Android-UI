@@ -30,8 +30,6 @@ import ai.duagenai.design.data.PagingState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.selection.selectableGroup
 import ai.duagenai.design.data.RemoteFilesDataSource
-import ai.duagenai.design.data.RemoteGroupsDataSource
-import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
@@ -386,10 +384,6 @@ fun ArtifactsScreen(
     onNew: () -> Unit = {},
     /** Opens the notifications inbox from the header bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
-    /** Friend groups the owner can share into; the sheet shows Share and Comments only when non-empty. */
-    shareGroups: List<ConversationItem> = emptyList(),
-    /** Share and comment calls; null hides the share panel. */
-    groupsDataSource: RemoteGroupsDataSource? = null,
     /** The Agent / User source filter. */
     onSourceFilterChange: (ArtifactSourceFilter) -> Unit = {},
     /** Appends the next page (the Load more button and the bottom-of-list trigger). */
@@ -870,9 +864,6 @@ fun ArtifactsScreen(
                 revisionSubject = null
                 pendingDeleteId = artifact.id
             },
-            sharePanel = if (groupsDataSource != null && shareGroups.isNotEmpty()) {
-                { ArtifactSharePanel(artifactId = artifact.id, groups = shareGroups, dataSource = groupsDataSource) }
-            } else null,
         )
     }
 }
@@ -2137,8 +2128,6 @@ internal fun ArtifactRevisionSheet(
     onOpenFile: (suspend () -> Boolean)? = null,
     /** Downloads the artifact file when available. */
     onDownload: (() -> Unit)? = null,
-    /** Share to groups plus comments, when the owner has friend groups. */
-    sharePanel: (@Composable () -> Unit)? = null,
     /** Opens the chat the artifact came from; null when it has none. */
     onOpenSourceChat: (() -> Unit)? = null,
     /** Asks for the delete confirmation; null hides Delete. */
@@ -2538,10 +2527,6 @@ internal fun ArtifactRevisionSheet(
                 }
             }
 
-            sharePanel?.let { panel ->
-                Spacer(modifier = Modifier.height(spacing.lg))
-                panel()
-            }
 
             Spacer(modifier = Modifier.height(spacing.lg))
             DuaTextField(

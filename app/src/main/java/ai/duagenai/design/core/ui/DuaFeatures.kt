@@ -17,11 +17,6 @@ import androidx.annotation.VisibleForTesting
  *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
-    /** Friend circle: Sidebar Friend groups, Settings friend circle and friend groups, Me Contacts and
-     *  Friends, the Chats "Groups" filter, friend group and DM rows in Chats, Space Share and Comments. */
-    var friends: Boolean = false
-        private set
-
     /** The Code screen: Sidebar row, Jump back in tile, Morning brief row. */
     var code: Boolean = false
         private set
@@ -103,7 +98,6 @@ object DuaFeatures {
     }
 
     private fun setAll(shown: Boolean) {
-        friends = shown
         code = shown
         computers = shown
         soonRows = shown

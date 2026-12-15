@@ -1,13 +1,11 @@
 package ai.duagenai.design.screens
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentCatalogPage
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsDataSource
 import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.CircleProfile
 import ai.duagenai.design.data.CreatedTeam
 import ai.duagenai.design.data.InMemoryAgentsDataSource
 import ai.duagenai.design.data.TeamCreateRequest
@@ -25,11 +23,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,13 +36,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentCatalogUiTest {
 
-    // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
-    // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
-    @Before
-    fun showHiddenParts() = DuaFeatures.showAllForTests()
-
-    @After
-    fun resetHiddenParts() = DuaFeatures.resetForTests()
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -98,7 +87,7 @@ class AgentCatalogUiTest {
 
         override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam {
             teamRequests += request
-            return CreatedTeam("team-1", request.title.orEmpty(), listOf("copy-writer", "budget-coach"), request.memberIds)
+            return CreatedTeam("team-1", request.title.orEmpty(), listOf("copy-writer", "budget-coach"))
         }
 
         override suspend fun installAgent(slug: String): AgentItem {
@@ -183,7 +172,7 @@ class AgentCatalogUiTest {
     }
 
     @Test
-    fun `Teams view creates a team with a friend and opens it`() {
+    fun `Teams view creates a team and opens it`() {
         val source = FakeCatalogSource()
         val opened = mutableListOf<Pair<String, String>>()
         compose.setContent {
@@ -192,13 +181,6 @@ class AgentCatalogUiTest {
                     repository = AgentsRepository(source),
                     onBack = {},
                     onOpenChat = { id, title -> opened += id to title },
-                    loadCircle = {
-                        listOf(
-                            CircleProfile("me", "Me", "", "owner"),
-                            CircleProfile("u-asha", "Asha", "", "member"),
-                        )
-                    },
-                    loadAccountId = { "me" },
                 )
             }
         }
@@ -212,12 +194,6 @@ class AgentCatalogUiTest {
 
         compose.onNodeWithContentDescription("Create team Launch crew").performClick()
         waitForTag("team_create_pane")
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Add Asha")).fetchSemanticsNodes().isNotEmpty()
-        }
-        // The creator is never offered as their own friend.
-        assertTrue(compose.onAllNodes(hasContentDescription("Add Me")).fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithContentDescription("Add Asha").performClick()
         compose.onNodeWithTag("team_create_submit").performClick()
 
         compose.waitUntil(timeoutMillis = 5_000) { opened.isNotEmpty() }
@@ -225,21 +201,18 @@ class AgentCatalogUiTest {
         val sent = source.teamRequests.single()
         assertEquals("launch-crew", sent.templateSlug)
         assertEquals("Launch crew", sent.title)
-        assertEquals(listOf("u-asha"), sent.memberIds)
     }
 
     @Test
-    fun `team create request needs a name, at most 19 friends and every agent`() {
+    fun `team create request needs a name and every template agent`() {
         val source = FakeCatalogSource()
         val launch = source.templates[0]
         assertEquals(
-            TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch", memberIds = listOf("a")),
-            teamCreateRequest(launch, "  Big   launch ", listOf("a")),
+            TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch"),
+            teamCreateRequest(launch, "  Big   launch "),
         )
-        assertNull(teamCreateRequest(launch, "   ", emptyList()))
-        assertNull(teamCreateRequest(launch, "x".repeat(101), emptyList()))
-        assertNull(teamCreateRequest(launch, "Team", (1..20).map { "u$it" }))
-        assertEquals(19, teamCreateRequest(launch, "Team", (1..19).map { "u$it" })?.memberIds?.size)
-        assertNull(teamCreateRequest(source.templates[1], "Team", emptyList()))
+        assertNull(teamCreateRequest(launch, "   "))
+        assertNull(teamCreateRequest(launch, "x".repeat(101)))
+        assertNull(teamCreateRequest(source.templates[1], "Team"))
     }
 }

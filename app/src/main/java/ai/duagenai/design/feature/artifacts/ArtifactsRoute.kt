@@ -3,8 +3,6 @@ package ai.duagenai.design.feature.artifacts
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
-import ai.duagenai.design.data.ConversationItem
-import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.screens.ArtifactPane
 import ai.duagenai.design.screens.ArtifactsScreen
@@ -44,8 +42,6 @@ fun ArtifactsRoute(
     /** Opens the notifications inbox from the Space bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
     onOpenMemory: () -> Unit = {},
-    shareGroups: List<ConversationItem> = emptyList(),
-    groupsDataSource: RemoteGroupsDataSource? = null,
     /** Opens a chat (id, title): the detail sheet's "Open source chat". Null hides it. */
     onOpenChat: ((String, String) -> Unit)? = null,
     /** Unread memories for the Memory cell of the Space toggle. */
@@ -136,8 +132,6 @@ fun ArtifactsRoute(
         bottomBar = bottomBar,
         onNew = onNew,
         onOpenNotifications = onOpenNotifications,
-        shareGroups = shareGroups,
-        groupsDataSource = groupsDataSource,
         onSourceFilterChange = viewModel::setSourceFilter,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,

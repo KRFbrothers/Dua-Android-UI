@@ -141,7 +141,6 @@ import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.font.FontWeight
@@ -543,11 +542,8 @@ internal fun PublicProfileScreen(
     agents: List<String> = emptyList(),
     photoPath: String? = null,
     onEditProfile: () -> Unit = {},
-    onOpenContacts: () -> Unit = {},
     /** Opens the notifications inbox from the bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
-    /** Opens My Friends (1:1 circle DMs). Null hides the shortcut. */
-    onOpenFriends: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -653,27 +649,6 @@ internal fun PublicProfileScreen(
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                // Friends and contacts are hidden for now (DuaFeatures.friends, owner decision 14 Dec 2026).
-                if (onOpenFriends != null && DuaFeatures.friends) {
-                    IconButton(onClick = onOpenFriends) {
-                        Icon(
-                            Icons.Outlined.Person,
-                            contentDescription = stringResource(R.string.me_contacts_friends),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
-                if (DuaFeatures.friends) {
-                    IconButton(onClick = onOpenContacts) {
-                        Icon(
-                            Icons.Outlined.Group,
-                            contentDescription = stringResource(R.string.public_profile_contacts_cd),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
                 }
                 if (onOpenNotifications != null) {
                     IconButton(onClick = onOpenNotifications) {

@@ -1,6 +1,5 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.duaavatar.toAgentAvatar
 import ai.duagenai.design.duaavatar.agentShapeKey
 import ai.duagenai.design.duaavatar.AvatarEditorScreen
@@ -22,8 +21,6 @@ import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.CATALOG_PAGE_SIZE
-import ai.duagenai.design.data.CircleProfile
-import ai.duagenai.design.data.TEAM_MAX_MEMBERS
 import ai.duagenai.design.data.TEAM_TITLE_MAX
 import ai.duagenai.design.data.TeamCreateRequest
 import ai.duagenai.design.data.TeamTemplate
@@ -332,10 +329,6 @@ fun AgentCatalogScreen(
     onBack: () -> Unit,
     onOpenChat: (chatId: String, title: String) -> Unit,
     modifier: Modifier = Modifier,
-    /** The friend circle for the team create pane (`GET /api/profiles`). Empty by default. */
-    loadCircle: suspend () -> List<CircleProfile> = { emptyList() },
-    /** The signed-in account id, so the create pane does not offer the creator as a friend. */
-    loadAccountId: suspend () -> String? = { null },
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var showTeams by rememberSaveable { mutableStateOf(false) }
@@ -344,8 +337,6 @@ fun AgentCatalogScreen(
         TeamCreatePane(
             template = template,
             repository = repository,
-            loadCircle = loadCircle,
-            loadAccountId = loadAccountId,
             onBack = { createFor = null },
             onCreated = { id, title ->
                 createFor = null
@@ -518,14 +509,14 @@ fun AgentCatalogScreen(
 
 /**
  * What Create on the team pane sends, or null while Create must stay off: a name of 1 to
- * [TEAM_TITLE_MAX] characters (spaces collapsed), at most [TEAM_MAX_MEMBERS] friends, and a template
- * whose agents are all still in the catalog. The template's agents are sent as chosen by the template.
+ * [TEAM_TITLE_MAX] characters (spaces collapsed) and a template whose agents are all still in the
+ * catalog. The template's agents are sent as chosen by the template.
  */
-internal fun teamCreateRequest(template: TeamTemplate, title: String, memberIds: Collection<String>): TeamCreateRequest? {
+internal fun teamCreateRequest(template: TeamTemplate, title: String): TeamCreateRequest? {
     val name = title.trim().replace(Regex("\\s+"), " ")
     if (name.isEmpty() || name.length > TEAM_TITLE_MAX) return null
-    if (memberIds.size > TEAM_MAX_MEMBERS || !template.creatable) return null
-    return TeamCreateRequest(templateSlug = template.slug, title = name, memberIds = memberIds.toList())
+    if (!template.creatable) return null
+    return TeamCreateRequest(templateSlug = template.slug, title = name)
 }
 
 /** How many agent avatars a team card stacks before the "+N" circle. */
@@ -749,8 +740,6 @@ fun AgentTeamsPane(
     onOpenChat: (chatId: String, title: String) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues? = null,
-    loadCircle: suspend () -> List<CircleProfile> = { emptyList() },
-    loadAccountId: suspend () -> String? = { null },
 ) {
     var createFor by remember { mutableStateOf<TeamTemplate?>(null) }
     TeamTemplatesList(
@@ -768,8 +757,6 @@ fun AgentTeamsPane(
             TeamCreatePane(
                 template = template,
                 repository = repository,
-                loadCircle = loadCircle,
-                loadAccountId = loadAccountId,
                 onBack = { createFor = null },
                 onCreated = { id, title ->
                     createFor = null
@@ -782,17 +769,14 @@ fun AgentTeamsPane(
 }
 
 /**
- * Creating a team from a template: its name (prefilled), its agents, and friends to add from the
- * circle. It replaces the catalog in the same window (not a dialog); Back closes it. The creator
- * pays for the team's AI replies, so there is no payment choice here.
+ * Creating a team from a template: its name (prefilled) and its agents. It replaces the catalog
+ * in the same window (not a dialog); Back closes it. The creator pays for the team's AI replies,
+ * so there is no payment choice here.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TeamCreatePane(
     template: TeamTemplate,
     repository: AgentsRepository,
-    loadCircle: suspend () -> List<CircleProfile>,
-    loadAccountId: suspend () -> String?,
     onBack: () -> Unit,
     onCreated: (chatId: String, title: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -802,29 +786,10 @@ internal fun TeamCreatePane(
     val snackbar = remember { SnackbarHostState() }
     val failed = stringResource(R.string.team_create_failed)
     var title by rememberSaveable(template.slug) { mutableStateOf(template.name) }
-    var selected by rememberSaveable(template.slug) { mutableStateOf(listOf<String>()) }
-    var friends by remember { mutableStateOf<List<CircleProfile>?>(null) }
     var creating by remember { mutableStateOf(false) }
-    val request = teamCreateRequest(template, title, selected)
+    val request = teamCreateRequest(template, title)
 
     BackHandler(onBack = onBack)
-    LaunchedEffect(template.slug) {
-        val me = try {
-            loadAccountId()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-        val circle = try {
-            loadCircle()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
-        }
-        friends = circle.filter { it.userId != me }
-    }
 
     Scaffold(
         modifier = modifier.testTag("team_create_pane"),
@@ -905,41 +870,6 @@ internal fun TeamCreatePane(
                     DuaAvatar(seed = agent.name, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Text(agent.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            // Adding friends to a team is hidden with the friend circle (DuaFeatures.friends, 14 Dec 2026).
-            if (DuaFeatures.friends) {
-                Text(
-                    text = stringResource(R.string.team_create_friends_heading),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                val circle = friends
-                when {
-                    circle == null -> AgentCatalogLoadingRow()
-                    circle.isEmpty() -> Text(
-                        text = stringResource(R.string.team_create_friends_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    else -> FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        circle.forEach { person ->
-                            val name = person.displayName.ifBlank { person.userId.take(8) }
-                            val cd = stringResource(R.string.team_create_friend_cd, name)
-                            DuaChip(
-                                selected = person.userId in selected,
-                                onClick = {
-                                    selected = if (person.userId in selected) selected - person.userId else selected + person.userId
-                                },
-                                label = name,
-                                modifier = Modifier
-                                    .semantics { contentDescription = cd },
-                            )
-                        }
-                    }
                 }
             }
             Text(

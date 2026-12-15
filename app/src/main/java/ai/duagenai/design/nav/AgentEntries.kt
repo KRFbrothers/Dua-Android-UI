@@ -18,7 +18,6 @@ import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.data.RemoteFilesDataSource
-import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
@@ -42,7 +41,6 @@ import ai.duagenai.design.screens.DuaAgentNewGroupScreen
 import ai.duagenai.design.screens.DuaAgentSettingsScreen
 import ai.duagenai.design.screens.DuaAgentProfileScreen
 import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
-import ai.duagenai.design.screens.FriendGroupScreen
 import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MeetingNotesScreen
@@ -94,7 +92,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     agentsRepository: AgentsRepository,
     conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
-    groupsDataSource: RemoteGroupsDataSource,
 ) {
     entry<DuaNavKey.Chat> { key ->
         val chatId = key.chatId
@@ -107,68 +104,48 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val enabledSkills = enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
         val mcpEnabled = mcpEnabledState.value == "1"
-        val friendThread = (conversationsState as? ConversationsUiState.Loaded)
-            ?.conversations?.firstOrNull { it.id == chatId }?.takeIf { it.isFriendGroup || it.isDm }
-        if (friendThread != null) {
-            FriendGroupScreen(
-                conversationId = chatId,
-                title = friendThread.title,
-                dataSource = groupsDataSource,
-                onBack = navigator::popBack,
-                onLeft = {
-                    scope.launch { conversationsRepository.refresh() }
-                    navigator.popBack()
-                },
-                isDirectMessage = friendThread.isDm,
-                onOpenDm = { dm ->
-                    scope.launch { conversationsRepository.refresh() }
-                    navigator.openChat(dm.id, dm.title)
-                },
-            )
-        } else {
-            ChatRoute(
-                chatId = chatId,
-                initialMessage = key.initialMessage?.ifBlank { null },
-                onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
-                // A new Dua thread from Dua home or Discover is a Dua AI chat
-                // from its first message, before the list knows its agent.
-                isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(
-                    (conversationsState as? ConversationsUiState.Loaded)
-                        ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
-                ),
-                chatTitle = shownTitle,
-                isGroup = isGroupChatId(chatId),
-                onBack = navigator::popBack,
-                enabledSkillIds = enabledSkills.toSet(),
-                onToggleSkill = { id ->
-                    val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
-                    enabledSkillsState.value = next.joinToString(",")
-                },
-                mcpEnabled = mcpEnabled,
-                onToggleMcp = { mcpEnabledState.value = if (it) "1" else "0" },
-                dynamicSkills = remoteSkills,
-                transcriptStore = transcriptStore,
-                onOpenAgentProfile = if (isAgentChatId(chatId)) {
-                    { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
-                } else {
-                    null
-                },
-                onOpenWorkspace = { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) },
-                replyLanguage = settingsState.replyLanguage,
-                onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
-                onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
-                onOpenAutomations = {
-                    agentsViewModel.selectTab(AgentsTab.Automations)
-                    navigator.navigateToTab(HomeTab.Managed)
-                },
-                onOpenDiscover = { navigator.navigateToTab(HomeTab.Discover) },
-                mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
-                skillsRepository = skillsRepository,
-                onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
-                highlightText = key.highlightText,
-                onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
-            )
-        }
+        ChatRoute(
+            chatId = chatId,
+            initialMessage = key.initialMessage?.ifBlank { null },
+            onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
+            // A new Dua thread from Dua home or Discover is a Dua AI chat
+            // from its first message, before the list knows its agent.
+            isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(
+                (conversationsState as? ConversationsUiState.Loaded)
+                    ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
+            ),
+            chatTitle = shownTitle,
+            isGroup = isGroupChatId(chatId),
+            onBack = navigator::popBack,
+            enabledSkillIds = enabledSkills.toSet(),
+            onToggleSkill = { id ->
+                val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                enabledSkillsState.value = next.joinToString(",")
+            },
+            mcpEnabled = mcpEnabled,
+            onToggleMcp = { mcpEnabledState.value = if (it) "1" else "0" },
+            dynamicSkills = remoteSkills,
+            transcriptStore = transcriptStore,
+            onOpenAgentProfile = if (isAgentChatId(chatId)) {
+                { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
+            } else {
+                null
+            },
+            onOpenWorkspace = { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) },
+            replyLanguage = settingsState.replyLanguage,
+            onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
+            onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
+            onOpenAutomations = {
+                agentsViewModel.selectTab(AgentsTab.Automations)
+                navigator.navigateToTab(HomeTab.Managed)
+            },
+            onOpenDiscover = { navigator.navigateToTab(HomeTab.Discover) },
+            mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
+            skillsRepository = skillsRepository,
+            onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
+            highlightText = key.highlightText,
+            onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
+        )
     }
 
     entry<DuaNavKey.VoiceLive> {
@@ -197,8 +174,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                 scope.launch { conversationsRepository.refresh() }
                 navigator.replaceTop(DuaNavKey.Chat(chatId, title))
             },
-            loadCircle = { groupsDataSource.circle() },
-            loadAccountId = { groupsDataSource.accountId() },
         )
     }
 

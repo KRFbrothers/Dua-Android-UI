@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.RemoteInvitesDataSource
 
 /**
  * Thin wrapper: collects [SettingsViewModel.uiState] and feeds the existing
@@ -39,8 +38,6 @@ fun SettingsRoute(
     onOpenAppearance: () -> Unit = {},
     onOpenStorage: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
-    onOpenFriendGroups: () -> Unit = {},
-    invitesDataSource: RemoteInvitesDataSource? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val deleteFailedMsg = stringResource(R.string.settings_delete_account_failed)
@@ -67,8 +64,6 @@ fun SettingsRoute(
         onOpenAppearance = onOpenAppearance,
         onOpenStorage = onOpenStorage,
         onOpenNotifications = onOpenNotifications,
-        onOpenFriendGroups = onOpenFriendGroups,
-        invitesDataSource = invitesDataSource,
         onPerformSignOut = { viewModel.signOut() },
         onReplayOnboarding = viewModel::replayOnboarding,
         onDeleteAccount = { viewModel.deleteAccount(deleteFailedMsg) },

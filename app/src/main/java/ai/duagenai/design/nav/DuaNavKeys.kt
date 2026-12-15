@@ -98,8 +98,6 @@ sealed interface DuaNavKey : NavKey {
     @Serializable data object Schedule : DuaNavKey
     @Serializable data object Login : DuaNavKey
     @Serializable data object NotificationInbox : DuaNavKey
-    @Serializable data object FriendGroups : DuaNavKey
-    @Serializable data object Friends : DuaNavKey
     @Serializable data object AgentCatalog : DuaNavKey
     @Serializable data object CreateAgent : DuaNavKey
 

@@ -1,10 +1,5 @@
 package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.data.ConversationItem
-import ai.duagenai.design.data.FRIEND_GROUP_AGENT_ID
-import ai.duagenai.design.feature.home.HomeFilter
-import ai.duagenai.design.feature.home.visibleHomeConversations
-import ai.duagenai.design.feature.home.visibleHomeFilters
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,23 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The app hides the demo screens and the friend circle by default (owner
- * decision, 14 Dec 2026), and [DuaFeatures.showAllForTests] brings every one back.
+ * The app hides demo screens by default, and [DuaFeatures.showAllForTests]
+ * brings them back for tests.
  */
 class DuaFeaturesTest {
 
     @After
     fun resetHiddenParts() = DuaFeatures.resetForTests()
 
-    private val chats = listOf(
-        ConversationItem(id = "agent", title = "Research notes", agentId = "writer-agent"),
-        ConversationItem(id = "group", title = "Family", agentId = FRIEND_GROUP_AGENT_ID),
-        ConversationItem(id = "dm", title = "Sara", agentId = "", kind = "dm"),
-    )
-
     @Test
     fun everyPartIsHiddenByDefault() {
-        assertFalse(DuaFeatures.friends)
         assertFalse(DuaFeatures.code)
         assertFalse(DuaFeatures.computers)
         assertFalse(DuaFeatures.soonRows)
@@ -69,24 +57,12 @@ class DuaFeaturesTest {
     }
 
     @Test
-    fun chatsHideGroupsFilterAndFriendRowsByDefault() {
-        assertFalse(HomeFilter.Groups in visibleHomeFilters())
-        assertEquals(listOf("agent"), visibleHomeConversations(chats, "", HomeFilter.All).map { it.id })
-    }
-
-    @Test
     fun showAllForTestsBringsEveryPartBack() {
         DuaFeatures.showAllForTests()
         assertTrue(DrawerDestination.entries.all(::isDrawerRowShown))
-        assertTrue(HomeFilter.Groups in visibleHomeFilters())
-        assertEquals(
-            listOf("agent", "group", "dm"),
-            visibleHomeConversations(chats, "", HomeFilter.All).map { it.id },
-        )
         assertTrue(DuaFeatures.briefRows)
         assertTrue(DuaFeatures.homeSuggests)
         DuaFeatures.resetForTests()
-        assertFalse(DuaFeatures.friends)
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
         assertTrue(DuaFeatures.websiteTile)

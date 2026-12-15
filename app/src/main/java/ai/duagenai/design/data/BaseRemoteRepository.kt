@@ -571,26 +571,9 @@ data class ConversationItem(
     val lastMessageAt: String = "",
     val createdAt: String = "",
     val updatedAt: String = "",
-    /** Who created it; blank for rows the server did not describe (older backends). */
-    val ownerId: String = "",
-    /** False for a friend group someone else shared with this account. */
-    val mine: Boolean = true,
-    /** Backend conversation kind: `"chat"` (default) or `"dm"` (1:1 circle DM). */
-    val kind: String = "chat",
-    /** For a DM (`kind == "dm"`), the other user's id. */
-    val peerId: String? = null,
 ) : Identifiable {
     fun toChatRow(): ChatRow = ChatRow(chatId = id, name = title)
-
-    /** A friend group (Phase 2): made as one, or shared with this account by someone else. */
-    val isFriendGroup: Boolean get() = kind != "dm" && (agentId == FRIEND_GROUP_AGENT_ID || !mine)
-
-    /** A 1:1 direct message between two circle members (`kind == "dm"`). */
-    val isDm: Boolean get() = kind == "dm"
 }
-
-/** The `agentId` a friend group is created with, so its owner can tell it from an AI chat. */
-const val FRIEND_GROUP_AGENT_ID = "friend-group"
 
 data class ConversationAgentItem(
     val conversationId: String,
@@ -884,10 +867,6 @@ fun parseConversations(body: String): List<ConversationItem> {
             lastMessagePreview = obj.optString("lastMessagePreview", ""),
             lastMessageAt = obj.optString("lastMessageAt", ""),
             createdAt = obj.optString("createdAt", ""),
-            ownerId = obj.optString("ownerId").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
-            mine = obj.optBoolean("mine", true),
-            kind = obj.optString("kind", "chat").ifBlank { "chat" },
-            peerId = obj.optString("peerId").takeIf { it.isNotBlank() && it != "null" },
         )
     }
     return list
@@ -917,10 +896,6 @@ fun parseSingleConversation(body: String, fallback: ConversationItem? = null): C
         lastMessagePreview = text("lastMessagePreview") ?: fallback?.lastMessagePreview.orEmpty(),
         lastMessageAt = text("lastMessageAt") ?: fallback?.lastMessageAt.orEmpty(),
         createdAt = text("createdAt") ?: fallback?.createdAt.orEmpty(),
-        ownerId = text("ownerId") ?: fallback?.ownerId.orEmpty(),
-        mine = if (obj.has("mine")) obj.optBoolean("mine", true) else fallback?.mine ?: true,
-        kind = text("kind") ?: fallback?.kind ?: "chat",
-        peerId = text("peerId") ?: fallback?.peerId,
     )
 }.getOrNull()
 
@@ -1198,7 +1173,7 @@ interface AgentsDataSource : RemoteDataSource<AgentItem> {
 
     /**
      * Creates a team in one call (`POST /api/teams`): the agents are installed, the group is made,
-     * the agents are assigned and the chosen friends are added. The group owner pays for its AI.
+     * and the agents are assigned. The group owner pays for its AI.
      */
     suspend fun createTeam(request: TeamCreateRequest): CreatedTeam =
         throw ApiError(status = 503, retryable = true, userMessage = "Agent teams abhi available nahi hain.")
@@ -1288,8 +1263,6 @@ fun parseAgentCatalogDetail(body: String): AgentCatalogItem? = runCatching {
 
 /** A team allows 1 to [TEAM_MAX_AGENTS] agents (a group dispatches at most three). */
 const val TEAM_MAX_AGENTS = 3
-/** People a team creator can add: 20 in a group, the creator included. */
-const val TEAM_MAX_MEMBERS = 19
 const val TEAM_TITLE_MAX = 100
 
 /** One agent of a team template. [available] is false when the catalog no longer has it. */
@@ -1313,15 +1286,13 @@ data class TeamCreateRequest(
     val templateSlug: String? = null,
     val title: String? = null,
     val agentSlugs: List<String>? = null,
-    val memberIds: List<String> = emptyList(),
 )
 
-/** What `POST /api/teams` made: the group conversation, its agents and the people added. */
+/** What `POST /api/teams` made: the group conversation and its agents. */
 data class CreatedTeam(
     val conversationId: String,
     val title: String,
     val agentSlugs: List<String>,
-    val memberIds: List<String>,
 )
 
 /** The JSON body of [request]; empty or null fields are left out, as the server expects. */
@@ -1329,7 +1300,6 @@ fun teamCreatePayload(request: TeamCreateRequest): String = JSONObject().apply {
     request.templateSlug?.let { put("templateSlug", it) }
     request.title?.trim()?.replace(Regex("\\s+"), " ")?.takeIf { it.isNotEmpty() }?.let { put("title", it) }
     request.agentSlugs?.let { put("agentSlugs", JSONArray(it)) }
-    if (request.memberIds.isNotEmpty()) put("memberIds", JSONArray(request.memberIds))
 }.toString()
 
 /** Parses `{ templates: [...] }`. Rows without a slug or without agents are dropped. */
@@ -1369,12 +1339,10 @@ fun parseCreatedTeam(body: String): CreatedTeam? = runCatching {
     val conversation = root.getJSONObject("conversation")
     val id = conversation.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
     val agents = root.optJSONArray("agents")
-    val members = root.optJSONArray("members")
     CreatedTeam(
         conversationId = id,
         title = conversation.optString("title").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
         agentSlugs = (0 until (agents?.length() ?: 0)).mapNotNull { agents?.optJSONObject(it)?.optString("slug")?.takeIf(String::isNotBlank) },
-        memberIds = (0 until (members?.length() ?: 0)).mapNotNull { members?.optString(it)?.takeIf(String::isNotBlank) },
     )
 }.getOrNull()
 
@@ -2574,18 +2542,14 @@ class RemoteAccountDataSource(
     /**
      * Signs in with email and password and stores the session access token.
      *
-     * @param inviteCode a friend-circle invite code (`DUA-XXXX-XXXX`). Only a
-     *   first sign-in of a not-yet-joined account needs one; it is sent only when
-     *   not blank.
      * @return the access token that was stored. Blank and whitespace-only tokens
      *   are refused: [TokenStore] would normalise them to null, which is not a
      *   successful sign-in.
      */
-    suspend fun emailLogin(email: String, password: String, inviteCode: String? = null): String = withContext(Dispatchers.IO) {
+    suspend fun emailLogin(email: String, password: String): String = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("email", email.trim())
             .put("password", password)
-            .apply { inviteCode?.trim()?.takeIf { it.isNotEmpty() }?.let { put("inviteCode", it) } }
             .toString()
         val body = client.requestOrThrow(
             method = "POST",
@@ -2599,14 +2563,12 @@ class RemoteAccountDataSource(
     /**
      * Signs in with a Google ID token (`POST /api/account/google-token`) and
      * stores the session access token. [rawNonce] is the nonce whose SHA-256
-     * went into the token request. [inviteCode] is only for a first sign-in of
-     * a not-yet-joined account.
+     * went into the token request.
      */
-    suspend fun googleSignIn(idToken: String, rawNonce: String, inviteCode: String? = null): String = withContext(Dispatchers.IO) {
+    suspend fun googleSignIn(idToken: String, rawNonce: String): String = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("idToken", idToken)
             .put("nonce", rawNonce)
-            .apply { inviteCode?.trim()?.takeIf { it.isNotEmpty() }?.let { put("inviteCode", it) } }
             .toString()
         val body = client.requestOrThrow(
             method = "POST",
@@ -2617,41 +2579,10 @@ class RemoteAccountDataSource(
         storeSession(body, "Google sign in")
     }
 
-    /**
-     * Creates an account with a friend-circle invite code.
-     *
-     * The backend checks the code before it creates anything and makes the new
-     * account a member. Supabase usually asks the friend to confirm the email
-     * first, so the common answer is [SignupResult.ConfirmEmail]; the friend then
-     * signs in with [emailLogin] and no code.
-     */
-    suspend fun emailSignup(email: String, password: String, inviteCode: String): SignupResult = withContext(Dispatchers.IO) {
-        val payload = JSONObject()
-            .put("email", email.trim())
-            .put("password", password)
-            .put("inviteCode", inviteCode.trim())
-            .toString()
-        val body = client.requestOrThrow(
-            method = "POST",
-            url = ApiConfig.url("/api/account/email-signup"),
-            body = payload,
-            label = "Join",
-        )
-        val json = try {
-            JSONObject(body)
-        } catch (e: org.json.JSONException) {
-            throw ApiError.forMalformedResponse("Join")
-        }
-        if (json.optBoolean("confirmationRequired", false)) {
-            SignupResult.ConfirmEmail(json.optString("message").trim())
-        } else {
-            SignupResult.SignedIn(storeSession(body, "Join"))
-        }
-    }
 
     /**
      * Saves [name] as this account's display name on the server
-     * (`PUT /api/account/profile`), the name the friend circle sees.
+     * (`PUT /api/account/profile`), the name shown on this account's profile.
      *
      * The backend needs the signed-in account id (`expectedAccountId`) so a
      * name typed under one account is never written to another; it is read
@@ -2897,93 +2828,6 @@ class RemoteAccountDataSource(
     }
 }
 
-/** What [RemoteAccountDataSource.emailSignup] ended with. */
-sealed interface SignupResult {
-    /** The server returned a session; the token is already stored. */
-    data class SignedIn(val token: String) : SignupResult
-
-    /** The account exists and joined the circle; the email must be confirmed before signing in. */
-    data class ConfirmEmail(val message: String) : SignupResult
-}
-
-/** An invite code the owner created. `status` is `active`, `used`, `expired` or `revoked`. */
-data class FriendInvite(val id: String, val createdAt: String, val expiresAt: String, val status: String)
-
-/** A friend who joined with an invite code. */
-data class FriendMember(val userId: String, val email: String, val joinedAt: String)
-
-/** The owner's friend circle: members, invites and the member limit. */
-data class FriendCircle(val limit: Int, val invites: List<FriendInvite>, val members: List<FriendMember>)
-
-/** A new invite; [code] is shown once and is not stored anywhere on the server. */
-data class CreatedInvite(val code: String, val invite: FriendInvite)
-
-/**
- * The owner-only friend circle endpoints (`/api/invites`, `/api/members`).
- *
- * A friend's token gets `403` on every call; the screen shows that message.
- */
-class RemoteInvitesDataSource(
-    private val client: JsonHttpClient = HttpClientProvider.client,
-) {
-    /** `GET /api/invites`. */
-    suspend fun load(): FriendCircle = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow("GET", ApiConfig.url("/api/invites"), label = "Friend circle")
-        parseFriendCircle(body) ?: throw ApiError.forMalformedResponse("Friend circle")
-    }
-
-    /** `POST /api/invites`: a new one-time code, valid for 7 days. */
-    suspend fun create(): CreatedInvite = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow("POST", ApiConfig.url("/api/invites"), body = "{}", label = "Invite")
-        val json = runCatching { JSONObject(body) }.getOrNull()
-        val code = json?.optString("code").orEmpty().trim()
-        val invite = json?.optJSONObject("invite")?.let(::parseInvite)
-        if (code.isEmpty() || invite == null) throw ApiError.forMalformedResponse("Invite")
-        CreatedInvite(code, invite)
-    }
-
-    /** `DELETE /api/invites/:id`: cancels an unused invite. */
-    suspend fun revoke(id: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow("DELETE", ApiConfig.url("/api/invites/" + encodePathSegment(id)), label = "Cancel invite")
-        }
-    }
-
-    /** `DELETE /api/members/:userId`: removes a friend. Their own data is not deleted. */
-    suspend fun removeMember(userId: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow("DELETE", ApiConfig.url("/api/members/" + encodePathSegment(userId)), label = "Remove friend")
-        }
-    }
-}
-
-private fun parseInvite(json: JSONObject): FriendInvite? {
-    val id = json.optString("id").trim()
-    if (id.isEmpty()) return null
-    return FriendInvite(
-        id = id,
-        createdAt = json.optString("createdAt"),
-        expiresAt = json.optString("expiresAt"),
-        status = json.optString("status").ifBlank { "active" },
-    )
-}
-
-/** Parses `GET /api/invites`; null when the body is not that shape. */
-internal fun parseFriendCircle(body: String): FriendCircle? {
-    val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
-    val invites = json.optJSONArray("invites") ?: return null
-    val members = json.optJSONArray("members") ?: return null
-    return FriendCircle(
-        limit = json.optInt("limit", 20),
-        invites = (0 until invites.length()).mapNotNull { invites.optJSONObject(it)?.let(::parseInvite) },
-        members = (0 until members.length()).mapNotNull { index ->
-            val row = members.optJSONObject(index) ?: return@mapNotNull null
-            val userId = row.optString("userId").trim()
-            if (userId.isEmpty()) null else FriendMember(userId, row.optString("email"), row.optString("joinedAt"))
-        },
-    )
-}
-
 // ---------------------------------------------------------------------------
 // Write feedback — delete + undo + failure flow
 // ---------------------------------------------------------------------------
@@ -3041,278 +2885,3 @@ suspend fun <T : Identifiable, S> BaseRemoteRepository<T, S>.deleteWithUndo(
     }
 }
 
-/** One message in a friend group. [senderId] is null on messages saved before groups existed. */
-data class GroupMessage(
-    val id: String,
-    val senderId: String?,
-    val role: String,
-    val content: String,
-    val createdAt: String,
-)
-
-/** Who is in a friend group: its owner plus the people they added. */
-data class GroupMembers(val ownerId: String, val memberIds: List<String>)
-
-/** An artifact shared into a group (`GET /api/conversations/:id/artifacts`). [mine] is true for the sharer. */
-data class SharedArtifact(val artifact: ArtifactItem, val ownerId: String, val mine: Boolean, val sharedAt: String)
-
-/** A shared artifact opened for reading: its row plus the newest version's text (null when it has none). */
-data class SharedArtifactView(val artifact: ArtifactItem, val ownerId: String, val mine: Boolean, val content: String?, val versionNum: Int?)
-
-/** One comment on an artifact. [mine] is true for the author. */
-data class ArtifactComment(val id: String, val authorId: String, val body: String, val createdAt: String, val mine: Boolean)
-
-/** The longest comment the backend stores (`COMMENT_MAX` in `artifact-shares.mjs`). */
-const val ARTIFACT_COMMENT_MAX = 2000
-
-/** A person in the friend circle, from `GET /api/profiles`. */
-data class CircleProfile(val userId: String, val displayName: String, val avatarUrl: String, val role: String)
-
-/**
- * Friend groups (backend Phase 2): create, read and post messages, and manage
- * members. Messages and members go through `/api/conversations/:id/...`; the
- * names come from `/api/profiles`.
- */
-class RemoteGroupsDataSource(
-    private val client: JsonHttpClient = HttpClientProvider.client,
-) {
-    /** `POST /api/conversations` with the friend-group marker. */
-    suspend fun create(title: String): ConversationItem = withContext(Dispatchers.IO) {
-        val sent = ConversationItem(id = "", title = title.trim(), agentId = FRIEND_GROUP_AGENT_ID)
-        val payload = JSONObject().put("title", sent.title).put("agentId", FRIEND_GROUP_AGENT_ID).toString()
-        val body = client.requestOrThrow("POST", ApiConfig.url("/api/conversations"), body = payload, label = "New group")
-        parseSingleConversation(body, fallback = sent)?.takeIf { it.id.isNotBlank() }
-            ?: throw ApiError.forMalformedResponse("New group")
-    }
-
-    /** `POST /api/conversations/dms`: creates or returns a 1:1 DM with [userId] from the circle. */
-    suspend fun openOrCreateDm(userId: String): ConversationItem = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("userId", userId.trim()).toString()
-        val body = client.requestOrThrow("POST", ApiConfig.url("/api/conversations/dms"), body = payload, label = "Direct message")
-        parseSingleConversation(body)?.takeIf { it.id.isNotBlank() }
-            ?: throw ApiError.forMalformedResponse("Direct message")
-    }
-
-    /** `GET /api/conversations/:id/messages`, oldest first. */
-    suspend fun messages(conversationId: String): List<GroupMessage> = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "GET",
-            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages?limit=200"),
-            label = "Group",
-        )
-        val list = runCatching { JSONObject(body).optJSONArray("messages") }.getOrNull()
-            ?: throw ApiError.forMalformedResponse("Group")
-        (0 until list.length()).mapNotNull { index -> list.optJSONObject(index)?.let(::parseGroupMessage) }
-    }
-
-    /** `POST /api/conversations/:id/messages`: a message from this account. */
-    suspend fun send(conversationId: String, content: String): GroupMessage = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "POST",
-            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages"),
-            body = JSONObject().put("content", content.trim()).toString(),
-            label = "Send",
-        )
-        runCatching { JSONObject(body).optJSONObject("message") }.getOrNull()?.let(::parseGroupMessage)
-            ?: throw ApiError.forMalformedResponse("Send")
-    }
-
-    /** `GET /api/conversations/:id/members`. */
-    suspend fun members(conversationId: String): GroupMembers = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "GET",
-            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/members"),
-            label = "Members",
-        )
-        val json = runCatching { JSONObject(body) }.getOrNull() ?: throw ApiError.forMalformedResponse("Members")
-        val rows = json.optJSONArray("members") ?: throw ApiError.forMalformedResponse("Members")
-        GroupMembers(
-            ownerId = json.optString("ownerId"),
-            memberIds = (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.optString("userId")?.takeIf(String::isNotBlank) },
-        )
-    }
-
-    /** `POST /api/conversations/:id/members`: the group owner adds someone from the circle. */
-    suspend fun addMember(conversationId: String, userId: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow(
-                "POST",
-                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/members"),
-                body = JSONObject().put("userId", userId).toString(),
-                label = "Add member",
-            )
-        }
-    }
-
-    /** `DELETE /api/conversations/:id/members/:userId`: the owner removes someone, or a member leaves. */
-    suspend fun removeMember(conversationId: String, userId: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow(
-                "DELETE",
-                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/members/${encodePathSegment(userId)}"),
-                label = "Remove member",
-            )
-        }
-    }
-
-    /** `PUT /api/conversations/:id`: renames the group title (owner-only). */
-    suspend fun rename(conversationId: String, title: String): ConversationItem = withContext(Dispatchers.IO) {
-        val clean = title.trim()
-        val body = client.requestOrThrow(
-            "PUT",
-            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}"),
-            body = JSONObject().put("title", clean).toString(),
-            label = "Rename group",
-        )
-        parseSingleConversation(body) ?: ConversationItem(id = conversationId, title = clean, agentId = FRIEND_GROUP_AGENT_ID)
-    }
-
-    /** `DELETE /api/conversations/:id`: owner disbands the group and its messages. */
-    suspend fun disband(conversationId: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow(
-                "DELETE",
-                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}"),
-                label = "Disband group",
-            )
-        }
-    }
-
-    /** `GET /api/profiles`: the owner and friends with their names. */
-    suspend fun circle(): List<CircleProfile> = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow("GET", ApiConfig.url("/api/profiles"), label = "Friend circle")
-        val rows = runCatching { JSONObject(body).optJSONArray("profiles") }.getOrNull()
-            ?: throw ApiError.forMalformedResponse("Friend circle")
-        (0 until rows.length()).mapNotNull { index ->
-            val row = rows.optJSONObject(index) ?: return@mapNotNull null
-            val userId = row.optString("userId").trim()
-            if (userId.isEmpty()) null else CircleProfile(userId, row.optString("displayName"), row.optString("avatarUrl"), row.optString("role"))
-        }
-    }
-
-    /** `POST /api/artifacts/:id/shares`: the owner shares their artifact into a group. */
-    suspend fun shareArtifact(artifactId: String, conversationId: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow(
-                "POST",
-                ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/shares"),
-                body = JSONObject().put("conversationId", conversationId).toString(),
-                label = "Share",
-            )
-        }
-    }
-
-    /** `GET /api/artifacts/:id/shares`: the groups the owner shared it into. */
-    suspend fun artifactShares(artifactId: String): Set<String> = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow("GET", ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/shares"), label = "Share")
-        val rows = runCatching { JSONObject(body).optJSONArray("shares") }.getOrNull() ?: throw ApiError.forMalformedResponse("Share")
-        (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.optString("conversationId")?.takeIf(String::isNotBlank) }.toSet()
-    }
-
-    /** `DELETE /api/artifacts/:id/shares/:conversationId`. */
-    suspend fun unshareArtifact(artifactId: String, conversationId: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow(
-                "DELETE",
-                ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/shares/${encodePathSegment(conversationId)}"),
-                label = "Share",
-            )
-        }
-    }
-
-    /** `GET /api/conversations/:id/artifacts`: what the group can read, newest share first. */
-    suspend fun groupArtifacts(conversationId: String): List<SharedArtifact> = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "GET",
-            ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/artifacts"),
-            label = "Shared artifacts",
-        )
-        val rows = runCatching { JSONObject(body).optJSONArray("artifacts") }.getOrNull()
-            ?: throw ApiError.forMalformedResponse("Shared artifacts")
-        (0 until rows.length()).mapNotNull { index ->
-            val row = rows.optJSONObject(index) ?: return@mapNotNull null
-            val artifact = parseArtifactObject(row) ?: return@mapNotNull null
-            val ownerId = row.optString("ownerId").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            SharedArtifact(artifact, ownerId, row.optBoolean("mine", false), row.optString("sharedAt"))
-        }
-    }
-
-    /** `GET /api/artifacts/:id/view?owner=`: a shared (or own) artifact with its newest content. */
-    suspend fun viewArtifact(artifactId: String, ownerId: String?): SharedArtifactView = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow("GET", artifactUrl(artifactId, "view", ownerId), label = "Artifact")
-        val json = runCatching { JSONObject(body) }.getOrNull() ?: throw ApiError.forMalformedResponse("Artifact")
-        val row = json.optJSONObject("artifact") ?: throw ApiError.forMalformedResponse("Artifact")
-        val artifact = parseArtifactObject(row) ?: throw ApiError.forMalformedResponse("Artifact")
-        SharedArtifactView(
-            artifact = artifact,
-            ownerId = row.optString("ownerId").ifBlank { ownerId.orEmpty() },
-            mine = row.optBoolean("mine", ownerId == null),
-            content = if (json.isNull("content")) null else json.optString("content"),
-            versionNum = json.optInt("versionNum", 0).takeIf { it > 0 },
-        )
-    }
-
-    /** `GET /api/artifacts/:id/comments?owner=`, oldest first. A null [ownerId] means the caller's own artifact. */
-    suspend fun artifactComments(artifactId: String, ownerId: String?): List<ArtifactComment> = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow("GET", artifactUrl(artifactId, "comments", ownerId), label = "Comments")
-        val rows = runCatching { JSONObject(body).optJSONArray("comments") }.getOrNull()
-            ?: throw ApiError.forMalformedResponse("Comments")
-        (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.let(::parseArtifactComment) }
-    }
-
-    /** `POST /api/artifacts/:id/comments`: a comment from this account. */
-    suspend fun addArtifactComment(artifactId: String, ownerId: String?, body: String): ArtifactComment = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("body", body.trim())
-        ownerId?.let { payload.put("owner", it) }
-        val response = client.requestOrThrow(
-            "POST",
-            ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/comments"),
-            body = payload.toString(),
-            label = "Comment",
-        )
-        runCatching { JSONObject(response).optJSONObject("comment") }.getOrNull()?.let(::parseArtifactComment)
-            ?: throw ApiError.forMalformedResponse("Comment")
-    }
-
-    /** `DELETE /api/artifacts/:id/comments/:commentId?owner=`: the author, or the artifact's owner. */
-    suspend fun deleteArtifactComment(artifactId: String, ownerId: String?, commentId: String) {
-        withContext(Dispatchers.IO) {
-            client.requestOrThrow("DELETE", artifactUrl(artifactId, "comments/${encodePathSegment(commentId)}", ownerId), label = "Comment")
-        }
-    }
-
-    private fun artifactUrl(artifactId: String, tail: String, ownerId: String?): String {
-        val owner = ownerId?.let { "?owner=${encodePathSegment(it)}" }.orEmpty()
-        return ApiConfig.url("/api/artifacts/${encodePathSegment(artifactId)}/$tail$owner")
-    }
-
-    /** The signed-in account id (`GET /api/account/session`), or null when signed out. */
-    suspend fun accountId(): String? = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow("GET", ApiConfig.url("/api/account/session"), label = "Group")
-        runCatching { JSONObject(body).optJSONObject("user")?.optString("id") }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-    }
-}
-
-private fun parseArtifactComment(json: JSONObject): ArtifactComment? {
-    val id = json.optString("id").trim()
-    if (id.isEmpty()) return null
-    return ArtifactComment(
-        id = id,
-        authorId = json.optString("authorId"),
-        body = json.optString("body"),
-        createdAt = json.optString("createdAt"),
-        mine = json.optBoolean("mine", false),
-    )
-}
-
-private fun parseGroupMessage(json: JSONObject): GroupMessage? {
-    val id = json.optString("id").trim()
-    if (id.isEmpty()) return null
-    return GroupMessage(
-        id = id,
-        senderId = json.optString("senderId").takeIf { it.isNotBlank() && it != "null" },
-        role = json.optString("role", "user"),
-        content = json.optString("content"),
-        createdAt = json.optString("createdAt"),
-    )
-}

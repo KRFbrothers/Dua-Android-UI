@@ -18,7 +18,6 @@ import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteAgentsDataSource
 import ai.duagenai.design.data.RemoteArtifactsDataSource
 import ai.duagenai.design.data.RemoteConversationsDataSource
-import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
@@ -115,7 +114,6 @@ fun DuaGenAINavHost(
     val accountDataSource = remember(accountDataSourceOverride, container) {
         accountDataSourceOverride ?: container?.accountDataSource ?: RemoteAccountDataSource()
     }
-    val groupsDataSource = remember { RemoteGroupsDataSource() }
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
     val agentTeamDefaultTitle = stringResource(R.string.agent_team_default_title)
 
@@ -293,8 +291,6 @@ fun DuaGenAINavHost(
                                     navigator.resetToHome()
                                     navigator.openNewDuaChat()
                                 }
-                                DrawerDestination.FriendGroups ->
-                                    navigator.navigate(DuaNavKey.FriendGroups, singleTop = true)
                                 DrawerDestination.Tasks ->
                                     navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                                 DrawerDestination.Make ->
@@ -374,7 +370,6 @@ fun DuaGenAINavHost(
                                 agentsRepository = agentsRepository,
                                 artifactsRepository = artifactsRepository,
                                 conversationsRepository = conversationsRepository,
-                                groupsDataSource = groupsDataSource,
                                 accountDataSource = accountDataSource,
                                 transcriptStore = transcriptStore,
                             )
@@ -393,15 +388,11 @@ fun DuaGenAINavHost(
                                 agentsRepository = agentsRepository,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
-                                groupsDataSource = groupsDataSource,
                             )
                             settingsEntries(
                                 navigator = navigator,
-                                homeViewModel = homeViewModel,
                                 settingsViewModel = settingsViewModel,
                                 accountDataSource = accountDataSource,
-                                groupsDataSource = groupsDataSource,
-                                conversationsRepository = conversationsRepository,
                                 nameSyncFailedText = nameSyncFailedText,
                                 madeAgentsState = madeAgentsState,
                                 connectorState = connectorState,
