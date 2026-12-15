@@ -304,7 +304,7 @@ claim("1", "feature/settings/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
-claim("1", "TabViewModelSupport.kt exists under feature/", () =>
+claim("1", "TabViewModelSupport.kt exists under core/common/", () =>
   present("app/src/main/java/ai/duagenai/design/core/common/TabViewModelSupport.kt"),
 );
 
