@@ -717,14 +717,29 @@ claim("6.16", "no Room, no schema directory, no migration file, no SQL", () => {
   };
 });
 
-claim("6.17", "DuaAgentSkills hardcodes the number of starter skills AGENTS.md claims", () =>
-  numberClaim("the starter skill count", /hardcodes (\w+) starter skills/, () => {
-    const src = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
-    const block = src.slice(src.indexOf("object DuaAgentSkills"));
-    const body = block.slice(0, block.indexOf("val ids"));
-    return (body.match(/DuaAgentSkill\(/g) || []).length;
-  }),
-);
+claim("6.17", "DuaAgentSkills is removed and 0 hardcoded skill ids remain in app/src/main", () => {
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const agents = read("AGENTS.md");
+  const needles = [
+    "DuaAgentSkills",
+    "DEFAULT_DUA_SKILLS",
+    "frontend-developer",
+    "backend-architect",
+    "api-tester",
+    "devops-automator",
+    "code-reviewer",
+  ];
+  const counts = needles.map((n) => `${n}=${grepOccurrences(n, ["app/src/main"])}`);
+  const ok =
+    !sheets.includes("object DuaAgentSkills") &&
+    agents.includes("0 hardcoded skills in `app/src/main`") &&
+    counts.every((c) => c.endsWith("=0"));
+  return {
+    ok,
+    expected: "AGENTS.md states 0 hardcoded skills and every starter skill id has 0 matches in app/src/main",
+    actual: counts.join(", "),
+  };
+});
 
 claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to Dua AI", () => {
   const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
@@ -746,9 +761,15 @@ claim("6.17", "BaseRemoteRepository blocks delete via isOfficialAgentId", () =>
   ),
 );
 
-claim("6.17", "InMemorySkillsDataSource seeds every skill with isStarter = true", () =>
-  has("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt", "isStarter = true"),
-);
+claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () => {
+  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
+  const hasSeed = src.includes("isStarter = true") || src.includes("Starter skills cannot be deleted.");
+  return {
+    ok: !hasSeed,
+    expected: "no isStarter = true seeding or starter delete block in BaseRemoteRepository.kt",
+    actual: hasSeed ? "present" : "absent",
+  };
+});
 
 claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so", () => {
   const src = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
@@ -979,6 +1000,37 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // Claims that cannot be checked mechanically, listed so they are not forgotten
 // ---------------------------------------------------------------------------
 
+claim("6.19", "discoverTab defaults to false and the dock can hide Discover", () => {
+  const features = read("app/src/main/java/ai/duagenai/design/core/ui/DuaFeatures.kt");
+  const setAllStart = features.indexOf("private fun setAll");
+  const setAll = setAllStart >= 0 ? features.slice(setAllStart) : "";
+  const bodyEnd = setAll.indexOf("\n    }");
+  const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
+  const home = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const nav = read("app/src/main/java/ai/duagenai/design/nav/DuaNavKeys.kt");
+  const mainTabs = read("app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt");
+  const chat = read("app/src/main/java/ai/duagenai/design/nav/AgentEntries.kt");
+  const agents = read("AGENTS.md");
+  const ok = features.includes("var discoverTab: Boolean = false")
+    && body.includes("discoverTab = shown")
+    && !body.includes("websiteTile")
+    && home.includes("DuaFeatures.discoverTab")
+    && home.includes("HomeTab.Discover")
+    && nav.includes("DuaFeatures.discoverTab")
+    && nav.includes("DuaNavKey.AgentCatalog")
+    && mainTabs.includes("entry<DuaNavKey.Discover>")
+    && mainTabs.includes("DiscoverScreen")
+    && mainTabs.includes("AgentCatalogScreen")
+    && exists("app/src/main/java/ai/duagenai/design/screens/DiscoverScreen.kt")
+    && chat.includes("DuaNavKey.AgentCatalog")
+    && agents.includes("`DuaFeatures.discoverTab` defaults to `false`");
+  return {
+    ok,
+    expected: "discoverTab false, inside setAll, dock and nav honor it, DiscoverScreen and its entry stay",
+    actual: ok ? "holds" : "discover tab flag, dock, or nav entry drifted",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/ui/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
@@ -993,6 +1045,10 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
     && !body.includes("websiteTile")
     && sheets.includes("DuaFeatures.websiteTile")
     && agents.includes("`DuaFeatures.websiteTile` defaults to `true`")
+    && features.includes("var slidesTile: Boolean = true")
+    && !body.includes("slidesTile")
+    && sheets.includes("DuaFeatures.slidesTile")
+    && agents.includes("`DuaFeatures.slidesTile` defaults to `true`")
     && viewer.includes("settings.javaScriptEnabled = false")
     && viewer.includes("settings.allowFileAccess = false")
     && viewer.includes("settings.allowContentAccess = false");

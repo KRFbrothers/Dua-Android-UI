@@ -3,14 +3,18 @@ package ai.duagenai.design.nav
 import ai.duagenai.design.duaavatar.agentShapeKey
 import ai.duagenai.design.duaavatar.parseProfileLook
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.duaavatar.AgentSilhouette
 import ai.duagenai.design.duaavatar.AgentSwatch
 import ai.duagenai.design.screens.CreateAgentScreen
 import ai.duagenai.design.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.data.AGENT_KIND_TEAM
+import ai.duagenai.design.data.AgentInstructionItem
 import ai.duagenai.design.data.AgentItem
+import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
@@ -50,22 +54,24 @@ import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.screens.isUserMadeAgent
-import ai.duagenai.design.screens.madeAgentLine
 import ai.duagenai.design.screens.meetingClock
 import ai.duagenai.design.screens.meetingNoteFromTranscript
+import ai.duagenai.design.screens.newMadeAgentId
 import ai.duagenai.design.screens.nextActionsFromMemoryBody
-import ai.duagenai.design.screens.plusLine
 import ai.duagenai.design.screens.sampleMeetingNote
 import ai.duagenai.design.screens.sampleNextActions
-import ai.duagenai.design.screens.withMadeAgentIds
-import ai.duagenai.design.screens.withoutMadeAgent
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -82,7 +88,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     agentTeamDefaultTitle: String,
     enabledSkillsState: MutableState<String>,
     mcpEnabledState: MutableState<String>,
-    madeAgentsState: MutableState<String>,
     transcriptStore: ChatTranscriptStore,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
@@ -102,7 +107,8 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
         val remoteAgents = agentsState.agents
         val remoteSkills = agentsState.skills
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        val enabledSkills = enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
+        val enabledSkills = remoteSkills?.filter { it.enabled }?.map { it.id }
+            ?: enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
         val mcpEnabled = mcpEnabledState.value == "1"
         ChatRoute(
             chatId = chatId,
@@ -119,14 +125,19 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             onBack = navigator::popBack,
             enabledSkillIds = enabledSkills.toSet(),
             onToggleSkill = { id ->
-                val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
-                enabledSkillsState.value = next.joinToString(",")
+                val match = remoteSkills?.firstOrNull { it.id == id }
+                if (match != null) {
+                    scope.launch { skillsRepository.setEnabled(match, !match.enabled) }
+                } else {
+                    val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                    enabledSkillsState.value = next.joinToString(",")
+                }
             },
             mcpEnabled = mcpEnabled,
             onToggleMcp = { mcpEnabledState.value = if (it) "1" else "0" },
             dynamicSkills = remoteSkills,
             transcriptStore = transcriptStore,
-            onOpenAgentProfile = if (isAgentChatId(chatId)) {
+            onOpenAgentProfile = if (isAgentChatId(chatId) || remoteAgents.any { it.id == chatId }) {
                 { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
             } else {
                 null
@@ -139,7 +150,13 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                 agentsViewModel.selectTab(AgentsTab.Automations)
                 navigator.navigateToTab(HomeTab.Managed)
             },
-            onOpenDiscover = { navigator.navigateToTab(HomeTab.Discover) },
+            onOpenDiscover = {
+                if (DuaFeatures.discoverTab) {
+                    navigator.navigateToTab(HomeTab.Discover)
+                } else {
+                    navigator.navigate(DuaNavKey.AgentCatalog)
+                }
+            },
             mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
             skillsRepository = skillsRepository,
             onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
@@ -186,7 +203,7 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                 scope.launch {
                     agentsRepository.add(
                         AgentItem(
-                            id = "agent_${java.util.UUID.randomUUID()}",
+                            id = newMadeAgentId(),
                             name = name,
                             description = description.ifBlank { "Custom Agent ($name)" },
                             systemPrompt = prompt,
@@ -198,10 +215,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                         ),
                     )
                 }
-                madeAgentsState.value = plusLine(
-                    withMadeAgentIds(madeAgentsState.value),
-                    madeAgentLine(name, silhouette.name, swatch.name),
-                )
                 navigator.replaceTop(DuaNavKey.ProfileList(ProfileListKinds.AGENTS))
             }
         }
@@ -216,10 +229,58 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     entry<DuaNavKey.AgentProfile> { key ->
         val id = key.agentId
         val name = key.name
+        val resolvedAgentId = if (isOfficialAgentThread(id)) OFFICIAL_AGENT_ID else id
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val remoteAgents = agentsState.agents
         val remoteSkills = agentsState.skills
+        val matchedAgent = remoteAgents.firstOrNull { it.id == id || it.id == resolvedAgentId }
+        val instructionsLoadFailed = stringResource(R.string.agent_instructions_load_failed)
+        val triggersLoadFailed = stringResource(R.string.agent_triggers_load_failed)
+        val triggerRunSuccess = stringResource(R.string.agent_trigger_run_success)
+        val triggerRunFailed = stringResource(R.string.agent_trigger_run_failed)
+
+        var instructions by remember(resolvedAgentId) { mutableStateOf<List<AgentInstructionItem>>(emptyList()) }
+        var instructionsLoading by remember(resolvedAgentId) { mutableStateOf(true) }
+        var instructionsError by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
+        var instructionsAttempt by remember(resolvedAgentId) { mutableIntStateOf(0) }
+
+        var triggers by remember(resolvedAgentId) { mutableStateOf<List<AgentTriggerItem>>(emptyList()) }
+        var triggersLoading by remember(resolvedAgentId) { mutableStateOf(true) }
+        var triggersError by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
+        var triggersAttempt by remember(resolvedAgentId) { mutableIntStateOf(0) }
+
+        var runningTriggerId by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
+        var triggerNotice by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
+
+        LaunchedEffect(resolvedAgentId, agentsRepository, instructionsAttempt) {
+            instructionsLoading = true
+            instructionsError = null
+            try {
+                instructions = agentsRepository.fetchInstructions(resolvedAgentId)
+                instructionsLoading = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                instructionsLoading = false
+                instructionsError = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: instructionsLoadFailed
+            }
+        }
+
+        LaunchedEffect(resolvedAgentId, agentsRepository, triggersAttempt) {
+            triggersLoading = true
+            triggersError = null
+            try {
+                triggers = agentsRepository.fetchTriggers(resolvedAgentId)
+                triggersLoading = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                triggersLoading = false
+                triggersError = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: triggersLoadFailed
+            }
+        }
+
         DuaAgentProfileScreen(
             agentId = id,
             agentName = name,
@@ -233,7 +294,37 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
             pinned = id in settingsState.pinnedAgents,
             onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
-            skillsList = remoteSkills.orEmpty(),
+            skillsList = remoteSkills.orEmpty().filter { it.enabled },
+            instructionsList = instructions,
+            instructionsLoading = instructionsLoading,
+            instructionsError = instructionsError,
+            onRetryInstructions = { instructionsAttempt++ },
+            triggersList = triggers,
+            triggersLoading = triggersLoading,
+            triggersError = triggersError,
+            onRetryTriggers = { triggersAttempt++ },
+            onRunTrigger = { triggerId ->
+                if (runningTriggerId == null) {
+                    runningTriggerId = triggerId
+                    scope.launch {
+                        try {
+                            agentsRepository.runTrigger(resolvedAgentId, triggerId)
+                            runCatching { agentsRepository.fetchTriggers(resolvedAgentId) }
+                                .onSuccess { triggers = it }
+                            triggerNotice = triggerRunSuccess
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            triggerNotice = triggerRunFailed
+                        } finally {
+                            runningTriggerId = null
+                        }
+                    }
+                }
+            },
+            runningTriggerId = runningTriggerId,
+            triggerNotice = triggerNotice,
+            onConsumeTriggerNotice = { triggerNotice = null },
             replyLanguage = settingsState.replyLanguage,
             onReplyLanguageChange = if (isOfficialAgentId(id)) settingsViewModel::setReplyLanguage else null,
             onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
@@ -259,13 +350,13 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                     }
                 }
             },
-            canDelete = isUserMadeAgent(id) && remoteAgents.firstOrNull { it.id == id }?.editable != false,
-            avatar = remoteAgents.firstOrNull { it.id == id }?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
-            canEditLook = remoteAgents.firstOrNull { it.id == id }?.editable == true,
+            canDelete = !isOfficialAgentThread(id) &&
+                (matchedAgent?.let { !it.isOfficial && !isOfficialAgentId(it.id) && it.editable } ?: isUserMadeAgent(id)),
+            avatar = matchedAgent?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
+            canEditLook = matchedAgent?.editable == true,
             onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
             onDelete = {
                 scope.launch { agentsRepository.delete(id) }
-                madeAgentsState.value = withoutMadeAgent(madeAgentsState.value, id)
                 transcriptStore.clear(id)
                 settingsViewModel.forgetAgent(id)
                 navigator.popToHome()

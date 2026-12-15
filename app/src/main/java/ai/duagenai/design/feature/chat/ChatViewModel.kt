@@ -56,7 +56,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,9 +67,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.ArrayList
-
-/** How long the typing indicator shows before Agent's offline reply lands. */
-internal const val AGENT_REPLY_DELAY_MS = 900L
 
 /**
  * Which thread a [ChatViewModel] serves. Fixed for the ViewModel's life except
@@ -114,6 +110,8 @@ data class ChatStrings(
     val taskCreated: String = "",
     val taskFailed: String = "",
     val voiceNoteBusy: String = "",
+    /** Shown when a message is sent while signed out (no fake agent reply). */
+    val signInRequired: String = "",
 )
 
 /**
@@ -159,7 +157,6 @@ class ChatViewModel(
     private val conversationsSource: ConversationsDataSource? = null,
     savedState: SavedStateHandle? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val replyDelayMs: Long = AGENT_REPLY_DELAY_MS,
     private val sessionToken: () -> String? = { TokenStore.token },
     private val remoteChat: () -> ChatDataSource = { RemoteChatDataSource() },
     private val remoteConversations: () -> ConversationsDataSource = { RemoteConversationsDataSource() },
@@ -912,10 +909,10 @@ class ChatViewModel(
                     null
                 }
             if (!useLive) {
-                delay(replyDelayMs)
+                // Signed out: there is no agent to answer. Say so plainly. This is the
+                // error line, not an agent message, so nothing is written to the transcript.
                 setStreaming(false)
-                transcriptStore.append(chatId, SavedMessage(SavedMessage.AGENT, AGENT_REPLY, nowLabel()))
-                syncMessages()
+                setFailure(strings.signInRequired.ifEmpty { strings.replyFailed }, null)
                 return@launch
             }
             val actualSource = source ?: remoteChat()

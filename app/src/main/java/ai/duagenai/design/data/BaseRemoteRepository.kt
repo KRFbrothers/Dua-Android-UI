@@ -4,7 +4,6 @@ import ai.duagenai.design.screens.ChatRow
 import ai.duagenai.design.screens.DuaTask
 import ai.duagenai.design.screens.DuaTaskState
 import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.nowLabel
 
@@ -1955,15 +1954,7 @@ fun skillSlugOf(name: String): String =
         .trimEnd('-')
 
 class InMemorySkillsDataSource(
-    seed: List<SkillItem> = DuaAgentSkills.all.map {
-        SkillItem(
-            id = it.id,
-            title = it.title,
-            summary = it.summary,
-            enabled = true,
-            isStarter = true,
-        )
-    },
+    seed: List<SkillItem> = emptyList(),
 ) : SkillsDataSource {
     private val items = seed.toMutableList()
 
@@ -1984,8 +1975,6 @@ class InMemorySkillsDataSource(
     }
 
     override suspend fun delete(id: String) {
-        val skill = items.firstOrNull { it.id == id }
-        if (skill?.isStarter == true) throw IllegalStateException("Starter skills cannot be deleted.")
         items.removeAll { it.id == id }
     }
 

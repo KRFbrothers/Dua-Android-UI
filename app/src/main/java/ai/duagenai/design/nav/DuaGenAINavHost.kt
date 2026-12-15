@@ -5,7 +5,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
-import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactItem
@@ -41,7 +40,6 @@ import ai.duagenai.design.screens.LocalFailedChatIds
 import ai.duagenai.design.screens.ThemeMode
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
-import ai.duagenai.design.screens.withMadeAgentIds
 import android.widget.Toast
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -227,13 +225,8 @@ fun DuaGenAINavHost(
     }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val enabledSkillsState = rememberPersistedString("enabled_skills", DuaAgentSkills.ids.joinToString(","))
+    val enabledSkillsState = rememberPersistedString("enabled_skills", "")
     val mcpEnabledState = rememberPersistedString("mcp_enabled", "1")
-    val madeAgentsState = rememberPersistedString("made_agents", "")
-    LaunchedEffect(madeAgentsState.value) {
-        val migrated = withMadeAgentIds(madeAgentsState.value)
-        if (migrated != madeAgentsState.value) madeAgentsState.value = migrated
-    }
     val connectorState = rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
     val recentConnectorsState = rememberPersistedString("recent_connectors", "")
     val channelState = rememberPersistedString("channel_state", DEFAULT_CHANNEL_STATE)
@@ -379,7 +372,6 @@ fun DuaGenAINavHost(
                                 agentTeamDefaultTitle = agentTeamDefaultTitle,
                                 enabledSkillsState = enabledSkillsState,
                                 mcpEnabledState = mcpEnabledState,
-                                madeAgentsState = madeAgentsState,
                                 transcriptStore = transcriptStore,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
@@ -391,10 +383,11 @@ fun DuaGenAINavHost(
                             )
                             settingsEntries(
                                 navigator = navigator,
+                                agentsViewModel = agentsViewModel,
                                 settingsViewModel = settingsViewModel,
                                 accountDataSource = accountDataSource,
+                                skillsRepository = skillsRepository,
                                 nameSyncFailedText = nameSyncFailedText,
-                                madeAgentsState = madeAgentsState,
                                 connectorState = connectorState,
                                 recentConnectorsState = recentConnectorsState,
                                 channelState = channelState,

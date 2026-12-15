@@ -32,6 +32,7 @@ import ai.duagenai.design.screens.DuaTaskAction
 import ai.duagenai.design.screens.DuaTasksRoute
 import ai.duagenai.design.screens.MakeTemplates
 import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.screens.AgentCatalogScreen
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.CreateKindScreen
 import ai.duagenai.design.screens.DUA_AI_TITLE
@@ -149,6 +150,11 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             bottomBar = tabDock,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             onBrowseCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) },
+            catalogRepository = agentsRepository,
+            onOpenCatalogChat = { chatId, title ->
+                scope.launch { conversationsRepository.refresh() }
+                navigator.openChat(chatId, title)
+            },
             onScheduleNavigate = { navigator.navigate(DuaNavKey.Schedule) },
             teamsPane = { query, padding ->
                 AgentTeamsPane(
@@ -165,21 +171,36 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Discover> {
-        val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val artifactsLoad = artifactsState.loadState
-        DiscoverScreen(
-            bottomBar = tabDock,
-            artifacts = (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts,
-            artifactsError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
-            onRetryArtifacts = artifactsViewModel::retry,
-            catalogRepository = agentsRepository,
-            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
-            onNewChat = { navigator.openNewDuaChat() },
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
-            onFetchVersions = artifactsViewModel::fetchVersions,
-            onRevise = artifactsViewModel::reviseArtifact,
-            onFetchFileUrl = artifactsViewModel::fileUrl,
-        )
+        // The key stays registered so a saved back stack still resolves.
+        // While Discover is hidden, that restore shows the catalog, not a blank page.
+        if (!DuaFeatures.discoverTab) {
+            AgentCatalogScreen(
+                repository = agentsRepository,
+                onBack = navigator::popBack,
+                onOpenChat = { chatId, title ->
+                    scope.launch { conversationsRepository.refresh() }
+                    navigator.replaceTop(DuaNavKey.Chat(chatId, title))
+                },
+                loadCircle = { groupsDataSource.circle() },
+                loadAccountId = { groupsDataSource.accountId() },
+            )
+        } else {
+            val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+            val artifactsLoad = artifactsState.loadState
+            DiscoverScreen(
+                bottomBar = tabDock,
+                artifacts = (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts,
+                artifactsError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
+                onRetryArtifacts = artifactsViewModel::retry,
+                catalogRepository = agentsRepository,
+                onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+                onNewChat = { navigator.openNewDuaChat() },
+                onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
+                onFetchVersions = artifactsViewModel::fetchVersions,
+                onRevise = artifactsViewModel::reviseArtifact,
+                onFetchFileUrl = artifactsViewModel::fileUrl,
+            )
+        }
     }
 
     entry<DuaNavKey.Memory> {
@@ -225,15 +246,16 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     entry<DuaNavKey.Create> { key ->
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val websiteFailed = stringResource(R.string.create_website_failed)
+        val slidesFailed = stringResource(R.string.create_slides_failed)
         CreateKindScreen(
             kind = key.kind,
             onBack = navigator::popBack,
             signedIn = sessionToken != null,
             onBanao = { prompt ->
-                if (key.kind == "website") {
-                    artifactsRepository.createWebsite(prompt, websiteFailed)
-                } else {
-                    artifactsRepository.createDocument(prompt)
+                when (key.kind) {
+                    "website" -> artifactsRepository.createWebsite(prompt, websiteFailed)
+                    "slides" -> artifactsRepository.createSlides(prompt, slidesFailed)
+                    else -> artifactsRepository.createDocument(prompt)
                 }
             },
             onOpenLibrary = { navigator.navigateToTab(HomeTab.Space) },

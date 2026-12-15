@@ -85,7 +85,10 @@ import ai.duagenai.design.data.InMemoryConversationsDataSource
 import ai.duagenai.design.data.AgentsDataSource
 import kotlinx.coroutines.CompletableDeferred
 import ai.duagenai.design.data.InMemoryAgentsDataSource
+import ai.duagenai.design.data.InMemorySkillsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.parseMessages
 import ai.duagenai.design.screens.ArtifactsScreen
@@ -105,7 +108,6 @@ import ai.duagenai.design.screens.profileAgentRows
 import ai.duagenai.design.duaavatar.AgentSilhouette
 import ai.duagenai.design.duaavatar.AgentSwatch
 import ai.duagenai.design.core.ui.UrlOpener
-import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.SETTINGS_EDIT_PROFILE_LABEL
 import ai.duagenai.design.screens.SETTINGS_SIGN_IN_LABEL
@@ -320,15 +322,6 @@ private const val DUA_START_DAY_PROMPT = "Start my day with a morning brief"
 private const val DUA_REPLY_LABEL = "Reply to Dua"
 private const val DUA_TRY_IT_LABEL = "Try it"
 private const val DUA_HOME_SETTINGS_CD = "Dua AI home settings"
-
-/** The Skills sheet's rows — Dua-ai's `DuaAgentSkills` titles, in order. */
-private val DUA_AGENT_SKILL_TITLES = listOf(
-    "Frontend Developer",
-    "Backend Architect",
-    "API Tester",
-    "DevOps Automator",
-    "Code Reviewer",
-)
 
 /** The MCP sheet's built-in tool chips. */
 private val BUILT_IN_TOOLS = listOf(
@@ -563,6 +556,9 @@ private val MANAGED_AGENTS = listOf("Code Reviewer", "Backend Architect", "DevOp
  * beside the one in the header.
  */
 private const val THREAD_BUBBLE_CUBES = 1
+
+/** What a signed-out send shows in the thread (R.string.chat_sign_in_required). */
+private const val SIGN_IN_REQUIRED = "Sign in from Settings to send messages."
 private const val THREAD_HEADER_CUBES = 1
 
 /**
@@ -808,6 +804,7 @@ class DuaGenAINavHostTest {
     private fun launch(
         conversationsRepositoryOverride: ConversationsRepository? = null,
         agentsRepositoryOverride: AgentsRepository? = null,
+        skillsRepositoryOverride: SkillsRepository? = null,
     ) {
         compose.setContent {
             backStack = rememberNavBackStack(DuaNavKey.Home)
@@ -822,6 +819,7 @@ class DuaGenAINavHostTest {
                     signedOutMemories = sampleMemories,
                     conversationsRepositoryOverride = conversationsRepositoryOverride,
                     agentsRepositoryOverride = agentsRepositoryOverride,
+                    skillsRepositoryOverride = skillsRepositoryOverride,
                 )
             }
         }
@@ -979,8 +977,8 @@ class DuaGenAINavHostTest {
     }
 
     /** Opens Dua AI's thread the way a user does: Agent mode -> pinned row. */
-    private fun openAgentThread() {
-        launch()
+    private fun openAgentThread(skillsRepositoryOverride: SkillsRepository? = null) {
+        launch(skillsRepositoryOverride = skillsRepositoryOverride)
         switchTo(HomeMode.Agent)
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
@@ -1082,9 +1080,9 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Sends one message in the open thread and waits for the canned offline
-     * reply, leaving exactly one user bubble and one agent bubble. Only the
-     * agent bubble carries the bot mark.
+     * Sends one message in the open thread (signed out) and waits for the sign-in
+     * message, leaving one user bubble and one agent-side bubble that carries the
+     * bot mark. No canned agent reply is added.
      */
     private fun startConversation() {
         compose.onNode(hasSetTextAction()).performTextInput("Test message")
@@ -1092,9 +1090,14 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
+        assertEquals(
+            0,
+            compose.onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes().size,
+        )
     }
 
     // ------------------------------------------------- Dua mode is plain
@@ -1211,7 +1214,7 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_THREAD_TITLE)
         assertVisibleSubstring(DUA_START_DAY_PROMPT)
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
 
@@ -1585,18 +1588,24 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
 
-        // Offline canned reply in a thread.
+        // Signed-out send in a thread: the sign-in sentence, not a canned reply.
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
         val before = demoCount()
         compose.onNode(hasSetTextAction()).performTextInput("Hi")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
         compose.waitForIdle()
-        assertTrue("offline canned reply carries Demo", demoCount() > before)
+        assertEquals("the sign-in sentence is not a demo reply", before, demoCount())
+        assertEquals(
+            "no canned agent reply",
+            0,
+            compose.onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -2042,6 +2051,63 @@ class DuaGenAINavHostTest {
             listOf("Dua", "Chats", "Agents", "Discover", "Space"),
             HomeTab.entries.map { it.label },
         )
+    }
+
+    /**
+     * Owner decision 15 Dec 2026: Discover stays in [HomeTab] but the dock
+     * draws four tabs and does not show the Discover label.
+     * [showHiddenParts] turns the flag on, so this test turns it off first.
+     */
+    @Test
+    fun theDockShowsFourTabsAndNoDiscoverLabelWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ai.duagenai.design.screens.HomeBottomNav(
+                    selected = HomeTab.Chats,
+                    onSelect = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        val tabs = compose.onAllNodes(
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+        ).fetchSemanticsNodes()
+        assertEquals(4, tabs.size)
+        assertEquals(0, compose.onAllNodesWithText("Discover").fetchSemanticsNodes().size)
+        for (label in listOf("Dua", "Chats", "Agents", "Space")) {
+            assertEquals(1, compose.onAllNodesWithText(label).fetchSemanticsNodes().size)
+        }
+    }
+
+    /** Chat "Explore more" opens the agent catalog while Discover is hidden. */
+    @Test
+    fun exploreMoreOpensTheAgentCatalogWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        openAgentThread()
+        compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Explore more").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.AgentCatalog, currentKey())
+        compose.onNodeWithTag("agent_catalog_screen").assertExists()
+        assertVisible("Agent catalog")
+    }
+
+    /**
+     * A back stack that still holds [DuaNavKey.Discover] must resolve.
+     * With the flag off that entry shows the catalog, not a blank page.
+     */
+    @Test
+    fun aRestoredDiscoverKeyShowsTheCatalogWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        launch()
+        compose.runOnIdle { backStack.add(DuaNavKey.Discover) }
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Discover, currentKey())
+        compose.onNodeWithTag("agent_catalog_screen").assertExists()
+        assertVisible("Agent catalog")
+        assertNotVisible("Following")
     }
 
     @Test
@@ -3910,13 +3976,18 @@ class DuaGenAINavHostTest {
         assertVisible("What's next?")
         assertNotVisible(AGENT_COMPOSER_HINT)
 
-        // \u2026and Agent replies after the typing beat. The reply is a canned
-        // string, so this waits for it rather than asserting it instantly.
+        // \u2026and, signed out, the thread asks the user to sign in instead of
+        // faking an agent reply.
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
-        assertVisibleSubstring("I've picked that up")
+        assertVisible(SIGN_IN_REQUIRED)
+        assertEquals(
+            0,
+            compose.onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes().size,
+        )
     }
 
     /**
@@ -3949,21 +4020,30 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Quick Actions' Skills row opens the Skills sheet: five Dua AI skills, all on, toggleable. */
+    /** Quick Actions' Skills row opens the Skills sheet: server skills load and toggle. */
     @Test
     fun thePlusSheetOpensTheSkillsSheetAndTogglesASkill() {
-        openAgentThread()
+        val skills = SkillsRepository(
+            dataSource = InMemorySkillsDataSource(
+                listOf(
+                    SkillItem(id = "skill-alpha", title = "Skill Alpha", summary = "First skill", enabled = true),
+                    SkillItem(id = "skill-beta", title = "Skill Beta", summary = "Second skill", enabled = true),
+                ),
+            ),
+        )
+        openAgentThread(skillsRepositoryOverride = skills)
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
         compose.onNode(hasText(SKILLS_LABEL) and hasContentDescription(SKILLS_LABEL)).performClick()
         compose.waitForIdle()
 
-        for (title in DUA_AGENT_SKILL_TITLES) {
+        val titles = listOf("Skill Alpha", "Skill Beta")
+        for (title in titles) {
             compose.onNode(hasContentDescription(title) and isOn()).assertExists()
         }
-        compose.onNode(hasContentDescription(DUA_AGENT_SKILL_TITLES.first())).performClick()
+        compose.onNode(hasContentDescription(titles.first())).performClick()
         compose.waitForIdle()
-        compose.onNode(hasContentDescription(DUA_AGENT_SKILL_TITLES.first()) and isOff())
+        compose.onNode(hasContentDescription(titles.first()) and isOff())
             .assertExists()
     }
 
@@ -3997,10 +4077,10 @@ class DuaGenAINavHostTest {
 
         compose.onNodeWithText("Quick Actions").assertExists()
         compose.onNodeWithText("Agent tools").assertExists()
-        // The sheet's Skills row.
+        // The sheet's Skills row opens the empty state when no skills are installed.
         compose.onNode(hasText(SKILLS_LABEL) and hasContentDescription(SKILLS_LABEL)).performClick()
         compose.waitForIdle()
-        compose.onNode(hasContentDescription(DUA_AGENT_SKILL_TITLES.first())).assertExists()
+        compose.onNodeWithText("No skills yet").assertExists()
     }
 
     /** Quick Actions sheet displays all 5 sections and Context/Automate respond cleanly. */
@@ -4030,25 +4110,24 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * While Agent's reply is pending the trailing control is Stop; tapping it
-     * cancels the reply, so Agent never answers and the control returns to the
-     * voice waveform.
+     * Signed out there is no agent to answer, so no reply is pending and the trailing
+     * control never turns into Stop. The thread shows the user's message and the
+     * sign-in sentence, never a canned agent reply, and the control is the voice
+     * waveform again.
      */
     @Test
-    fun stopCancelsThePendingReply() {
+    fun signedOutSendShowsTheSignInMessageAndNoReply() {
+        TokenStore.token = null
         openAgentThread()
-        compose.mainClock.autoAdvance = false
         compose.onNode(hasSetTextAction()).performTextInput("Cancel this one")
-        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
-        compose.mainClock.advanceTimeByFrame()
-
-        compose.onNodeWithContentDescription(STOP_LABEL).performClick()
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_000)
-        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
 
         assertVisibleSubstring("Cancel this one")
+        assertVisible(SIGN_IN_REQUIRED)
         assertEquals(
             0,
             compose.onAllNodes(hasText("I've picked that up", substring = true))
@@ -4900,7 +4979,7 @@ class DuaGenAINavHostTest {
         val source = RemoteChatDataSource(
             client = JsonHttpClient(transport = transport, label = "Chat request"),
         )
-        val skills = DuaAgentSkills.ids.toSet()
+        val skills = setOf("skill-b", "skill-a")
 
         val auto = kotlinx.coroutines.runBlocking {
             source.sendMessage("chat_david_park", "Hi there", skills)
@@ -4928,12 +5007,9 @@ class DuaGenAINavHostTest {
         assertEquals("agent", agentBody.getString("mode"))
         assertEquals(true, agentBody.getBoolean("stream"))
         val sentSkills = agentBody.getJSONArray("skills")
-        assertEquals(DuaAgentSkills.ids.size, sentSkills.length())
-        assertEquals("frontend-developer", sentSkills.getString(0))
-        assertEquals("backend-architect", sentSkills.getString(1))
-        assertEquals("api-tester", sentSkills.getString(2))
-        assertEquals("devops-automator", sentSkills.getString(3))
-        assertEquals("code-reviewer", sentSkills.getString(4))
+        assertEquals(2, sentSkills.length())
+        assertEquals("skill-a", sentSkills.getString(0))
+        assertEquals("skill-b", sentSkills.getString(1))
 
         val plain = RemoteChatDataSource(
             client = JsonHttpClient(
@@ -4942,7 +5018,7 @@ class DuaGenAINavHostTest {
             ),
         )
         val fallback = kotlinx.coroutines.runBlocking {
-            plain.sendMessage(AGENT_CHAT_ID, "Hi", setOf("code-reviewer"))
+            plain.sendMessage(AGENT_CHAT_ID, "Hi", setOf("skill-a"))
         }
         assertEquals("plain agent", fallback)
     }
@@ -5050,7 +5126,7 @@ class DuaGenAINavHostTest {
 
     // ------------------------------------------- genuine Teamily UI wiring
 
-    /** The hero card opens Dua AI's official thread, where sending yields an agent reply. */
+    /** The hero card opens Dua AI's official thread, where sending (signed out) asks the user to sign in. */
     @Test
     fun heroCardOpensDuaAiOfficialThreadAndSendsMessage() {
         TokenStore.token = null
@@ -5066,7 +5142,7 @@ class DuaGenAINavHostTest {
         compose.onNode(hasSetTextAction()).performTextInput("Plan our sprint")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
     }
@@ -5244,6 +5320,59 @@ class DuaGenAINavHostTest {
         assertEquals("chat_webpage_developer", newGroupKey.agentId)
         assertVisible("New Group")
         assertVisibleDescCount(avatarLabel("Webpage Developer"), 1)
+    }
+
+    /**
+     * Owner decision (Dec 2026): the profile's Connectors row (fixed "2 apps connected" and
+     * switches that did nothing) and New Group (a fixed agent list) are hidden behind
+     * [DuaFeatures.agentConnectorsRow] and [DuaFeatures.createGroup]. Both are off by default;
+     * [showHiddenParts] turns them on, so this test turns them off first.
+     */
+    @Test
+    fun theProfileHidesConnectorsAndNewGroupWhenTheirFlagsAreOff() {
+        DuaFeatures.resetForTests()
+        openWebpageDeveloperProfile()
+
+        assertTrue(currentKey() is DuaNavKey.AgentProfile)
+        assertVisibleDescCount("Create New Group", 0)
+        assertEquals(0, compose.onAllNodesWithText("Connectors").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("GitHub").fetchSemanticsNodes().size)
+    }
+
+    /** The same profile with the flags on still draws the row, so the hide is the flag and nothing else. */
+    @Test
+    fun theProfileDrawsConnectorsWhenTheFlagIsOn() {
+        openWebpageDeveloperProfile()
+
+        assertTrue(compose.onAllNodesWithText("Connectors").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** The Chats "+" menu opens the same fixed-list screen, so its New Group item hides with the flag. */
+    @Test
+    fun thePlusMenuHasNoNewGroupWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithContentDescription("New chat").performClick()
+        compose.waitForIdle()
+
+        assertVisible(CREATE_AGENT_TITLE)
+        assertNotVisible("New Group")
+    }
+
+    @Test
+    fun thePlusMenuShowsNewGroupWhenTheFlagIsOn() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithContentDescription("New chat").performClick()
+        compose.waitForIdle()
+        assertVisible("New Group")
+        compose.onNodeWithText("New Group").performClick()
+        compose.waitForIdle()
+
+        assertTrue(currentKey() is DuaNavKey.AgentNewGroup)
     }
 
     /** The more-sheet has exactly Share, Clear Chat History and Delete agent. */
@@ -5611,9 +5740,10 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Agents, currentKey())
     }
 
-    /** Canvas `Agents`: the top bar's search circle opens Global search, not an in-tab field. */
+    /** Canvas `Agents`, inline search off: the top bar's search circle opens Global search, not an in-tab field. */
     @Test
     fun theAgentsSearchCircleOpensGlobalSearch() {
+        DuaFeatures.setAgentsInlineSearchForTests(false)
         launch()
         switchTo(HomeMode.Agent)
         compose.onNodeWithText(HomeTab.Managed.label).performClick()

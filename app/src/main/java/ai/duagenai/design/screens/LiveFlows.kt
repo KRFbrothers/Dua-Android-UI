@@ -10,6 +10,7 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.imageAltText
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ImageAltText
 import ai.duagenai.design.data.BuildApi
@@ -22,8 +23,10 @@ import ai.duagenai.design.data.McpToolDiscovery
 import ai.duagenai.design.data.McpToolInfo
 import ai.duagenai.design.data.RuntimeProbe
 import ai.duagenai.design.data.RuntimeStatus
+import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.data.isOfficialAgentId
 import android.content.Intent
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -138,7 +141,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Share
@@ -190,6 +192,21 @@ internal fun profileAgentRows(created: List<String>): List<ProfileListRow> = bui
         add(ProfileListRow(madeAgentId(line, index), madeAgentName(line), "Your agent"))
     }
 }
+
+/**
+ * The Profile "Agents" list from the server roster: user-made agents only, excluding Dua AI.
+ */
+@JvmName("profileAgentRowsFromServer")
+internal fun profileAgentRows(agents: List<AgentItem>): List<ProfileListRow> =
+    agents
+        .filterNot { it.isOfficial || isOfficialAgentId(it.id) }
+        .map { agent ->
+            ProfileListRow(
+                id = agent.id,
+                title = agent.name,
+                subtitle = agent.description.ifBlank { "Your agent" },
+            )
+        }
 
 /**
  * One `madeAgents` line: `name<TAB>shape<TAB>color<TAB>id`. The list stays a
@@ -1585,6 +1602,7 @@ internal fun SkillConfigScreen(
     enabledIds: Set<String>,
     onToggle: (String) -> Unit,
     onBack: () -> Unit,
+    skills: List<SkillItem> = emptyList(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -1597,7 +1615,7 @@ internal fun SkillConfigScreen(
     }
     var showAddMcpDialog by rememberSaveable { mutableStateOf(false) }
 
-    val categories = listOf("All", "Personas (${DuaAgentSkills.all.size})", "Built-in (${DEFAULT_ADK_TOOLS.size})", "MCP Servers (${mcpServers.size})")
+    val categories = listOf("All", "Personas (${skills.size})", "Built-in (${DEFAULT_ADK_TOOLS.size})", "MCP Servers (${mcpServers.size})")
 
     val query = searchQuery.trim().lowercase()
 
@@ -1747,9 +1765,9 @@ internal fun SkillConfigScreen(
                 }
             }
 
-            // Section 1: Personas (Dua AI Skills)
+            // Section 1: Personas (Server Skills)
             if (selectedCategory == 0 || selectedCategory == 1) {
-                val matchingSkills = DuaAgentSkills.all.filter {
+                val matchingSkills = skills.filter {
                     query.isEmpty() || it.title.lowercase().contains(query) || it.summary.lowercase().contains(query)
                 }
 
@@ -1834,6 +1852,14 @@ internal fun SkillConfigScreen(
                             }
                         }
                     }
+                } else if (selectedCategory == 1 || skills.isEmpty()) {
+                    SectionLabel(stringResource(R.string.skills_personas_section))
+                    Text(
+                        text = stringResource(R.string.agent_skills_empty_title),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = spacing.gutter),
+                    )
                 }
             }
 
@@ -2191,6 +2217,12 @@ internal fun CreateKindScreen(
                     stringResource(R.string.create_website_step_look),
                     stringResource(R.string.create_website_step_space),
                 )
+            } else if (kind == "slides") {
+                listOf(
+                    stringResource(R.string.create_slides_step_topic),
+                    stringResource(R.string.create_slides_step_look),
+                    stringResource(R.string.create_slides_step_space),
+                )
             } else {
                 tile.steps
             }
@@ -2201,11 +2233,15 @@ internal fun CreateKindScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            if ((kind == "document" || kind == "website") && onBanao != null) {
+            if ((kind == "document" || kind == "website" || kind == "slides") && onBanao != null) {
                 if (!signedIn) {
                     Text(
                         text = stringResource(
-                            if (kind == "website") R.string.create_website_sign_in else R.string.create_document_sign_in,
+                            when (kind) {
+                                "website" -> R.string.create_website_sign_in
+                                "slides" -> R.string.create_slides_sign_in
+                                else -> R.string.create_document_sign_in
+                            },
                         ),
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

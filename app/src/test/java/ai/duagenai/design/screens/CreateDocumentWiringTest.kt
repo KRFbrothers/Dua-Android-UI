@@ -290,7 +290,7 @@ class CreateDocumentWiringTest {
     }
 
     @Test
-    fun websiteTileShowsAndDemoTilesStayHidden() {
+    fun websiteAndSlidesTilesShowAndDemoTilesStayHidden() {
         DuaFeatures.resetForTests()
         try {
             var opened: String? = null
@@ -307,7 +307,7 @@ class CreateDocumentWiringTest {
 
             compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
             compose.onNodeWithText("Document").assertExists()
-            compose.onNodeWithText("Slides").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Slides").assertExists()
             compose.onNodeWithText("Spreadsheet").assertDoesNotExist()
             compose.onNodeWithText("Music").assertDoesNotExist()
             compose.onNodeWithText("3D model").assertDoesNotExist()
@@ -316,6 +316,126 @@ class CreateDocumentWiringTest {
         } finally {
             DuaFeatures.resetForTests()
         }
+    }
+
+    @Test
+    fun slidesTileShowsOnlyWhenTheFlagIsOn() {
+        DuaFeatures.resetForTests()
+        try {
+            var opened: String? = null
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    QuickActionSheetContent(
+                        onOpenSkills = {},
+                        onOpenMcp = {},
+                        onDismiss = {},
+                        onOpenCreate = { opened = it },
+                    )
+                }
+            }
+
+            compose.onNodeWithContentDescription("Slides").performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("Slides").performClick()
+            assertEquals("slides", opened)
+        } finally {
+            DuaFeatures.resetForTests()
+        }
+    }
+
+    @Test
+    fun slidesTileIsHiddenWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        DuaFeatures.setSlidesTileForTests(false)
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    QuickActionSheetContent(
+                        onOpenSkills = {},
+                        onOpenMcp = {},
+                        onDismiss = {},
+                        onOpenCreate = {},
+                    )
+                }
+            }
+
+            compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("Slides").assertDoesNotExist()
+            compose.onNodeWithText("Slides").assertDoesNotExist()
+        } finally {
+            DuaFeatures.resetForTests()
+        }
+    }
+
+    @Test
+    fun createSlidesSavesASlidesCardAndVersionOne() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createSlides("pitch deck for my cafe", "Deck nahi bana. Kuch save nahi hua.") }
+
+        assertTrue(result is WriteResult.Success)
+        val loaded = repository.state.value as ArtifactsUiState.Loaded
+        val card = loaded.artifacts.single()
+        assertEquals("Slides", card.type)
+        assertEquals("slides", card.kind)
+        assertEquals("pitch deck for my cafe", card.title)
+        assertTrue(card.id.startsWith("sld"))
+        assertEquals(card.id, repository.pendingOpenId.value)
+        val versions = runBlocking { repository.fetchVersions(card.id) }
+        assertTrue(versions.single().content.contains("pitch deck for my cafe"))
+    }
+
+    @Test
+    fun createSlidesRejectsAnEmptyOrTooLongTopic() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val empty = runBlocking { repository.createSlides("   ", "Deck nahi bana. Kuch save nahi hua.") }
+        val long = runBlocking { repository.createSlides("a".repeat(5001), "Deck nahi bana. Kuch save nahi hua.") }
+
+        assertEquals("Topic likho.", (empty as WriteResult.Failure).message)
+        assertEquals("Topic 5000 characters se chhota rakho.", (long as WriteResult.Failure).message)
+        assertTrue(repository.state.value is ArtifactsUiState.Loading)
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun createSlidesRemovesTheCardWhenTheDeckIsNotWritten() {
+        val source = BlankReviseSource()
+        val repository = ArtifactsRepository(dataSource = source)
+
+        val result = runBlocking { repository.createSlides("ek deck", "Deck nahi bana. Kuch save nahi hua.") }
+
+        assertEquals("Deck nahi bana. Kuch save nahi hua.", (result as WriteResult.Failure).message)
+        assertTrue(source.items.isEmpty())
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun slidesScreenBanaoSendsTheTopic() {
+        var sent: String? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "slides",
+                    onBack = {},
+                    signedIn = true,
+                    onBanao = { topic ->
+                        sent = topic
+                        WriteResult.Success
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Banao").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Slides banao prompt").performTextInput("cafe pitch")
+        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals("cafe pitch", sent)
+        compose.onNodeWithText("Deck Space mein khulega", substring = true).assertExists()
     }
 }
 

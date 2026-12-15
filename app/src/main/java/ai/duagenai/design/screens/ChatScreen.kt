@@ -236,7 +236,6 @@ import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.ComposerSkillsSheet
-import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
@@ -406,11 +405,9 @@ private fun Message.toSaved(): SavedMessage = SavedMessage(
 )
 
 /**
- * Agent's canned reply.
- *
- * Used only while [TokenStore.token] is null and no [ChatDataSource] is
- * injected, so previews and the existing UI tests stay offline. A signed-in
- * session sends the turn to the live backend instead.
+ * The old canned offline reply. No longer written: a signed-out send now shows the
+ * sign-in message instead. Kept only so threads saved by an older build that
+ * contain it are still recognised (no feedback bar, shown with the demo badge).
  */
 internal const val AGENT_REPLY =
     "Got it — I've picked that up and I'm on it. I'll report back here as soon as it's done."
@@ -738,7 +735,7 @@ fun ChatScreen(
     // The composer's agent tools, hoisted by the nav host so the choice is one
     // app-wide setting, not per thread. Defaults keep every existing caller (and
     // the @Previews) compiling: with no handler the screen keeps its own copy.
-    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: ((String) -> Unit)? = null,
     mcpEnabled: Boolean = true,
     onToggleMcp: ((Boolean) -> Unit)? = null,
@@ -867,7 +864,7 @@ fun ChatScreen(
     /** Picks a [ChatThinkingLevels] value, or null for Automatic. */
     onSelectThinkingLevel: (String?) -> Unit = {},
     onBack: () -> Unit = {},
-    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: (String) -> Unit = {},
     mcpEnabled: Boolean = true,
     onToggleMcp: (Boolean) -> Unit = {},
@@ -3432,6 +3429,7 @@ fun VoiceLiveScreen(
     onSpeakerMutedChange: (Boolean) -> Unit = {},
     onCameraToggle: () -> Unit = {},
     onSwitchCamera: () -> Unit = {},
+    onStart: () -> Unit = {},
     onReconnect: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
 ) {
@@ -3635,6 +3633,7 @@ fun VoiceLiveScreen(
                         uiState.errorMessage ?: stringResource(R.string.voice_live_error)
                     uiState.phase == VoiceLivePhase.Connecting -> stringResource(R.string.voice_live_connecting)
                     uiState.phase == VoiceLivePhase.Ended -> stringResource(R.string.voice_live_ended)
+                    uiState.phase == VoiceLivePhase.Idle -> stringResource(R.string.voice_live_ready)
                     isMicMuted -> stringResource(R.string.voice_live_paused)
                     uiState.modelSpeaking -> stringResource(R.string.voice_live_speaking)
                     else -> stringResource(R.string.voice_live_listening)
@@ -3652,6 +3651,20 @@ fun VoiceLiveScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.testTag("voice_live_status"),
                 )
+
+                // The call starts only on this tap, never on its own.
+                val canStart = micPermission.granted && signedIn && uiState.phase == VoiceLivePhase.Idle
+                if (canStart) {
+                    Spacer(Modifier.height(16.dp))
+                    DuaButton(
+                        onClick = onStart,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_start_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_start))
+                    }
+                }
 
                 // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
                 val canReconnect = micPermission.granted && signedIn && (

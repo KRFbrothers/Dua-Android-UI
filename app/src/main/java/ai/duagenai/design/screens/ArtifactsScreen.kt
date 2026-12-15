@@ -233,6 +233,7 @@ enum class ArtifactFilter(val label: String, val kind: String? = null) {
     Image("Image", kind = "image"),
     Document("Document", kind = "document"),
     Webpage("Webpage", kind = "website"),
+    Slides("Slides", kind = "slides"),
     Video("Video"),
     // Link and Code are real artifact types the app will produce but that the
     // demo set has none of yet. They are here for two reasons: the filter set
@@ -252,6 +253,26 @@ enum class ArtifactFilter(val label: String, val kind: String? = null) {
         Saved -> bookmarked
         else -> item.type == label || (kind != null && item.kind == kind)
     }
+}
+
+/**
+ * True when the viewer shows this artifact's content as a web page: a Website or
+ * a Slides deck (one self-contained HTML file), or any content that starts with
+ * a tag. Nothing here turns scripts on; see [lockDownArtifactWebView].
+ */
+internal fun isHtmlArtifact(kind: String, type: String, content: String): Boolean =
+    kind == "website" ||
+        kind == "slides" ||
+        type.equals("Website", ignoreCase = true) ||
+        type.equals("Webpage", ignoreCase = true) ||
+        type.equals("Slides", ignoreCase = true) ||
+        content.trimStart().startsWith("<")
+
+/** The one WebView lock-down for HTML artifacts: JavaScript, file and content access all OFF. */
+internal fun lockDownArtifactWebView(settings: android.webkit.WebSettings) {
+    settings.javaScriptEnabled = false
+    settings.allowFileAccess = false
+    settings.allowContentAccess = false
 }
 
 /** How the artifacts are laid out. The reference's list/grid toggle. */
@@ -2300,10 +2321,7 @@ internal fun ArtifactRevisionSheet(
                     // The viewer: the chosen version's content (newest by default),
                     // selectable so it can be copied, with manual Edit and Website WebView preview.
                     val shown = versions.firstOrNull { it.id == shownVersionId } ?: versions.first()
-                    val isHtmlContent = artifact.kind == "website" ||
-                        artifact.type.equals("Website", ignoreCase = true) ||
-                        artifact.type.equals("Webpage", ignoreCase = true) ||
-                        shown.content.trimStart().startsWith("<")
+                    val isHtmlContent = isHtmlArtifact(artifact.kind, artifact.type, shown.content)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2412,11 +2430,7 @@ internal fun ArtifactRevisionSheet(
                             ) {
                                 AndroidView(
                                     factory = { context ->
-                                        WebView(context).apply {
-                                            settings.javaScriptEnabled = false
-                                            settings.allowFileAccess = false
-                                            settings.allowContentAccess = false
-                                        }
+                                        WebView(context).apply { lockDownArtifactWebView(settings) }
                                     },
                                     update = { webView ->
                                         webView.settings.useWideViewPort = desktop

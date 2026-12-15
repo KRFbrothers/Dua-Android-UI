@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -371,6 +372,7 @@ fun AgentCatalogScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(top = spacing.sm, end = spacing.gutter),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -411,15 +413,18 @@ fun AgentCatalogScreen(
                     modifier = Modifier
                         .testTag("agent_catalog_view_agents"),
                 )
-                DuaChip(
-                    selected = showTeams,
-                    onClick = { showTeams = true },
-                    label = stringResource(R.string.agent_catalog_view_teams),
-                    modifier = Modifier
-                        .testTag("agent_catalog_view_teams"),
-                )
+                // Team templates are empty for now, so the chip hides with the Agent Teams tab.
+                if (DuaFeatures.agentTeamsTab) {
+                    DuaChip(
+                        selected = showTeams,
+                        onClick = { showTeams = true },
+                        label = stringResource(R.string.agent_catalog_view_teams),
+                        modifier = Modifier
+                            .testTag("agent_catalog_view_teams"),
+                    )
+                }
             }
-            if (showTeams) {
+            if (showTeams && DuaFeatures.agentTeamsTab) {
                 TeamTemplatesList(repository = repository, onCreate = { createFor = it })
                 return@Column
             }
@@ -519,6 +524,20 @@ internal fun teamCreateRequest(template: TeamTemplate, title: String): TeamCreat
     return TeamCreateRequest(templateSlug = template.slug, title = name)
 }
 
+/**
+ * A team template's category as the card shows it (before small capitals): the catalog's own
+ * label for a known category ("engineering" is "Engineering"), otherwise the category as sent.
+ */
+@Composable
+private fun teamCategoryLabel(category: String): String {
+    val key = category.trim().lowercase()
+    return if (key in AGENT_CATALOG_CATEGORIES && key != AGENT_CATALOG_CATEGORIES.first()) {
+        stringResource(agentCategoryLabelRes(key))
+    } else {
+        category.trim()
+    }
+}
+
 /** How many agent avatars a team card stacks before the "+N" circle. */
 private const val TEAM_STACK_MAX = 4
 
@@ -610,6 +629,16 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
+                    if (template.category.isNotBlank()) {
+                        Text(
+                            text = teamCategoryLabel(template.category).uppercase(),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("team_template_category_${template.slug}"),
+                        )
+                    }
                     Text(
                         text = template.name,
                         style = DuaGenAITextStyles.cardTitle,
@@ -965,7 +994,7 @@ private fun AgentChatButton(
 }
 
 @Composable
-private fun AgentCatalogLoadingRow() {
+internal fun AgentCatalogLoadingRow() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -978,7 +1007,7 @@ private fun AgentCatalogLoadingRow() {
 }
 
 @Composable
-private fun AgentCatalogErrorRow(message: String, onRetry: () -> Unit) {
+internal fun AgentCatalogErrorRow(message: String, onRetry: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

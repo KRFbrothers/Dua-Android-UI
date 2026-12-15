@@ -35,7 +35,7 @@
     <string name="dua_home_brief_subtitle_made_at">From Dua AI · Made at %1$s</string>
     <string name="dua_home_brief_subtitle_none">From Dua AI · Not scheduled yet</string>
     <string name="dua_home_brief_subtitle_unknown">From Dua AI</string>
-    <string name="dua_home_brief_summary">Here\u2019s your day. Review open tasks, upcoming schedule items, and recent code.</string>
+    <string name="dua_home_brief_summary">Here\'s your day. Review open tasks and upcoming schedule items.</string>
     <string name="dua_home_brief_item_tasks">Review today\u2019s open tasks</string>
     <string name="dua_home_brief_item_schedule">Check your next scheduled item</string>
     <string name="dua_home_brief_item_code">Inspect recent code sessions</string>
@@ -190,6 +190,7 @@
     <string name="chat_reply_empty">Dua sent an empty reply. Tap Retry.</string>
     <string name="chat_reply_interrupted">The reply stopped before it finished. Please try again.</string>
     <string name="chat_reply_failed">Something went wrong with this reply. Tap Retry.</string>
+    <string name="chat_sign_in_required">Sign in from Settings to send messages.</string>
     <string name="chat_approval_badge">Approval needed</string>
     <string name="chat_approval_approve">Approve</string>
     <string name="chat_approval_reject">Reject</string>
@@ -211,6 +212,8 @@
     <string name="voice_live_greeting_name">Hi %1$s, what\'s the plan?</string>
     <string name="voice_live_title">Voice Live</string>
     <string name="voice_live_listening">Listening…</string>
+    <string name="voice_live_ready">Tap Start to talk to Dua AI.</string>
+    <string name="voice_live_start">Start</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
     <string name="voice_live_add_cd">Add context</string>
@@ -316,6 +319,11 @@
     <string name="agents_new_cd">New Agent</string>
     <string name="agents_search_cd">Search everything</string>
     <string name="agents_filter_cd">Filter and sort agents</string>
+    <string name="agents_inline_search_hint">Search agents</string>
+    <string name="agents_ready_made_title">Ready-made agents</string>
+    <string name="agents_ready_made_see_all">See all</string>
+    <string name="agents_ready_made_see_all_cd">See all ready-made agents in the catalog</string>
+    <string name="agents_ready_made_empty">No ready-made agents to show.</string>
     <string name="agents_sort_newest">Newest first</string>
     <string name="agents_sort_name">Name A to Z</string>
     <string name="agents_chat_action">Chat</string>
@@ -612,6 +620,11 @@
     <string name="create_website_step_topic">Topic aur sections likho</string>
     <string name="create_website_step_look">Rang aur tone chuno</string>
     <string name="create_website_step_space">Page Space mein khulega</string>
+    <string name="create_slides_sign_in">Deck save karne ke liye pehle sign in karo.</string>
+    <string name="create_slides_failed">Deck nahi bana. Kuch save nahi hua.</string>
+    <string name="create_slides_step_topic">Topic aur slide count likho</string>
+    <string name="create_slides_step_look">Rang aur tone chuno</string>
+    <string name="create_slides_step_space">Deck Space mein khulega</string>
     <!-- Dua AI Agent Screens -->
 
     <string name="agent_voice_call">Voice call</string>
@@ -627,6 +640,28 @@
     <string name="agent_skills_empty_title">No skills yet</string>
     <string name="agent_skills_empty_body">Add a skill to teach this agent something new.</string>
     <string name="agent_add_skill">+  Add Skill</string>
+    <string name="agent_instructions_title">Instructions</string>
+    <plurals name="agent_instructions_count">
+        <item quantity="one">%1$d instruction</item>
+        <item quantity="other">%1$d instructions</item>
+    </plurals>
+    <string name="agent_instructions_loading_cd">Loading instructions</string>
+    <string name="agent_instructions_load_failed">Instructions could not load.</string>
+    <string name="agent_instructions_empty">No instructions yet.</string>
+    <string name="agent_instruction_inactive">Paused</string>
+    <string name="agent_triggers_title">Triggers</string>
+    <plurals name="agent_triggers_count">
+        <item quantity="one">%1$d trigger</item>
+        <item quantity="other">%1$d triggers</item>
+    </plurals>
+    <string name="agent_triggers_loading_cd">Loading triggers</string>
+    <string name="agent_triggers_load_failed">Triggers could not load.</string>
+    <string name="agent_triggers_empty">No triggers yet.</string>
+    <string name="agent_trigger_paused">Paused</string>
+    <string name="agent_trigger_run">Run</string>
+    <string name="agent_trigger_run_cd">Run %1$s</string>
+    <string name="agent_trigger_run_success">Trigger started.</string>
+    <string name="agent_trigger_run_failed">Could not run trigger. Try again.</string>
     <string name="agent_connectors">Connectors</string>
     <string name="agent_connectors_connected">2 apps connected</string>
     <string name="agent_connect_app_button">+  Connect App</string>
