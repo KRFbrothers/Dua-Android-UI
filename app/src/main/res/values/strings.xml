@@ -321,6 +321,11 @@
     <string name="agents_new_cd">New Agent</string>
     <string name="agents_search_cd">Search everything</string>
     <string name="agents_filter_cd">Filter and sort agents</string>
+    <string name="agents_inline_search_hint">Search agents</string>
+    <string name="agents_ready_made_title">Ready-made agents</string>
+    <string name="agents_ready_made_see_all">See all</string>
+    <string name="agents_ready_made_see_all_cd">See all ready-made agents in the catalog</string>
+    <string name="agents_ready_made_empty">No ready-made agents to show.</string>
     <string name="agents_sort_newest">Newest first</string>
     <string name="agents_sort_name">Name A to Z</string>
     <string name="agents_chat_action">Chat</string>

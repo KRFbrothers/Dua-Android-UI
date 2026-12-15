@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import ai.duagenai.design.feature.agents.AgentsTab
+import ai.duagenai.design.feature.agents.AgentsRoute
+import ai.duagenai.design.feature.agents.AgentsViewModel
+import androidx.compose.material3.Text
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AgentItem
@@ -236,7 +239,8 @@ class AgentCreateAndAutomationsUiTest {
     private val originalZone: TimeZone = TimeZone.getDefault()
 
     @Test
-    fun `the Agent Teams tab is hidden and tapping Automations opens Automations`() {
+    fun `with the Teams flag off the Agent Teams tab is hidden and tapping Automations opens Automations`() {
+        DuaFeatures.setAgentTeamsTabForTests(false)
         var picked: AgentsTab? = null
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -250,7 +254,8 @@ class AgentCreateAndAutomationsUiTest {
     }
 
     @Test
-    fun `a hidden Teams selection shows the Agents tab instead`() {
+    fun `with the Teams flag off a hidden Teams selection shows the Agents tab instead`() {
+        DuaFeatures.setAgentTeamsTabForTests(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentsScreen(selectedTab = AgentsTab.Teams, onSelectTab = {})
@@ -337,5 +342,132 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithTag("my_automation_t2").assertExists()
         assertEquals(1, compose.onAllNodes(hasText("Last:", substring = true)).fetchSemanticsNodes().size)
         assertTrue(compose.onAllNodes(hasText("not a time", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
+
+    private val writer = AgentItem(id = "w1", name = "Alpha Writer", description = "Writes posts")
+    private val reviewer = AgentItem(id = "r1", name = "Beta Reviewer", description = "Reviews code")
+
+    @Test
+    fun `the inline search field filters the agents and replaces the top bar search circle`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(agents = listOf(writer, reviewer))
+            }
+        }
+        compose.onNodeWithTag("agents_inline_search").assertExists()
+        compose.onNodeWithTag("agents_open_search").assertDoesNotExist()
+        // The sort toggle moved next to the field: one filter button, the inline one.
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Filter and sort agents")).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("agents_inline_filter").assertExists()
+        compose.onNodeWithText("Alpha Writer").assertExists()
+        compose.onNodeWithText("Beta Reviewer").assertExists()
+
+        compose.onNodeWithTag("agents_inline_search").performTextReplacement("beta")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Beta Reviewer").assertExists()
+        assertTrue(compose.onAllNodes(hasText("Alpha Writer")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `the inline search sends the typed query to the hoisted handler`() {
+        val typed = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(agents = listOf(writer), query = "", onQueryChange = { typed += it })
+            }
+        }
+        compose.onNodeWithTag("agents_inline_search").performTextReplacement("alpha")
+        compose.waitForIdle()
+        assertEquals(listOf("alpha"), typed)
+    }
+
+    @Test
+    fun `the inline search field is wired to AgentsViewModel setQuery`() {
+        val viewModel = AgentsViewModel()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsRoute(viewModel = viewModel)
+            }
+        }
+        compose.onNodeWithTag("agents_inline_search").performTextReplacement("writer")
+        compose.waitForIdle()
+        assertEquals("writer", viewModel.uiState.value.searchQuery)
+    }
+
+    @Test
+    fun `the inline search query filters the automations`() {
+        val evening = trigger.copy(id = "t2", prompt = "Evening digest")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = listOf(agent),
+                    selectedTab = AgentsTab.Automations,
+                    onSelectTab = {},
+                    onOpenSchedule = {},
+                    myAutomations = MyAutomationsUi(triggers = listOf(trigger, evening)),
+                )
+            }
+        }
+        compose.onNodeWithText("Morning summary").assertExists()
+        compose.onNodeWithTag("agents_inline_search").performTextReplacement("evening")
+        compose.waitForIdle()
+        compose.onNodeWithText("Evening digest").assertExists()
+        assertTrue(compose.onAllNodes(hasText("Morning summary")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `the inline search query reaches the Agent Teams pane, shown by default`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    selectedTab = AgentsTab.Teams,
+                    onSelectTab = {},
+                    teamsPane = { query, _ -> Text("pane:$query") },
+                )
+            }
+        }
+        compose.onNode(hasContentDescription("Agent Teams") and isSelected()).assertExists()
+        compose.onNodeWithText("pane:").assertExists()
+        compose.onNodeWithTag("agents_inline_search").performTextReplacement("crew")
+        compose.waitForIdle()
+        compose.onNodeWithText("pane:crew").assertExists()
+    }
+
+    @Test
+    fun `with the inline search flag off the top bar search circle and filter come back`() {
+        DuaFeatures.setAgentsInlineSearchForTests(false)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(agents = listOf(writer))
+            }
+        }
+        compose.onNodeWithTag("agents_open_search").assertExists()
+        compose.onNodeWithTag("agents_inline_search").assertDoesNotExist()
+        compose.onNodeWithTag("agents_inline_filter").assertDoesNotExist()
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Filter and sort agents")).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `an agent card has no Personal badge by default, so the name gets the full width`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(agents = listOf(AgentItem(id = "h1", name = "Android Helper")))
+            }
+        }
+        compose.onNodeWithText("Android Helper").assertExists()
+        assertTrue(compose.onAllNodes(hasTestTag("agent_kind_personal")).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodes(hasTestTag("agent_kind_team")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `with the badge flag on the Personal badge shows again`() {
+        DuaFeatures.setAgentKindBadgeForTests(true)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(agents = listOf(AgentItem(id = "h1", name = "Android Helper")))
+            }
+        }
+        compose.onNodeWithTag("agent_kind_personal").assertExists()
     }
 }

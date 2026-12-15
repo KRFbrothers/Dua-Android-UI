@@ -11,6 +11,11 @@ import ai.duagenai.design.data.AgentCatalogPage
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsDataSource
 import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.data.ApiError
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.performTextReplacement
+import kotlinx.coroutines.awaitCancellation
 import ai.duagenai.design.data.CircleProfile
 import ai.duagenai.design.data.CreatedTeam
 import ai.duagenai.design.data.InMemoryAgentsDataSource
@@ -248,8 +253,9 @@ class AgentCatalogUiTest {
     }
 
     @Test
-    fun `the Teams chip hides with the Agent Teams tab and the Agents list stays`() {
+    fun `with the Teams flag off the Teams chip hides and the Agents list stays`() {
         DuaFeatures.resetForTests()
+        DuaFeatures.setAgentTeamsTabForTests(false)
         val source = FakeCatalogSource()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -279,5 +285,142 @@ class AgentCatalogUiTest {
         compose.waitForIdle()
         val backTop = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot.top
         assertTrue("the back button (top $backTop px) must sit below the $statusBarPx px status bar", backTop >= statusBarPx)
+    }
+
+    /** A catalog that never answers ([hang]) or always fails. */
+    private class BrokenCatalogSource(
+        private val hang: Boolean,
+        private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource(),
+    ) : AgentsDataSource by inner {
+        override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): AgentCatalogPage {
+            if (hang) awaitCancellation()
+            throw ApiError(status = 500, retryable = true, userMessage = "Catalog down")
+        }
+    }
+
+    @Test
+    fun `a team template card shows its category in small capitals above the name`() {
+        val source = FakeCatalogSource()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                TeamTemplatesList(repository = AgentsRepository(source), onCreate = {})
+            }
+        }
+        waitForTag("team_template_card_launch-crew")
+        val category = compose.onNodeWithTag("team_template_category_launch-crew", useUnmergedTree = true)
+        category.assertTextEquals("MARKETING")
+        val name = compose.onNodeWithText("Launch crew", useUnmergedTree = true)
+        assertTrue(category.getBoundsInRoot().bottom <= name.getBoundsInRoot().top)
+        // A template without a category shows no label.
+        assertTrue(compose.onAllNodes(hasTestTag("team_template_category_broken-team"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `ready-made agents list the catalog agents not installed, under the user's own agents`() {
+        val source = FakeCatalogSource(installedSlugs = setOf("budget-coach"))
+        var seeAll = 0
+        val opened = mutableListOf<Pair<String, String>>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
+                    onBrowseCatalog = { seeAll++ },
+                    catalogRepository = AgentsRepository(source),
+                    onOpenChat = { id, title -> opened += id to title },
+                )
+            }
+        }
+        waitForTag("agents_ready_made_code-reviewer")
+        compose.onNodeWithText("Ready-made agents").assertExists()
+        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made_budget-coach")).fetchSemanticsNodes().isEmpty())
+        // The section replaces the old box, and a catalog agent has no Personal badge.
+        assertTrue(compose.onAllNodes(hasTestTag("agents_browse_catalog")).fetchSemanticsNodes().isEmpty())
+        // Only "My Writer" carries a badge here (showAllForTests turns the badge flag on).
+        assertEquals(1, compose.onAllNodes(hasTestTag("agent_kind_personal")).fetchSemanticsNodes().size)
+        assertTrue(
+            compose.onNodeWithText("My Writer").getBoundsInRoot().top <
+                compose.onNodeWithTag("agents_ready_made").getBoundsInRoot().top,
+        )
+
+        compose.onNodeWithTag("agents_ready_made_see_all").performClick()
+        assertEquals(1, seeAll)
+
+        compose.onNodeWithContentDescription("Chat with Code Reviewer").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { opened.isNotEmpty() }
+        assertEquals(listOf("code-reviewer" to "Code Reviewer"), opened)
+        assertEquals(listOf("code-reviewer"), source.installs)
+        // Installed now, so it leaves the section.
+        waitForTag("agents_ready_made_empty")
+        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made_code-reviewer")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `the inline search query filters the ready-made agents`() {
+        val source = FakeCatalogSource()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = emptyList(),
+                    onBrowseCatalog = {},
+                    catalogRepository = AgentsRepository(source),
+                )
+            }
+        }
+        waitForTag("agents_ready_made_budget-coach")
+        waitForTag("agents_ready_made_code-reviewer")
+        compose.onNodeWithTag("agents_inline_search").performTextReplacement("code")
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("agents_ready_made_budget-coach")).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("agents_ready_made_code-reviewer").assertExists()
+    }
+
+    @Test
+    fun `the ready-made section shows a loading row while the catalog loads`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
+                    onBrowseCatalog = {},
+                    catalogRepository = AgentsRepository(BrokenCatalogSource(hang = true)),
+                )
+            }
+        }
+        waitForTag("agent_catalog_loading")
+        compose.onNodeWithTag("agents_ready_made").assertExists()
+        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made_empty")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `the ready-made section shows the error row with Retry when the catalog fails`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
+                    onBrowseCatalog = {},
+                    catalogRepository = AgentsRepository(BrokenCatalogSource(hang = false)),
+                )
+            }
+        }
+        waitForTag("agent_catalog_error")
+        compose.onNodeWithText("Catalog down").assertExists()
+        compose.onNodeWithText("My Writer").assertExists()
+    }
+
+    @Test
+    fun `with the inline catalog flag off the Browse ready-made agents box comes back`() {
+        DuaFeatures.setAgentsCatalogInlineForTests(false)
+        val source = FakeCatalogSource()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
+                    onBrowseCatalog = {},
+                    catalogRepository = AgentsRepository(source),
+                )
+            }
+        }
+        compose.onNodeWithTag("agents_browse_catalog").assertExists()
+        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made")).fetchSemanticsNodes().isEmpty())
     }
 }

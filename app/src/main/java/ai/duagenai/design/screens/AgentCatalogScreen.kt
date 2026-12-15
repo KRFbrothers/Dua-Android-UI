@@ -533,6 +533,20 @@ internal fun teamCreateRequest(template: TeamTemplate, title: String, memberIds:
     return TeamCreateRequest(templateSlug = template.slug, title = name, memberIds = memberIds.toList())
 }
 
+/**
+ * A team template's category as the card shows it (before small capitals): the catalog's own
+ * label for a known category ("engineering" is "Engineering"), otherwise the category as sent.
+ */
+@Composable
+private fun teamCategoryLabel(category: String): String {
+    val key = category.trim().lowercase()
+    return if (key in AGENT_CATALOG_CATEGORIES && key != AGENT_CATALOG_CATEGORIES.first()) {
+        stringResource(agentCategoryLabelRes(key))
+    } else {
+        category.trim()
+    }
+}
+
 /** How many agent avatars a team card stacks before the "+N" circle. */
 private const val TEAM_STACK_MAX = 4
 
@@ -624,6 +638,16 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
+                    if (template.category.isNotBlank()) {
+                        Text(
+                            text = teamCategoryLabel(template.category).uppercase(),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("team_template_category_${template.slug}"),
+                        )
+                    }
                     Text(
                         text = template.name,
                         style = DuaGenAITextStyles.cardTitle,
@@ -1040,7 +1064,7 @@ private fun AgentChatButton(
 }
 
 @Composable
-private fun AgentCatalogLoadingRow() {
+internal fun AgentCatalogLoadingRow() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1053,7 +1077,7 @@ private fun AgentCatalogLoadingRow() {
 }
 
 @Composable
-private fun AgentCatalogErrorRow(message: String, onRetry: () -> Unit) {
+internal fun AgentCatalogErrorRow(message: String, onRetry: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

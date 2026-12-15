@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents
 
+import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.screens.AgentAutomationsUi
 import ai.duagenai.design.screens.AgentsScreen
 import ai.duagenai.design.screens.MyAutomationsUi
@@ -25,6 +26,10 @@ fun AgentsRoute(
     onSignIn: () -> Unit = {},
     /** Non-null shows the row that opens the agent catalog. */
     onBrowseCatalog: (() -> Unit)? = null,
+    /** Non-null lists the ready-made catalog agents inside the Agents list; see `AgentsScreen`. */
+    catalogRepository: AgentsRepository? = null,
+    /** Opens a ready-made agent's chat after Chat installed it. Null uses [onOpenChat]. */
+    onOpenCatalogChat: ((chatId: String, title: String) -> Unit)? = null,
     /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
     /** Opens the Schedule screen after [AgentsViewModel.openSchedule] has set the filter. */
@@ -46,10 +51,13 @@ fun AgentsRoute(
         selectedTab = uiState.selectedTab,
         onSelectTab = viewModel::selectTab,
         query = uiState.searchQuery,
+        onQueryChange = viewModel::setQuery,
         sort = uiState.sort,
         onSortChange = viewModel::setSort,
         visibleAgents = uiState.visibleAgents,
         onBrowseCatalog = onBrowseCatalog,
+        catalogRepository = catalogRepository,
+        onOpenCatalogChat = onOpenCatalogChat,
         automations = uiState.automationsAgentId?.let { id ->
             uiState.agents.firstOrNull { it.id == id }?.let { agent ->
                 AgentAutomationsUi(

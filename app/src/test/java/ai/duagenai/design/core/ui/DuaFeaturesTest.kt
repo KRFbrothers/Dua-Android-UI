@@ -130,14 +130,49 @@ class DuaFeaturesTest {
     }
 
     @Test
-    fun `the Agent Teams tab is hidden by default and comes back with showAllForTests`() {
+    fun `the Agent Teams tab is shown by default, hides with its flag, and resetForTests brings it back`() {
+        assertTrue(DuaFeatures.agentTeamsTab)
+        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Teams, AgentsTab.Automations), visibleAgentsTabs())
+        DuaFeatures.setAgentTeamsTabForTests(false)
         assertFalse(DuaFeatures.agentTeamsTab)
         assertEquals(listOf(AgentsTab.Agents, AgentsTab.Automations), visibleAgentsTabs())
         DuaFeatures.showAllForTests()
         assertTrue(DuaFeatures.agentTeamsTab)
         assertEquals(listOf(AgentsTab.Agents, AgentsTab.Teams, AgentsTab.Automations), visibleAgentsTabs())
+        DuaFeatures.setAgentTeamsTabForTests(false)
         DuaFeatures.resetForTests()
-        assertFalse(DuaFeatures.agentTeamsTab)
-        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Automations), visibleAgentsTabs())
+        assertTrue(DuaFeatures.agentTeamsTab)
+        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Teams, AgentsTab.Automations), visibleAgentsTabs())
+    }
+
+    @Test
+    fun `the Teamily Agents layout flags have their defaults, can be flipped, and reset back`() {
+        assertTrue(DuaFeatures.agentsInlineSearch)
+        assertTrue(DuaFeatures.agentsCatalogInline)
+        assertFalse(DuaFeatures.agentKindBadge)
+
+        DuaFeatures.setAgentsInlineSearchForTests(false)
+        DuaFeatures.setAgentsCatalogInlineForTests(false)
+        DuaFeatures.setAgentKindBadgeForTests(true)
+        assertFalse(DuaFeatures.agentsInlineSearch)
+        assertFalse(DuaFeatures.agentsCatalogInline)
+        assertTrue(DuaFeatures.agentKindBadge)
+
+        DuaFeatures.resetForTests()
+        assertTrue(DuaFeatures.agentsInlineSearch)
+        assertTrue(DuaFeatures.agentsCatalogInline)
+        assertFalse(DuaFeatures.agentKindBadge)
+
+        DuaFeatures.showAllForTests()
+        assertTrue(DuaFeatures.agentTeamsTab)
+        assertTrue(DuaFeatures.agentsInlineSearch)
+        assertTrue(DuaFeatures.agentsCatalogInline)
+        assertTrue(DuaFeatures.agentKindBadge)
+
+        DuaFeatures.resetForTests()
+        assertTrue(DuaFeatures.agentTeamsTab)
+        assertFalse(DuaFeatures.agentKindBadge)
+        assertFalse(DuaFeatures.friends)
+        assertTrue(DuaFeatures.websiteTile)
     }
 }
