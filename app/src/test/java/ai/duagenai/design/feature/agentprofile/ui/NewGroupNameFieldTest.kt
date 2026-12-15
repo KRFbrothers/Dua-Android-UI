@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.agentprofile.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity

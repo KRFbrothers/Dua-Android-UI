@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.agentprofile.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AgentInstructionItem
@@ -43,6 +43,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
+import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.screens.DUA_AI_TITLE
 
 /**
  * Tests for the agent profile Instructions/Triggers loading and running,

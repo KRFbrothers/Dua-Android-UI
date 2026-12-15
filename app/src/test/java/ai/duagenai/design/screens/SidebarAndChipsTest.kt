@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.test.onAllNodesWithText
 import org.junit.Assert.assertFalse
+import ai.duagenai.design.core.common.circle
 
 /**
  * Screen files that had no test of their own (audit M7): the drawer rows

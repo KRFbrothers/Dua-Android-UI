@@ -77,7 +77,7 @@ import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.DUA_AI_PINNED_SUBTITLE
 import ai.duagenai.design.screens.FilterTabs
-import ai.duagenai.design.screens.MADE_AGENT_PREFIX
+import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 
 internal data class ProfileListRow(
     val id: String,

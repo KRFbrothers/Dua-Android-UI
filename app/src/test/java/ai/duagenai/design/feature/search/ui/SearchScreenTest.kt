@@ -26,7 +26,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.screens.matches
+import ai.duagenai.design.feature.agentprofile.ui.matches
 
 /** Search: quick commands, scope chips, typed filtering and opening a result. */
 @RunWith(AndroidJUnit4::class)

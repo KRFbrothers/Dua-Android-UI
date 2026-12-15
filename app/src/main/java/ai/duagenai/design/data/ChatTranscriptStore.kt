@@ -1,6 +1,6 @@
 package ai.duagenai.design.data
 
-import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
+import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.isOfficialAgentThread
 

@@ -132,6 +132,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.common.circle
 
 /* ============================================================================
  *  The chat route, driven through the REAL navigation graph.
@@ -5474,7 +5475,7 @@ class DuaGenAINavHostTest {
         val beta = madeAgentIdOf("Beta")
         val gamma = madeAgentIdOf("Gamma")
         assertEquals(3, setOf(alpha, beta, gamma).size)
-        assertTrue(listOf(alpha, beta, gamma).all { ai.duagenai.design.screens.isUserMadeAgent(it) })
+        assertTrue(listOf(alpha, beta, gamma).all { ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent(it) })
 
         // Each agent's own data: a transcript line and its flags.
         val transcripts = androidx.lifecycle.ViewModelProvider(compose.activity)[
@@ -5728,7 +5729,7 @@ class DuaGenAINavHostTest {
     fun theOverviewHasNoRawAgentPlaceholders() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.screens.DuaAgentOverviewScreen()
+                ai.duagenai.design.feature.agentprofile.ui.DuaAgentOverviewScreen()
             }
         }
         compose.waitForIdle()
