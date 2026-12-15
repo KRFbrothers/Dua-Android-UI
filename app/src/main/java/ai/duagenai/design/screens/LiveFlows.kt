@@ -197,6 +197,7 @@ internal fun profileAgentRows(created: List<String>): List<ProfileListRow> = bui
 /**
  * The Profile "Agents" list from the server roster: user-made agents only, excluding Dua AI.
  */
+@JvmName("profileAgentRowsFromServer")
 internal fun profileAgentRows(agents: List<AgentItem>): List<ProfileListRow> =
     agents
         .filterNot { it.isOfficial || isOfficialAgentId(it.id) }
