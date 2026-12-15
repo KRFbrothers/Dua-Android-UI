@@ -1,8 +1,8 @@
 package ai.duagenai.design.data
 
 import ai.duagenai.design.screens.ChatRow
-import ai.duagenai.design.screens.DuaTask
-import ai.duagenai.design.screens.DuaTaskState
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.nowLabel

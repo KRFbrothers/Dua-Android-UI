@@ -22,8 +22,8 @@ import ai.duagenai.design.data.SpaceSaveSink
 import ai.duagenai.design.data.SpaceSavedEvent
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AGENT_REPLY
-import ai.duagenai.design.screens.DuaTask
-import ai.duagenai.design.screens.DuaTaskState
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.screens.SavedMessage
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaSegment
@@ -45,13 +45,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -65,29 +63,8 @@ import androidx.compose.ui.unit.dp
 import java.util.Calendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-/** What a task is doing. */
-enum class DuaTaskState { Queued, Running, Completed, Failed, Stopped, TimedOut }
-
-/** One row of the Tasks screen. Backed by `/api/tasks*` when signed in, or in-memory in previews. */
-data class DuaTask(
-    val id: String,
-    val title: String,
-    val state: DuaTaskState,
-    val createdAtMs: Long,
-    val error: String? = null,
-    val prompt: String = title,
-    val artifactId: String? = null,
-    val artifactUrl: String? = null,
-    val thoughtsSummary: String = "",
-    /** Step titles from `steps` on the task. Empty when the plan named none. */
-    val steps: List<String> = emptyList(),
-)
-
-/** Tasks still waiting or running, the count the home Tasks tile shows. */
-fun countOpenTasks(tasks: List<DuaTask>): Int =
-    tasks.count { it.state == DuaTaskState.Queued || it.state == DuaTaskState.Running }
-
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 /** Action available from a task card row. */
 enum class DuaTaskAction { Start, Continue, Cancel, Retry }
 

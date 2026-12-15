@@ -39,7 +39,7 @@ import ai.duagenai.design.data.safeChatErrorMessage
 import ai.duagenai.design.data.serverConversationId
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AGENT_REPLY
-import ai.duagenai.design.screens.DuaTask
+import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.screens.SavedMessage
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.screens.nowLabel

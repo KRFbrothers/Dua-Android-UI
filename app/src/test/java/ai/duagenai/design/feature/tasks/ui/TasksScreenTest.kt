@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.data.DuaTasksClient
 import ai.duagenai.design.data.createTaskWithoutStarting
@@ -8,6 +8,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 
 /** The Today filter keeps only tasks created since the device's midnight. */
 class TasksScreenTest {
@@ -45,20 +47,20 @@ class TasksScreenTest {
 
     @Test
     fun tasksScreenQuickAddDoesNotCallStart() {
-        val source = mainTabEntriesSource()
-        assertTrue("MainTabEntries.kt was not found from ${System.getProperty("user.dir")}", source.isNotEmpty())
+        val source = tasksEntriesSource()
+        assertTrue("TasksEntries.kt was not found from ${System.getProperty("user.dir")}", source.isNotEmpty())
         val block = source.substringAfter("entry<DuaNavKey.Tasks>").substringBefore("entry<DuaNavKey.Search>")
         val create = block.substringAfter("onCreateTask").substringBefore("onAction")
         assertTrue(create.contains("createTaskWithoutStarting("))
         assertFalse(create.contains(".start("))
     }
 
-    private fun mainTabEntriesSource(): String {
+    private fun tasksEntriesSource(): String {
         var dir = File(System.getProperty("user.dir"))
         repeat(5) {
             val candidates = listOf(
-                File(dir, "app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt"),
-                File(dir, "src/main/java/ai/duagenai/design/nav/MainTabEntries.kt"),
+                File(dir, "app/src/main/java/ai/duagenai/design/feature/tasks/navigation/TasksEntries.kt"),
+                File(dir, "src/main/java/ai/duagenai/design/feature/tasks/navigation/TasksEntries.kt"),
             )
             candidates.firstOrNull { it.isFile }?.let { return it.readText() }
             dir = dir.parentFile ?: return ""

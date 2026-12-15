@@ -12,7 +12,6 @@ import ai.duagenai.design.data.RemoteBriefDataSource
 import ai.duagenai.design.data.RemoteBuildApi
 import ai.duagenai.design.data.RemoteImagineApi
 import ai.duagenai.design.data.RemoteTasksDataSource
-import ai.duagenai.design.data.createTaskWithoutStarting
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
 import ai.duagenai.design.feature.agents.AgentsViewModel
@@ -25,8 +24,6 @@ import ai.duagenai.design.feature.memory.MemoryRoute
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.DuaScheduleRoute
-import ai.duagenai.design.screens.DuaTaskAction
-import ai.duagenai.design.screens.DuaTasksRoute
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.CreateKindScreen
@@ -41,10 +38,8 @@ import ai.duagenai.design.screens.searchScopes
 import ai.duagenai.design.screens.SearchScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -262,33 +257,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onDraftConsumed = agentsViewModel::clearScheduleDraft,
             onRetryShared = agentsViewModel::loadAllTriggers,
             banner = banner,
-        )
-    }
-
-    entry<DuaNavKey.Tasks> {
-        // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: no call, the list starts empty.
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val tasksSource = remember { RemoteTasksDataSource() }
-        val urlOpener = rememberUrlOpener()
-        DuaTasksRoute(
-            onBack = navigator::popBack,
-            load = if (sessionToken != null) tasksSource::fetchAll else null,
-            onCreateTask = if (sessionToken != null) { prompt ->
-                createTaskWithoutStarting(tasksSource, prompt)
-            } else null,
-            onAction = if (sessionToken != null) { task, action ->
-                when (action) {
-                    DuaTaskAction.Start -> tasksSource.start(task.id)
-                    DuaTaskAction.Continue -> tasksSource.continueTask(task.id)
-                    DuaTaskAction.Cancel -> tasksSource.cancel(task.id)
-                    DuaTaskAction.Retry -> tasksSource.retry(task.id)
-                }
-            } else null,
-            onOpenStudio = { task ->
-                if (!urlOpener.open(task.artifactUrl)) {
-                    navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
-                }
-            },
         )
     }
 

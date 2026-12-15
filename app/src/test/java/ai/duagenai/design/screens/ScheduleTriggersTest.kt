@@ -28,6 +28,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.countOpenTasks
 
 /**
  * The Schedule screen signed in: it lists the owner's Dua AI schedules with their time in

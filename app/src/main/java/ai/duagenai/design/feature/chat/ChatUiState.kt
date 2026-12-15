@@ -7,8 +7,8 @@ import ai.duagenai.design.data.ChatProgressEvent
 import ai.duagenai.design.data.PendingAgentApproval
 import ai.duagenai.design.data.REPLY_LANGUAGES
 import ai.duagenai.design.data.SkillItem
-import ai.duagenai.design.screens.DuaTask
-import ai.duagenai.design.screens.DuaTaskState
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.screens.SavedMessage
 import androidx.compose.runtime.Immutable
 

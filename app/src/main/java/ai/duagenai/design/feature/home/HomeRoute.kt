@@ -8,9 +8,9 @@ import ai.duagenai.design.screens.HomeScreen
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MorningBriefState
 import ai.duagenai.design.screens.MorningBriefTime
-import ai.duagenai.design.screens.DuaTask
+import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.screens.TodaySchedule
-import ai.duagenai.design.screens.countOpenTasks
+import ai.duagenai.design.core.model.countOpenTasks
 import ai.duagenai.design.screens.pickMorningBrief
 import ai.duagenai.design.screens.pickTodaySchedule
 import ai.duagenai.design.screens.resolveMorningBriefState

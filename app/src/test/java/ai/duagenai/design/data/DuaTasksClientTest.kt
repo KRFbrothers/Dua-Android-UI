@@ -1,6 +1,6 @@
 package ai.duagenai.design.data
 
-import ai.duagenai.design.screens.DuaTaskState
+import ai.duagenai.design.core.model.DuaTaskState
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
