@@ -158,6 +158,8 @@ import ai.duagenai.design.core.ui.SpaceOwnerOnlyState
 import ai.duagenai.design.core.ui.SpaceShell
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.matches
+import ai.duagenai.design.core.ui.SpacePagingFooter
+import ai.duagenai.design.core.ui.DuaEmptyState
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.
