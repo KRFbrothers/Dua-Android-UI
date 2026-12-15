@@ -64,7 +64,7 @@ fun ChatRoute(
     onOpenVoiceLive: () -> Unit = {},
     onOpenAutomations: () -> Unit = {},
     mentionAgents: List<AgentItem> = emptyList(),
-    onOpenDiscover: () -> Unit = {},
+    onOpenAgentCatalog: () -> Unit = {},
     onOpenWorkspace: () -> Unit = {},
     /** Dua AI's reply language from Settings (null follows the user's language); the profile's Chat info sets it. */
     replyLanguage: String? = null,
@@ -256,7 +256,7 @@ fun ChatRoute(
         onOpenAutomations = onOpenAutomations,
         mentionAgents = mentionAgents,
         onLoadConnectors = viewModel::loadConnectors,
-        onOpenDiscover = onOpenDiscover,
+        onOpenAgentCatalog = onOpenAgentCatalog,
         onOpenWorkspace = onOpenWorkspace,
         dynamicSkills = dynamicSkills,
         skillsRepository = skillsRepository,

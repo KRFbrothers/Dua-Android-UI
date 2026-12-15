@@ -1056,7 +1056,7 @@ class DuaGenAINavHostTest {
      * then the Memory cell of the Artifact | Memory segmented control.
      *
      * Memory is no longer a dock tab (the reference dock is Chats / Agents /
-     * Discover / Space / Me), so a test that clicked a "Memory" dock item would
+     * Space / Me), so a test that clicked a "Memory" dock item would
      * be testing a control that no longer exists. This drives the real path.
      */
     private fun openMemoryFromSpace() {
@@ -1537,8 +1537,7 @@ class DuaGenAINavHostTest {
      *
      * Still demo-labelled: the Profile plan (no billing exists yet) and the
      * offline canned reply. Honestly empty now: the drawer history, Agent
-     * home's Chats section, the Agents roster and the Discover feed (it shows
-     * only the owner's real artifacts).
+     * home's Chats section and the Agents roster.
      */
     @Test
     fun sampleDataCarriesTheDemoLabel() {
@@ -1574,17 +1573,11 @@ class DuaGenAINavHostTest {
         assertVisible("No conversations yet")
         assertEquals("agent home ships no demo sample", 0, demoCount())
 
-        // Agents and Discover are empty and honest.
+        // Agents is empty and honest.
         compose.onNodeWithText(HomeTab.Managed.label).performClick()
         compose.waitForIdle()
         assertVisible("No agents yet")
         assertEquals("agents screen ships no demo roster", 0, demoCount())
-        compose.activity.onBackPressedDispatcher.onBackPressed()
-        compose.waitForIdle()
-        compose.onNodeWithText(HomeTab.Discover.label).performClick()
-        compose.onNodeWithText("Following").performClick() // Feeds shows the seeded artifacts
-        assertVisible("No posts found")
-        assertEquals("discover ships no demo posts", 0, demoCount())
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
 
@@ -1632,18 +1625,18 @@ class DuaGenAINavHostTest {
         // as active, now supplied by the host instead of hardcoded in HomeScreen.
         assertTabSelected(HomeTab.Chats.label)
 
-        // Tapping Discover moves the selection AND navigates. The bottom nav is
+        // Tapping Agents moves the selection AND navigates. The bottom nav is
         // drawn by HomeScreen only, so the indicator is asserted after coming
         // back: if the selection were still a constant inside HomeScreen, Home
         // would re-render with Chats active and this would fail.
-        compose.onNodeWithText(HomeTab.Discover.label).performClick()
+        compose.onNodeWithText(HomeTab.Managed.label).performClick()
         compose.waitForIdle()
-        assertEquals(DuaNavKey.Discover, currentKey())
-        // The Discover screen carries the same dock, with Discover lit.
-        assertTabSelected(HomeTab.Discover.label)
+        assertEquals(DuaNavKey.Agents, currentKey())
+        // The Agents screen carries the same dock, with Agents lit.
+        assertTabSelected(HomeTab.Managed.label)
 
         // Back returns Home and the highlight follows the route (it used to
-        // stay stuck on Discover).
+        // stay stuck on the tab).
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
@@ -1658,7 +1651,6 @@ class DuaGenAINavHostTest {
 
         for ((tab, key) in listOf(
             HomeTab.Managed to DuaNavKey.Agents,
-            HomeTab.Discover to DuaNavKey.Discover,
             HomeTab.Space to DuaNavKey.Artifacts,
         )) {
             compose.onAllNodes(hasText(tab.label) and hasClickAction()).onLast().performClick()
@@ -1666,14 +1658,14 @@ class DuaGenAINavHostTest {
             assertEquals(key, currentKey())
             assertTabSelected(tab.label)
             assertEquals(
-                5,
+                4,
                 compose.onAllNodes(
                     SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
                 ).fetchSemanticsNodes().count { isOnScreen(it) },
             )
         }
 
-        // Three tab hops later, Back still lands on Home: nothing stacked.
+        // Two tab hops later, Back still lands on Home: nothing stacked.
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
@@ -1688,7 +1680,7 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
 
         // Chats from a tab screen pops back to Home too.
-        compose.onAllNodes(hasText(HomeTab.Discover.label) and hasClickAction()).onLast().performClick()
+        compose.onAllNodes(hasText(HomeTab.Managed.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasText(HomeTab.Chats.label) and hasClickAction()).onLast().performClick()
         compose.waitForIdle()
@@ -2028,7 +2020,6 @@ class DuaGenAINavHostTest {
     fun homeTabForMapsTheTabRoutesOnly() {
         assertEquals(HomeTab.Chats, homeTabFor(DuaNavKey.Home))
         assertEquals(HomeTab.Managed, homeTabFor(DuaNavKey.Agents))
-        assertEquals(HomeTab.Discover, homeTabFor(DuaNavKey.Discover))
         assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Artifacts))
         // Me is opened from the avatar and the sidebar, not from a tab.
         assertEquals(null, homeTabFor(DuaNavKey.Me))
@@ -2036,31 +2027,29 @@ class DuaGenAINavHostTest {
         // Memory is a real destination but NOT a dock tab any more.
         assertEquals(null, homeTabFor(DuaNavKey.Memory))
         assertEquals(null, homeTabFor(DuaNavKey.Settings))
-        assertEquals(5, HomeTab.entries.size)
+        assertEquals(4, HomeTab.entries.size)
     }
 
     /**
-     * The dock is the reference's five tabs, in the reference's order.
+     * The dock is four tabs, in the reference's order.
      *
      * Pinned as a list, not a count: a rename or a reorder is exactly the kind
      * of change that would otherwise slip through a size assertion.
      */
     @Test
-    fun theDockIsDuaChatsAgentsDiscoverSpace() {
+    fun theDockIsDuaChatsAgentsSpace() {
         assertEquals(
-            listOf("Dua", "Chats", "Agents", "Discover", "Space"),
+            listOf("Dua", "Chats", "Agents", "Space"),
             HomeTab.entries.map { it.label },
         )
     }
 
     /**
-     * Owner decision 15 Dec 2026: Discover stays in [HomeTab] but the dock
-     * draws four tabs and does not show the Discover label.
-     * [showHiddenParts] turns the flag on, so this test turns it off first.
+     * The dock draws four tabs, even with every hidden part shown
+     * ([showHiddenParts]).
      */
     @Test
-    fun theDockShowsFourTabsAndNoDiscoverLabelWhenTheFlagIsOff() {
-        DuaFeatures.resetForTests()
+    fun theDockShowsFourTabs() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ai.duagenai.design.screens.HomeBottomNav(
@@ -2074,16 +2063,14 @@ class DuaGenAINavHostTest {
             SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
         ).fetchSemanticsNodes()
         assertEquals(4, tabs.size)
-        assertEquals(0, compose.onAllNodesWithText("Discover").fetchSemanticsNodes().size)
         for (label in listOf("Dua", "Chats", "Agents", "Space")) {
             assertEquals(1, compose.onAllNodesWithText(label).fetchSemanticsNodes().size)
         }
     }
 
-    /** Chat "Explore more" opens the agent catalog while Discover is hidden. */
+    /** Chat "Explore more" opens the agent catalog. */
     @Test
-    fun exploreMoreOpensTheAgentCatalogWhenTheFlagIsOff() {
-        DuaFeatures.resetForTests()
+    fun exploreMoreOpensTheAgentCatalog() {
         openAgentThread()
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
@@ -2092,22 +2079,6 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.AgentCatalog, currentKey())
         compose.onNodeWithTag("agent_catalog_screen").assertExists()
         assertVisible("Agent catalog")
-    }
-
-    /**
-     * A back stack that still holds [DuaNavKey.Discover] must resolve.
-     * With the flag off that entry shows the catalog, not a blank page.
-     */
-    @Test
-    fun aRestoredDiscoverKeyShowsTheCatalogWhenTheFlagIsOff() {
-        DuaFeatures.resetForTests()
-        launch()
-        compose.runOnIdle { backStack.add(DuaNavKey.Discover) }
-        compose.waitForIdle()
-        assertEquals(DuaNavKey.Discover, currentKey())
-        compose.onNodeWithTag("agent_catalog_screen").assertExists()
-        assertVisible("Agent catalog")
-        assertNotVisible("Following")
     }
 
     @Test
@@ -3870,7 +3841,7 @@ class DuaGenAINavHostTest {
         assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
         assertNotVisible("Ask Dua")
 
-        compose.onNodeWithText(HomeTab.Discover.label).performClick()
+        compose.onNodeWithText(HomeTab.Managed.label).performClick()
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
         assertNotVisible("Ask Dua")
@@ -5752,33 +5723,6 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("agents_open_search").performClick()
         compose.waitForIdle()
 
-        assertEquals(DuaNavKey.Search, currentKey())
-    }
-
-    /** Discover's + starts a NEW Dua thread (the sample starter cards are gone). */
-    @Test
-    fun theDiscoverPlusStartsANewThread() {
-        TokenStore.token = null
-        launch()
-        switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Discover.label).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("New chat from Discover").performClick()
-        compose.waitForIdle()
-        val chatKey = currentKey() as DuaNavKey.Chat
-        assertTrue(chatKey.chatId.startsWith("dua-"))
-    }
-
-    /** Discover's top-bar search circle opens the global search (canvas `Discover`). */
-    @Test
-    fun theDiscoverSearchCircleOpensSearch() {
-        TokenStore.token = null
-        launch()
-        switchTo(HomeMode.Agent)
-        compose.onNodeWithText(HomeTab.Discover.label).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Search everything").performClick()
-        compose.waitForIdle()
         assertEquals(DuaNavKey.Search, currentKey())
     }
 

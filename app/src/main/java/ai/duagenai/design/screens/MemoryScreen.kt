@@ -149,7 +149,7 @@ import ai.duagenai.design.core.ui.DuaCard
  *      Surface (cards), Text, LazyColumn, PullToRefreshBox,
  *      CircularProgressIndicator, Button
  *
- *  The bottom nav's Memory tab. It follows the same shell as Discover / Agents
+ *  The bottom nav's Memory tab. It follows the same shell as Agents
  *  (Scaffold + TopAppBar, no bottom nav of its own) so the tab behaves like
  *  every other tab that has a screen.
  *

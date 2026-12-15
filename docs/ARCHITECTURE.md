@@ -44,7 +44,7 @@ How to read the labels:
 
 **Screens.** Every screen is a Compose function. There are two styles:
 - *Stateless screen fed by a Route* (the newer style). Example: `MemoryRoute` (`feature/memory/MemoryRoute.kt`) collects `MemoryViewModel.uiState` with `collectAsStateWithLifecycle` and passes it to `MemoryScreen` (`screens/MemoryScreen.kt`). Chat, Home, Agents, Memory, Space, Settings and Voice Live work this way.
-- *Screen that loads its own data* (the older style). The nav entry passes `suspend` lambdas and the screen keeps `remember` state and a `LaunchedEffect`. Example: `NotificationsInboxScreen(load = …, markRead = …)` in `screens/NotificationsInboxScreen.kt`. Tasks, Schedule, Discover and the Notifications inbox work this way.
+- *Screen that loads its own data* (the older style). The nav entry passes `suspend` lambdas and the screen keeps `remember` state and a `LaunchedEffect`. Example: `NotificationsInboxScreen(load = …, markRead = …)` in `screens/NotificationsInboxScreen.kt`. Tasks, Schedule and the Notifications inbox work this way.
 
 **ViewModels.** Seven exist: `ChatViewModel`, `HomeViewModel`, `AgentsViewModel`, `MemoryViewModel`, `ArtifactsViewModel`, `SettingsViewModel`, `VoiceLiveViewModel`. Each exposes one `StateFlow<…UiState>`; Chat, Home, Memory, Space and Settings also send one-time events through a `Channel`. Each has `companion object { fun create(extras: CreationExtras); val Factory }` and reads its repository from a `CreationExtras.Key`. Tab ViewModels `bind()` the current repository so a sign-in or sign-out does not leave a stale one. `ChatTranscriptStore` (`data/ChatTranscriptStore.kt`) is also a `ViewModel`, but it lives in `data/`.
 
@@ -62,7 +62,7 @@ How to read the labels:
 
 ### 1.4 Where the same thing is written in different ways
 
-1. **Two screen styles.** Route + ViewModel for 7 features, but local `remember` state + `suspend` lambdas for Tasks, Schedule, Notifications inbox and Discover.
+1. **Two screen styles.** Route + ViewModel for 7 features, but local `remember` state + `suspend` lambdas for Tasks, Schedule and Notifications inbox.
 2. **Routes live in two places.** `HomeRoute`, `MemoryRoute` … are in `feature/`, but `DuaTasksRoute`, `DuaScheduleRoute` and `DuaCodeRoute` are in `screens/`.
 3. **Three ways to say "loading / done / failed".** Sealed `Loading / Loaded / Error` (`ConversationsUiState`, `AgentsUiState` … in `data/`), a private `TasksLoad` in `screens/DuaTasksScreen.kt`, and a nullable list plus an `error` string (`NotificationsInboxScreen`). None of them is called `Success`.
 4. **Same class name twice.** `AgentsUiState`, `MemoryUiState` and `ArtifactsUiState` each exist once in `data/` (the sealed load state) and once in `feature/…/` (the screen state). They are different classes with the same short name.
@@ -207,7 +207,7 @@ internal fun EntryProviderScope<NavKey>.notificationsEntries(
 
 ## 5. All features: where they are and where they go
 
-Risk: **low** = one or two files, few users of the code, small tests. **medium** = several files or shared data. **high** = big files, many tests (the 6,167-line `nav/DuaGenAINavHostTest.kt` drives many screens through the NavHost), auth, or chat streaming.
+Risk: **low** = one or two files, few users of the code, small tests. **medium** = several files or shared data. **high** = big files, many tests (the 6,111-line `nav/DuaGenAINavHostTest.kt` drives many screens through the NavHost), auth, or chat streaming.
 
 Friend circle (friend groups, DMs, invites) was removed by PR #425, so it is not in this table.
 
@@ -219,7 +219,7 @@ Friend circle (friend groups, DMs, invites) was removed by PR #425, so it is not
 | 4 | Code (hidden: `DuaFeatures.code`) | `screens/DuaCodeScreen.kt` (with `DuaCodeRoute`), entry in `nav/MainTabEntries.kt` | `feature/code/` | low | Stays hidden, not deleted. |
 | 5 | Computers (deleted) | Screen deleted. `nav/AgentEntries.kt` keeps an entry for `DuaNavKey.Computers` that goes straight back | none | n/a | Key and entry stay so a saved back stack still opens. |
 | 6 | Make | `screens/DuaMakeScreen.kt`, entry in `nav/MainTabEntries.kt` | `feature/make/` | low | |
-| 7 | Discover (hidden tab: `DuaFeatures.discoverTab`) | `screens/DiscoverScreen.kt`, entry in `nav/MainTabEntries.kt` | `feature/discover/` | low | Tab stays hidden; key and entry stay so a saved back stack still opens. |
+| 7 | Discover (deleted) | Screen, nav key and entry deleted | none | n/a | Permanently deleted (owner decision 15 Dec 2026). |
 | 8 | Onboarding | `screens/OnboardingScreen.kt`, called from `nav/MainActivity.kt` | `feature/onboarding/ui/` | low | Not a nav entry; only the import in `MainActivity` changes. |
 | 9 | Avatar editor | `duaavatar/DuaProfile.kt` (`AvatarEditorScreen`), entry in `nav/SettingsEntries.kt` | `feature/avatar/`; `duaavatar/Monogram.kt` to `core/ui/` | medium | Monogram is also used by `core/ui/DuaControls.kt` and `LiveFlows.kt`. |
 | 10 | Tasks | `screens/DuaTasksScreen.kt` (with `DuaTasksRoute`), entry in `nav/MainTabEntries.kt` | `feature/tasks/` | medium | `DuaTask` and `RemoteTasksDataSource` are also used by Chat and Home, so they wait for the shared-data PR. |

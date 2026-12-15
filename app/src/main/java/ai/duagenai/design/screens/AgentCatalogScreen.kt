@@ -1078,7 +1078,7 @@ fun AgentCatalogDetailsSheet(
                 .navigationBarsPadding()
                 .padding(bottom = spacing.lg),
         ) {
-            // Discover detail: a round close button, then a hero card
+            // Agent detail: a round close button, then a hero card
             // (avatar, name, version, description) and a prompt card.
             Column(
                 modifier = Modifier

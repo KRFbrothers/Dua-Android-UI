@@ -1014,7 +1014,7 @@ fun serverConversationId(chatId: String): String? {
 }
 
 /**
- * True for a new Dua thread the app made from Dua home or Discover
+ * True for a new Dua thread the app made from Dua home
  * (`newDuaChatId()` in `nav/DuaNavKeys.kt`: `dua-` plus a full UUID). Such a
  * thread talks to Dua AI from its first message, before the conversation list
  * knows its agent. `dua-ai` (the agent id), `chat_…` and `dua-helper` are not.

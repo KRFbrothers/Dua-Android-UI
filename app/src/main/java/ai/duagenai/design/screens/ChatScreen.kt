@@ -750,7 +750,7 @@ fun ChatScreen(
     onOpenAutomations: () -> Unit = {},
     /** Agents the "@" picker offers in the Dua AI thread (Dua AI itself excluded). */
     mentionAgents: List<AgentItem> = emptyList(),
-    onOpenDiscover: () -> Unit = {},
+    onOpenAgentCatalog: () -> Unit = {},
     /** The agent header pill's 3-dot button: this agent's workspace. */
     onOpenWorkspace: () -> Unit = {},
     // Where the transcript LIVES. A ViewModel, not `rememberSaveable`: see
@@ -817,7 +817,7 @@ fun ChatScreen(
         onOpenVoiceLive = onOpenVoiceLive,
         onOpenAutomations = onOpenAutomations,
         mentionAgents = mentionAgents,
-        onOpenDiscover = onOpenDiscover,
+        onOpenAgentCatalog = onOpenAgentCatalog,
         onOpenWorkspace = onOpenWorkspace,
         transcriptStore = transcriptStore,
         chatDataSource = chatDataSource,
@@ -874,7 +874,7 @@ fun ChatScreen(
     onOpenAutomations: () -> Unit = {},
     /** Agents the "@" picker offers in the Dua AI thread (Dua AI itself excluded). */
     mentionAgents: List<AgentItem> = emptyList(),
-    onOpenDiscover: () -> Unit = {},
+    onOpenAgentCatalog: () -> Unit = {},
     /** The MCP sheet opened: load the configured server names. */
     onLoadConnectors: () -> Unit = {},
     onOpenWorkspace: () -> Unit = {},
@@ -1726,7 +1726,7 @@ fun ChatScreen(
                 sheet = ComposerSheet.None
                 startVoiceNoteRecording()
             },
-            onExploreMore = { sheet = ComposerSheet.None; onOpenDiscover() },
+            onExploreMore = { sheet = ComposerSheet.None; onOpenAgentCatalog() },
             onAllAutomations = { sheet = ComposerSheet.None; onOpenAutomations() },
             onAutomate = { key ->
                 sheet = ComposerSheet.None
