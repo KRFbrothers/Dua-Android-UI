@@ -35,7 +35,6 @@ import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.home.HomeViewModel
-import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.feature.voice.VoiceLiveRoute
 import ai.duagenai.design.screens.AgentCatalogScreen
@@ -48,7 +47,6 @@ import ai.duagenai.design.screens.DuaAgentWorkspaceScreen
 import ai.duagenai.design.screens.GROUP_CHAT_PREFIX
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.MeetingNotesScreen
-import ai.duagenai.design.screens.NextActionsScreen
 import ai.duagenai.design.screens.SkillLibraryScreen
 import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
@@ -57,9 +55,7 @@ import ai.duagenai.design.screens.isUserMadeAgent
 import ai.duagenai.design.screens.meetingClock
 import ai.duagenai.design.screens.meetingNoteFromTranscript
 import ai.duagenai.design.screens.newMadeAgentId
-import ai.duagenai.design.screens.nextActionsFromMemoryBody
 import ai.duagenai.design.screens.sampleMeetingNote
-import ai.duagenai.design.screens.sampleNextActions
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -93,7 +89,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
-    memoryViewModel: MemoryViewModel? = null,
     agentsRepository: AgentsRepository,
     conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
@@ -502,28 +497,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
                     }
                 }
             } else null,
-        )
-    }
-
-    entry<DuaNavKey.NextActions> {
-        val addPrompt = stringResource(R.string.next_actions_add_prompt)
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val memoryState = memoryViewModel?.uiState?.collectAsStateWithLifecycle()?.value
-        val signedIn = sessionToken != null
-        val liveActions = remember(signedIn, memoryState?.nextActionsPage) {
-            if (!signedIn) {
-                sampleNextActions
-            } else {
-                memoryState?.nextActionsPage?.let { page ->
-                    nextActionsFromMemoryBody(page.body.ifBlank { page.summary }, page.title)
-                }.orEmpty()
-            }
-        }
-        NextActionsScreen(
-            actions = liveActions,
-            isSample = !signedIn,
-            onBack = navigator::popBack,
-            onAdd = { navigator.openNewDuaChat(initialMessage = addPrompt) },
         )
     }
 }
