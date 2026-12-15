@@ -6,7 +6,7 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.RealtimeTableEvent
+import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteAgentsDataSource
 import ai.duagenai.design.data.RemoteArtifactsDataSource
@@ -15,7 +15,7 @@ import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.RemoteSkillsDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.SupabaseRealtimeClient
+import ai.duagenai.design.core.network.SupabaseRealtimeClient
 import ai.duagenai.design.data.TokenStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

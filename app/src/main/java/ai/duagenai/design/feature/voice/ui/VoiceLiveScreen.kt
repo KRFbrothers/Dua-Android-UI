@@ -1,0 +1,626 @@
+package ai.duagenai.design.feature.voice.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Cameraswitch
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.VideocamOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaIconButton
+import androidx.compose.ui.draw.scale
+import androidx.compose.material3.LocalContentColor
+import ai.duagenai.design.screens.rememberAudioPermission
+import ai.duagenai.design.screens.AudioPermissionState
+import ai.duagenai.design.screens.RequestAudioPermissionOnOpen
+
+/**
+ * Full-screen Voice Live, on the Voice Live screen: a back button and
+ * title over the plain background, the pulsing green orb, and the five
+ * controls in one outlined capsule at the bottom.
+ *
+ * Stateless about the call: [uiState] comes from `VoiceLiveViewModel`
+ * (feature/voice) through `VoiceLiveRoute`, which also owns the mic and
+ * camera grants. Called without them (previews) it renders an idle call.
+ */
+@Composable
+fun VoiceLiveScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    userName: String = "",
+    uiState: VoiceLiveUiState = VoiceLiveUiState(),
+    signedIn: Boolean = true,
+    audioPermission: AudioPermissionState? = null,
+    cameraPermissionDenied: Boolean = false,
+    onMicMutedChange: (Boolean) -> Unit = {},
+    onSpeakerMutedChange: (Boolean) -> Unit = {},
+    onCameraToggle: () -> Unit = {},
+    onSwitchCamera: () -> Unit = {},
+    onStart: () -> Unit = {},
+    onReconnect: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {},
+) {
+    val micPermission = audioPermission ?: rememberAudioPermission().also {
+        RequestAudioPermissionOnOpen(it)
+    }
+
+    val isMicMuted = uiState.micMuted
+    val isCameraOn = uiState.cameraOn
+    val isSpeakerMuted = uiState.speakerMuted
+    var isCaptionsOn by remember { mutableStateOf(false) }
+    val micActive = micPermission.granted && !isMicMuted
+    val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
+
+    val reduceMotion = rememberReduceMotion()
+    val pulseScale: Float
+    val auraAlpha: Float
+    if (reduceMotion) {
+        pulseScale = 1f
+        auraAlpha = 0.45f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "VoiceLivePulse")
+        pulseScale = infiniteTransition.animateFloat(
+            initialValue = 0.88f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "PulseScale",
+        ).value
+        auraAlpha = infiniteTransition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 0.65f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "AuraAlpha",
+        ).value
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        // Main vertical content
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars),
+        ) {
+            // Top bar : the round back button and the title on the
+            // left, the speaker and captions toggles on the right.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(20.dp))
+                }
+                Text(
+                    text = stringResource(R.string.voice_live_title),
+                    style = DuaGenAITextStyles.rowTitle.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                DuaIconButton(
+                    onClick = { onSpeakerMutedChange(!isSpeakerMuted) },
+                    contentDescription = stringResource(R.string.voice_live_speaker_cd),
+                    selected = !isSpeakerMuted,
+                ) {
+                    Icon(
+                        imageVector = if (isSpeakerMuted) {
+                            Icons.AutoMirrored.Outlined.VolumeOff
+                        } else {
+                            Icons.AutoMirrored.Outlined.VolumeUp
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DuaIconButton(
+                    onClick = { isCaptionsOn = !isCaptionsOn },
+                    contentDescription = stringResource(R.string.voice_live_captions_cd),
+                    selected = isCaptionsOn,
+                ) {
+                    Icon(
+                        imageVector = if (isCaptionsOn) {
+                            Icons.Outlined.ClosedCaption
+                        } else {
+                            Icons.Outlined.ClosedCaptionDisabled
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+            // Active-camera indicator: shown while frames are going to Gemini,
+            // with the front/back switch and the vision time guard.
+            if (cameraLive) {
+                VoiceLiveCameraIndicator(
+                    facing = uiState.cameraFacing,
+                    secondsLeft = uiState.visionSecondsLeft,
+                    onSwitchCamera = onSwitchCamera,
+                )
+            }
+
+            // Center Visualizer & Headline
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                // The Dua Warm voice orb: a pulsing primaryContainer halo round a
+                // 112dp primary circle with five equaliser bars, calm when the
+                // mic is muted or not yet allowed.
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(160.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scale(if (micActive) pulseScale else 1f)
+                            .alpha(auraAlpha)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val barScale = if (micActive) pulseScale else 0.65f
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            listOf(16.dp, 28.dp, 32.dp, 24.dp, 16.dp).forEachIndexed { i, h ->
+                                Box(
+                                    modifier = Modifier
+                                        .width(4.dp)
+                                        .height(h * barScale)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (i % 2 == 0) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            },
+                                        ),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                // Headline ("Hi Fareed, what's the plan?" or default greeting)
+                val headline = if (userName.isNotBlank()) {
+                    stringResource(R.string.voice_live_greeting_name, userName)
+                } else {
+                    stringResource(R.string.voice_live_greeting)
+                }
+
+                Text(
+                    text = headline,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = TeamilySansFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 28.sp,
+                        lineHeight = 36.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                // Status indication
+                val callProblem = uiState.phase == VoiceLivePhase.Failed || uiState.limitReached
+                val statusText = when {
+                    !micPermission.granted -> stringResource(R.string.voice_live_mic_permission_needed)
+                    !signedIn -> stringResource(R.string.voice_live_sign_in)
+                    uiState.limitReached -> stringResource(R.string.voice_live_limit_reached)
+                    uiState.phase == VoiceLivePhase.Failed ->
+                        uiState.errorMessage ?: stringResource(R.string.voice_live_error)
+                    uiState.phase == VoiceLivePhase.Connecting -> stringResource(R.string.voice_live_connecting)
+                    uiState.phase == VoiceLivePhase.Ended -> stringResource(R.string.voice_live_ended)
+                    uiState.phase == VoiceLivePhase.Idle -> stringResource(R.string.voice_live_ready)
+                    isMicMuted -> stringResource(R.string.voice_live_paused)
+                    uiState.modelSpeaking -> stringResource(R.string.voice_live_speaking)
+                    else -> stringResource(R.string.voice_live_listening)
+                }
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = TeamilySansFontFamily,
+                    ),
+                    color = if (!micActive || callProblem) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("voice_live_status"),
+                )
+
+                // The call starts only on this tap, never on its own.
+                val canStart = micPermission.granted && signedIn && uiState.phase == VoiceLivePhase.Idle
+                if (canStart) {
+                    Spacer(Modifier.height(16.dp))
+                    DuaButton(
+                        onClick = onStart,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_start_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_start))
+                    }
+                }
+
+                // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
+                val canReconnect = micPermission.granted && signedIn && (
+                    uiState.limitReached ||
+                        uiState.phase == VoiceLivePhase.Failed ||
+                        uiState.phase == VoiceLivePhase.Ended
+                    )
+                if (canReconnect) {
+                    Spacer(Modifier.height(16.dp))
+                    DuaButton(
+                        variant = DuaButtonVariant.Tonal,
+                        onClick = onReconnect,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_reconnect_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_reconnect))
+                    }
+                }
+
+                if (cameraPermissionDenied) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.voice_live_camera_permission_needed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(
+                        onClick = onOpenAppSettings,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_camera_settings_button"),
+                    ) {
+                        Text(stringResource(R.string.voice_live_mic_permission_settings))
+                    }
+                }
+
+                if (!micPermission.granted) {
+                    Spacer(Modifier.height(16.dp))
+                    Surface(
+                        shape = TeamilyShapes.card,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .widthIn(max = 360.dp)
+                            .fillMaxWidth()
+                            .testTag("voice_live_mic_permission_card"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.voice_live_mic_permission_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                DuaButton(
+                                    variant = DuaButtonVariant.Tonal,
+                                    onClick = micPermission.request,
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("voice_live_allow_mic_button"),
+                                ) {
+                                    Text(stringResource(R.string.voice_live_mic_permission_allow))
+                                }
+                                if (micPermission.denied) {
+                                    TextButton(
+                                        onClick = micPermission.openSettings,
+                                        modifier = Modifier
+                                            .minTouchTarget()
+                                            .testTag("voice_live_mic_settings_button"),
+                                    ) {
+                                        Text(stringResource(R.string.voice_live_mic_permission_settings))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bottom control dock : one outlined surface capsule with
+            // add, camera, the captions wave, mic and the red end button.
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // 1. Add context
+                    DuaIconButton(
+                        onClick = { /* Add context action */ },
+                        contentDescription = stringResource(R.string.voice_live_add_cd),
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
+
+                    // 2. Camera toggle
+                    DuaIconButton(
+                        onClick = onCameraToggle,
+                        contentDescription = stringResource(R.string.voice_live_camera_cd),
+                        selected = isCameraOn,
+                    ) {
+                        Icon(
+                            if (isCameraOn) Icons.Outlined.Videocam else Icons.Outlined.VideocamOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    // 3. The speaking wave: a primaryContainer capsule whose
+                    // bars breathe while the mic is live.
+                    Box(
+                        modifier = Modifier
+                            .height(44.dp)
+                            .width(88.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val waveScale = if (micActive) pulseScale else 0.65f
+                        val waveColor = if (micActive) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            listOf(12.dp, 20.dp, 15.dp).forEach { h ->
+                                Box(
+                                    modifier = Modifier
+                                        .width(3.dp)
+                                        .height(h * waveScale)
+                                        .clip(CircleShape)
+                                        .background(waveColor),
+                                )
+                            }
+                        }
+                    }
+
+                    // 4. Mic mute / permission toggle
+                    DuaIconButton(
+                        onClick = {
+                            if (!micPermission.granted) {
+                                micPermission.request()
+                            } else {
+                                onMicMutedChange(!isMicMuted)
+                            }
+                        },
+                        contentDescription = stringResource(R.string.voice_live_mic_cd),
+                    ) {
+                        Icon(
+                            if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+                            contentDescription = null,
+                            tint = if (!micActive) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    // 5. End: the red circle
+                    val endCd = stringResource(R.string.voice_live_end_cd)
+                    Box(
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.error)
+                            .clickable(role = Role.Button, onClick = onBack)
+                            .semantics { contentDescription = endCd },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onError,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "Camera on" pill with the front/back switch. The dot and the label make the
+ * camera's state visible at all times while frames leave the phone.
+ */
+@Composable
+private fun VoiceLiveCameraIndicator(
+    facing: VoiceLiveCameraFacing,
+    secondsLeft: Int?,
+    onSwitchCamera: () -> Unit,
+) {
+    val label = if (facing == VoiceLiveCameraFacing.Front) {
+        stringResource(R.string.voice_live_camera_on_front)
+    } else {
+        stringResource(R.string.voice_live_camera_on_back)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .testTag("voice_live_camera_indicator"),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = TeamilyShapes.sheet,
+            color = MaterialTheme.colorScheme.errorContainer,
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.error),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (secondsLeft != null) {
+                        stringResource(
+                            R.string.voice_live_camera_time_left,
+                            label,
+                            secondsLeft / 60,
+                            secondsLeft % 60,
+                        )
+                    } else {
+                        label
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                IconButton(
+                    onClick = onSwitchCamera,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("voice_live_switch_camera_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Cameraswitch,
+                        contentDescription = stringResource(R.string.voice_live_switch_camera_cd),
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(name = "Voice Live — Light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun VoiceLiveLightPreview() = DuaGenAITheme(darkTheme = false) {
+    VoiceLiveScreen(onBack = {}, userName = "Fareed")
+}
+
+@Preview(name = "Voice Live — Dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun VoiceLiveDarkPreview() = DuaGenAITheme(darkTheme = true) {
+    VoiceLiveScreen(onBack = {}, userName = "Fareed")
+}

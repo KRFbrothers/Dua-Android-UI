@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.feature.voice.data
 
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +15,13 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.network.WebSocketFrames
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.HttpStatusException
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.RetryPolicy
+import ai.duagenai.design.data.TokenProvider
 
 /**
  * The dua-api Gemini Live session contract (API_CONTRACT.md, "Imagine and

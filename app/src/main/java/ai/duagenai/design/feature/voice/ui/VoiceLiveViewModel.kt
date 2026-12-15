@@ -1,15 +1,15 @@
-package ai.duagenai.design.feature.voice
+package ai.duagenai.design.feature.voice.ui
 
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.GeminiLiveEvent
-import ai.duagenai.design.data.GeminiLiveProtocol
-import ai.duagenai.design.data.LiveSocket
-import ai.duagenai.design.data.LiveSocketFactory
-import ai.duagenai.design.data.LiveSocketListener
-import ai.duagenai.design.data.RemoteVoiceLiveSessionApi
-import ai.duagenai.design.data.VoiceLiveMode
-import ai.duagenai.design.data.VoiceLiveSession
-import ai.duagenai.design.data.VoiceLiveSessionApi
+import ai.duagenai.design.feature.voice.data.GeminiLiveEvent
+import ai.duagenai.design.feature.voice.data.GeminiLiveProtocol
+import ai.duagenai.design.core.network.LiveSocket
+import ai.duagenai.design.core.network.LiveSocketFactory
+import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.feature.voice.data.RemoteVoiceLiveSessionApi
+import ai.duagenai.design.feature.voice.data.VoiceLiveMode
+import ai.duagenai.design.feature.voice.data.VoiceLiveSession
+import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
 import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel

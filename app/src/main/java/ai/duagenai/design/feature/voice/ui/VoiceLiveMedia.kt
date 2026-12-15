@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.voice
+package ai.duagenai.design.feature.voice.ui
 
 import android.annotation.SuppressLint
 import android.content.Context

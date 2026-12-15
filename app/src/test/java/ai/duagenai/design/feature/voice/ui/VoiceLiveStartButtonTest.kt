@@ -1,14 +1,13 @@
-package ai.duagenai.design.feature.voice
+package ai.duagenai.design.feature.voice.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.data.LiveSocket
-import ai.duagenai.design.data.LiveSocketFactory
-import ai.duagenai.design.data.LiveSocketListener
-import ai.duagenai.design.data.VoiceLiveMode
-import ai.duagenai.design.data.VoiceLiveSession
-import ai.duagenai.design.data.VoiceLiveSessionApi
+import ai.duagenai.design.core.network.LiveSocket
+import ai.duagenai.design.core.network.LiveSocketFactory
+import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.feature.voice.data.VoiceLiveMode
+import ai.duagenai.design.feature.voice.data.VoiceLiveSession
+import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
 import ai.duagenai.design.screens.RuntimePermissionState
-import ai.duagenai.design.screens.VoiceLiveScreen
 import android.Manifest
 import android.app.Application
 import androidx.activity.ComponentActivity

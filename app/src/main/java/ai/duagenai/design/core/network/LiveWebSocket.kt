@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.network
 
 import android.util.Base64
 import java.io.BufferedInputStream

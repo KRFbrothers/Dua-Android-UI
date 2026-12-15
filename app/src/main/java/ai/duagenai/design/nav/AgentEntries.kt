@@ -6,7 +6,6 @@ import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.isNewDuaChatId
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.feature.agents.ui.AgentsTab
@@ -15,7 +14,6 @@ import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
-import ai.duagenai.design.feature.voice.VoiceLiveRoute
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.agentprofile.ui.isAgentChatId
 import ai.duagenai.design.feature.agentprofile.ui.isGroupChatId
@@ -110,16 +108,6 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
             onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
             highlightText = key.highlightText,
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
-        )
-    }
-
-    entry<DuaNavKey.VoiceLive> {
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        VoiceLiveRoute(
-            onBack = navigator::popBack,
-            signedIn = sessionToken != null,
-            userName = settingsState.profileName,
         )
     }
 

@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.feature.voice.data
 
 import android.util.Base64
 import java.net.URLEncoder
@@ -7,6 +7,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.HttpClientProvider
+import ai.duagenai.design.data.JsonHttpClient
 
 /* ============================================================================
  *  Live Voice: the dua-api session contract and the Gemini Live wire format

@@ -11,6 +11,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.network.LiveSocket
+import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.core.network.LiveSocketFactory
+import ai.duagenai.design.core.network.RealtimeTableEvent
+import ai.duagenai.design.core.network.RealtimeScheduler
+import ai.duagenai.design.core.network.SupabaseRealtimeClient
 
 /**
  * Account profile and realtime socket tests, kept from the friend-circle test

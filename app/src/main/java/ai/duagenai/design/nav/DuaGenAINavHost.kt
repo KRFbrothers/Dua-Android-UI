@@ -103,6 +103,7 @@ import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
 import ai.duagenai.design.feature.agents.navigation.agentsEntries
 import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
 import ai.duagenai.design.feature.home.navigation.homeEntries
+import ai.duagenai.design.feature.voice.navigation.voiceEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -435,6 +436,10 @@ fun DuaGenAINavHost(
                                 agentsRepository = agentsRepository,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
+                            )
+                            voiceEntries(
+                                navigator = navigator,
+                                settingsViewModel = settingsViewModel,
                             )
                             agentProfileEntries(
                                 navigator = navigator,
