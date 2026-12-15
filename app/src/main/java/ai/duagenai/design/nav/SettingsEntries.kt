@@ -19,17 +19,16 @@ import ai.duagenai.design.screens.ConnectorsScreen
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.LanguageScreen
 import ai.duagenai.design.screens.LoginScreen
-import ai.duagenai.design.screens.ProfileListScreen
 import ai.duagenai.design.screens.RuntimesScreen
 import ai.duagenai.design.screens.SkillConfigScreen
 import ai.duagenai.design.screens.decodeChannels
 import ai.duagenai.design.screens.decodeConnectors
 import ai.duagenai.design.screens.encodeChannels
 import ai.duagenai.design.screens.encodeConnectors
-import ai.duagenai.design.screens.linesOf
-import ai.duagenai.design.screens.profileAgentRows
-import ai.duagenai.design.screens.profileArtifactRows
-import ai.duagenai.design.screens.profileChatRows
+import ai.duagenai.design.feature.me.ui.linesOf
+import ai.duagenai.design.feature.me.ui.profileAgentRows
+import ai.duagenai.design.feature.me.ui.profileArtifactRows
+import ai.duagenai.design.feature.me.ui.profileChatRows
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -98,32 +97,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenArtifacts = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.ARTIFACTS)) },
             onOpenAvatarPicker = { navigator.navigate(DuaNavKey.AvatarPicker) },
         )
-    }
-
-    entry<DuaNavKey.ProfileList> { key ->
-        when (key.kind) {
-            ProfileListKinds.CHATS -> ProfileListScreen(
-                title = "Chats",
-                rows = profileChatRows(),
-                onBack = navigator::popBack,
-                onOpenRow = { row -> navigator.openChat(row.id, row.title) },
-            )
-            ProfileListKinds.AGENTS -> {
-                val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
-                ProfileListScreen(
-                    title = "Agents",
-                    rows = profileAgentRows(agentsState.agents),
-                    onBack = navigator::popBack,
-                    onOpenRow = { row -> navigator.openChat(row.id, row.title) },
-                )
-            }
-            else -> ProfileListScreen(
-                title = "Artifacts",
-                rows = profileArtifactRows(),
-                onBack = navigator::popBack,
-                onOpenRow = { _ -> },
-            )
-        }
     }
 
     entry<DuaNavKey.SettingsSection> { key ->

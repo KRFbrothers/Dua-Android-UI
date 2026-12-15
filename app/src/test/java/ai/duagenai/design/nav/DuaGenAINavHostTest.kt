@@ -98,13 +98,13 @@ import ai.duagenai.design.screens.MemoryScreen
 import ai.duagenai.design.screens.MemorySharer
 import ai.duagenai.design.screens.sampleMemories
 import ai.duagenai.design.core.ui.UrlLauncher
-import ai.duagenai.design.screens.linesOf
-import ai.duagenai.design.screens.madeAgentColorKey
-import ai.duagenai.design.screens.madeAgentLine
-import ai.duagenai.design.screens.madeAgentName
-import ai.duagenai.design.screens.madeAgentShapeKey
-import ai.duagenai.design.screens.plusLine
-import ai.duagenai.design.screens.profileAgentRows
+import ai.duagenai.design.feature.me.ui.linesOf
+import ai.duagenai.design.feature.me.ui.madeAgentColorKey
+import ai.duagenai.design.feature.me.ui.madeAgentLine
+import ai.duagenai.design.feature.me.ui.madeAgentName
+import ai.duagenai.design.feature.me.ui.madeAgentShapeKey
+import ai.duagenai.design.feature.me.ui.plusLine
+import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.core.ui.AgentSilhouette
 import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.core.ui.UrlOpener
@@ -5555,27 +5555,27 @@ class DuaGenAINavHostTest {
     @Test
     fun madeAgentIdsAreStableAndLegacyLinesMigrate() {
         val legacy = "Old One\nOld Two\tStar\tPink\nOld Three"
-        val migrated = ai.duagenai.design.screens.withMadeAgentIds(legacy)
+        val migrated = ai.duagenai.design.feature.me.ui.withMadeAgentIds(legacy)
         val lines = linesOf(migrated)
         assertEquals(
             listOf("made_agent_0", "made_agent_1", "made_agent_2"),
-            lines.mapIndexed { i, l -> ai.duagenai.design.screens.madeAgentId(l, i) },
+            lines.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) },
         )
         assertEquals(listOf("Old One", "Old Two", "Old Three"), lines.map { madeAgentName(it) })
         assertEquals(AgentSilhouette.Star, AgentSilhouette.fromKey(madeAgentShapeKey(lines[1])))
         // Idempotent.
-        assertEquals(migrated, ai.duagenai.design.screens.withMadeAgentIds(migrated))
+        assertEquals(migrated, ai.duagenai.design.feature.me.ui.withMadeAgentIds(migrated))
         // Deleting the middle keeps the third agent's id.
-        val after = linesOf(ai.duagenai.design.screens.withoutMadeAgent(legacy, "made_agent_1"))
+        val after = linesOf(ai.duagenai.design.feature.me.ui.withoutMadeAgent(legacy, "made_agent_1"))
         assertEquals(
             listOf("made_agent_0", "made_agent_2"),
-            after.mapIndexed { i, l -> ai.duagenai.design.screens.madeAgentId(l, i) },
+            after.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) },
         )
         // New lines get a fresh id that can never look like a legacy index.
         val fresh = madeAgentLine("New", AgentSilhouette.Star.name, AgentSwatch.Pink.name)
-        val id = ai.duagenai.design.screens.madeAgentId(fresh, 0)
+        val id = ai.duagenai.design.feature.me.ui.madeAgentId(fresh, 0)
         assertTrue(id.startsWith("made_agent_u"))
-        assertTrue(id != ai.duagenai.design.screens.madeAgentId(madeAgentLine("New", "", ""), 0))
+        assertTrue(id != ai.duagenai.design.feature.me.ui.madeAgentId(madeAgentLine("New", "", ""), 0))
     }
 
     /** An agent name with & ? / + survives the route encoding into its profile title. */

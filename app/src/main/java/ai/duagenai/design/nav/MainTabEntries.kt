@@ -21,7 +21,6 @@ import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AgentTeamsPane
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.screens.PublicProfileScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -166,21 +165,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             memoryUnreadCount = memoryState.unreadCount,
-        )
-    }
-
-    entry<DuaNavKey.Me> {
-        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
-        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        PublicProfileScreen(
-            bottomBar = tabDock,
-            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
-            displayName = settingsState.profileName,
-            username = settingsState.profileUsername,
-            agents = agentsState.agents.map { it.name },
-            photoPath = settingsState.profilePhotoPath,
-            onEditProfile = { navigator.navigate(DuaNavKey.Profile) },
-            onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
         )
     }
 

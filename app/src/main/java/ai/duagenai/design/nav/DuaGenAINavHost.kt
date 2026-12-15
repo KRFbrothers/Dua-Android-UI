@@ -94,6 +94,8 @@ import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
 import ai.duagenai.design.feature.search.navigation.searchEntries
 import ai.duagenai.design.feature.skills.navigation.skillsEntries
 import ai.duagenai.design.feature.create.navigation.createEntries
+import ai.duagenai.design.feature.me.navigation.meEntries
+import ai.duagenai.design.feature.me.navigation.profileListEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -374,6 +376,12 @@ fun DuaGenAINavHost(
                                 accountDataSource = accountDataSource,
                                 transcriptStore = transcriptStore,
                             )
+                            meEntries(
+                                navigator = navigator,
+                                tabDock = tabDock,
+                                agentsViewModel = agentsViewModel,
+                                settingsViewModel = settingsViewModel,
+                            )
                             createEntries(
                                 navigator = navigator,
                                 artifactsRepository = artifactsRepository,
@@ -425,6 +433,10 @@ fun DuaGenAINavHost(
                                 channelState = channelState,
                                 languageIdState = languageIdState,
                                 enabledSkillsState = enabledSkillsState,
+                            )
+                            profileListEntries(
+                                navigator = navigator,
+                                agentsViewModel = agentsViewModel,
                             )
                             codeEntries(
                                 navigator = navigator,

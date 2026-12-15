@@ -44,7 +44,7 @@ import ai.duagenai.design.screens.isAgentChatId
 import ai.duagenai.design.screens.isGroupChatId
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.screens.isUserMadeAgent
-import ai.duagenai.design.screens.newMadeAgentId
+import ai.duagenai.design.feature.me.ui.newMadeAgentId
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
