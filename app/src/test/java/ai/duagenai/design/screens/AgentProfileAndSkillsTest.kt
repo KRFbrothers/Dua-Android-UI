@@ -17,6 +17,7 @@ import ai.duagenai.design.nav.ProfileListKinds
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -162,10 +163,9 @@ class AgentProfileAndSkillsTest {
         source.triggerRows = listOf(
             AgentTriggerItem(id = "t1", agentId = OFFICIAL_AGENT_ID, cronExpr = "0 9 * * *", prompt = "Daily digest"),
         )
-        compose.runOnUiThread {
-            backStack.removeLastOrNull()
-            backStack.add(DuaNavKey.AgentProfile(AGENT_CHAT_ID, DUA_AI_TITLE))
-        }
+        compose.runOnUiThread { backStack.removeLastOrNull() }
+        compose.waitForIdle()
+        compose.runOnUiThread { backStack.add(DuaNavKey.AgentProfile(AGENT_CHAT_ID, DUA_AI_TITLE)) }
         compose.waitForIdle()
 
         compose.onNodeWithText("Answer in bullet points").performScrollTo().assertIsDisplayed()
@@ -294,7 +294,8 @@ class AgentProfileAndSkillsTest {
         // Profile stat tile shows 2 (user-made agents only, excluding Dua AI and ignoring made_agents).
         compose.runOnUiThread { backStack.add(DuaNavKey.Profile) }
         compose.waitForIdle()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("2") and hasText("Agents"))
+        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("Name")))
+            .performScrollToNode(hasText("2") and hasText("Agents"))
         compose.onNode(hasText("2") and hasText("Agents")).assertIsDisplayed()
 
         // Profile -> Agents list shows only server user-made agents, not Dua AI or Legacy Local Agent.
