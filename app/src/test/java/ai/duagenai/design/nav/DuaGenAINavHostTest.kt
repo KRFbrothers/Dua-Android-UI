@@ -5299,6 +5299,59 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(avatarLabel("Webpage Developer"), 1)
     }
 
+    /**
+     * Owner decision (Dec 2026): the profile's Connectors row (fixed "2 apps connected" and
+     * switches that did nothing) and New Group (a fixed agent list) are hidden behind
+     * [DuaFeatures.agentConnectorsRow] and [DuaFeatures.createGroup]. Both are off by default;
+     * [showHiddenParts] turns them on, so this test turns them off first.
+     */
+    @Test
+    fun theProfileHidesConnectorsAndNewGroupWhenTheirFlagsAreOff() {
+        DuaFeatures.resetForTests()
+        openWebpageDeveloperProfile()
+
+        assertTrue(currentKey() is DuaNavKey.AgentProfile)
+        assertVisibleDescCount("Create New Group", 0)
+        assertEquals(0, compose.onAllNodesWithText("Connectors").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("GitHub").fetchSemanticsNodes().size)
+    }
+
+    /** The same profile with the flags on still draws the row, so the hide is the flag and nothing else. */
+    @Test
+    fun theProfileDrawsConnectorsWhenTheFlagIsOn() {
+        openWebpageDeveloperProfile()
+
+        assertTrue(compose.onAllNodesWithText("Connectors").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** The Chats "+" menu opens the same fixed-list screen, so its New Group item hides with the flag. */
+    @Test
+    fun thePlusMenuHasNoNewGroupWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithContentDescription("New chat").performClick()
+        compose.waitForIdle()
+
+        assertVisible(CREATE_AGENT_TITLE)
+        assertNotVisible("New Group")
+    }
+
+    @Test
+    fun thePlusMenuShowsNewGroupWhenTheFlagIsOn() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithContentDescription("New chat").performClick()
+        compose.waitForIdle()
+        assertVisible("New Group")
+        compose.onNodeWithText("New Group").performClick()
+        compose.waitForIdle()
+
+        assertTrue(currentKey() is DuaNavKey.AgentNewGroup)
+    }
+
     /** The more-sheet has exactly Share, Clear Chat History and Delete agent. */
     @Test
     fun theProfileMoreSheetShowsThreeItems() {
