@@ -12,8 +12,8 @@ import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.artifactTypeAndKindFromMime
-import ai.duagenai.design.feature.Handle
-import ai.duagenai.design.feature.savedStateOrNull
+import ai.duagenai.design.core.common.Handle
+import ai.duagenai.design.core.common.savedStateOrNull
 import ai.duagenai.design.core.model.ArtifactPane
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel

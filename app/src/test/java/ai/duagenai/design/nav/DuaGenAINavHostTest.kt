@@ -94,7 +94,7 @@ import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.memory.ui.MemoryScreen
 import ai.duagenai.design.feature.memory.ui.MemorySharer
-import ai.duagenai.design.screens.sampleMemories
+import ai.duagenai.design.core.ui.sampleMemories
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.feature.me.ui.linesOf
 import ai.duagenai.design.feature.me.ui.madeAgentColorKey
@@ -111,7 +111,7 @@ import ai.duagenai.design.feature.settings.ui.SETTINGS_EDIT_PROFILE_LABEL
 import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_IN_LABEL
 import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_OUT_LABEL
 import ai.duagenai.design.feature.settings.ui.SettingsScreen
-import ai.duagenai.design.screens.demoArtifacts
+import ai.duagenai.design.core.ui.demoArtifacts
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_HERO_SUBTITLE
 import ai.duagenai.design.core.common.DUA_AI_TITLE

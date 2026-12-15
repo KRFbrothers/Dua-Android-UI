@@ -41,8 +41,8 @@ import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.core.ui.LocalProfileLook
 import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.model.ThemeMode
-import ai.duagenai.design.screens.demoArtifacts
-import ai.duagenai.design.screens.sampleMemories
+import ai.duagenai.design.core.ui.demoArtifacts
+import ai.duagenai.design.core.ui.sampleMemories
 import android.widget.Toast
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition

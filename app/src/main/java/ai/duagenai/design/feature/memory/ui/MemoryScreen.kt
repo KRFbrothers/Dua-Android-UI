@@ -138,7 +138,7 @@ import ai.duagenai.design.core.ui.SpaceOwnerOnlyState
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.SpaceShell
 import ai.duagenai.design.feature.agentprofile.ui.matches
-import ai.duagenai.design.screens.sampleMemories
+import ai.duagenai.design.core.ui.sampleMemories
 
 /* ============================================================================
  *  Memory — M3 components used:

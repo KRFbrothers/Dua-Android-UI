@@ -7,7 +7,7 @@ import ai.duagenai.design.core.network.LiveSocketListener
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
-import ai.duagenai.design.screens.RuntimePermissionState
+import ai.duagenai.design.core.ui.RuntimePermissionState
 import android.Manifest
 import android.app.Application
 import androidx.activity.ComponentActivity

@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
 import android.Manifest
 import android.content.ActivityNotFoundException

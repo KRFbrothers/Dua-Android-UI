@@ -6,8 +6,8 @@ import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.WriteResult
-import ai.duagenai.design.feature.Handle
-import ai.duagenai.design.feature.savedStateOrNull
+import ai.duagenai.design.core.common.Handle
+import ai.duagenai.design.core.common.savedStateOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

@@ -1,6 +1,5 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.core.ui.DuaFeatures
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
@@ -34,13 +33,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.ui.DrawerDestination
-import ai.duagenai.design.core.ui.DuaCollapsingHeaderState
-import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
-import ai.duagenai.design.core.ui.DuaCollapsingTopBar
-import ai.duagenai.design.core.ui.SidebarDrawer
-import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
-import ai.duagenai.design.core.ui.touchTarget48
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.geometry.Offset

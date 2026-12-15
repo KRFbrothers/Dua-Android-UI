@@ -1,9 +1,9 @@
 package ai.duagenai.design.feature.voice.ui
 
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
-import ai.duagenai.design.screens.RequestAudioPermissionOnOpen
-import ai.duagenai.design.screens.rememberAudioPermission
-import ai.duagenai.design.screens.rememberCameraPermission
+import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
+import ai.duagenai.design.core.ui.rememberAudioPermission
+import ai.duagenai.design.core.ui.rememberCameraPermission
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

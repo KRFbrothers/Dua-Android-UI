@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.MemoryItem

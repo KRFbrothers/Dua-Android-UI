@@ -79,9 +79,9 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.ui.draw.scale
 import androidx.compose.material3.LocalContentColor
-import ai.duagenai.design.screens.rememberAudioPermission
-import ai.duagenai.design.screens.AudioPermissionState
-import ai.duagenai.design.screens.RequestAudioPermissionOnOpen
+import ai.duagenai.design.core.ui.rememberAudioPermission
+import ai.duagenai.design.core.ui.AudioPermissionState
+import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
 
 /**
  * Full-screen Voice Live, on the Voice Live screen: a back button and

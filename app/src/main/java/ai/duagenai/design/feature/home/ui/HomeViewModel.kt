@@ -22,8 +22,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import ai.duagenai.design.feature.Handle
-import ai.duagenai.design.feature.savedStateOrNull
+import ai.duagenai.design.core.common.Handle
+import ai.duagenai.design.core.common.savedStateOrNull
 import kotlinx.coroutines.launch
 
 /**

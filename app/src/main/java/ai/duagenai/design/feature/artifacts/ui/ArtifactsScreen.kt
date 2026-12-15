@@ -156,7 +156,7 @@ import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.ui.SpaceListSkeleton
 import ai.duagenai.design.core.ui.SpaceOwnerOnlyState
 import ai.duagenai.design.core.ui.SpaceShell
-import ai.duagenai.design.screens.demoArtifacts
+import ai.duagenai.design.core.ui.demoArtifacts
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.DuaEmptyState

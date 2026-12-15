@@ -305,7 +305,7 @@ claim("1", "feature/settings/ Kotlin file count matches AGENTS.md", () =>
 );
 
 claim("1", "TabViewModelSupport.kt exists under feature/", () =>
-  present("app/src/main/java/ai/duagenai/design/feature/TabViewModelSupport.kt"),
+  present("app/src/main/java/ai/duagenai/design/core/common/TabViewModelSupport.kt"),
 );
 
 claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiState with collectAsStateWithLifecycle", () => {
@@ -961,7 +961,7 @@ claim("9", "RECORD_AUDIO is declared in the manifest", () =>
   has("app/src/main/AndroidManifest.xml", "android.permission.RECORD_AUDIO"),
 );
 claim("9", "RECORD_AUDIO is requested at runtime from Kotlin", () => {
-  const hook = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
+  const hook = read("app/src/main/java/ai/duagenai/design/core/ui/NotificationPermission.kt");
   // VoiceLiveScreen moved out of ChatScreen.kt into feature/voice/ui/VoiceLiveScreen.kt.
   const screen = read("app/src/main/java/ai/duagenai/design/feature/voice/ui/VoiceLiveScreen.kt");
   const ok =
@@ -983,7 +983,7 @@ claim("9", "POST_NOTIFICATIONS is declared in the manifest", () =>
   has("app/src/main/AndroidManifest.xml", "android.permission.POST_NOTIFICATIONS"),
 );
 claim("9", "POST_NOTIFICATIONS is requested at runtime from Kotlin", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/ui/NotificationPermission.kt");
   const ok =
     src.includes("Manifest.permission.POST_NOTIFICATIONS") &&
     src.includes("Build.VERSION_CODES.TIRAMISU") &&

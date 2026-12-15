@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature
+package ai.duagenai.design.core.common
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
