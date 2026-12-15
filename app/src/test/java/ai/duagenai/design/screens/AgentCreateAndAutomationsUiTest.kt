@@ -293,7 +293,10 @@ class AgentCreateAndAutomationsUiTest {
         label.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val layout = layouts.first()
         assertEquals("Automations", layout.layoutInput.text.text)
-        assertFalse("the Automations label must not be cut", layout.hasVisualOverflow)
+        val details = "lines=${layout.lineCount} size=${layout.size} textWidth=${layout.multiParagraph.width} " +
+            "maxWidth=${layout.layoutInput.constraints.maxWidth}"
+        assertFalse("the Automations label must not be cut sideways ($details)", layout.didOverflowWidth)
+        assertEquals("all of Automations must be drawn ($details)", "Automations".length, layout.getLineEnd(0, visibleEnd = true))
     }
 
     @Test
