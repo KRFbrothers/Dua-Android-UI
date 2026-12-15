@@ -17,6 +17,7 @@ import ai.duagenai.design.nav.ProfileListKinds
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -304,6 +305,13 @@ class AgentProfileAndSkillsTest {
         compose.onNodeWithText("Researcher").assertIsDisplayed()
         compose.onNodeWithText("Planner").assertIsDisplayed()
         assertTrue(compose.onAllNodes(hasText("Legacy Local Agent")).fetchSemanticsNodes().isEmpty())
-        assertTrue(compose.onAllNodes(hasText(DUA_AI_TITLE)).fetchSemanticsNodes().isEmpty())
+        // Scope to the list rows: the closed sidebar drawer keeps its "Dua AI" header
+        // (drawer_title) composed off-screen, so a whole-screen search always finds it.
+        // Each ProfileListScreen row is a clickable SettingsRow, so a Dua AI row would match.
+        assertTrue(
+            compose.onAllNodes(
+                hasText(DUA_AI_TITLE) and hasAnyAncestor(hasClickAction()) and !hasTestTag("drawer_title"),
+            ).fetchSemanticsNodes().isEmpty(),
+        )
     }
 }
