@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -71,6 +73,18 @@ class MemoryPagesUiTest {
         }
     }
 
+    /**
+     * The collapsing Space header is taller at rest, so the Health group with the "Sleep" row
+     * starts just below the fold of the 891dp test window. Scroll the list until that row is
+     * composed, the way a user scrolls down to it.
+     */
+    private fun scrollToSleep() {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Memory: Sleep"))
+    }
+
     private fun count(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size
 
     @Test
@@ -99,6 +113,7 @@ class MemoryPagesUiTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = true) { MemoryScreen(repository = repo) }
         }
+        scrollToSleep()
         waitForText("Sleep")
         compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
         compose.waitForIdle()
@@ -191,6 +206,7 @@ class MemoryPagesUiTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
         }
+        scrollToSleep()
         waitForText("Sleep")
         compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
         compose.waitForIdle()
@@ -214,6 +230,7 @@ class MemoryPagesUiTest {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
         }
         // The list is composed again after the page closes; wait for the row instead of assuming it is there.
+        scrollToSleep()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasContentDescription("Memory: Sleep")).fetchSemanticsNodes().isNotEmpty()
         }
