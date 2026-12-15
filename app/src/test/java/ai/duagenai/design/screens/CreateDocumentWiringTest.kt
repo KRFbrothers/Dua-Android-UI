@@ -290,7 +290,7 @@ class CreateDocumentWiringTest {
     }
 
     @Test
-    fun websiteTileShowsAndDemoTilesStayHidden() {
+    fun websiteAndSlidesTilesShowAndDemoTilesStayHidden() {
         DuaFeatures.resetForTests()
         try {
             var opened: String? = null
@@ -307,7 +307,7 @@ class CreateDocumentWiringTest {
 
             compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
             compose.onNodeWithText("Document").assertExists()
-            compose.onNodeWithText("Slides").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Slides").assertExists()
             compose.onNodeWithText("Spreadsheet").assertDoesNotExist()
             compose.onNodeWithText("Music").assertDoesNotExist()
             compose.onNodeWithText("3D model").assertDoesNotExist()
