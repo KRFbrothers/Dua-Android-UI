@@ -295,11 +295,11 @@ class AgentProfileAndSkillsTest {
         compose.runOnUiThread { backStack.add(DuaNavKey.Profile) }
         compose.waitForIdle()
         compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("Name")))
-            .performScrollToNode(hasText("2") and hasText("Agents"))
-        compose.onNode(hasText("2") and hasText("Agents")).assertIsDisplayed()
+            .performScrollToNode(hasText("2") and hasText("AGENTS"))
+        compose.onNode(hasText("2") and hasText("AGENTS")).assertIsDisplayed()
 
         // Profile -> Agents list shows only server user-made agents, not Dua AI or Legacy Local Agent.
-        compose.onNode(hasText("2") and hasText("Agents")).performClick()
+        compose.onNode(hasText("2") and hasText("AGENTS")).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Researcher").assertIsDisplayed()
         compose.onNodeWithText("Planner").assertIsDisplayed()
