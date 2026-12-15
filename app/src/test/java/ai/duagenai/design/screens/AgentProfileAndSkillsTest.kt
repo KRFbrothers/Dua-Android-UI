@@ -13,14 +13,12 @@ import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.nav.DuaGenAINavHost
 import ai.duagenai.design.nav.DuaNavKey
-import ai.duagenai.design.nav.ProfileListKinds
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -45,8 +43,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
-import ai.duagenai.design.feature.me.ui.ProfileListScreen
-import ai.duagenai.design.core.ui.SettingsRow
 
 /**
  * Tests for the agent profile Instructions/Triggers loading and running,

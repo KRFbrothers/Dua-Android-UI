@@ -32,7 +32,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import ai.duagenai.design.data.RemoteFilesDataSource
 import ai.duagenai.design.data.ArtifactVersionItem
 import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.artifactSizeLabel
 import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
@@ -89,18 +88,14 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -159,7 +154,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.UrlLauncher
-import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaSegment

@@ -33,10 +33,8 @@ import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
 import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
 import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
-import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.feature.settings.ui.DEFAULT_CHANNEL_STATE
 import ai.duagenai.design.feature.settings.ui.DEFAULT_CONNECTOR_STATE
-import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeBottomNav
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab

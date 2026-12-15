@@ -23,10 +23,8 @@ import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -134,7 +132,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.ui.ChatBar
 
 /* ============================================================================
  *  The chat route, driven through the REAL navigation graph.

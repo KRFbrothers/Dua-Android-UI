@@ -22,7 +22,6 @@ import ai.duagenai.design.data.TeamCreateRequest
 import ai.duagenai.design.data.TeamTemplate
 import ai.duagenai.design.data.TeamTemplateAgent
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule

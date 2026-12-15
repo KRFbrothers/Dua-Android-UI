@@ -7,7 +7,6 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
 
 import ai.duagenai.design.R
@@ -126,7 +125,6 @@ import ai.duagenai.design.core.ui.segmentedShape
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
-import ai.duagenai.design.screens.HomeBottomNav
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.

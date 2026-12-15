@@ -105,7 +105,6 @@ import ai.duagenai.design.core.ui.AddPill
 import ai.duagenai.design.core.ui.EmptyRow
 import ai.duagenai.design.core.ui.ErrorRow
 import ai.duagenai.design.core.ui.LoadingRow
-import ai.duagenai.design.core.ui.QuickSkillsSheet
 import ai.duagenai.design.core.ui.SkillCatalogState
 import ai.duagenai.design.core.ui.SkillIcon
 import ai.duagenai.design.core.ui.rememberSkillCatalogState

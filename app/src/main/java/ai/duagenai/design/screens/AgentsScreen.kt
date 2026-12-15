@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
@@ -74,7 +73,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.material3.HorizontalDivider
 import ai.duagenai.design.R
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -84,7 +82,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.text.style.TextAlign
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.MinTouchTarget
 import androidx.compose.material.icons.Icons
@@ -105,7 +102,6 @@ import ai.duagenai.design.core.ui.DuaCollapsingHeaderState
 import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
 import ai.duagenai.design.core.ui.DuaCollapsingTopBar
 import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
-import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.ui.AgentCatalogErrorRow
 import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
 import ai.duagenai.design.core.ui.AgentCatalogState

@@ -18,11 +18,8 @@ import ai.duagenai.design.data.ChatDataSource
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.PendingAgentApproval
-import ai.duagenai.design.data.RemoteChatDataSource
-import ai.duagenai.design.data.RemoteConversationsDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.isOfficialAgentId
 
 import ai.duagenai.design.core.ui.DuaMark
@@ -135,7 +132,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -208,7 +204,6 @@ import ai.duagenai.design.feature.chat.ChatUiState
 import ai.duagenai.design.feature.chat.PlanCardPhase
 import ai.duagenai.design.feature.chat.PlanCardUi
 import ai.duagenai.design.feature.chat.visiblePlanSteps
-import ai.duagenai.design.feature.chat.agentMentionDraft
 import ai.duagenai.design.feature.chat.agentMentionTag
 import ai.duagenai.design.feature.chat.applyAgentMention
 import ai.duagenai.design.feature.chat.mentionQueryAt
@@ -230,12 +225,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.AgentModeOption
-import ai.duagenai.design.core.ui.ChatBar
-import ai.duagenai.design.core.ui.ComposerAgentModeSheet
-import ai.duagenai.design.core.ui.ComposerMcpSheet
-import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
-import ai.duagenai.design.core.ui.ComposerSkillsSheet
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
@@ -247,7 +237,6 @@ import androidx.compose.material3.LocalContentColor
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.search.ui.matches
-import ai.duagenai.design.core.ui.QuickSkillsSheet
 
 /* ============================================================================
  *  Chat — M3 components used:
