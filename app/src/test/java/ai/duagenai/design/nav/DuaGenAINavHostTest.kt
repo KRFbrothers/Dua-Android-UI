@@ -92,8 +92,8 @@ import ai.duagenai.design.data.parseMessages
 import ai.duagenai.design.screens.ArtifactsScreen
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.screens.MemoryScreen
-import ai.duagenai.design.screens.MemorySharer
+import ai.duagenai.design.feature.memory.ui.MemoryScreen
+import ai.duagenai.design.feature.memory.ui.MemorySharer
 import ai.duagenai.design.screens.sampleMemories
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.feature.me.ui.linesOf

@@ -1,11 +1,10 @@
-package ai.duagenai.design.feature.memory
+package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.screens.MemoryScreen
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult

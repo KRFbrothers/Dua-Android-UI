@@ -312,7 +312,7 @@ claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiSta
   const files = [
     "app/src/main/java/ai/duagenai/design/feature/home/HomeRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/agents/AgentsRoute.kt",
-    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsRoute.kt",
   ];
   const missing = files.filter((f) => !read(f).includes("collectAsStateWithLifecycle()"));
@@ -342,7 +342,7 @@ claim("1", "tab ViewModels bind the current repository instead of holding a stal
   const files = [
     "app/src/main/java/ai/duagenai/design/feature/home/HomeViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/agents/AgentsViewModel.kt",
-    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsViewModel.kt",
   ];
   const missing = files.filter((f) => !read(f).includes("fun bind"));

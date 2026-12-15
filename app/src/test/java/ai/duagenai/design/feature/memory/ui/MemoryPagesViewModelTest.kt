@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature
+package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.data.InMemoryMemoryDataSource
 import ai.duagenai.design.data.MemoryDataSource
@@ -8,14 +8,6 @@ import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.feature.memory.MemoryBadge
-import ai.duagenai.design.feature.memory.MemoryTopicCount
-import ai.duagenai.design.feature.memory.MemoryUiEvent
-import ai.duagenai.design.feature.memory.MemoryViewModel
-import ai.duagenai.design.feature.memory.memoryBadge
-import ai.duagenai.design.feature.memory.memoryGraph
-import ai.duagenai.design.feature.memory.memoryGraphPositions
-import ai.duagenai.design.feature.memory.memoryTopics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

@@ -14,8 +14,7 @@ import ai.duagenai.design.feature.artifacts.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.home.HomeRoute
 import ai.duagenai.design.feature.home.HomeViewModel
-import ai.duagenai.design.feature.memory.MemoryRoute
-import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
@@ -140,17 +139,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
                     },
                 )
             },
-        )
-    }
-
-    entry<DuaNavKey.Memory> {
-        MemoryRoute(
-            viewModel = memoryViewModel,
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
-            bottomBar = tabDock,
-            onSelectArtifact = navigator::openArtifacts,
-            onNew = { navigator.openNewDuaChat() },
-            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
         )
     }
 

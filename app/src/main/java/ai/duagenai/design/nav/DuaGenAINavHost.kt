@@ -28,7 +28,7 @@ import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.avatar.navigation.avatarEntries
 import ai.duagenai.design.feature.make.navigation.makeEntries
-import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
 import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
 import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
@@ -98,6 +98,7 @@ import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
 import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
 import ai.duagenai.design.feature.login.navigation.loginEntries
 import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
+import ai.duagenai.design.feature.memory.navigation.memoryEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -377,6 +378,11 @@ fun DuaGenAINavHost(
                                 conversationsRepository = conversationsRepository,
                                 accountDataSource = accountDataSource,
                                 transcriptStore = transcriptStore,
+                            )
+                            memoryEntries(
+                                navigator = navigator,
+                                tabDock = tabDock,
+                                memoryViewModel = memoryViewModel,
                             )
                             meEntries(
                                 navigator = navigator,

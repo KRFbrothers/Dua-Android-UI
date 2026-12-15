@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.memory
+package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryListQuery
@@ -8,7 +8,6 @@ import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
-import ai.duagenai.design.screens.MemoryCategory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

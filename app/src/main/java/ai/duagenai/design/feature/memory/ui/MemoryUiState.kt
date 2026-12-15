@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.memory
+package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryVersion
@@ -7,7 +7,6 @@ import ai.duagenai.design.data.PagingState
 import ai.duagenai.design.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.isGeneratedPage
 import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
-import ai.duagenai.design.screens.MemoryCategory
 import androidx.compose.runtime.Immutable
 
 /**

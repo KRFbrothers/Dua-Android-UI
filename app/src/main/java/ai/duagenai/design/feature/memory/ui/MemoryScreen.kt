@@ -1,6 +1,6 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
@@ -11,13 +11,7 @@ import ai.duagenai.design.data.MemoryReorganizeResult
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.data.MemoryUiState
 import ai.duagenai.design.data.MemoryVersion
-import ai.duagenai.design.feature.memory.MemoryRoute
-import ai.duagenai.design.feature.memory.MemoryViewModel
-import ai.duagenai.design.feature.memory.MemoryUiState as MemoryTabState
-import ai.duagenai.design.feature.memory.MemoryBadge
-import ai.duagenai.design.feature.memory.memoryBadge
-import ai.duagenai.design.feature.memory.memoryGraph
-import ai.duagenai.design.feature.memory.memoryGraphPositions
+import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 import ai.duagenai.design.R
 import androidx.compose.ui.res.pluralStringResource
 import java.text.SimpleDateFormat
@@ -138,6 +132,13 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.feature.search.ui.matches
+import ai.duagenai.design.screens.ArtifactPane
+import ai.duagenai.design.screens.SpaceListSkeleton
+import ai.duagenai.design.screens.SpaceOwnerOnlyState
+import ai.duagenai.design.screens.SpacePagingFooter
+import ai.duagenai.design.screens.SpaceShell
+import ai.duagenai.design.screens.matches
+import ai.duagenai.design.screens.sampleMemories
 
 /* ============================================================================
  *  Memory — M3 components used:
