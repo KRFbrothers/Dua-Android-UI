@@ -58,6 +58,7 @@ import androidx.graphics.shapes.circle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.compose.runtime.setValue
 
 /** The eye ink for the profile silhouette on a light body. */
 private val AvatarInk = TeamilyLightPalette.tileInk

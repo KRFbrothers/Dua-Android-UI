@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import androidx.compose.runtime.getValue
 
 /** Registers the tasks entries (moved unchanged from MainTabEntries.kt). */
 internal fun EntryProviderScope<NavKey>.tasksEntries(

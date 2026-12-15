@@ -65,6 +65,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 /** Action available from a task card row. */
 enum class DuaTaskAction { Start, Continue, Cancel, Retry }
 
