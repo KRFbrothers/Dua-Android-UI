@@ -45,6 +45,22 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.homeSuggests)
         assertFalse(DuaFeatures.discoverTab)
         assertTrue(DuaFeatures.websiteTile)
+        assertTrue(DuaFeatures.slidesTile)
+    }
+
+    @Test
+    fun slidesTileIsOnByDefaultAndResetsBack() {
+        assertTrue(DuaFeatures.slidesTile)
+        assertFalse(DuaFeatures.demoCreateTiles)
+        DuaFeatures.setSlidesTileForTests(false)
+        assertFalse(DuaFeatures.slidesTile)
+        assertTrue(DuaFeatures.websiteTile)
+        DuaFeatures.showAllForTests()
+        assertTrue(DuaFeatures.slidesTile)
+        DuaFeatures.setSlidesTileForTests(false)
+        DuaFeatures.resetForTests()
+        assertTrue(DuaFeatures.slidesTile)
+        assertFalse(DuaFeatures.demoCreateTiles)
     }
 
     @Test

@@ -255,15 +255,16 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     entry<DuaNavKey.Create> { key ->
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val websiteFailed = stringResource(R.string.create_website_failed)
+        val slidesFailed = stringResource(R.string.create_slides_failed)
         CreateKindScreen(
             kind = key.kind,
             onBack = navigator::popBack,
             signedIn = sessionToken != null,
             onBanao = { prompt ->
-                if (key.kind == "website") {
-                    artifactsRepository.createWebsite(prompt, websiteFailed)
-                } else {
-                    artifactsRepository.createDocument(prompt)
+                when (key.kind) {
+                    "website" -> artifactsRepository.createWebsite(prompt, websiteFailed)
+                    "slides" -> artifactsRepository.createSlides(prompt, slidesFailed)
+                    else -> artifactsRepository.createDocument(prompt)
                 }
             },
             onOpenLibrary = { navigator.navigateToTab(HomeTab.Space) },

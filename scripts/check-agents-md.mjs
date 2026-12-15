@@ -1045,6 +1045,10 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
     && !body.includes("websiteTile")
     && sheets.includes("DuaFeatures.websiteTile")
     && agents.includes("`DuaFeatures.websiteTile` defaults to `true`")
+    && features.includes("var slidesTile: Boolean = true")
+    && !body.includes("slidesTile")
+    && sheets.includes("DuaFeatures.slidesTile")
+    && agents.includes("`DuaFeatures.slidesTile` defaults to `true`")
     && viewer.includes("settings.javaScriptEnabled = false")
     && viewer.includes("settings.allowFileAccess = false")
     && viewer.includes("settings.allowContentAccess = false");

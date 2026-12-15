@@ -672,6 +672,11 @@
     <string name="create_website_step_topic">Topic aur sections likho</string>
     <string name="create_website_step_look">Rang aur tone chuno</string>
     <string name="create_website_step_space">Page Space mein khulega</string>
+    <string name="create_slides_sign_in">Deck save karne ke liye pehle sign in karo.</string>
+    <string name="create_slides_failed">Deck nahi bana. Kuch save nahi hua.</string>
+    <string name="create_slides_step_topic">Topic aur slide count likho</string>
+    <string name="create_slides_step_look">Rang aur tone chuno</string>
+    <string name="create_slides_step_space">Deck Space mein khulega</string>
     <!-- Dua AI Agent Screens -->
 
     <string name="agent_voice_call">Voice call</string>
