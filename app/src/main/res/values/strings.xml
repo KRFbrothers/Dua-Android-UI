@@ -884,8 +884,6 @@
     <string name="memory_card_actions_sub">What to do next</string>
     <string name="memory_card_artifacts">My Artifacts</string>
     <string name="memory_card_artifacts_sub">Everything your agents made</string>
-    <string name="memory_card_meetings">My Meetings</string>
-    <string name="memory_card_meetings_sub">Recorded meetings, playback and notes</string>
     <string name="memory_delete_body">\"%1$s\" hamesha ke liye hat jayegi.</string>
     <string name="language_title">Language</string>
     <string name="language_note_replies">App aur agent replies isi language me honge.</string>
@@ -1068,15 +1066,6 @@
     <string name="onboarding_memory_card_title">Space Memory</string>
     <string name="onboarding_memory_card_pill">Synced</string>
     <string name="onboarding_memory_card_body">Your preferences and notes stay remembered across every chat.</string>
-    <string name="meeting_notes_title">Meeting Notes</string>
-    <string name="meeting_notes_ask_dua">Ask Dua about this meeting</string>
-    <string name="meeting_notes_action_items">Action Items</string>
-    <string name="meeting_notes_highlights">Transcript Highlights</string>
-    <string name="meeting_notes_highlight_label">%1$s · %2$s</string>
-    <string name="meeting_notes_sample">Sample</string>
-    <string name="meeting_notes_play">Play recording</string>
-    <string name="meeting_notes_pause">Pause recording</string>
-    <string name="meeting_notes_ask_prompt">Tell me about the meeting \"%1$s\": what was decided and what is still open?</string>
     <string name="next_actions_title">Next Actions</string>
     <string name="next_actions_add">Add task with Dua</string>
     <string name="next_actions_filter_all">All</string>
@@ -1427,7 +1416,7 @@
     <string name="memory_export_md_action">Export Markdown</string>
     <string name="memory_exported_md">Saved Markdown file</string>
     <string name="memory_export_md_failed">Could not save Markdown file</string>
-    <!-- Phase 3A: Enhance prompt, Attach memory, Forward modes, Meeting recorder -->
+    <!-- Phase 3A: Enhance prompt, Attach memory, Forward modes -->
     <string name="chat_enhance_prompt_cd">Enhance prompt with Memory</string>
     <string name="chat_enhance_empty">Write a prompt first to enhance it.</string>
     <string name="chat_enhance_failed">Could not enhance prompt.</string>
@@ -1438,12 +1427,4 @@
     <string name="chat_attach_memory_search">Search memories\u2026</string>
     <string name="chat_forward_mode_combine">Combine</string>
     <string name="chat_forward_mode_one_by_one">One by one</string>
-    <string name="meeting_notes_record">Record meeting</string>
-    <string name="meeting_notes_stop">Stop &amp; transcribe</string>
-    <string name="meeting_notes_recording">Recording %1$s</string>
-    <string name="meeting_notes_transcribing">Transcribing meeting\u2026</string>
-    <string name="meeting_notes_record_failed">Could not start recording.</string>
-    <string name="meeting_notes_transcribe_failed">Could not transcribe meeting audio.</string>
-    <string name="meeting_notes_recorded_title">Recorded Meeting</string>
-    <string name="meeting_notes_recorded_meta">Recorded \u00b7 %1$s</string>
 </resources>

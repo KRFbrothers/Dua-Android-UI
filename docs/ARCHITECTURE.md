@@ -44,7 +44,7 @@ How to read the labels:
 
 **Screens.** Every screen is a Compose function. There are two styles:
 - *Stateless screen fed by a Route* (the newer style). Example: `MemoryRoute` (`feature/memory/MemoryRoute.kt`) collects `MemoryViewModel.uiState` with `collectAsStateWithLifecycle` and passes it to `MemoryScreen` (`screens/MemoryScreen.kt`). Chat, Home, Agents, Memory, Space, Settings and Voice Live work this way.
-- *Screen that loads its own data* (the older style). The nav entry passes `suspend` lambdas and the screen keeps `remember` state and a `LaunchedEffect`. Example: `NotificationsInboxScreen(load = …, markRead = …)` in `screens/NotificationsInboxScreen.kt`. Tasks, Schedule, Discover, Meeting notes and the Notifications inbox work this way.
+- *Screen that loads its own data* (the older style). The nav entry passes `suspend` lambdas and the screen keeps `remember` state and a `LaunchedEffect`. Example: `NotificationsInboxScreen(load = …, markRead = …)` in `screens/NotificationsInboxScreen.kt`. Tasks, Schedule, Discover and the Notifications inbox work this way.
 
 **ViewModels.** Seven exist: `ChatViewModel`, `HomeViewModel`, `AgentsViewModel`, `MemoryViewModel`, `ArtifactsViewModel`, `SettingsViewModel`, `VoiceLiveViewModel`. Each exposes one `StateFlow<…UiState>`; Chat, Home, Memory, Space and Settings also send one-time events through a `Channel`. Each has `companion object { fun create(extras: CreationExtras); val Factory }` and reads its repository from a `CreationExtras.Key`. Tab ViewModels `bind()` the current repository so a sign-in or sign-out does not leave a stale one. `ChatTranscriptStore` (`data/ChatTranscriptStore.kt`) is also a `ViewModel`, but it lives in `data/`.
 
@@ -62,7 +62,7 @@ How to read the labels:
 
 ### 1.4 Where the same thing is written in different ways
 
-1. **Two screen styles.** Route + ViewModel for 7 features, but local `remember` state + `suspend` lambdas for Tasks, Schedule, Notifications inbox, Discover and Meeting notes.
+1. **Two screen styles.** Route + ViewModel for 7 features, but local `remember` state + `suspend` lambdas for Tasks, Schedule, Notifications inbox and Discover.
 2. **Routes live in two places.** `HomeRoute`, `MemoryRoute` … are in `feature/`, but `DuaTasksRoute`, `DuaScheduleRoute`, `DuaCodeRoute` and `DuaComputersRoute` are in `screens/`.
 3. **Three ways to say "loading / done / failed".** Sealed `Loading / Loaded / Error` (`ConversationsUiState`, `AgentsUiState` … in `data/`), a private `TasksLoad` in `screens/DuaTasksScreen.kt`, and a nullable list plus an `error` string (`NotificationsInboxScreen`). None of them is called `Success`.
 4. **Same class name twice.** `AgentsUiState`, `MemoryUiState` and `ArtifactsUiState` each exist once in `data/` (the sealed load state) and once in `feature/…/` (the screen state). They are different classes with the same short name.
@@ -215,7 +215,7 @@ Friend circle (friend groups, DMs, invites) was removed by PR #425, so it is not
 | --- | --- | --- | --- | --- | --- |
 | 1 | Notifications inbox | `screens/NotificationsInboxScreen.kt`, entry in `nav/SettingsEntries.kt` | `feature/notifications/` | low | Worked example above. |
 | 2 | Next actions | `screens/NextActionsScreen.kt`, entry in `nav/AgentEntries.kt` | `feature/nextactions/` | low | Entry reads `MemoryViewModel` state; that stays. |
-| 3 | Meeting notes (hidden: `DuaFeatures.meetings`) | `screens/MeetingNotesScreen.kt`, entry in `nav/AgentEntries.kt` | `feature/meetingnotes/` | low | Stays hidden, not deleted. |
+| 3 | Meeting notes (deleted) | Screen deleted. `nav/AgentEntries.kt` keeps an entry for `DuaNavKey.MeetingNotes` that goes straight back | none | n/a | Key and entry stay so a saved back stack still opens. |
 | 4 | Code (hidden: `DuaFeatures.code`) | `screens/DuaCodeScreen.kt` (with `DuaCodeRoute`), entry in `nav/MainTabEntries.kt` | `feature/code/` | low | Stays hidden, not deleted. |
 | 5 | Computers (hidden: `DuaFeatures.computers`) | `screens/DuaComputersScreen.kt` (with `DuaComputersRoute`), entry in `nav/MainTabEntries.kt` | `feature/computers/` | low | Stays hidden, not deleted. |
 | 6 | Make | `screens/DuaMakeScreen.kt`, entry in `nav/MainTabEntries.kt` | `feature/make/` | low | |

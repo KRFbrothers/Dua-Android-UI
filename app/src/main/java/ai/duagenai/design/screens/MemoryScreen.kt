@@ -2,7 +2,6 @@
 
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -31,11 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -492,7 +489,6 @@ fun MemoryScreen(
     var collapsed by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val unfiltered = query.isEmpty() && category == MemoryCategory.All &&
         uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates
-    val comingSoon = stringResource(R.string.composer_coming_soon)
     val otherTopic = stringResource(R.string.memory_group_other)
 
     Scaffold(
@@ -621,7 +617,6 @@ fun MemoryScreen(
                                                 uiState.nextActionsPage?.let(onOpenPage) ?: run { overview = true }
                                             },
                                             onArtifacts = onSelectArtifact,
-                                            onMeetings = { onShowSnackbar(comingSoon) },
                                         )
                                     }
                                 }
@@ -1629,16 +1624,15 @@ private fun MemoryCard(
 }
 
 /**
- * The four Memory shortcut cards (approved Space Memory board): My Profile and
+ * The three Memory shortcut cards (approved Space Memory board): My Profile and
  * Next Actions open the pages the Reorganize pass writes, My Artifacts goes to
- * the Artifact pane, My Meetings says it is coming soon.
+ * the Artifact pane.
  */
 @Composable
 private fun MemoryShortcutCards(
     onProfile: () -> Unit,
     onNextActions: () -> Unit,
     onArtifacts: () -> Unit,
-    onMeetings: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -1670,17 +1664,6 @@ private fun MemoryShortcutCards(
             ink = palette.memoryTileInk,
             onClick = onArtifacts,
         )
-        // My Meetings is a demo, hidden for now (DuaFeatures.meetings, owner decision 14 Dec 2026).
-        if (DuaFeatures.meetings) {
-            MemoryShortcutCard(
-                title = stringResource(R.string.memory_card_meetings),
-                subtitle = stringResource(R.string.memory_card_meetings_sub),
-                icon = Icons.Outlined.GraphicEq,
-                tile = palette.memoryTileMeetings,
-                ink = if (palette.memoryTileMeetings.luminance() > 0.5f) palette.memoryTileInkDark else palette.memoryTileInk,
-                onClick = onMeetings,
-            )
-        }
     }
 }
 

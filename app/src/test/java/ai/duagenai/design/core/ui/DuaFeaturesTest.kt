@@ -22,7 +22,6 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.code)
         assertFalse(DuaFeatures.computers)
         assertFalse(DuaFeatures.soonRows)
-        assertFalse(DuaFeatures.meetings)
         assertFalse(DuaFeatures.demoCreateTiles)
         assertFalse(DuaFeatures.agentMailApiSites)
         assertFalse(DuaFeatures.demoConnectors)
