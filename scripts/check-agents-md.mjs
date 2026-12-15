@@ -372,7 +372,12 @@ claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and
 });
 
 claim("1", "the SETTINGS, PROFILE, APPEARANCE, NOTIFICATIONS and STORAGE destinations render their Route composables", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/SettingsEntries.kt");
+  // The entries moved from nav/SettingsEntries.kt into feature/settings/navigation/; read both places.
+  const navDir = "app/src/main/java/ai/duagenai/design/feature/settings/navigation";
+  const src = [
+    read("app/src/main/java/ai/duagenai/design/nav/SettingsEntries.kt"),
+    ...(existsSync(join(ROOT, navDir)) ? readdirSync(join(ROOT, navDir)).map((f) => read(navDir + "/" + f)) : []),
+  ].join("\n");
   const ok = src.includes("SettingsRoute(") && src.includes("ProfileRoute(") &&
     src.includes("AppearanceRoute(") && src.includes("NotificationsRoute(") &&
     src.includes("StorageRoute(");
