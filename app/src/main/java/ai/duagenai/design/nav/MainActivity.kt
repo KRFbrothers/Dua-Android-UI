@@ -20,7 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ai.duagenai.design.screens.OnboardingScreen
+import ai.duagenai.design.feature.onboarding.ui.OnboardingScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import ai.duagenai.design.core.notifications.DuaNotificationManager
