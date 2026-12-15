@@ -154,6 +154,11 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             bottomBar = tabDock,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             onBrowseCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) },
+            catalogRepository = agentsRepository,
+            onOpenCatalogChat = { chatId, title ->
+                scope.launch { conversationsRepository.refresh() }
+                navigator.openChat(chatId, title)
+            },
             onScheduleNavigate = { navigator.navigate(DuaNavKey.Schedule) },
             teamsPane = { query, padding ->
                 AgentTeamsPane(

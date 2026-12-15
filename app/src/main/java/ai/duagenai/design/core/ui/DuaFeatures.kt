@@ -12,8 +12,8 @@ import androidx.annotation.VisibleForTesting
  *  a Settings row). The screens, their nav entries and the backend stay, so a
  *  part comes back by flipping its flag to `true`.
  *
- *  Each flag is `false` in the app, except [websiteTile], which stays on so
- *  the owner can make a private page. Unit tests that still exercise a hidden
+ *  Each flag is `false` in the app, except [websiteTile], [slidesTile],
+ *  [agentTeamsTab], [agentsInlineSearch] and [agentsCatalogInline], which are on. Unit tests that still exercise a hidden
  *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
@@ -100,11 +100,29 @@ object DuaFeatures {
         private set
 
     /**
-     * The Agent Teams sub-tab on the Agents screen. Hidden: its list comes from the empty
-     * team templates table, so it only said "No team templates yet."
+     * The Agent Teams sub-tab on the Agents screen and the catalog's Teams chip. On since the
+     * team templates were seeded (15 Dec 2026). Off hides both again;
      * [ai.duagenai.design.feature.agents.AgentsTab.Teams] and the Teams pane stay.
      */
-    var agentTeamsTab: Boolean = false
+    var agentTeamsTab: Boolean = true
+        private set
+
+    /**
+     * The "Search agents" field under the Agents sub-tabs, with the sort toggle on its right.
+     * While it shows, the Agents top bar has no search circle. Off brings the old top bar back.
+     */
+    var agentsInlineSearch: Boolean = true
+        private set
+
+    /**
+     * The "Ready-made agents" section (catalog agents not installed yet) under the user's own
+     * agents. While it shows, the old "Browse ready-made agents" box is hidden. Off brings the box back.
+     */
+    var agentsCatalogInline: Boolean = true
+        private set
+
+    /** The Personal / Team badge next to the name on an Agents card. Hidden so the name gets the full width. */
+    var agentKindBadge: Boolean = false
         private set
 
     /** The Website create tile. It makes one private page. On by default. */
@@ -123,12 +141,45 @@ object DuaFeatures {
         slidesTile = true
     }
 
-    /** Back to the app's defaults. Hidden flags go off. The Website and Slides tiles stay on. */
+    /**
+     * Back to the app's defaults. Hidden flags go off. The Website and Slides tiles, the Agent
+     * Teams tab, the inline Agents search and the inline ready-made agents stay on.
+     */
     @VisibleForTesting
     fun resetForTests() {
         setAll(false)
         websiteTile = true
         slidesTile = true
+        agentTeamsTab = true
+        agentsInlineSearch = true
+        agentsCatalogInline = true
+    }
+
+    /** Hides or shows only the Agent Teams tab and the catalog Teams chip. [resetForTests] turns it back on. */
+    @VisibleForTesting
+    fun setAgentTeamsTabForTests(shown: Boolean) {
+        agentTeamsTab = shown
+        agentsInlineSearch = shown
+        agentsCatalogInline = shown
+        agentKindBadge = shown
+    }
+
+    /** Turns only the inline Agents search on or off. [resetForTests] turns it back on. */
+    @VisibleForTesting
+    fun setAgentsInlineSearchForTests(shown: Boolean) {
+        agentsInlineSearch = shown
+    }
+
+    /** Turns only the inline ready-made agents section on or off. [resetForTests] turns it back on. */
+    @VisibleForTesting
+    fun setAgentsCatalogInlineForTests(shown: Boolean) {
+        agentsCatalogInline = shown
+    }
+
+    /** Shows or hides only the Personal / Team badge on Agents cards. [resetForTests] hides it. */
+    @VisibleForTesting
+    fun setAgentKindBadgeForTests(shown: Boolean) {
+        agentKindBadge = shown
     }
 
     /** Hides or shows only the Website tile. [resetForTests] turns it back on. */
