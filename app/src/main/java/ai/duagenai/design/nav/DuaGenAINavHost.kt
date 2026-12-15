@@ -26,6 +26,7 @@ import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.make.navigation.makeEntries
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
 import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
@@ -397,6 +398,10 @@ fun DuaGenAINavHost(
                             )
                             codeEntries(
                                 navigator = navigator,
+                            )
+                            makeEntries(
+                                navigator = navigator,
+                                artifactsViewModel = artifactsViewModel,
                             )
                             nextActionsEntries(
                                 navigator = navigator,

@@ -1,10 +1,9 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.make.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.data.ArtifactItem
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,20 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
-/** One starter template on the Make screen: its title, one line about it, and the chat prompt it opens. */
-data class MakeTemplate(
-    val id: String,
-    @StringRes val titleRes: Int,
-    @StringRes val bodyRes: Int,
-    @StringRes val promptRes: Int,
-)
-
-val MakeTemplates = listOf(
-    MakeTemplate("weekly_plan", R.string.make_template_weekly_title, R.string.make_template_weekly_body, R.string.make_template_weekly_prompt),
-    MakeTemplate("meeting_brief", R.string.make_template_meeting_title, R.string.make_template_meeting_body, R.string.make_template_meeting_prompt),
-    MakeTemplate("trip_itinerary", R.string.make_template_trip_title, R.string.make_template_trip_body, R.string.make_template_trip_prompt),
-)
 
 /**
  * Dua Warm MakeScreen: Back circle and title, one two-column grid that holds the Templates header, a
