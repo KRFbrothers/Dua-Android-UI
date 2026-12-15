@@ -1,8 +1,8 @@
 package ai.duagenai.design.core.di
 
 import ai.duagenai.design.DuaGenAIApplication
-import ai.duagenai.design.data.ChatTranscriptStore
-import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.auth.TokenStore
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.CreationExtras

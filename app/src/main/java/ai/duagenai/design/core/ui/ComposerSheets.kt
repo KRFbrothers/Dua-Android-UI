@@ -1,6 +1,6 @@
 package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 
 import android.content.res.Configuration
@@ -82,13 +82,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
-import ai.duagenai.design.feature.chat.ChatReplyLanguages
+import ai.duagenai.design.feature.chat.ui.ChatReplyLanguages
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import androidx.compose.foundation.layout.PaddingValues
+import ai.duagenai.design.core.common.DuaFeatures
 
 /* ============================================================================
  *  Composer sheets — Attach (+), Skills and MCP Tools

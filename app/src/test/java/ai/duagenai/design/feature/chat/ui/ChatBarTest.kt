@@ -1,0 +1,270 @@
+package ai.duagenai.design.feature.chat.ui
+
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.model.Message
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class ChatBarTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun imeSendAction_sendsMessageAfterTypingIntoInitiallyEmptyChatBar() {
+        var sentText: String? = null
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    onSend = { sentText = state.text.toString() },
+                )
+            }
+        }
+
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("Hello Dua")
+        compose.waitForIdle()
+        field.performImeAction()
+        compose.waitForIdle()
+
+        assertEquals("Hello Dua", sentText)
+    }
+
+    @Test
+    fun stringOverload_propagatesClearAndExternalResetAndLatestOnSend() {
+        var text by mutableStateOf("")
+        var lastSent = ""
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    value = text,
+                    onValueChange = { text = it },
+                    onSend = {
+                        lastSent = text
+                        text = ""
+                    },
+                )
+            }
+        }
+
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("Draft")
+        compose.waitForIdle()
+        assertEquals("Draft", text)
+
+        field.performTextClearance()
+        compose.waitForIdle()
+        assertEquals("", text)
+
+        field.performTextInput("Second message")
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Send message").performClick()
+        compose.waitForIdle()
+
+        assertEquals("Second message", lastSent)
+        assertEquals("", text)
+    }
+
+    @Test
+    fun tappingUpperCapsuleArea_focusesTextFieldWithoutTriggeringPhantomButtons() {
+        var attachCount = 0
+        var dictateCount = 0
+        var voiceCount = 0
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    placeholder = "Message David Park\u2026",
+                    onAttachClick = { attachCount++ },
+                    onDictateClick = { dictateCount++ },
+                    onVoiceMessageClick = { voiceCount++ },
+                )
+            }
+        }
+
+        val fieldNode = compose.onNode(hasSetTextAction())
+        val bounds = fieldNode.fetchSemanticsNode().boundsInRoot
+        // Tap near the top edge of the text field box (inside the capsule)
+        fieldNode.performTouchInput {
+            click(Offset(bounds.width * 0.5f, 4f))
+        }
+        compose.waitForIdle()
+
+        fieldNode.assertIsFocused()
+        assertEquals(0, attachCount)
+        assertEquals(0, dictateCount)
+        assertEquals(0, voiceCount)
+    }
+
+    @Test
+    fun placeholder_displaysCallerPlaceholderVisiblyWithNonZeroBounds() {
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    placeholder = "Message David Park\u2026",
+                )
+            }
+        }
+
+        val node = compose.onNodeWithText("Message David Park\u2026")
+        val bounds = node.fetchSemanticsNode().boundsInRoot
+        assertTrue("Placeholder width must be visible", bounds.width > 0f)
+        assertTrue("Placeholder height must be visible", bounds.height > 0f)
+    }
+
+    @Test
+    fun multiLineText_expandsAndStillSendsViaButton() {
+        var sentText: String? = null
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    onSend = { sentText = state.text.toString() },
+                )
+            }
+        }
+
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("First line\nSecond line\nThird line")
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Send message").performClick()
+        compose.waitForIdle()
+
+        assertEquals("First line\nSecond line\nThird line", sentText)
+    }
+
+    @Test
+    fun contextChipDismiss_hasMinimum48dpTouchTargetAndCallsCallback() {
+        var dismissed: String? = null
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    contextChips = listOf("Memory"),
+                    onDismissChip = { dismissed = it },
+                )
+            }
+        }
+
+        val min = 48f * compose.density.density - 1f
+        val close = compose.onNodeWithContentDescription("Remove Memory")
+        val bounds = close.fetchSemanticsNode().boundsInRoot
+        assertTrue("Dismiss touch width >= 48dp", bounds.width >= min)
+        assertTrue("Dismiss touch height >= 48dp", bounds.height >= min)
+
+        close.performClick()
+        compose.waitForIdle()
+        assertEquals("Memory", dismissed)
+    }
+
+    @Test
+    fun attachmentChip_enablesSendEvenWhenTextFieldIsEmpty() {
+        var sentCount = 0
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    contextChips = listOf("report.md"),
+                    onSend = { sentCount++ },
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Send message").performClick()
+        compose.waitForIdle()
+        assertEquals(1, sentCount)
+    }
+
+    @Test
+    fun chatViewModel_addAttachmentMergesPromptAndClearsAfterSend() {
+        val store = ai.duagenai.design.core.data.ChatTranscriptStore()
+        val vm = ai.duagenai.design.feature.chat.ui.ChatViewModel(
+            args = ai.duagenai.design.feature.chat.ui.ChatArgs(
+                chatId = "chat_attachment_test",
+                chatTitle = "Attachment Test",
+            ),
+            transcriptStore = store,
+            strings = ai.duagenai.design.feature.chat.ui.ChatStrings(
+                timeout = "timeout",
+                emptyReply = "empty",
+                interrupted = "interrupted",
+                replyFailed = "failed",
+                defaultConversationTitle = "Chat",
+            ),
+            sessionToken = { null },
+        )
+
+        vm.addAttachment(
+            ai.duagenai.design.feature.chat.ui.ChatAttachment(
+                chipLabel = "notes.md",
+                promptBlock = "[Attached file: notes.md (text/markdown, 18 B)]\n```\n# Release checklist\n```",
+            ),
+        )
+        assertEquals(listOf("notes.md"), vm.uiState.value.contextChips)
+
+        val sent = vm.send("Summarize this file", emptySet())
+        assertTrue(sent)
+        assertTrue(vm.uiState.value.contextChips.isEmpty())
+
+        val recorded = store.threads.value["chat_attachment_test"].orEmpty()
+        assertEquals(1, recorded.size)
+        assertTrue(recorded.first().text.contains("[Attached file: notes.md"))
+        assertTrue(recorded.first().text.contains("# Release checklist"))
+        assertTrue(recorded.first().text.endsWith("Summarize this file"))
+    }
+
+    @Test
+    fun readChatAttachmentFromUri_readsTextFileAndFormatsMetadata() {
+        val tempFile = java.io.File.createTempFile("dua_attach_", ".md", compose.activity.cacheDir)
+        try {
+            tempFile.writeText("Hello from attached markdown")
+            val uri = android.net.Uri.fromFile(tempFile)
+            val attachment = readChatAttachmentFromUri(
+                context = compose.activity,
+                uri = uri,
+                fallbackName = "fallback.md",
+            )
+            requireNotNull(attachment)
+            assertEquals(tempFile.name, attachment.chipLabel)
+            assertTrue(attachment.promptBlock.contains("[Attached file: ${tempFile.name}]"))
+            assertTrue(attachment.promptBlock.contains("Hello from attached markdown"))
+        } finally {
+            tempFile.delete()
+        }
+    }
+}
+

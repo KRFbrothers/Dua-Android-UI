@@ -1,38 +1,38 @@
 package ai.duagenai.design.feature
 
 import androidx.lifecycle.SavedStateHandle
-import ai.duagenai.design.core.ui.DuaFeatures
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
-import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
-import ai.duagenai.design.data.ConversationItem
-import ai.duagenai.design.data.ConversationsDataSource
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.InMemoryAgentsDataSource
-import ai.duagenai.design.data.InMemoryConversationsDataSource
-import ai.duagenai.design.data.InMemorySkillsDataSource
-import ai.duagenai.design.data.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
-import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.feature.agents.AgentsSort
-import ai.duagenai.design.feature.agents.AutomationsNotice
-import ai.duagenai.design.feature.agents.AgentsTab
-import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ArtifactsUiEvent
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
-import ai.duagenai.design.feature.home.HomeFilter
-import ai.duagenai.design.feature.home.HomeViewModel
-import ai.duagenai.design.feature.memory.MemoryUiEvent
-import ai.duagenai.design.feature.memory.MemoryViewModel
-import ai.duagenai.design.screens.ArtifactFilter
-import ai.duagenai.design.screens.ArtifactViewMode
-import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.MemoryCategory
+import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
+import ai.duagenai.design.core.data.InMemorySkillsDataSource
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.feature.agents.ui.AgentsSort
+import ai.duagenai.design.feature.agents.ui.AutomationsNotice
+import ai.duagenai.design.feature.agents.ui.AgentsTab
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiEvent
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.feature.home.ui.HomeFilter
+import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryUiEvent
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactFilter
+import ai.duagenai.design.feature.artifacts.ui.ArtifactViewMode
+import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.memory.ui.MemoryCategory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

@@ -7,8 +7,8 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.data.NotificationItem
-import ai.duagenai.design.data.formatIsoTime
+import ai.duagenai.design.core.model.NotificationItem
+import ai.duagenai.design.core.data.formatIsoTime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll

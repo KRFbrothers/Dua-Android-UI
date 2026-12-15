@@ -2,18 +2,13 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import androidx.compose.ui.graphics.Color
-import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import ai.duagenai.design.data.AgentLook
-import ai.duagenai.design.data.SettingsStore
-import ai.duagenai.design.duaavatar.DuaProfileAvatar
-import ai.duagenai.design.duaavatar.agentShapeKey
-import ai.duagenai.design.duaavatar.LocalProfileLook
-import ai.duagenai.design.duaavatar.Monogram
+import ai.duagenai.design.core.model.AgentLook
+import ai.duagenai.design.core.data.SettingsStore
 import android.graphics.Bitmap
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.semantics
@@ -79,7 +74,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,7 +81,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
@@ -95,9 +88,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign

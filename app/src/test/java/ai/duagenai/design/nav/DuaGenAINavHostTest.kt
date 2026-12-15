@@ -1,6 +1,6 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
@@ -23,10 +23,8 @@ import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -53,72 +51,72 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ai.duagenai.design.BuildConfig
-import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.ArtifactsDataSource
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ArtifactsUiState
-import ai.duagenai.design.data.BaseRemoteRepository
-import ai.duagenai.design.data.HttpClientProvider
-import ai.duagenai.design.data.HttpStatusException
-import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.MemoryDataSource
-import ai.duagenai.design.data.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.MemoryUiState
-import ai.duagenai.design.data.TokenProvider
-import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.WriteResult
-import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.RemoteArtifactsDataSource
-import ai.duagenai.design.data.RemoteChatDataSource
-import ai.duagenai.design.data.RemoteMemoryDataSource
-import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.ConversationItem
-import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.ConversationsDataSource
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.InMemoryConversationsDataSource
-import ai.duagenai.design.data.AgentsDataSource
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.data.ArtifactsDataSource
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ArtifactsUiState
+import ai.duagenai.design.core.data.BaseRemoteRepository
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.data.MemoryDataSource
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState
+import ai.duagenai.design.core.network.TokenProvider
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.RemoteChatDataSource
+import ai.duagenai.design.core.data.RemoteMemoryDataSource
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
+import ai.duagenai.design.core.data.AgentsDataSource
 import kotlinx.coroutines.CompletableDeferred
-import ai.duagenai.design.data.InMemoryAgentsDataSource
-import ai.duagenai.design.data.InMemorySkillsDataSource
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.data.SkillItem
-import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.isOfficialAgentId
-import ai.duagenai.design.data.parseMessages
-import ai.duagenai.design.screens.ArtifactsScreen
-import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.screens.MemoryScreen
-import ai.duagenai.design.screens.MemorySharer
-import ai.duagenai.design.screens.sampleMemories
+import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.data.InMemorySkillsDataSource
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.data.parseMessages
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsScreen
+import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.feature.memory.ui.MemoryScreen
+import ai.duagenai.design.feature.memory.ui.MemorySharer
+import ai.duagenai.design.core.ui.sampleMemories
 import ai.duagenai.design.core.ui.UrlLauncher
-import ai.duagenai.design.screens.linesOf
-import ai.duagenai.design.screens.madeAgentColorKey
-import ai.duagenai.design.screens.madeAgentLine
-import ai.duagenai.design.screens.madeAgentName
-import ai.duagenai.design.screens.madeAgentShapeKey
-import ai.duagenai.design.screens.plusLine
-import ai.duagenai.design.screens.profileAgentRows
-import ai.duagenai.design.duaavatar.AgentSilhouette
-import ai.duagenai.design.duaavatar.AgentSwatch
+import ai.duagenai.design.feature.me.ui.linesOf
+import ai.duagenai.design.feature.me.ui.madeAgentColorKey
+import ai.duagenai.design.feature.me.ui.madeAgentLine
+import ai.duagenai.design.feature.me.ui.madeAgentName
+import ai.duagenai.design.feature.me.ui.madeAgentShapeKey
+import ai.duagenai.design.feature.me.ui.plusLine
+import ai.duagenai.design.feature.me.ui.profileAgentRows
+import ai.duagenai.design.core.ui.AgentSilhouette
+import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.core.ui.UrlOpener
-import ai.duagenai.design.screens.ProfileScreen
-import ai.duagenai.design.screens.SETTINGS_EDIT_PROFILE_LABEL
-import ai.duagenai.design.screens.SETTINGS_SIGN_IN_LABEL
-import ai.duagenai.design.screens.SETTINGS_SIGN_OUT_LABEL
-import ai.duagenai.design.screens.SettingsScreen
-import ai.duagenai.design.screens.demoArtifacts
-import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AI_HERO_SUBTITLE
-import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.HomeScreen
-import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.feature.settings.ui.ProfileScreen
+import ai.duagenai.design.feature.settings.ui.SETTINGS_EDIT_PROFILE_LABEL
+import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_IN_LABEL
+import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_OUT_LABEL
+import ai.duagenai.design.feature.settings.ui.SettingsScreen
+import ai.duagenai.design.core.ui.demoArtifacts
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.DUA_AI_HERO_SUBTITLE
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.feature.home.ui.HomeScreen
+import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch as coroutineLaunch
@@ -134,7 +132,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.common.circle
 
 /* ============================================================================
  *  The chat route, driven through the REAL navigation graph.
@@ -786,7 +784,7 @@ class DuaGenAINavHostTest {
         // Mute / Pin now persist in the process-wide DataStore: a test that
         // toggles a built-in agent must not leak it into the next one.
         runBlocking {
-            val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
+            val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
             BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) }
         }
         TokenStore.token = null
@@ -1698,7 +1696,7 @@ class DuaGenAINavHostTest {
         val unread = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.screens.HomeBottomNav(
+                ai.duagenai.design.feature.home.ui.HomeBottomNav(
                     selected = HomeTab.Chats,
                     onSelect = {},
                     hasUnreadSpace = unread.value,
@@ -2052,7 +2050,7 @@ class DuaGenAINavHostTest {
     fun theDockShowsFourTabs() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.screens.HomeBottomNav(
+                ai.duagenai.design.feature.home.ui.HomeBottomNav(
                     selected = HomeTab.Chats,
                     onSelect = {},
                 )
@@ -5477,17 +5475,17 @@ class DuaGenAINavHostTest {
         val beta = madeAgentIdOf("Beta")
         val gamma = madeAgentIdOf("Gamma")
         assertEquals(3, setOf(alpha, beta, gamma).size)
-        assertTrue(listOf(alpha, beta, gamma).all { ai.duagenai.design.screens.isUserMadeAgent(it) })
+        assertTrue(listOf(alpha, beta, gamma).all { ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent(it) })
 
         // Each agent's own data: a transcript line and its flags.
         val transcripts = androidx.lifecycle.ViewModelProvider(compose.activity)[
-            ai.duagenai.design.data.ChatTranscriptStore::class.java,
+            ai.duagenai.design.core.data.ChatTranscriptStore::class.java,
         ]
         compose.runOnUiThread {
-            transcripts.append(beta, ai.duagenai.design.screens.SavedMessage(ai.duagenai.design.screens.SavedMessage.USER, "beta-only", "now"))
-            transcripts.append(gamma, ai.duagenai.design.screens.SavedMessage(ai.duagenai.design.screens.SavedMessage.USER, "gamma-only", "now"))
+            transcripts.append(beta, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "beta-only", "now"))
+            transcripts.append(gamma, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "gamma-only", "now"))
         }
-        val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
+        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
         runBlocking {
             settings.setAgentMuted(beta, true)
             settings.setAgentPinned(beta, true)
@@ -5555,27 +5553,27 @@ class DuaGenAINavHostTest {
     @Test
     fun madeAgentIdsAreStableAndLegacyLinesMigrate() {
         val legacy = "Old One\nOld Two\tStar\tPink\nOld Three"
-        val migrated = ai.duagenai.design.screens.withMadeAgentIds(legacy)
+        val migrated = ai.duagenai.design.feature.me.ui.withMadeAgentIds(legacy)
         val lines = linesOf(migrated)
         assertEquals(
             listOf("made_agent_0", "made_agent_1", "made_agent_2"),
-            lines.mapIndexed { i, l -> ai.duagenai.design.screens.madeAgentId(l, i) },
+            lines.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) },
         )
         assertEquals(listOf("Old One", "Old Two", "Old Three"), lines.map { madeAgentName(it) })
         assertEquals(AgentSilhouette.Star, AgentSilhouette.fromKey(madeAgentShapeKey(lines[1])))
         // Idempotent.
-        assertEquals(migrated, ai.duagenai.design.screens.withMadeAgentIds(migrated))
+        assertEquals(migrated, ai.duagenai.design.feature.me.ui.withMadeAgentIds(migrated))
         // Deleting the middle keeps the third agent's id.
-        val after = linesOf(ai.duagenai.design.screens.withoutMadeAgent(legacy, "made_agent_1"))
+        val after = linesOf(ai.duagenai.design.feature.me.ui.withoutMadeAgent(legacy, "made_agent_1"))
         assertEquals(
             listOf("made_agent_0", "made_agent_2"),
-            after.mapIndexed { i, l -> ai.duagenai.design.screens.madeAgentId(l, i) },
+            after.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) },
         )
         // New lines get a fresh id that can never look like a legacy index.
         val fresh = madeAgentLine("New", AgentSilhouette.Star.name, AgentSwatch.Pink.name)
-        val id = ai.duagenai.design.screens.madeAgentId(fresh, 0)
+        val id = ai.duagenai.design.feature.me.ui.madeAgentId(fresh, 0)
         assertTrue(id.startsWith("made_agent_u"))
-        assertTrue(id != ai.duagenai.design.screens.madeAgentId(madeAgentLine("New", "", ""), 0))
+        assertTrue(id != ai.duagenai.design.feature.me.ui.madeAgentId(madeAgentLine("New", "", ""), 0))
     }
 
     /** An agent name with & ? / + survives the route encoding into its profile title. */
@@ -5600,7 +5598,7 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun muteAndPinStayPerAgentAndSurviveHostRecreation() {
-        val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
+        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
         runBlocking { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
         val restorer = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
         restorer.setContent {
@@ -5650,7 +5648,7 @@ class DuaGenAINavHostTest {
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun theProfilePhotoSaveReplaceAndClearUpdateVersionAndPath() {
         val context = compose.activity.applicationContext
-        val settings = ai.duagenai.design.data.SettingsStore(context)
+        val settings = ai.duagenai.design.core.data.SettingsStore(context)
         runBlocking {
             settings.clearProfilePhoto()
             val v0 = settings.profilePhotoVersion.first()
@@ -5662,7 +5660,7 @@ class DuaGenAINavHostTest {
             val v1 = settings.profilePhotoVersion.first()
             assertTrue(v1 > v0)
             assertEquals(p1, settings.profilePhotoPath.first())
-            val shown = ai.duagenai.design.data.SettingsStore.decodeSampledFile(p1)
+            val shown = ai.duagenai.design.core.data.SettingsStore.decodeSampledFile(p1)
             assertTrue("decoded=${shown?.width}x${shown?.height} file=${java.io.File(p1).length()}", shown != null && maxOf(shown.width, shown.height) <= 512)
 
             // Replace (gallery path): a NEW file, a higher version, the old file gone.
@@ -5674,7 +5672,7 @@ class DuaGenAINavHostTest {
             assertTrue(v2 > v1)
             assertEquals(p2, settings.profilePhotoPath.first())
             assertFalse(java.io.File(p1).exists())
-            val replaced = ai.duagenai.design.data.SettingsStore.decodeSampledFile(p2!!)
+            val replaced = ai.duagenai.design.core.data.SettingsStore.decodeSampledFile(p2!!)
             assertTrue(replaced != null && maxOf(replaced.width, replaced.height) <= 1024)
 
             // An unreadable uri saves nothing.
@@ -5688,9 +5686,9 @@ class DuaGenAINavHostTest {
             assertTrue(settings.profilePhotoVersion.first() > v2)
         }
         // The sample size keeps the longest side at or above the target.
-        assertEquals(1, ai.duagenai.design.data.SettingsStore.sampleSizeFor(500, 300, 512))
-        assertEquals(2, ai.duagenai.design.data.SettingsStore.sampleSizeFor(1500, 800, 512))
-        assertEquals(8, ai.duagenai.design.data.SettingsStore.sampleSizeFor(4096, 3072, 512))
+        assertEquals(1, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(500, 300, 512))
+        assertEquals(2, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(1500, 800, 512))
+        assertEquals(8, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(4096, 3072, 512))
     }
 
     /**
@@ -5731,7 +5729,7 @@ class DuaGenAINavHostTest {
     fun theOverviewHasNoRawAgentPlaceholders() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.screens.DuaAgentOverviewScreen()
+                ai.duagenai.design.feature.agentprofile.ui.DuaAgentOverviewScreen()
             }
         }
         compose.waitForIdle()
@@ -5745,7 +5743,7 @@ class DuaGenAINavHostTest {
     @Test
     fun theSessionPersistenceSavesAndClearsTheToken() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.data.SessionPersistence.get(context)
+        val persistence = ai.duagenai.design.core.auth.SessionPersistence.get(context)
         runBlocking {
             persistence.write("tok-saved")
             assertEquals("tok-saved", persistence.read())
@@ -5754,7 +5752,7 @@ class DuaGenAINavHostTest {
         }
         // noBackupFilesDir is `<data>/no_backup`, which Auto Backup never includes.
         assertEquals(context.noBackupFilesDir.name, persistence.file.parentFile?.name)
-        assertEquals(ai.duagenai.design.data.SessionPersistence.FILE_NAME, persistence.file.name)
+        assertEquals(ai.duagenai.design.core.auth.SessionPersistence.FILE_NAME, persistence.file.name)
         assertTrue("the session file must exist after a write", persistence.file.exists())
     }
 
@@ -5762,7 +5760,7 @@ class DuaGenAINavHostTest {
     @Test
     fun persistToRestoresTheSavedTokenAndSignOutClearsIt() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.data.SessionPersistence.get(context)
+        val persistence = ai.duagenai.design.core.auth.SessionPersistence.get(context)
         runBlocking { persistence.write("tok-restored") }
         TokenStore.token = null
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)

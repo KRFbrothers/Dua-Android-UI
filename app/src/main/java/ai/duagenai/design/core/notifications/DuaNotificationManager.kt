@@ -1,14 +1,14 @@
 package ai.duagenai.design.core.notifications
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.SettingsRepository
-import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.core.data.SettingsRepository
+import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.MainActivity
-import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.NotificationSetting
-import ai.duagenai.design.screens.defaultNotificationState
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.defaultNotificationState
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel

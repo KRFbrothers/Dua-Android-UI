@@ -6,44 +6,43 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.core.ui.SidebarDrawer
-import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.ArtifactItem
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ChatTranscriptStore
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.RemoteAgentsDataSource
-import ai.duagenai.design.data.RemoteArtifactsDataSource
-import ai.duagenai.design.data.RemoteConversationsDataSource
-import ai.duagenai.design.data.RemoteMemoryDataSource
-import ai.duagenai.design.data.RemoteSkillsDataSource
-import ai.duagenai.design.data.SettingsStore
-import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.RemoteAgentsDataSource
+import ai.duagenai.design.core.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.RemoteConversationsDataSource
+import ai.duagenai.design.core.data.RemoteMemoryDataSource
+import ai.duagenai.design.core.data.RemoteSkillsDataSource
+import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.code.navigation.codeEntries
-import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.avatar.navigation.avatarEntries
 import ai.duagenai.design.feature.make.navigation.makeEntries
-import ai.duagenai.design.feature.memory.MemoryViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
 import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
-import ai.duagenai.design.feature.settings.SettingsUiEvent
-import ai.duagenai.design.feature.settings.SettingsViewModel
-import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DEFAULT_CHANNEL_STATE
-import ai.duagenai.design.screens.DEFAULT_CONNECTOR_STATE
-import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.HomeBottomNav
-import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.duaavatar.LocalProfileLook
-import ai.duagenai.design.screens.LocalFailedChatIds
-import ai.duagenai.design.screens.ThemeMode
-import ai.duagenai.design.screens.demoArtifacts
-import ai.duagenai.design.screens.sampleMemories
+import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.settings.ui.DEFAULT_CHANNEL_STATE
+import ai.duagenai.design.feature.settings.ui.DEFAULT_CONNECTOR_STATE
+import ai.duagenai.design.feature.home.ui.HomeBottomNav
+import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.core.ui.LocalProfileLook
+import ai.duagenai.design.core.common.LocalFailedChatIds
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.ui.demoArtifacts
+import ai.duagenai.design.core.ui.sampleMemories
 import android.widget.Toast
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -88,6 +87,24 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
+import ai.duagenai.design.feature.tasks.navigation.tasksEntries
+import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
+import ai.duagenai.design.feature.search.navigation.searchEntries
+import ai.duagenai.design.feature.skills.navigation.skillsEntries
+import ai.duagenai.design.feature.create.navigation.createEntries
+import ai.duagenai.design.feature.me.navigation.meEntries
+import ai.duagenai.design.feature.me.navigation.profileListEntries
+import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
+import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
+import ai.duagenai.design.feature.login.navigation.loginEntries
+import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
+import ai.duagenai.design.feature.memory.navigation.memoryEntries
+import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
+import ai.duagenai.design.feature.agents.navigation.agentsEntries
+import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
+import ai.duagenai.design.feature.home.navigation.homeEntries
+import ai.duagenai.design.feature.voice.navigation.voiceEntries
+import ai.duagenai.design.feature.chat.navigation.chatEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -350,23 +367,61 @@ fun DuaGenAINavHost(
                             }
                         },
                         entryProvider = entryProvider {
-                            mainTabEntries(
+                            homeEntries(
                                 navigator = navigator,
-                                scope = scope,
                                 openDrawer = { scope.launch { drawerState.open() } },
                                 openSignIn = openSignIn,
-                                tabDock = tabDock,
                                 onSelectTab = selectTab,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
-                                memoryViewModel = memoryViewModel,
                                 artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
+                            )
+                            agentsEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                openSignIn = openSignIn,
+                                tabDock = tabDock,
+                                agentsViewModel = agentsViewModel,
                                 agentsRepository = agentsRepository,
-                                artifactsRepository = artifactsRepository,
                                 conversationsRepository = conversationsRepository,
-                                accountDataSource = accountDataSource,
+                            )
+                            artifactsEntries(
+                                navigator = navigator,
+                                tabDock = tabDock,
+                                memoryViewModel = memoryViewModel,
+                                artifactsViewModel = artifactsViewModel,
+                            )
+                            memoryEntries(
+                                navigator = navigator,
+                                tabDock = tabDock,
+                                memoryViewModel = memoryViewModel,
+                            )
+                            meEntries(
+                                navigator = navigator,
+                                tabDock = tabDock,
+                                agentsViewModel = agentsViewModel,
+                                settingsViewModel = settingsViewModel,
+                            )
+                            createEntries(
+                                navigator = navigator,
+                                artifactsRepository = artifactsRepository,
+                            )
+                            searchEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                homeViewModel = homeViewModel,
+                                agentsViewModel = agentsViewModel,
+                                artifactsViewModel = artifactsViewModel,
+                                conversationsRepository = conversationsRepository,
                                 transcriptStore = transcriptStore,
+                            )
+                            scheduleEntries(
+                                navigator = navigator,
+                                agentsViewModel = agentsViewModel,
+                            )
+                            tasksEntries(
+                                navigator = navigator,
                             )
                             agentEntries(
                                 navigator = navigator,
@@ -383,18 +438,71 @@ fun DuaGenAINavHost(
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
                             )
-                            settingsEntries(
+                            chatEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                enabledSkillsState = enabledSkillsState,
+                                mcpEnabledState = mcpEnabledState,
+                                transcriptStore = transcriptStore,
+                                homeViewModel = homeViewModel,
+                                agentsViewModel = agentsViewModel,
+                                settingsViewModel = settingsViewModel,
+                                conversationsRepository = conversationsRepository,
+                                skillsRepository = skillsRepository,
+                            )
+                            voiceEntries(
+                                navigator = navigator,
+                                settingsViewModel = settingsViewModel,
+                            )
+                            agentProfileEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                agentTeamDefaultTitle = agentTeamDefaultTitle,
+                                transcriptStore = transcriptStore,
+                                homeViewModel = homeViewModel,
+                                agentsViewModel = agentsViewModel,
+                                artifactsViewModel = artifactsViewModel,
+                                settingsViewModel = settingsViewModel,
+                                agentsRepository = agentsRepository,
+                                conversationsRepository = conversationsRepository,
+                            )
+                            agentCatalogEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                agentsViewModel = agentsViewModel,
+                                agentsRepository = agentsRepository,
+                                conversationsRepository = conversationsRepository,
+                            )
+                            skillsEntries(
+                                navigator = navigator,
+                                skillsRepository = skillsRepository,
+                            )
+                            settingsScreenEntries(
                                 navigator = navigator,
                                 agentsViewModel = agentsViewModel,
                                 settingsViewModel = settingsViewModel,
                                 accountDataSource = accountDataSource,
-                                skillsRepository = skillsRepository,
                                 nameSyncFailedText = nameSyncFailedText,
+                                connectorState = connectorState,
+                                languageIdState = languageIdState,
+                            )
+                            loginEntries(
+                                navigator = navigator,
+                            )
+                            settingsSectionsEntries(
+                                navigator = navigator,
+                                agentsViewModel = agentsViewModel,
+                                settingsViewModel = settingsViewModel,
+                                skillsRepository = skillsRepository,
                                 connectorState = connectorState,
                                 recentConnectorsState = recentConnectorsState,
                                 channelState = channelState,
                                 languageIdState = languageIdState,
                                 enabledSkillsState = enabledSkillsState,
+                            )
+                            profileListEntries(
+                                navigator = navigator,
+                                agentsViewModel = agentsViewModel,
                             )
                             codeEntries(
                                 navigator = navigator,
@@ -409,6 +517,10 @@ fun DuaGenAINavHost(
                             notificationsEntries(
                                 accountDataSource = accountDataSource,
                                 navigator = navigator,
+                            )
+                            avatarEntries(
+                                navigator = navigator,
+                                settingsViewModel = settingsViewModel,
                             )
                         },
                     )

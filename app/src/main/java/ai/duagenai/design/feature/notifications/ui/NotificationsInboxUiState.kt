@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.notifications.ui
 
-import ai.duagenai.design.data.NotificationItem
+import ai.duagenai.design.core.model.NotificationItem
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

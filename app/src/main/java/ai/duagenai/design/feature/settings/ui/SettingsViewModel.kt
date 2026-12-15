@@ -1,0 +1,385 @@
+package ai.duagenai.design.feature.settings.ui
+
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.core.auth.GoogleSignIn
+import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.SettingsRepository
+import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ThemeMode
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Settings, Profile, Appearance, Notifications and Storage business logic.
+ *
+ * [bind] attaches the current [SettingsRepository] and account source so a
+ * test override or a Preview-built store is what this ViewModel talks to, not
+ * a stale instance.
+ */
+class SettingsViewModel(
+    initialSettings: SettingsRepository? = null,
+    initialAccount: RemoteAccountDataSource? = null,
+    initialClearSession: (suspend () -> Unit)? = null,
+    initialIsSignedIn: (() -> Boolean)? = null,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(SettingsUiState())
+    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<SettingsUiEvent>(Channel.BUFFERED)
+    val events: Flow<SettingsUiEvent> = _events.receiveAsFlow()
+
+    private var settings: SettingsRepository? = null
+    private var account: RemoteAccountDataSource? = null
+    private var clearSession: (suspend () -> Unit)? = null
+    private var isSignedIn: () -> Boolean = { TokenStore.isSignedIn }
+    private var collectJob: Job? = null
+    private var sessionJob: Job? = null
+
+    init {
+        if (initialSettings != null || initialAccount != null ||
+            initialClearSession != null || initialIsSignedIn != null
+        ) {
+            bind(
+                settings = initialSettings,
+                account = initialAccount,
+                clearSession = initialClearSession,
+                isSignedIn = initialIsSignedIn,
+            )
+        }
+    }
+
+    fun bind(
+        settings: SettingsRepository? = this.settings,
+        account: RemoteAccountDataSource? = this.account,
+        clearSession: (suspend () -> Unit)? = this.clearSession,
+        isSignedIn: (() -> Boolean)? = null,
+    ) {
+        if (isSignedIn != null) this.isSignedIn = isSignedIn
+        if (clearSession != null) this.clearSession = clearSession
+        if (account != null) this.account = account
+        if (sessionJob == null) {
+            sessionJob = viewModelScope.launch {
+                TokenStore.session.collect { token ->
+                    _uiState.update { it.copy(signedIn = token != null) }
+                    if (token != null) hydrateRemoteProfile()
+                }
+            }
+        }
+        if (settings != null && settings !== this.settings) {
+            this.settings = settings
+            startCollecting(settings)
+        }
+    }
+
+    private fun startCollecting(store: SettingsRepository) {
+        collectJob?.cancel()
+        collectJob = viewModelScope.launch {
+            launch { store.themeMode.collect { v -> _uiState.update { it.copy(themeMode = v) } } }
+            launch { store.storageUsedGb.collect { v -> _uiState.update { it.copy(storageUsedGb = v) } } }
+            launch { store.storageTotalGb.collect { v -> _uiState.update { it.copy(storageTotalGb = v) } } }
+            launch { store.notifications.collect { v -> _uiState.update { it.copy(notifications = v) } } }
+            launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
+            launch { store.profileLook.collect { v -> _uiState.update { it.copy(profileLook = v) } } }
+            launch { store.replyLanguage.collect { v -> _uiState.update { it.copy(replyLanguage = v) } } }
+            launch { store.profilePhotoVersion.collect { v -> _uiState.update { it.copy(profilePhotoVersion = v) } } }
+            launch { store.profileName.collect { v -> _uiState.update { it.copy(profileName = v) } } }
+            launch { store.profileAbout.collect { v -> _uiState.update { it.copy(profileAbout = v) } } }
+            launch { store.profileUsername.collect { v -> _uiState.update { it.copy(profileUsername = v) } } }
+            launch { store.profilePhone.collect { v -> _uiState.update { it.copy(profilePhone = v) } } }
+            launch { store.profileLinks.collect { v -> _uiState.update { it.copy(profileLinks = v) } } }
+            launch { store.profileLocation.collect { v -> _uiState.update { it.copy(profileLocation = v) } } }
+            launch { store.profileGender.collect { v -> _uiState.update { it.copy(profileGender = v) } } }
+            launch { store.profileTags.collect { v -> _uiState.update { it.copy(profileTags = v) } } }
+            launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
+            launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
+            launch { refreshGooglePhoto(store) }
+        }
+    }
+
+    /**
+     * Google sync: when the profile photo came from the Google account, fetch the picture again on
+     * each app start while signed in, so a changed Google photo shows up here. Any failure keeps the
+     * photo already saved. Choosing a photo or look in Profile stops the sync (the store forgets the URL).
+     */
+    private suspend fun refreshGooglePhoto(store: SettingsRepository) {
+        try {
+            val url = store.googlePhotoUrl.first() ?: return
+            if (!isSignedIn()) return
+            val bitmap = GoogleSignIn.downloadPhoto(url) ?: return
+            store.saveProfilePhoto(bitmap)
+            store.setGooglePhotoUrl(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // keep the saved photo
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) = launchWrite { it.setThemeMode(mode) }
+
+    fun setNotification(setting: NotificationSetting, enabled: Boolean) =
+        launchWrite { it.setNotification(setting, enabled) }
+
+    fun clearCache() = launchWrite { it.setStorageUsedGb(SettingsStore.CLEARED_STORAGE_USED_GB) }
+
+    fun setProfileName(value: String, nameSyncFailedMessage: String) {
+        viewModelScope.launch {
+            val store = settings ?: return@launch
+            try {
+                store.setProfileName(value)
+                if (isSignedIn() && value.isNotBlank()) {
+                    try {
+                        (account ?: RemoteAccountDataSource()).saveDisplayName(value)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        _events.send(SettingsUiEvent.ShowMessage(nameSyncFailedMessage))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _events.send(SettingsUiEvent.ShowMessage(e.message ?: nameSyncFailedMessage))
+            }
+        }
+    }
+
+    internal suspend fun hydrateRemoteProfile() {
+        val store = settings ?: return
+        try {
+            val remote = (account ?: RemoteAccountDataSource()).fetchSessionSnapshot().user ?: return
+            if (remote.displayName.isNotBlank()) store.setProfileName(remote.displayName)
+            if (remote.about.isNotBlank()) store.setProfileAbout(remote.about)
+            if (remote.username.isNotBlank()) store.setProfileUsername(remote.username)
+            if (remote.phoneNumber.isNotBlank()) store.setProfilePhone(remote.phoneNumber)
+            if (remote.links.isNotBlank()) store.setProfileLinks(remote.links)
+            if (remote.location.isNotBlank()) store.setProfileLocation(remote.location)
+            if (remote.gender.isNotBlank()) store.setProfileGender(remote.gender)
+            if (remote.tags.isNotEmpty()) store.setProfileTags(remote.tags.joinToString(", "))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
+    fun setProfileAbout(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileAbout(value) },
+        remoteWrite = { it.updateProfile(about = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileUsername(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileUsername(value) },
+        remoteWrite = { it.updateProfile(username = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfilePhone(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfilePhone(value) },
+        remoteWrite = { it.savePhoneNumber(value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileLinks(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileLinks(value) },
+        remoteWrite = { it.updateProfile(links = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileLocation(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileLocation(value) },
+        remoteWrite = { it.updateProfile(location = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileGender(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileGender(value) },
+        remoteWrite = { it.updateProfile(gender = value) },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    fun setProfileTags(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+        localWrite = { it.setProfileTags(value) },
+        remoteWrite = { source ->
+            val tags = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(8)
+            source.updateProfile(tags = tags)
+        },
+        syncFailedMessage = syncFailedMessage,
+    )
+
+    private fun launchProfileFieldSync(
+        localWrite: suspend (SettingsRepository) -> Unit,
+        remoteWrite: suspend (RemoteAccountDataSource) -> Unit,
+        syncFailedMessage: String,
+    ) {
+        val store = settings ?: return
+        viewModelScope.launch {
+            try {
+                localWrite(store)
+                if (isSignedIn()) {
+                    try {
+                        remoteWrite(account ?: RemoteAccountDataSource())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val msg = (e as? ai.duagenai.design.core.network.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+                            ?: syncFailedMessage
+                        if (msg.isNotEmpty()) _events.send(SettingsUiEvent.ShowMessage(msg))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = e.message?.takeIf { it.isNotBlank() } ?: return@launch
+                _events.send(SettingsUiEvent.ShowMessage(msg))
+            }
+        }
+    }
+
+    fun saveProfilePhoto(bitmap: Bitmap) = launchWrite { it.saveProfilePhoto(bitmap) }
+
+    suspend fun saveProfilePhotoFromUri(uri: Uri): Boolean {
+        val store = settings ?: return false
+        return try {
+            store.saveProfilePhotoFromUri(uri) != null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun clearProfilePhoto() = launchWrite { it.clearProfilePhoto() }
+
+    fun saveProfileLook(look: String) = launchWrite { it.setProfileLook(look) }
+
+    fun setReplyLanguage(language: String?) = launchWrite { it.setReplyLanguage(language) }
+
+    fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
+    fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }
+    fun forgetAgent(agentId: String) = launchWrite { it.forgetAgent(agentId) }
+
+    /**
+     * Confirm-and-sign-out: the server is called first, the token is cleared
+     * even if that call fails, then [SettingsUiEvent.SignedOut] is emitted so
+     * the host can send the user Home. [CancellationException] is always re-thrown.
+     */
+    fun signOut() {
+        viewModelScope.launch {
+            try {
+                try {
+                    (account ?: RemoteAccountDataSource()).logout()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Token is still cleared — same contract as SettingsScreen.
+                }
+                clearSession?.invoke()
+                _events.send(SettingsUiEvent.SignedOut)
+            } catch (e: CancellationException) {
+                throw e
+            }
+        }
+    }
+
+    /** Resets onboarding so MainActivity replays the first-run tour. */
+    fun replayOnboarding() = launchWrite { it.clearOnboardingDone() }
+
+    /**
+     * Permanently deletes the signed-in account (`DELETE /api/account/delete`).
+     * Clears session and emits [SettingsUiEvent.AccountDeleted] on success.
+     */
+    fun deleteAccount(failedMessage: String) {
+        viewModelScope.launch {
+            try {
+                (account ?: RemoteAccountDataSource()).deleteAccount()
+                clearSession?.invoke()
+                _events.send(SettingsUiEvent.AccountDeleted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = e.message?.takeIf { it.isNotBlank() } ?: failedMessage
+                _events.send(SettingsUiEvent.ShowMessage(msg))
+            }
+        }
+    }
+
+    /**
+     * Password reset. [onResult] receives the success or failure message so the
+     * existing SignInDialog can show it in place. [CancellationException] is
+     * always re-thrown (the previous dialog path swallowed it).
+     */
+    fun resetPassword(email: String, onResult: (String?) -> Unit, sentMessage: String, failedMessage: String) {
+        viewModelScope.launch {
+            try {
+                (account ?: RemoteAccountDataSource()).resetPassword(email)
+                onResult(sentMessage)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onResult(e.message?.takeIf { it.isNotBlank() } ?: failedMessage)
+            }
+        }
+    }
+
+    private fun launchWrite(block: suspend (SettingsRepository) -> Unit) {
+        val store = settings ?: return
+        viewModelScope.launch {
+            try {
+                block(store)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val message = e.message?.takeIf { it.isNotBlank() } ?: return@launch
+                _events.send(SettingsUiEvent.ShowMessage(message))
+            }
+        }
+    }
+
+    companion object {
+        val SETTINGS_KEY = object : CreationExtras.Key<SettingsRepository> {}
+        val ACCOUNT_KEY = object : CreationExtras.Key<RemoteAccountDataSource> {}
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { create(this) }
+        }
+
+        fun create(extras: CreationExtras): SettingsViewModel {
+            val app = extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
+            val container = (app as? DuaGenAIApplication)?.containerOrNull
+            val settings = extras[SETTINGS_KEY] ?: container?.settingsStore
+            val account = extras[ACCOUNT_KEY] ?: container?.accountDataSource
+            val ctx = app?.applicationContext
+            return SettingsViewModel(
+                initialSettings = settings,
+                initialAccount = account,
+                initialClearSession = if (ctx != null) {
+                    { TokenStore.clearEncryptedToken(ctx) }
+                } else {
+                    null
+                },
+                initialIsSignedIn = { TokenStore.isSignedIn },
+            )
+        }
+    }
+}

@@ -304,16 +304,16 @@ claim("1", "feature/settings/ Kotlin file count matches AGENTS.md", () =>
   ),
 );
 
-claim("1", "TabViewModelSupport.kt exists under feature/", () =>
-  present("app/src/main/java/ai/duagenai/design/feature/TabViewModelSupport.kt"),
+claim("1", "TabViewModelSupport.kt exists under core/common/", () =>
+  present("app/src/main/java/ai/duagenai/design/core/common/TabViewModelSupport.kt"),
 );
 
 claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiState with collectAsStateWithLifecycle", () => {
   const files = [
-    "app/src/main/java/ai/duagenai/design/feature/home/HomeRoute.kt",
-    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsRoute.kt",
-    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryRoute.kt",
-    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/home/ui/HomeRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsRoute.kt",
   ];
   const missing = files.filter((f) => !read(f).includes("collectAsStateWithLifecycle()"));
   return {
@@ -324,7 +324,12 @@ claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiSta
 });
 
 claim("1", "the HOME, AGENTS, MEMORY and ARTIFACTS destinations render their Route composables", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt");
+  // Tab entries moved from feature/home/navigation/HomeEntries.kt into feature/<name>/navigation/.
+  const featRoot = "app/src/main/java/ai/duagenai/design/feature";
+  const navFiles = readdirSync(join(ROOT, featRoot), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(ROOT, featRoot, e.name, "navigation")))
+    .flatMap((e) => readdirSync(join(ROOT, featRoot, e.name, "navigation")).map((f) => read(featRoot + "/" + e.name + "/navigation/" + f)));
+  const src = navFiles.join("\n");
   const ok = src.includes("HomeRoute(") && src.includes("AgentsRoute(") && src.includes("MemoryRoute(") && src.includes("ArtifactsRoute(");
   return { ok, expected: "MainTabEntries delegates the four tabs to *Route", actual: ok ? "present" : "missing" };
 });
@@ -340,10 +345,10 @@ claim("1", "AppContainer registers the four tab ViewModels", () => {
 
 claim("1", "tab ViewModels bind the current repository instead of holding a stale one", () => {
   const files = [
-    "app/src/main/java/ai/duagenai/design/feature/home/HomeViewModel.kt",
-    "app/src/main/java/ai/duagenai/design/feature/agents/AgentsViewModel.kt",
-    "app/src/main/java/ai/duagenai/design/feature/memory/MemoryViewModel.kt",
-    "app/src/main/java/ai/duagenai/design/feature/artifacts/ArtifactsViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/home/ui/HomeViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsViewModel.kt",
   ];
   const missing = files.filter((f) => !read(f).includes("fun bind"));
   return {
@@ -355,7 +360,7 @@ claim("1", "tab ViewModels bind the current repository instead of holding a stal
 
 claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and StorageRoute collect uiState with collectAsStateWithLifecycle", () => {
   const files = [
-    "app/src/main/java/ai/duagenai/design/feature/settings/SettingsRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsRoute.kt",
   ];
   const src = read(files[0]);
   const ok = src.includes("fun SettingsRoute(") &&
@@ -372,7 +377,11 @@ claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and
 });
 
 claim("1", "the SETTINGS, PROFILE, APPEARANCE, NOTIFICATIONS and STORAGE destinations render their Route composables", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/SettingsEntries.kt");
+  // The settings entries moved from feature/settings/navigation/SettingsScreenEntries.kt into feature/settings/navigation/.
+  const navDir = "app/src/main/java/ai/duagenai/design/feature/settings/navigation";
+  const src = [
+    ...(existsSync(join(ROOT, navDir)) ? readdirSync(join(ROOT, navDir)).map((f) => read(navDir + "/" + f)) : []),
+  ].join("\n");
   const ok = src.includes("SettingsRoute(") && src.includes("ProfileRoute(") &&
     src.includes("AppearanceRoute(") && src.includes("NotificationsRoute(") &&
     src.includes("StorageRoute(");
@@ -384,7 +393,7 @@ claim("1", "AppContainer registers SettingsViewModel", () =>
 );
 
 claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-backed event flow", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/feature/settings/SettingsViewModel.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsViewModel.kt");
   const ok = src.includes("class SettingsViewModel(") &&
     src.includes("StateFlow<SettingsUiState>") &&
     src.includes("Channel<SettingsUiEvent>(Channel.BUFFERED)") &&
@@ -395,7 +404,7 @@ claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-b
 
 
 claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed event flow", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ChatViewModel.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatViewModel.kt");
   const ok = src.includes("class ChatViewModel(") &&
     src.includes("StateFlow<ChatUiState>") &&
     src.includes("Channel<ChatUiEvent>(Channel.BUFFERED)") &&
@@ -404,11 +413,11 @@ claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed ev
 });
 
 claim("1", "ChatRoute collects uiState with collectAsStateWithLifecycle", () =>
-  has("app/src/main/java/ai/duagenai/design/feature/chat/ChatRoute.kt", "collectAsStateWithLifecycle()"),
+  has("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatRoute.kt", "collectAsStateWithLifecycle()"),
 );
 
 claim("1", "the CHAT destination renders ChatRoute", () =>
-  has("app/src/main/java/ai/duagenai/design/nav/AgentEntries.kt", "ChatRoute("),
+  has("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt", "ChatRoute("),
 );
 
 claim("1", "AndroidManifest.xml registers DuaGenAIApplication", () =>
@@ -742,7 +751,7 @@ claim("6.17", "DuaAgentSkills is removed and 0 hardcoded skill ids remain in app
 });
 
 claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to Dua AI", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/data/BaseRemoteRepository.kt") + read("app/src/main/java/ai/duagenai/design/core/data/ConversationsRepository.kt");
   const ok =
     src.includes('OFFICIAL_AGENT_ID = "dua-ai"') &&
     !src.includes("LEGACY_OFFICIAL_AGENT_ID") &&
@@ -756,13 +765,13 @@ claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy
 
 claim("6.17", "BaseRemoteRepository blocks delete via isOfficialAgentId", () =>
   has(
-    "app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt",
+    "app/src/main/java/ai/duagenai/design/core/data/AgentsRepository.kt",
     "if (isOfficialAgentId(id))",
   ),
 );
 
 claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/data/BaseRemoteRepository.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/data/BaseRemoteRepository.kt") + read("app/src/main/java/ai/duagenai/design/core/data/SkillsRepository.kt");
   const hasSeed = src.includes("isStarter = true") || src.includes("Starter skills cannot be deleted.");
   return {
     ok: !hasSeed,
@@ -772,7 +781,7 @@ claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () =>
 });
 
 claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const agents = read("AGENTS.md");
   const ok =
     src.includes("fun DuaAiHeroCard(") &&
@@ -868,16 +877,16 @@ claim("6.9", "no unapproved top-level folders under ai/duagenai/design/", () => 
 // ---------------------------------------------------------------------------
 
 claim("7", "ChatTranscriptStore.kt cites sse.mjs", () =>
-  has("app/src/main/java/ai/duagenai/design/data/ChatTranscriptStore.kt", "sse.mjs"),
+  has("app/src/main/java/ai/duagenai/design/core/data/ChatTranscriptStore.kt", "sse.mjs"),
 );
 claim("7", "ChatTranscriptStoreTest.kt cites sse.mjs", () =>
-  has("app/src/test/java/ai/duagenai/design/screens/ChatTranscriptStoreTest.kt", "sse.mjs"),
+  has("app/src/test/java/ai/duagenai/design/core/data/ChatTranscriptStoreTest.kt", "sse.mjs"),
 );
 claim("7", "X-Dua-Native: 1 is sent from JsonHttpClient", () =>
-  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
+  has("app/src/main/java/ai/duagenai/design/core/network/JsonHttpClient.kt", '"X-Dua-Native", "1"'),
 );
 claim("7", "instanceFollowRedirects is false on authenticated requests", () =>
-  has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", "instanceFollowRedirects = false"),
+  has("app/src/main/java/ai/duagenai/design/core/network/JsonHttpClient.kt", "instanceFollowRedirects = false"),
 );
 
 // ---------------------------------------------------------------------------
@@ -887,7 +896,7 @@ claim("7", "instanceFollowRedirects is false on authenticated requests", () =>
 // Fixed: the Apps Script secret and its client are gone. The check is kept and
 // inverted rather than deleted, so a reintroduction fails here.
 claim("9", "ApiConfig no longer declares sheetSecretKey", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/data/ApiConfig.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/network/ApiConfig.kt");
   const there = src.includes("sheetSecretKey") || src.includes("SHEET_WEB_APP_URL");
   return {
     ok: !there,
@@ -906,7 +915,7 @@ claim("9", "allowBackup is disabled in AndroidManifest.xml", () =>
   has("app/src/main/AndroidManifest.xml", 'android:allowBackup="false"'),
 );
 claim("9", "SessionStore stores the token in noBackupFilesDir", () =>
-  has("app/src/main/java/ai/duagenai/design/data/SessionStore.kt", "noBackupFilesDir"),
+  has("app/src/main/java/ai/duagenai/design/core/auth/SessionStore.kt", "noBackupFilesDir"),
 );
 claim("9", "the oversized test class line count matches AGENTS.md", () => {
   const claimed = claimedNumber(/One (\d+)-line test class in `nav\/`/);
@@ -952,8 +961,9 @@ claim("9", "RECORD_AUDIO is declared in the manifest", () =>
   has("app/src/main/AndroidManifest.xml", "android.permission.RECORD_AUDIO"),
 );
 claim("9", "RECORD_AUDIO is requested at runtime from Kotlin", () => {
-  const hook = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
-  const screen = read("app/src/main/java/ai/duagenai/design/screens/ChatScreen.kt");
+  const hook = read("app/src/main/java/ai/duagenai/design/core/ui/NotificationPermission.kt");
+  // VoiceLiveScreen moved out of ChatScreen.kt into feature/voice/ui/VoiceLiveScreen.kt.
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/voice/ui/VoiceLiveScreen.kt");
   const ok =
     hook.includes("Manifest.permission.RECORD_AUDIO") &&
     hook.includes("ActivityResultContracts.RequestPermission()") &&
@@ -961,7 +971,7 @@ claim("9", "RECORD_AUDIO is requested at runtime from Kotlin", () => {
     screen.includes("RequestAudioPermissionOnOpen(");
   return {
     ok,
-    expected: "NotificationPermission.kt requests RECORD_AUDIO and ChatScreen.kt wires VoiceLiveScreen",
+    expected: "NotificationPermission.kt requests RECORD_AUDIO and VoiceLiveScreen.kt wires the mic permission",
     actual: ok ? "present" : "missing",
   };
 });
@@ -973,7 +983,7 @@ claim("9", "POST_NOTIFICATIONS is declared in the manifest", () =>
   has("app/src/main/AndroidManifest.xml", "android.permission.POST_NOTIFICATIONS"),
 );
 claim("9", "POST_NOTIFICATIONS is requested at runtime from Kotlin", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/screens/NotificationPermission.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/core/ui/NotificationPermission.kt");
   const ok =
     src.includes("Manifest.permission.POST_NOTIFICATIONS") &&
     src.includes("Build.VERSION_CODES.TIRAMISU") &&
@@ -1001,11 +1011,11 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // ---------------------------------------------------------------------------
 
 claim("6.19", "the dock is four tabs and chat Explore more opens the agent catalog", () => {
-  const home = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
-  const chat = read("app/src/main/java/ai/duagenai/design/nav/AgentEntries.kt");
+  const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = read("AGENTS.md");
   const ok = tabs.join(",") === "Dua,Chats,Managed,Space"
     && chat.includes("onOpenAgentCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) }")
@@ -1018,13 +1028,13 @@ claim("6.19", "the dock is four tabs and chat Explore more opens the agent catal
 });
 
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
-  const features = read("app/src/main/java/ai/duagenai/design/core/ui/DuaFeatures.kt");
+  const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
   const setAll = setAllStart >= 0 ? features.slice(setAllStart) : "";
   const bodyEnd = setAll.indexOf("\n    }");
   const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
   const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
-  const viewer = read("app/src/main/java/ai/duagenai/design/screens/ArtifactsScreen.kt");
+  const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
   const agents = read("AGENTS.md");
   const ok = features.includes("var websiteTile: Boolean = true")
     && body.includes("demoCreateTiles = shown")

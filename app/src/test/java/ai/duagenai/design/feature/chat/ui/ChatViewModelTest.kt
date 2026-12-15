@@ -1,0 +1,1625 @@
+package ai.duagenai.design.feature.chat.ui
+
+import ai.duagenai.design.core.data.AgentSuggestion
+import ai.duagenai.design.core.data.AgentActionResult
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
+import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
+import ai.duagenai.design.core.data.ChatDataSource
+import ai.duagenai.design.core.data.ChatFilePayload
+import ai.duagenai.design.core.data.ChatReplyException
+import ai.duagenai.design.core.data.ChatProgressEvent
+import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.DuaTasksClient
+import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.PendingAgentApproval
+import ai.duagenai.design.core.data.SpaceSaveSink
+import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.SavedMessage
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * [ChatViewModel], the chat thread's logic moved out of `ChatScreen` (Phase 2).
+ *
+ * Pure ViewModel tests: fake [ChatDataSource]s, a real [ChatTranscriptStore],
+ * and a [StandardTestDispatcher] for both Main and IO, so every coroutine runs
+ * on virtual time. `kotlinx-coroutines-test` comes onto the unit-test
+ * classpath through `androidx.compose.ui:ui-test-junit4`; no dependency added.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class ChatViewModelTest {
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private val strings = ChatStrings(
+        timeout = "timeout sentence",
+        emptyReply = "empty sentence",
+        interrupted = "interrupted sentence",
+        replyFailed = "failed sentence",
+        defaultConversationTitle = "New chat",
+        memoryChip = "Memory",
+        recallChip = "Recall",
+        memorySaved = "saved sentence",
+        memorySaveFailed = "save failed sentence",
+        voiceNoteBusy = "voice note busy sentence",
+        signInRequired = "sign in sentence",
+    )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    /** Owns every ViewModel a test makes, so [tearDown] can cancel their scopes. */
+    private val viewModelStore = ViewModelStore()
+    private var created = 0
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        Dispatchers.resetMain()
+    }
+
+    /** A reply source that answers from [reply] and counts every request. */
+    private class FakeSource(private val reply: suspend (call: Int) -> String) : ChatDataSource {
+        var calls = 0
+        var cancelled = 0
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+        ): String {
+            calls++
+            try {
+                return reply(calls)
+            } catch (e: CancellationException) {
+                cancelled++
+                throw e
+            }
+        }
+    }
+
+    private fun viewModel(
+        store: ChatTranscriptStore = ChatTranscriptStore(),
+        source: ChatDataSource? = null,
+        chatId: String = "chat_1",
+        initialMessage: String? = null,
+        saveMemory: suspend (String) -> Unit = { error("saveMemory not expected") },
+        fetchConnectors: suspend () -> List<String> = { error("connectors not expected") },
+        tasks: DuaTasksClient? = null,
+        sessionToken: () -> String? = { null },
+    ): ChatViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = chatId, chatTitle = "Planner", initialMessage = initialMessage),
+                    transcriptStore = store,
+                    strings = strings,
+                    chatDataSource = source,
+                    ioDispatcher = dispatcher,
+                    sessionToken = sessionToken,
+                    fetchRemoteSkills = { error("signed out: never fetched") },
+                    saveMemory = saveMemory,
+                    fetchConnectors = fetchConnectors,
+                    tasksDataSource = tasks ?: ai.duagenai.design.core.data.RemoteTasksDataSource(),
+                )
+            }
+        }
+        return ViewModelProvider(viewModelStore, factory)["vm-${created++}", ChatViewModel::class.java]
+    }
+
+    /** A task client that records create, start and cancel and never calls the network. */
+    private class FakeTasks(
+        private val steps: List<String> = listOf("Research", "Check", "Write"),
+    ) : DuaTasksClient {
+        val calls = mutableListOf<String>()
+        var saved: DuaTask? = null
+
+        override suspend fun fetchAll(): List<DuaTask> = listOfNotNull(saved)
+
+        override suspend fun fetchOne(taskId: String): DuaTask {
+            calls += "get:$taskId"
+            return saved?.takeIf { it.id == taskId } ?: error("missing $taskId")
+        }
+
+        override suspend fun create(prompt: String, requestId: String): DuaTask {
+            calls += "create"
+            return DuaTask(
+                id = "task-1",
+                title = "Trip plan",
+                state = DuaTaskState.Queued,
+                createdAtMs = 5L,
+                prompt = prompt,
+                steps = steps,
+            ).also { saved = it }
+        }
+
+        override suspend fun start(taskId: String): DuaTask {
+            calls += "start:$taskId"
+            return saved!!.copy(state = DuaTaskState.Running).also { saved = it }
+        }
+
+        override suspend fun cancel(taskId: String): DuaTask {
+            calls += "cancel:$taskId"
+            return saved!!.copy(state = DuaTaskState.Stopped).also { saved = it }
+        }
+    }
+
+    private fun planViewModel(
+        tasks: FakeTasks,
+        store: ChatTranscriptStore = ChatTranscriptStore(),
+    ): ChatViewModel = viewModel(
+        store = store,
+        chatId = AGENT_CHAT_ID,
+        tasks = tasks,
+        sessionToken = { "token" },
+    )
+
+    @Test
+    fun `sending appends the user message and the assistant reply`() = runTest(dispatcher) {
+        val source = FakeSource { "Here is the plan." }
+        val store = ChatTranscriptStore()
+        val vm = viewModel(store = store, source = source)
+
+        assertTrue(vm.send("  Plan my week  ", emptySet()))
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals(listOf("Plan my week"), vm.uiState.value.messages.map { it.text })
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(listOf(SavedMessage.USER, SavedMessage.AGENT), state.messages.map { it.who })
+        assertEquals(listOf("Plan my week", "Here is the plan."), state.messages.map { it.text })
+        assertFalse(state.isStreaming)
+        assertNull(state.errorMessage)
+        assertEquals(1, source.calls)
+        // The store stays the single writer of the transcript.
+        assertEquals(state.messages, store.threads.value["chat_1"])
+    }
+
+    @Test
+    fun `blank text or a pending reply sends nothing`() = runTest(dispatcher) {
+        val source = FakeSource { awaitCancellation() }
+        val vm = viewModel(source = source)
+
+        assertFalse(vm.send("   ", emptySet()))
+        assertTrue(vm.send("first", emptySet()))
+        runCurrent()
+        assertFalse(vm.send("second", emptySet()))
+        runCurrent()
+
+        assertEquals(1, source.calls)
+        assertEquals(listOf("first"), vm.uiState.value.messages.map { it.text })
+        vm.onStop()
+    }
+
+    @Test
+    fun `stop cancels the live stream without a second request`() = runTest(dispatcher) {
+        val source = FakeSource { awaitCancellation() }
+        val vm = viewModel(source = source)
+
+        vm.send("Cancel this one", emptySet())
+        runCurrent()
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals(1, source.calls)
+
+        vm.onStop()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isStreaming)
+        assertEquals(1, source.cancelled)
+        assertEquals("exactly one request, never re-posted", 1, source.calls)
+        assertEquals(listOf("Cancel this one"), state.messages.map { it.text })
+        assertNull(state.errorMessage)
+        assertNull(state.failedPrompt)
+    }
+
+    @Test
+    fun `stop after a signed-out send leaves only the user message and no canned reply`() = runTest(dispatcher) {
+        val vm = viewModel(source = null)
+
+        vm.send("Cancel this one", emptySet())
+        advanceTimeBy(1)
+        vm.onStop()
+        advanceTimeBy(5_000)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Cancel this one"), vm.uiState.value.messages.map { it.text })
+        assertFalse(vm.uiState.value.isStreaming)
+    }
+
+    @Test
+    fun `signed out the send shows the sign-in message instead of an agent reply`() = runTest(dispatcher) {
+        val store = ChatTranscriptStore()
+        val vm = viewModel(store = store, source = null)
+
+        vm.send("Book the venue", emptySet())
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(listOf("Book the venue"), state.messages.map { it.text })
+        assertEquals("sign in sentence", state.errorMessage)
+        assertNull("nothing to retry while signed out", state.failedPrompt)
+        assertFalse(state.isStreaming)
+        // Not saved as an agent message: the stored thread holds only the user's message.
+        assertEquals(listOf("Book the venue"), store.threads.value["chat_1"]?.map { it.text })
+        assertTrue(store.threads.value["chat_1"].orEmpty().none { it.who == SavedMessage.AGENT })
+        assertTrue(state.messages.none { it.text == AGENT_REPLY })
+    }
+
+    @Test
+    fun `a failed reply sets failedPrompt and retry recovers without a duplicate bubble`() = runTest(dispatcher) {
+        val source = FakeSource { call ->
+            if (call == 1) throw ApiError(status = 502, retryable = true, userMessage = "Bad gateway")
+            "Recovered answer"
+        }
+        val vm = viewModel(source = source)
+
+        vm.send("hello", emptySet())
+        advanceUntilIdle()
+
+        var state = vm.uiState.value
+        assertEquals("Bad gateway", state.errorMessage)
+        assertEquals("hello", state.failedPrompt)
+        assertTrue(state.showError)
+        assertEquals(listOf("hello"), state.messages.map { it.text })
+
+        vm.retryLastFailed(emptySet())
+        advanceUntilIdle()
+
+        state = vm.uiState.value
+        assertNull(state.errorMessage)
+        assertNull(state.failedPrompt)
+        assertFalse(state.showError)
+        assertEquals(listOf("hello", "Recovered answer"), state.messages.map { it.text })
+        assertEquals(2, source.calls)
+    }
+
+    @Test
+    fun `a non retryable or timed out failure picks the right sentence`() = runTest(dispatcher) {
+        val rejected = viewModel(source = FakeSource { throw ApiError(401, false, "Sign in again.") })
+        rejected.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("Sign in again.", rejected.uiState.value.errorMessage)
+        assertNull("a 4xx offers no Retry", rejected.uiState.value.failedPrompt)
+
+        val timedOut = viewModel(source = FakeSource { throw ApiError(null, true, "t", timedOut = true) })
+        timedOut.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(strings.timeout, timedOut.uiState.value.errorMessage)
+        assertEquals("hi", timedOut.uiState.value.failedPrompt)
+
+        val broken = viewModel(source = FakeSource { throw IllegalStateException("trace token=abc") })
+        broken.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("a raw exception is never shown", strings.replyFailed, broken.uiState.value.errorMessage)
+    }
+
+    /** Records the `agentMode` each send passes to the full streaming overload. */
+    private class ModeRecordingSource(
+        private val fail: Boolean = false,
+        private val suggestion: AgentSuggestion? = null,
+        private val memoryFact: String? = null,
+        private val spaceSaves: List<SpaceSavedEvent> = emptyList(),
+    ) : ChatDataSource {
+        val actions = mutableListOf<List<String>>()
+        val modes = mutableListOf<String?>()
+        val thinkingLevels = mutableListOf<String?>()
+        val replyLanguages = mutableListOf<String?>()
+        val sentFiles = mutableListOf<List<ChatFilePayload>>()
+        val viaApiSends = mutableListOf<Boolean>()
+        val chatIds = mutableListOf<String>()
+        val conversationIds = mutableListOf<String?>()
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+        ): String = "ok"
+
+        override suspend fun streamMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+            conversationId: String?,
+            onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+            onProgress: (ChatProgressEvent) -> Unit,
+            onApproval: (PendingAgentApproval) -> Unit,
+            agentMode: String?,
+            files: List<ChatFilePayload>,
+            onSuggestion: (AgentSuggestion) -> Unit,
+            viaApi: Boolean,
+            contextActions: List<String>,
+            onMemoryFact: (String) -> Unit,
+            onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            thinkingLevel: String?,
+            replyLanguage: String?,
+        ): String {
+            chatIds += chatId
+            conversationIds += conversationId
+            modes += agentMode
+            thinkingLevels += thinkingLevel
+            replyLanguages += replyLanguage
+            sentFiles += listOf(files)
+            viaApiSends += viaApi
+            actions += contextActions
+            if (fail) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+            onChunk(null, null, "ok")
+            suggestion?.let(onSuggestion)
+            memoryFact?.let(onMemoryFact)
+            // What RemoteChatDataSource does for a space_*_saved event of this reply.
+            val sink = kotlin.coroutines.coroutineContext[SpaceSaveSink]
+            spaceSaves.forEach { sink?.onSaved?.invoke(it) }
+            onAgentDone(null, null)
+            return "ok"
+        }
+    }
+
+    @Test
+    fun `Space saves in a Dua AI reply show once as chips and replace the same Save to Memory card`() = runTest(dispatcher) {
+        val artifact = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Trip plan", "document")
+        val memory = SpaceSavedEvent(SpaceSavedEvent.Target.Memory, "mem_1", "Likes chai", "memory")
+        val source = ModeRecordingSource(memoryFact = "Likes chai", spaceSaves = listOf(artifact, memory, artifact))
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("yaad rakh: mujhe chai pasand hai, aur plan save kar", emptySet())
+        advanceUntilIdle()
+        assertEquals("one chip per saved id", listOf(artifact, memory), vm.uiState.value.spaceSaves)
+        assertTrue("the memory is already saved, so no second Save card", vm.uiState.value.pendingMemoryFacts.isEmpty())
+    }
+
+    @Test
+    fun `Space save chips are Dua AI only`() = runTest(dispatcher) {
+        val saved = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Plan", "document")
+        val vm = viewModel(source = ModeRecordingSource(spaceSaves = listOf(saved)), chatId = "chat_1")
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.spaceSaves.isEmpty())
+    }
+
+    /** Streams thought summaries around one answer chunk, held at [gate] before the answer. */
+    private class ThinkingSource(
+        private val gate: kotlinx.coroutines.CompletableDeferred<Unit>,
+        private val thoughtAgentId: String? = null,
+    ) : ChatDataSource {
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+        ): String = "ok"
+
+        override suspend fun streamMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+            conversationId: String?,
+            onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+            onProgress: (ChatProgressEvent) -> Unit,
+            onApproval: (PendingAgentApproval) -> Unit,
+            agentMode: String?,
+            files: List<ChatFilePayload>,
+            onSuggestion: (AgentSuggestion) -> Unit,
+            viaApi: Boolean,
+            contextActions: List<String>,
+            onMemoryFact: (String) -> Unit,
+            onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            thinkingLevel: String?,
+            replyLanguage: String?,
+        ): String {
+            onThinking(thoughtAgentId, null, "Pehle plan.")
+            gate.await()
+            onChunk(null, null, "Jawab")
+            onThinking(thoughtAgentId, null, " Phir check.")
+            onAgentDone(null, null)
+            return "Jawab"
+        }
+    }
+
+    @Test
+    fun `Dua AI thoughts show live, then move onto the reply bubble`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val vm = viewModel(source = ThinkingSource(gate), chatId = AGENT_CHAT_ID)
+
+        vm.send("plan my trip", emptySet())
+        runCurrent()
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals("Pehle plan.", vm.uiState.value.liveThinking)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals("", state.liveThinking)
+        assertEquals("Jawab", state.messages.last().text)
+        assertEquals("Pehle plan. Phir check.", state.messages.last().thinking)
+    }
+
+    @Test
+    fun `thoughts are dropped outside Dua AI's own reply and cleared by Stop`() = runTest(dispatcher) {
+        val otherAgent = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit), "a1"), chatId = AGENT_CHAT_ID)
+        otherAgent.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("", otherAgent.uiState.value.messages.last().thinking)
+
+        val normalThread = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit)))
+        normalThread.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals("", normalThread.uiState.value.messages.last().thinking)
+
+        val stopped = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred()), chatId = AGENT_CHAT_ID)
+        stopped.send("hi", emptySet())
+        runCurrent()
+        assertEquals("Pehle plan.", stopped.uiState.value.liveThinking)
+        stopped.onStop()
+        advanceUntilIdle()
+        assertEquals("", stopped.uiState.value.liveThinking)
+    }
+
+    /**
+     * A new Dua thread from Dua home (`dua-<uuid>`) is a Dua AI chat: it goes
+     * to the engine route and is saved in its OWN conversation, never in the
+     * owner's oldest Dua AI one.
+     */
+    @Test
+    fun `a new Dua thread from home talks to Dua AI in its own conversation`() = runTest(dispatcher) {
+        val oldDuaAi = "11111111-1111-4111-8111-111111111111"
+        val newUuid = "22222222-2222-4222-8222-222222222222"
+        val conversations = InMemoryConversationsDataSource(
+            listOf(ConversationItem(id = oldDuaAi, title = "Older Dua AI chat", agentId = OFFICIAL_AGENT_ID)),
+        )
+        val source = ModeRecordingSource()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "dua-$newUuid", chatTitle = "Dua", isDuaAiConversation = true),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    chatDataSource = source,
+                    conversationsSource = conversations,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "signed-in" },
+                    fetchRemoteSkills = { emptyList() },
+                    saveMemory = { error("saveMemory not expected") },
+                    fetchConnectors = { error("connectors not expected") },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isOfficialAgent)
+        assertEquals(listOf(AGENT_CHAT_ID), source.chatIds)
+        assertEquals(listOf<String?>(newUuid), source.conversationIds)
+        val rows = conversations.fetch(null as String?)
+        assertEquals(OFFICIAL_AGENT_ID, rows.first { it.id == "dua-$newUuid" }.agentId)
+        assertEquals(2, rows.size)
+    }
+
+    @Test
+    fun `a Dua AI send carries the selected mode as agentMode`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        vm.selectMode(ChatModes.INSTANT)
+        vm.send("quick one", emptySet())
+        advanceUntilIdle()
+        vm.selectMode(ChatModes.AGENTIC)
+        vm.send("plan my trip", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf("auto", "instant", "agentic"), source.modes)
+        assertEquals(listOf(null, null, null), source.thinkingLevels)
+    }
+
+    @Test
+    fun `the at picker finds the token at the cursor and swaps it for the agent tag`() {
+        assertEquals(6 to "", mentionQueryAt("hello @", 7))
+        assertEquals(0 to "Co", mentionQueryAt("@Co", 3))
+        assertEquals(4 to "wr", mentionQueryAt("hi, @wr rest", 7))
+        assertNull(mentionQueryAt("mail me at a@b", 14))
+        assertNull(mentionQueryAt("no token here", 13))
+        assertNull(mentionQueryAt("@Writer done", 12))
+        assertEquals("CodeHelper", agentMentionTag("Code Helper", "id1"))
+        assertEquals("id1", agentMentionTag("✨", "id1"))
+        assertEquals("hello @CodeHelper " to 18, applyAgentMention("hello @Co", 9, "CodeHelper"))
+        assertEquals("@CodeHelper  tail" to 12, applyAgentMention("@Co tail", 3, "CodeHelper"))
+        assertNull(applyAgentMention("plain", 5, "CodeHelper"))
+    }
+
+    @Test
+    fun `a Dua AI send carries replyLanguage only after the user picks a listed one`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.replyLanguage)
+
+        vm.selectReplyLanguage("Hindi")
+        vm.send("batao", emptySet())
+        advanceUntilIdle()
+        vm.selectReplyLanguage("Klingon")
+        assertEquals("Hindi", vm.uiState.value.replyLanguage)
+        vm.selectReplyLanguage(null)
+        vm.send("auto again", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, "Hindi", null), source.replyLanguages)
+    }
+
+    @Test
+    fun `a Dua AI send carries thinkingLevel only after the user picks one`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.selectedThinkingLevel)
+
+        vm.selectThinkingLevel("high")
+        vm.send("deep one", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("medium")
+        vm.send("balanced", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("low")
+        vm.send("quick", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel(null)
+        vm.send("server decides", emptySet())
+        advanceUntilIdle()
+        vm.selectThinkingLevel("nope")
+        assertNull(vm.uiState.value.selectedThinkingLevel)
+        vm.send("still default", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, "high", "medium", "low", null, null), source.thinkingLevels)
+        assertEquals("high", ChatThinkingLevels.HIGH)
+        assertEquals("medium", ChatThinkingLevels.MEDIUM)
+        assertEquals("low", ChatThinkingLevels.LOW)
+    }
+
+    @Test
+    fun `a Dua AI turn that mentions another agent goes via the API without agentMode`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.selectThinkingLevel("high")
+        vm.send("@Writer ek blog likho", emptySet())
+        advanceUntilIdle()
+        vm.send("@DuaAI tum hi batao", emptySet())
+        advanceUntilIdle()
+        vm.send("mail me at a@b.com", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(true, false, false), source.viaApiSends)
+        assertEquals(listOf(null, "auto", "auto"), source.modes)
+        assertEquals(listOf(null, "high", "high"), source.thinkingLevels)
+    }
+
+    @Test
+    fun `a normal thread never routes a mention via the Dua AI switch`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = "chat_1")
+        vm.send("@Writer hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf(false), source.viaApiSends)
+    }
+
+    @Test
+    fun `Dua AI's agent suggestion shows after the reply and clears on the next send`() = runTest(dispatcher) {
+        val writer = AgentSuggestion("writer", "Writer", "Blog fits")
+        val source = ModeRecordingSource(suggestion = writer)
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("ek blog likho", emptySet())
+        advanceUntilIdle()
+        assertEquals(writer, vm.uiState.value.agentSuggestion)
+
+        val plain = ModeRecordingSource(suggestion = writer)
+        val other = viewModel(source = plain, chatId = "chat_1")
+        other.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull("only a Dua AI thread shows a suggestion", other.uiState.value.agentSuggestion)
+    }
+
+    @Test
+    fun `a suggestion fills an at mention plus the question`() {
+        val writer = AgentSuggestion("code-helper", "Code Helper")
+        assertEquals("@CodeHelper review this", agentMentionDraft(writer, "  review this "))
+        assertEquals("@CodeHelper", agentMentionDraft(writer, ""))
+        assertEquals("@x-1", agentMentionDraft(AgentSuggestion("x-1", "✨"), "q").substringBefore(" "))
+        assertTrue(mentionsOtherAgent("(@Writer) please"))
+        assertFalse(mentionsOtherAgent("@dua-ai hi"))
+        assertFalse(mentionsOtherAgent("no mention here"))
+    }
+
+    @Test
+    fun `Memory and Recall chips go out as contextActions on a Dua AI turn and on its Retry`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(fail = true)
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.addContextChip("Recall")
+        vm.addContextChip("Memory")
+
+        assertTrue(vm.send("mera birthday 5 March hai", emptySet()))
+        advanceUntilIdle()
+        assertTrue("chips clear on send", vm.uiState.value.contextChips.isEmpty())
+        vm.retryLastFailed(emptySet())
+        advanceUntilIdle()
+        vm.send("ab normal sawaal", emptySet())
+        advanceUntilIdle()
+
+        val both = listOf(CONTEXT_ACTION_REMEMBER, CONTEXT_ACTION_RECALL)
+        assertEquals(listOf(both, both, emptyList()), source.actions)
+    }
+
+    @Test
+    fun `an at mention turn and a normal thread never send contextActions`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.addContextChip("Memory")
+        vm.send("@Writer yaad rakhna", emptySet())
+        advanceUntilIdle()
+        val other = viewModel(source = source, chatId = "chat_1")
+        other.addContextChip("Recall")
+        other.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf(emptyList<String>(), emptyList()), source.actions)
+    }
+
+    @Test
+    fun `a proposed memory fact waits for Save and Not now drops it`() = runTest(dispatcher) {
+        val saved = mutableListOf<String>()
+        val source = ModeRecordingSource(memoryFact = "Birthday is 5 March")
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID, saveMemory = { saved += it })
+        val events = mutableListOf<ChatUiEvent>()
+        val collector = launch { vm.events.collect { events += it } }
+
+        vm.send("mera birthday 5 March hai", emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf("Birthday is 5 March"), vm.uiState.value.pendingMemoryFacts)
+        assertTrue("nothing saved before Save", saved.isEmpty())
+
+        vm.saveMemoryFact("Birthday is 5 March")
+        advanceUntilIdle()
+        assertEquals(listOf("Birthday is 5 March"), saved)
+        assertTrue(vm.uiState.value.pendingMemoryFacts.isEmpty())
+        assertEquals(ChatUiEvent.ShowSnackbar("saved sentence"), events.last())
+
+        vm.send("ek aur baat", emptySet())
+        advanceUntilIdle()
+        vm.dismissMemoryFact("Birthday is 5 March")
+        assertTrue(vm.uiState.value.pendingMemoryFacts.isEmpty())
+        assertEquals(1, saved.size)
+        collector.cancel()
+    }
+
+    @Test
+    fun `a failed memory save keeps the card and says so`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(memoryFact = "Likes chai")
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID, saveMemory = { throw IllegalStateException("down") })
+        val events = mutableListOf<ChatUiEvent>()
+        val collector = launch { vm.events.collect { events += it } }
+        vm.send("mujhe chai pasand hai", emptySet())
+        advanceUntilIdle()
+        vm.saveMemoryFact("Likes chai")
+        advanceUntilIdle()
+        assertEquals(listOf("Likes chai"), vm.uiState.value.pendingMemoryFacts)
+        assertTrue(vm.uiState.value.savingMemoryFacts.isEmpty())
+        assertEquals(ChatUiEvent.ShowSnackbar("save failed sentence"), events.last())
+        collector.cancel()
+    }
+
+    @Test
+    fun `the MCP sheet loads connector names once and keeps them`() = runTest(dispatcher) {
+        var calls = 0
+        val vm = viewModel(fetchConnectors = { calls++; listOf("docs") })
+        assertEquals(null, vm.uiState.value.connectors)
+        vm.loadConnectors()
+        advanceUntilIdle()
+        vm.loadConnectors()
+        advanceUntilIdle()
+        assertEquals(listOf("docs"), vm.uiState.value.connectors)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `a failed connectors load leaves the list unset so the sheet shows none configured`() = runTest(dispatcher) {
+        val vm = viewModel(fetchConnectors = { throw IllegalStateException("down") })
+        vm.loadConnectors()
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.connectors)
+    }
+
+    @Test
+    fun `a memory fact becomes a global fact memory row`() {
+        val item = memoryItemFromFact("  Likes chai  ")
+        assertTrue(item.id.matches(Regex("^mem_[0-9a-f]{20}$")))
+        assertEquals("Likes chai", item.title)
+        assertEquals("fact", item.category)
+        assertEquals("global", item.scope)
+    }
+
+    @Test
+    fun `an attached photo goes out as file bytes and Retry resends it`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(fail = true)
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        val photo = ChatFilePayload("cat.jpg", "image/jpeg", "AAAA", 3)
+        vm.addAttachment(ChatAttachment("cat.jpg", "[Attached photo: cat.jpg]", file = photo))
+        vm.addAttachment(ChatAttachment("notes.txt", "[Attached file: notes.txt]\n```\nhi\n```"))
+
+        assertTrue(vm.send("what is this?", emptySet()))
+        advanceUntilIdle()
+        vm.retryLastFailed(emptySet())
+        advanceUntilIdle()
+
+        // The text file stays inside the prompt; only the photo travels as bytes, on the send and the Retry.
+        assertEquals(listOf(listOf(photo), listOf(photo)), source.sentFiles)
+    }
+
+    @Test
+    fun `a normal thread never sends agentMode`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = "chat_1")
+        vm.selectMode(ChatModes.AGENTIC)
+        vm.selectThinkingLevel("high")
+        vm.send("hello", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf<String?>(null), source.modes)
+        assertEquals(listOf<String?>(null), source.thinkingLevels)
+    }
+
+    @Test
+    fun `mode and context chip updates change the ui state`() = runTest(dispatcher) {
+        val vm = viewModel(source = FakeSource { "ok" })
+        assertEquals(ChatModes.AUTO, vm.uiState.value.selectedMode)
+
+        vm.selectMode(ChatModes.AGENTIC)
+        assertEquals(ChatModes.AGENTIC, vm.uiState.value.selectedMode)
+        vm.selectMode("Turbo")
+        assertEquals("an unknown mode is ignored", ChatModes.AGENTIC, vm.uiState.value.selectedMode)
+
+        vm.addContextChip("Memory")
+        vm.addContextChip("Memory")
+        vm.addContextChip("Recall")
+        assertEquals(listOf("Memory", "Recall"), vm.uiState.value.contextChips)
+        vm.removeContextChip("Memory")
+        assertEquals(listOf("Recall"), vm.uiState.value.contextChips)
+
+        // Sending a turn consumes the chips, as the composer always did.
+        vm.send("use my notes", emptySet())
+        assertEquals(emptyList<String>(), vm.uiState.value.contextChips)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `an initial message is sent exactly once`() = runTest(dispatcher) {
+        val source = FakeSource { "Welcome" }
+        val vm = viewModel(source = source, initialMessage = " hello ")
+
+        vm.start(emptySet())
+        vm.start(emptySet())
+        advanceUntilIdle()
+
+        assertEquals(1, source.calls)
+        assertEquals(listOf("hello", "Welcome"), vm.uiState.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `a cleared transcript reaches the open thread`() = runTest(dispatcher) {
+        val store = ChatTranscriptStore()
+        val vm = viewModel(store = store, source = FakeSource { "reply" })
+        vm.start(emptySet())
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.messages.size)
+
+        store.clear("chat_1")
+        advanceUntilIdle()
+        assertEquals(emptyList<SavedMessage>(), vm.uiState.value.messages)
+    }
+
+    @Test
+    fun `a snackbar event is delivered once`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.showSnackbar("Coming soon")
+        assertEquals(ChatUiEvent.ShowSnackbar("Coming soon"), vm.events.first())
+    }
+
+    @Test
+    fun `progress events update progressStatus without losing concrete steps to wait keepalive`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+            ): String {
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                onProgress(ChatProgressEvent("plan", "Planning…"))
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                gate.await()
+                onChunk(null, null, "Done!")
+                onAgentDone(null, null)
+                return "Done!"
+            }
+        }
+        val vm = viewModel(source = source)
+        vm.send("run task", emptySet())
+        runCurrent()
+
+        assertTrue(vm.uiState.value.isStreaming)
+        assertEquals("Planning…", vm.uiState.value.progressStatus)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isStreaming)
+        assertNull(vm.uiState.value.progressStatus)
+        assertEquals(listOf("run task", "Done!"), vm.uiState.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `Dua AI tool-loop steps join the Thought card once per step id and move onto the reply`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+            ): String {
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                onProgress(ChatProgressEvent("plan", "Planning…"))
+                onProgress(ChatProgressEvent("search", "Searching the web…"))
+                onProgress(ChatProgressEvent("wait", "Still working…"))
+                onProgress(ChatProgressEvent("search", "Searching the web", "done"))
+                onThinking(null, null, "Compare karte hain.")
+                gate.await()
+                onChunk(null, null, "Done!")
+                onAgentDone(null, null)
+                return "Done!"
+            }
+        }
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.send("compare", emptySet())
+        runCurrent()
+
+        assertEquals(
+            listOf("plan", "search"),
+            vm.uiState.value.liveSteps.map { it.step },
+        )
+        assertEquals(
+            "- Planning…\n- Searching the web\n\nCompare karte hain.",
+            vm.uiState.value.liveCardText,
+        )
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.liveSteps.isEmpty())
+        assertEquals(
+            "- Planning…\n- Searching the web\n\nCompare karte hain.",
+            vm.uiState.value.messages.last().thinking,
+        )
+    }
+
+    @Test
+    fun `approval events render inline and reviewApproval transitions to server outcome`() = runTest(dispatcher) {
+        var submitted: Pair<String, Boolean>? = null
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+            ): String {
+                onApproval(
+                    PendingAgentApproval(
+                        id = "act_1234567890abcdef",
+                        tool = "propose_changes",
+                        title = "Edit README.md",
+                        details = listOf("repo: KRFbrothers/Dua-Android-UI"),
+                    ),
+                )
+                return ""
+            }
+
+            override suspend fun submitAgentAction(
+                approvalId: String,
+                approve: Boolean,
+            ): AgentActionResult {
+                submitted = approvalId to approve
+                return AgentActionResult(status = "done", text = "Applied update to README.md", tool = "propose_changes")
+            }
+        }
+        val vm = viewModel(source = source)
+        vm.send("update readme", emptySet())
+        advanceUntilIdle()
+
+        val card = vm.uiState.value.pendingApprovals.single()
+        assertEquals("Edit README.md", card.title)
+        assertNull(card.resolutionStatus)
+
+        vm.reviewApproval(card.id, approve = true)
+        advanceUntilIdle()
+
+        assertEquals("act_1234567890abcdef" to true, submitted)
+        val settled = vm.uiState.value.pendingApprovals.single()
+        assertFalse(settled.submitting)
+        assertEquals("done", settled.resolutionStatus)
+        assertEquals("Applied update to README.md", settled.resolutionText)
+    }
+
+    @Test
+    fun `sendVoiceNote returns false and emits busy snackbar instead of dropping while streaming`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<String>()
+        val source = FakeSource { gate.await() }
+        val vm = viewModel(source = source)
+        assertTrue(vm.send("hold", emptySet()))
+        runCurrent()
+        assertTrue(vm.uiState.value.isStreaming)
+
+        val accepted = vm.sendVoiceNote(
+            localPath = "/tmp/v.m4a",
+            fileName = "v.m4a",
+            bytes = byteArrayOf(1, 2, 3),
+            skills = emptySet(),
+            transcribeFailedMsg = "transcribe failed",
+        )
+        assertFalse(accepted)
+        assertEquals(ChatUiEvent.ShowSnackbar("voice note busy sentence"), vm.events.first())
+
+        gate.complete("done")
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `togglePinMessage pins and unpins server message and updates pinnedMessages`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111111"
+        val store = ChatTranscriptStore()
+        val msg = SavedMessage(
+            who = SavedMessage.AGENT,
+            text = "Key decision",
+            time = "Now",
+            serverId = "22222222-2222-4222-8222-222222222222",
+        )
+        store.append("conv-$convId", msg)
+        val convSource = InMemoryConversationsDataSource()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-pin-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.togglePinMessage(msg, "pin failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf("22222222-2222-4222-8222-222222222222"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+        assertTrue(vm.uiState.value.messages.single().pinned)
+
+        vm.togglePinMessage(vm.uiState.value.messages.single(), "pin failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.pinnedMessages.isEmpty())
+        assertFalse(vm.uiState.value.messages.single().pinned)
+    }
+
+    @Test
+    fun `deleteMessage removes server message from store and pinned list`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111112"
+        val msgId = "22222222-2222-4222-8222-222222222223"
+        val store = ChatTranscriptStore()
+        val msg = SavedMessage(who = SavedMessage.USER, text = "Delete me", time = "Now", serverId = msgId, pinned = true)
+        store.append("conv-$convId", msg)
+        val convSource = InMemoryConversationsDataSource()
+        convSource.pinMessage(convId, msgId, true)
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.deleteMessage(msg, "delete failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.messages.isEmpty())
+        assertTrue(vm.uiState.value.pinnedMessages.isEmpty())
+    }
+
+    @Test
+    fun `saveMessagesToSpace persists artifact and emits confirmation snackbar`() = runTest(dispatcher) {
+        val artifacts = InMemoryArtifactsDataSource()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "chat_space", chatTitle = "Planner"),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                    artifactsDataSource = artifacts,
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-space-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.saveMessagesToSpace(
+            msgs = listOf(SavedMessage(SavedMessage.AGENT, "# Launch Checklist\nShip Phase 2B", "Now")),
+            savedMsg = "Saved to Space",
+            failedMsg = "Save failed",
+        )
+        advanceUntilIdle()
+
+        val saved = artifacts.fetch()
+        assertEquals(1, saved.size)
+        assertEquals("Launch Checklist", saved.single().title)
+        assertEquals("document", saved.single().kind)
+        assertEquals(ChatUiEvent.ShowSnackbar("Saved to Space"), vm.events.first())
+    }
+
+    @Test
+    fun `loadForwardTargets filters active thread and forwardMessages posts to destination`() = runTest(dispatcher) {
+        val activeConv = "11111111-1111-4111-8111-111111111113"
+        val targetConv = "33333333-3333-4333-8333-333333333333"
+        val convSource = InMemoryConversationsDataSource(
+            seed = listOf(
+                ConversationItem(id = activeConv, title = "Current"),
+                ConversationItem(id = targetConv, title = "Project Team"),
+            ),
+        )
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$activeConv", chatTitle = "Current", conversationId = activeConv),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-fwd-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.loadForwardTargets()
+        advanceUntilIdle()
+
+        assertEquals(listOf(targetConv), vm.uiState.value.forwardTargets.map { it.id })
+
+        vm.forwardMessages(
+            targetConversationId = targetConv,
+            msgs = listOf(SavedMessage(SavedMessage.AGENT, "Forwarded note", "Now")),
+            sentMsg = "Forwarded",
+            failedMsg = "Forward failed",
+        )
+        advanceUntilIdle()
+
+        assertEquals("Forwarded note", convSource.fetchMessages(targetConv).single().text)
+        assertEquals(ChatUiEvent.ShowSnackbar("Forwarded"), vm.events.first())
+    }
+
+    @Test
+    fun `refreshFromRealtime syncs remote messages and pinned flags`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111114"
+        val convSource = InMemoryConversationsDataSource()
+        val initial = convSource.postConversationMessage(convId, "Initial")
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-rt-${created++}", ChatViewModel::class.java]
+        vm.start(emptySet())
+        advanceUntilIdle()
+
+        val posted = convSource.postConversationMessage(convId, "Live update")
+        convSource.pinMessage(convId, posted.serverId!!, true)
+        vm.refreshFromRealtime(convId)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Initial", "Live update"), vm.uiState.value.messages.map { it.text })
+        assertEquals(listOf(posted.serverId), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+        assertFalse(vm.uiState.value.messages.first { it.serverId == initial.serverId }.pinned)
+        assertTrue(vm.uiState.value.messages.first { it.serverId == posted.serverId }.pinned)
+    }
+
+    @Test
+    fun `reopening already-loaded thread refreshes pin flags from server`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111115"
+        val convSource = InMemoryConversationsDataSource()
+        val msgA = convSource.postConversationMessage(convId, "First message")
+        val msgB = convSource.postConversationMessage(convId, "Second message")
+        convSource.pinMessage(convId, msgB.serverId!!, true)
+
+        val store = ChatTranscriptStore()
+        // Cached thread still holds stale pinned flags (A=true, B=false).
+        store.append(convId, msgA.copy(pinned = true))
+        store.append(convId, msgB.copy(pinned = false))
+
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-reopen-${created++}", ChatViewModel::class.java]
+        vm.start(emptySet())
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.messages.first { it.serverId == msgA.serverId }.pinned)
+        assertTrue(vm.uiState.value.messages.first { it.serverId == msgB.serverId }.pinned)
+        assertEquals(listOf(msgB.serverId), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+    }
+
+    @Test
+    fun `signed-in deleteMessage without serverId backfills via mergeServerMessageIds before server delete`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111116"
+        val convSource = InMemoryConversationsDataSource()
+        convSource.postConversationMessage(convId, "Hello server")
+
+        val store = ChatTranscriptStore()
+        val localMsg = SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now", serverId = null)
+        store.append("conv-$convId", localMsg)
+
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-backfill-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.deleteMessage(localMsg, "delete failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.messages.isEmpty())
+        assertTrue(convSource.fetchMessages(convId).isEmpty())
+    }
+
+    @Test
+    fun `signed-in deleteMessage keeps message and shows error when serverId or conversationId unavailable`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111117"
+        val convSource = InMemoryConversationsDataSource()
+        val store = ChatTranscriptStore()
+        val unsynced = SavedMessage(who = SavedMessage.USER, text = "Only local text", time = "Now", serverId = null)
+        store.append("conv-$convId", unsynced)
+
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-fail-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.deleteMessage(unsynced, "delete failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf(unsynced), vm.uiState.value.messages)
+        assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), vm.events.first())
+
+        // Also signed-in without a server conversationId: keeps message and surfaces error.
+        val noConvStore = ChatTranscriptStore()
+        noConvStore.append("chat_no_conv", unsynced)
+        val noConvFactory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "chat_no_conv", chatTitle = "Planner", conversationId = null),
+                    transcriptStore = noConvStore,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val noConvVm = ViewModelProvider(viewModelStore, noConvFactory)["vm-del-noconv-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        noConvVm.deleteMessage(unsynced, "delete failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf(unsynced), noConvVm.uiState.value.messages)
+        assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), noConvVm.events.first())
+    }
+
+    @Test
+    fun `clearChatHistory clears server messages when signed in and falls back cleanly when conversationId missing`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111118"
+        val convSource = InMemoryConversationsDataSource()
+        convSource.postConversationMessage(convId, "Hello server")
+
+        val store = ChatTranscriptStore()
+        store.append("conv-$convId", SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now"))
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = store,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-clear-ok-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        vm.clearChatHistory("clear failed")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.messages.isEmpty())
+        assertTrue(convSource.fetchMessages(convId).isEmpty())
+
+        // Signed-in without a server conversationId: keeps local messages and emits error snackbar.
+        val missingStore = ChatTranscriptStore()
+        val kept = SavedMessage(who = SavedMessage.USER, text = "Keep me", time = "Now")
+        missingStore.append("chat_missing_clear", kept)
+        val missingFactory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "chat_missing_clear", chatTitle = "Planner", conversationId = null),
+                    transcriptStore = missingStore,
+                    strings = strings,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val missingVm = ViewModelProvider(viewModelStore, missingFactory)["vm-clear-fail-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        missingVm.clearChatHistory("clear failed")
+        advanceUntilIdle()
+
+        assertEquals(listOf(kept), missingVm.uiState.value.messages)
+        assertEquals(ChatUiEvent.ShowSnackbar("clear failed"), missingVm.events.first())
+    }
+
+    @Test
+    fun `attachMemory, enhancePrompt, and oneByOne forwardMessages work end to end`() = runTest(dispatcher) {
+        var sentMemory: String? = null
+        val chatSource = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = "ok"
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (String?, String?, String) -> Unit,
+                onAgentDone: (String?, String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (String?, String?, String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+                memory: String?,
+            ): String {
+                sentMemory = memory
+                onChunk(null, null, "Reply")
+                onAgentDone(null, null)
+                return "Reply"
+            }
+        }
+        val memRepo = MemoryRepository(
+            seed = listOf(MemoryItem("mem_1", "Brand Green", "#087C45", "", "Preference")),
+            loadDelayMs = 0L,
+        ).also { it.load() }
+        val convSource = InMemoryConversationsDataSource()
+        val store = ChatTranscriptStore()
+        var enhanceCapturedIds: List<String> = emptyList()
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = AGENT_CHAT_ID, chatTitle = "Dua AI", isDuaAiConversation = true),
+                    transcriptStore = store,
+                    strings = strings,
+                    chatDataSource = chatSource,
+                    conversationsSource = convSource,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                    memoryRepository = memRepo,
+                    enhancePromptFn = { prompt, ids ->
+                        enhanceCapturedIds = ids
+                        "Enhanced: $prompt"
+                    },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-phase3a-${created++}", ChatViewModel::class.java]
+        advanceUntilIdle()
+
+        val attached = MemoryItem("mem_1", "Brand Green", "#087C45", "", "Preference")
+        vm.attachMemory(attached)
+        assertEquals(listOf(attached), vm.uiState.value.attachedMemories)
+
+        var applied = ""
+        vm.enhancePrompt("draw button", "empty", "fail", "applied") { applied = it }
+        advanceUntilIdle()
+        assertEquals("Enhanced: draw button", applied)
+        assertEquals(listOf("mem_1"), enhanceCapturedIds)
+        assertEquals(ChatUiEvent.ShowSnackbar("applied"), vm.events.first())
+
+        assertTrue(vm.send("draw button", emptySet()))
+        advanceUntilIdle()
+        assertTrue(sentMemory?.contains("Brand Green") == true)
+        assertTrue(vm.uiState.value.attachedMemories.isEmpty())
+
+        val msg1 = SavedMessage(who = SavedMessage.USER, text = "First note", time = "Now")
+        val msg2 = SavedMessage(who = SavedMessage.AGENT, text = "Second note", time = "Now")
+        vm.forwardMessages("11111111-1111-4111-8111-111111111119", listOf(msg1, msg2), "sent", "failed", oneByOne = true)
+        advanceUntilIdle()
+        assertEquals(
+            listOf("First note", "Second note"),
+            convSource.fetchMessages("11111111-1111-4111-8111-111111111119").map { it.text },
+        )
+    }
+
+    @Test
+    fun `creating a plan does not start the task`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = planViewModel(tasks)
+
+        vm.createTaskPlan("  pack for the trip  ")
+        advanceUntilIdle()
+
+        assertEquals(listOf("create"), tasks.calls)
+        val card = vm.uiState.value.planCards.single()
+        assertEquals(PlanCardPhase.Ready, card.phase)
+        assertEquals("task-1", card.taskId)
+        assertEquals(listOf("Research", "Check", "Write"), card.steps)
+        assertEquals("pack for the trip", tasks.saved?.prompt)
+    }
+
+    @Test
+    fun `start runs once when tapped twice`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = planViewModel(tasks)
+        vm.createTaskPlan("pack")
+        advanceUntilIdle()
+
+        vm.startTask("task-1")
+        vm.startTask("task-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("create", "start:task-1"), tasks.calls)
+        assertEquals(PlanCardPhase.Running, vm.uiState.value.planCards.single().phase)
+    }
+
+    @Test
+    fun `cancel leaves the task unstarted`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = planViewModel(tasks)
+        vm.createTaskPlan("pack")
+        advanceUntilIdle()
+
+        vm.cancelPlan("task-1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("create", "cancel:task-1"), tasks.calls)
+        assertEquals(PlanCardPhase.Cancelled, vm.uiState.value.planCards.single().phase)
+    }
+
+    @Test
+    fun `a plan with no steps stays ready to start`() = runTest(dispatcher) {
+        val tasks = FakeTasks(steps = emptyList())
+        val vm = planViewModel(tasks)
+        vm.createTaskPlan("pack")
+        advanceUntilIdle()
+
+        val card = vm.uiState.value.planCards.single()
+        assertEquals(PlanCardPhase.Ready, card.phase)
+        assertTrue(card.steps.isEmpty())
+        assertEquals(listOf("create"), tasks.calls)
+    }
+
+    @Test
+    fun `reopening the chat restores the card from the task`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val store = ChatTranscriptStore()
+        val first = planViewModel(tasks, store)
+        first.createTaskPlan("pack")
+        advanceUntilIdle()
+        tasks.saved = tasks.saved?.copy(state = DuaTaskState.Completed)
+
+        // A reply source keeps start() off the live history call. The card still reloads from the task id.
+        val reopened = viewModel(
+            store = store,
+            source = FakeSource { "ok" },
+            chatId = AGENT_CHAT_ID,
+            tasks = tasks,
+            sessionToken = { "token" },
+        )
+        reopened.start(emptySet())
+        advanceUntilIdle()
+
+        val card = reopened.uiState.value.planCards.single()
+        assertEquals(PlanCardPhase.Done, card.phase)
+        assertEquals(listOf("Research", "Check", "Write"), card.steps)
+        assertTrue(tasks.calls.none { it.startsWith("start:") })
+    }
+}

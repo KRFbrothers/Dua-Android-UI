@@ -2,8 +2,8 @@ package ai.duagenai.design.feature.make.navigation
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.data.ArtifactsUiState
-import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.core.data.ArtifactsUiState
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.make.ui.DuaMakeScreen
 import ai.duagenai.design.feature.make.ui.MakeTemplates
 import ai.duagenai.design.nav.DuaNavKey

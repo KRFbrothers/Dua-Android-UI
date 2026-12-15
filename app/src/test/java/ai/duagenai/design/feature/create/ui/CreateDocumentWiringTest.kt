@@ -1,0 +1,461 @@
+package ai.duagenai.design.feature.create.ui
+
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactVersionItem
+import ai.duagenai.design.core.data.ArtifactsDataSource
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ArtifactsUiState
+import ai.duagenai.design.core.auth.EncryptedTokenStore
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.WriteResult
+
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.ui.QuickActionSheetContent
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import ai.duagenai.design.feature.login.ui.LoginScreen
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class CreateDocumentWiringTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun loginScreenStoresTokenInEncryptedPrefsForApiHeaders() {
+        val context = compose.activity.applicationContext
+        TokenStore.clearEncryptedToken(context)
+        var authenticatedCount = 0
+
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    LoginScreen(
+                        onAuthenticated = { authenticatedCount++ },
+                    )
+                }
+            }
+
+            compose.onNodeWithTag("login_token_input")
+                .performScrollTo()
+                .performTextInput("Bearer   dua_secret_token_987654321  ")
+            compose.waitForIdle()
+            compose.onNodeWithTag("login_submit_button")
+                .performScrollTo()
+                .performClick()
+            compose.waitForIdle()
+
+            val rootBounds = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it.boundsInRoot }
+            val inputNode = compose.onNodeWithTag("login_token_input").fetchSemanticsNode()
+            val btnNode = compose.onNodeWithTag("login_submit_button").fetchSemanticsNode()
+            val errNodes = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("login_error_text")).fetchSemanticsNodes().size
+            assertEquals(
+                "token=${TokenStore.token} encrypted=${EncryptedTokenStore.readToken(context)} errNodes=$errNodes rootBounds=$rootBounds inputBounds=${inputNode.boundsInRoot} btnBounds=${btnNode.boundsInRoot} btnConfig=${btnNode.config}",
+                1,
+                authenticatedCount,
+            )
+            assertEquals("dua_secret_token_987654321", TokenStore.token)
+            assertEquals("dua_secret_token_987654321", EncryptedTokenStore.readToken(context))
+            assertEquals("dua_secret_token_987654321", HttpClientProvider.client.authToken())
+
+            compose.onNodeWithTag("login_clear_token_button")
+                .performScrollTo()
+                .performClick()
+
+            assertNull(TokenStore.token)
+            assertNull(EncryptedTokenStore.readToken(context))
+            assertNull(HttpClientProvider.client.authToken())
+        } finally {
+            TokenStore.clearEncryptedToken(context)
+        }
+    }
+
+    @Test
+    fun loginScreenMasksTokenByDefaultAndTogglesPlaintext() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                LoginScreen()
+            }
+        }
+
+        compose.onNodeWithTag("login_token_input")
+            .performScrollTo()
+            .performTextInput("secret")
+        compose.waitForIdle()
+        val maskedConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertTrue(SemanticsProperties.Password in maskedConfig)
+        assertEquals("\u2022".repeat(6), maskedConfig[SemanticsProperties.EditableText].text)
+
+        compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
+        val plainConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertEquals("secret", plainConfig[SemanticsProperties.EditableText].text)
+
+        compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
+        val remaskedConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertEquals("\u2022".repeat(6), remaskedConfig[SemanticsProperties.EditableText].text)
+    }
+
+    @Test
+    fun createDocumentSavesADocumentCardAndVersionOne() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createDocument("mera school project") }
+
+        assertTrue(result is WriteResult.Success)
+        val loaded = repository.state.value as ArtifactsUiState.Loaded
+        val card = loaded.artifacts.single()
+        assertEquals("Document", card.type)
+        assertEquals("mera school project", card.title)
+        val versions = runBlocking { repository.fetchVersions(card.id) }
+        assertTrue(versions.single().content.contains("mera school project"))
+    }
+
+    @Test
+    fun createDocumentRejectsAnEmptyTopic() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createDocument("   ") }
+
+        assertEquals("Topic likho.", (result as WriteResult.Failure).message)
+        assertTrue(repository.state.value is ArtifactsUiState.Loading)
+    }
+
+    @Test
+    fun createDocumentRemovesTheCardWhenThePageIsNotWritten() {
+        val source = BlankReviseSource()
+        val repository = ArtifactsRepository(dataSource = source)
+
+        val result = runBlocking { repository.createDocument("ek page") }
+
+        assertEquals("Document likha nahi gaya.", (result as WriteResult.Failure).message)
+        assertTrue(source.items.isEmpty())
+    }
+
+    @Test
+    fun documentScreenBanaoSendsTheTopic() {
+        var sent: String? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "document",
+                    onBack = {},
+                    signedIn = true,
+                    onBanao = { topic ->
+                        sent = topic
+                        WriteResult.Success
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Banao").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Document likho prompt").performTextInput("school project")
+        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals("school project", sent)
+    }
+
+    @Test
+    fun documentScreenAsksToSignInWhenSignedOut() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "document",
+                    onBack = {},
+                    signedIn = false,
+                    onBanao = { WriteResult.Success },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Sign in").assertIsEnabled()
+        assertEquals(0, compose.onAllNodesWithText("Banao").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun createWebsiteSavesAWebsiteCardAndVersionOne() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createWebsite("mera cafe page", "Page nahi bani. Kuch save nahi hua.") }
+
+        assertTrue(result is WriteResult.Success)
+        val loaded = repository.state.value as ArtifactsUiState.Loaded
+        val card = loaded.artifacts.single()
+        assertEquals("Website", card.type)
+        assertEquals("website", card.kind)
+        assertEquals("mera cafe page", card.title)
+        assertEquals(card.id, repository.pendingOpenId.value)
+        val versions = runBlocking { repository.fetchVersions(card.id) }
+        assertTrue(versions.single().content.contains("mera cafe page"))
+    }
+
+    @Test
+    fun createWebsiteRejectsAnEmptyTopic() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createWebsite("   ", "Page nahi bani. Kuch save nahi hua.") }
+
+        assertEquals("Topic likho.", (result as WriteResult.Failure).message)
+        assertTrue(repository.state.value is ArtifactsUiState.Loading)
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun createWebsiteRemovesTheCardWhenThePageIsNotWritten() {
+        val source = BlankReviseSource()
+        val repository = ArtifactsRepository(dataSource = source)
+
+        val result = runBlocking { repository.createWebsite("ek page", "Page nahi bani. Kuch save nahi hua.") }
+
+        assertEquals("Page nahi bani. Kuch save nahi hua.", (result as WriteResult.Failure).message)
+        assertTrue(source.items.isEmpty())
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun websiteScreenBanaoSendsTheTopic() {
+        var sent: String? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "website",
+                    onBack = {},
+                    signedIn = true,
+                    onBanao = { topic ->
+                        sent = topic
+                        WriteResult.Success
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Banao").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Website banao prompt").performTextInput("cafe page")
+        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals("cafe page", sent)
+        compose.onNodeWithText("Publish karke live URL lo", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Page Space mein khulega", substring = true).assertExists()
+    }
+
+    @Test
+    fun websiteScreenShowsTheFailureMessage() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "website",
+                    onBack = {},
+                    signedIn = true,
+                    onBanao = { WriteResult.Failure("Page nahi bani. Kuch save nahi hua.") },
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Website banao prompt").performTextInput("cafe")
+        compose.onNodeWithText("Banao").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Page nahi bani. Kuch save nahi hua.").assertExists()
+    }
+
+    @Test
+    fun websiteAndSlidesTilesShowAndDemoTilesStayHidden() {
+        DuaFeatures.resetForTests()
+        try {
+            var opened: String? = null
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    QuickActionSheetContent(
+                        onOpenSkills = {},
+                        onOpenMcp = {},
+                        onDismiss = {},
+                        onOpenCreate = { opened = it },
+                    )
+                }
+            }
+
+            compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
+            compose.onNodeWithText("Document").assertExists()
+            compose.onNodeWithContentDescription("Slides").assertExists()
+            compose.onNodeWithText("Spreadsheet").assertDoesNotExist()
+            compose.onNodeWithText("Music").assertDoesNotExist()
+            compose.onNodeWithText("3D model").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Website").performClick()
+            assertEquals("website", opened)
+        } finally {
+            DuaFeatures.resetForTests()
+        }
+    }
+
+    @Test
+    fun slidesTileShowsOnlyWhenTheFlagIsOn() {
+        DuaFeatures.resetForTests()
+        try {
+            var opened: String? = null
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    QuickActionSheetContent(
+                        onOpenSkills = {},
+                        onOpenMcp = {},
+                        onDismiss = {},
+                        onOpenCreate = { opened = it },
+                    )
+                }
+            }
+
+            compose.onNodeWithContentDescription("Slides").performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("Slides").performClick()
+            assertEquals("slides", opened)
+        } finally {
+            DuaFeatures.resetForTests()
+        }
+    }
+
+    @Test
+    fun slidesTileIsHiddenWhenTheFlagIsOff() {
+        DuaFeatures.resetForTests()
+        DuaFeatures.setSlidesTileForTests(false)
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    QuickActionSheetContent(
+                        onOpenSkills = {},
+                        onOpenMcp = {},
+                        onDismiss = {},
+                        onOpenCreate = {},
+                    )
+                }
+            }
+
+            compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("Slides").assertDoesNotExist()
+            compose.onNodeWithText("Slides").assertDoesNotExist()
+        } finally {
+            DuaFeatures.resetForTests()
+        }
+    }
+
+    @Test
+    fun createSlidesSavesASlidesCardAndVersionOne() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val result = runBlocking { repository.createSlides("pitch deck for my cafe", "Deck nahi bana. Kuch save nahi hua.") }
+
+        assertTrue(result is WriteResult.Success)
+        val loaded = repository.state.value as ArtifactsUiState.Loaded
+        val card = loaded.artifacts.single()
+        assertEquals("Slides", card.type)
+        assertEquals("slides", card.kind)
+        assertEquals("pitch deck for my cafe", card.title)
+        assertTrue(card.id.startsWith("sld"))
+        assertEquals(card.id, repository.pendingOpenId.value)
+        val versions = runBlocking { repository.fetchVersions(card.id) }
+        assertTrue(versions.single().content.contains("pitch deck for my cafe"))
+    }
+
+    @Test
+    fun createSlidesRejectsAnEmptyOrTooLongTopic() {
+        val repository = ArtifactsRepository(
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+        )
+
+        val empty = runBlocking { repository.createSlides("   ", "Deck nahi bana. Kuch save nahi hua.") }
+        val long = runBlocking { repository.createSlides("a".repeat(5001), "Deck nahi bana. Kuch save nahi hua.") }
+
+        assertEquals("Topic likho.", (empty as WriteResult.Failure).message)
+        assertEquals("Topic 5000 characters se chhota rakho.", (long as WriteResult.Failure).message)
+        assertTrue(repository.state.value is ArtifactsUiState.Loading)
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun createSlidesRemovesTheCardWhenTheDeckIsNotWritten() {
+        val source = BlankReviseSource()
+        val repository = ArtifactsRepository(dataSource = source)
+
+        val result = runBlocking { repository.createSlides("ek deck", "Deck nahi bana. Kuch save nahi hua.") }
+
+        assertEquals("Deck nahi bana. Kuch save nahi hua.", (result as WriteResult.Failure).message)
+        assertTrue(source.items.isEmpty())
+        assertNull(repository.pendingOpenId.value)
+    }
+
+    @Test
+    fun slidesScreenBanaoSendsTheTopic() {
+        var sent: String? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateKindScreen(
+                    kind = "slides",
+                    onBack = {},
+                    signedIn = true,
+                    onBanao = { topic ->
+                        sent = topic
+                        WriteResult.Success
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Banao").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Slides banao prompt").performTextInput("cafe pitch")
+        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals("cafe pitch", sent)
+        compose.onNodeWithText("Deck Space mein khulega", substring = true).assertExists()
+    }
+}
+
+private class BlankReviseSource : ArtifactsDataSource {
+    val items = mutableListOf<ArtifactItem>()
+
+    override suspend fun fetch(): List<ArtifactItem> = items.toList()
+
+    override suspend fun add(item: ArtifactItem): ArtifactItem {
+        items.add(0, item)
+        return item
+    }
+
+    override suspend fun delete(id: String) {
+        items.removeAll { it.id == id }
+    }
+
+    override suspend fun reviseArtifact(
+        artifactId: String,
+        instruction: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = null
+}
