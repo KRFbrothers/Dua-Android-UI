@@ -1119,6 +1119,8 @@ internal fun chatHistoryBefore(
 private fun skillIds(enabled: Set<String>): JSONArray =
     JSONArray().apply { enabled.sorted().forEach { put(it) } }
 
+private val TEAM_STEP_STATUSES = setOf("done", "failed", "skipped")
+
 /**
  * Reads one chat reply, SSE or plain JSON, line by line.
  *
@@ -1136,6 +1138,8 @@ private fun skillIds(enabled: Set<String>): JSONArray =
  * A body with no `data:` line is the server answering with plain JSON instead
  * of SSE (`{"text":"..."}` or `{"error":"..."}`); [finish] parses that same
  * body. Nothing here ever sends a request.
+ * Team `team_plan` and `team_step` events become keyed progress events for the
+ * live Thought card; malformed items are ignored.
  */
 internal class ChatStreamParser(
     private val onText: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
@@ -1157,6 +1161,7 @@ internal class ChatStreamParser(
     private var sawDone = false
     private var sawApproval = false
     private var event: String? = null
+    private val teamPlanLabels = mutableMapOf<String, String>()
 
     fun accept(rawLine: String) {
         if (error != null) return
@@ -1219,6 +1224,8 @@ internal class ChatStreamParser(
                     onProgress(ChatProgressEvent(step = step, label = label, state = state))
                 }
             }
+            "team_plan" -> parseTeamPlan(obj)
+            "team_step" -> parseTeamStep(obj)
             "approval" -> parseApprovalEvent(obj)?.let { approval ->
                 sawApproval = true
                 onApproval(approval)
@@ -1238,6 +1245,32 @@ internal class ChatStreamParser(
             "error" -> error = streamErrorOf(obj)
         }
     }
+
+    private fun parseTeamPlan(obj: JSONObject) {
+        if (obj.teamString("route") !in setOf("single", "team")) return
+        val plan = obj.optJSONArray("plan") ?: return
+        for (index in 0 until plan.length()) {
+            val item = plan.optJSONObject(index) ?: continue
+            val agentId = item.teamString("agentId") ?: continue
+            val agentName = item.teamString("agentName") ?: continue
+            val task = item.teamString("task") ?: continue
+            val label = "$agentName: ${task.take(120)}"
+            teamPlanLabels[agentId] = label
+            onProgress(ChatProgressEvent(step = "team:$agentId", label = label, state = "active"))
+        }
+    }
+
+    private fun parseTeamStep(obj: JSONObject) {
+        val agentId = obj.teamString("agentId") ?: return
+        if (obj.teamString("agentName") == null) return
+        val state = obj.teamString("status")?.takeIf { it in TEAM_STEP_STATUSES } ?: return
+        val label = teamPlanLabels[agentId] ?: return
+        onProgress(ChatProgressEvent(step = "team:$agentId", label = label, state = state))
+    }
+
+    private fun JSONObject.teamString(key: String): String? = (opt(key) as? String)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() && it != "null" }
 
     /** A Space save event with a usable id, else null (nothing to confirm). */
     private fun parseSpaceSaved(type: String, obj: JSONObject): SpaceSavedEvent? {

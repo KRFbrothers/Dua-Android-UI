@@ -111,6 +111,9 @@ data class ChatStrings(
     val voiceNoteBusy: String = "",
     /** Shown when a message is sent while signed out (no fake agent reply). */
     val signInRequired: String = "",
+    val teamStepDone: String = "",
+    val teamStepFailed: String = "",
+    val teamStepSkipped: String = "",
 )
 
 /**
@@ -971,32 +974,48 @@ class ChatViewModel(
                         },
                         onAgentDone = { _, _ -> setStreaming(false) },
                         onProgress = { progress ->
+                            val isTeamProgress = progress.step.startsWith("team:")
+                            val teamStatus = if (isTeamProgress) {
+                                when (progress.state) {
+                                    "done" -> strings.teamStepDone
+                                    "failed" -> strings.teamStepFailed
+                                    "skipped" -> strings.teamStepSkipped
+                                    else -> ""
+                                }
+                            } else {
+                                ""
+                            }
+                            val displayedProgress = if (teamStatus.isNotBlank()) {
+                                progress.copy(label = "${progress.label} · $teamStatus")
+                            } else {
+                                progress
+                            }
                             var updatedStepsCount = 0
                             var doneStepsCount = 0
                             _uiState.update { state ->
                                 if (!state.isStreaming) {
                                     state
-                                } else if (progress.step == "wait" && !state.progressStatus.isNullOrBlank()) {
+                                } else if (displayedProgress.step == "wait" && !state.progressStatus.isNullOrBlank()) {
                                     updatedStepsCount = state.liveSteps.size
                                     doneStepsCount = state.liveSteps.count { it.state == "done" }
                                     state
                                 } else {
-                                    val nextSteps = if (official && progress.step != "wait") {
-                                        upsertStep(state.liveSteps, progress)
+                                    val nextSteps = if ((official || isTeamProgress) && displayedProgress.step != "wait") {
+                                        upsertStep(state.liveSteps, displayedProgress)
                                     } else {
                                         state.liveSteps
                                     }
                                     updatedStepsCount = nextSteps.size
                                     doneStepsCount = nextSteps.count { it.state == "done" }
                                     state.copy(
-                                        progressStatus = progress.label,
+                                        progressStatus = displayedProgress.label,
                                         liveSteps = nextSteps,
                                     )
                                 }
                             }
                             val handler = liveUpdateHandler
                             val isMultiStep = updatedStepsCount > 1
-                            if (handler != null && (handler.isAppInBackground() || isMultiStep)) {
+                            if (!isTeamProgress && handler != null && (handler.isAppInBackground() || isMultiStep)) {
                                 val pct = if (updatedStepsCount <= 1) {
                                     25
                                 } else {
@@ -1006,7 +1025,7 @@ class ChatViewModel(
                                 handler.postLiveUpdate(
                                     runId = runId,
                                     agentName = chatTitle,
-                                    stageLabel = progress.label,
+                                    stageLabel = displayedProgress.label,
                                     progressPercent = pct,
                                     isComplete = false,
                                     agentId = if (official) OFFICIAL_AGENT_ID else null,

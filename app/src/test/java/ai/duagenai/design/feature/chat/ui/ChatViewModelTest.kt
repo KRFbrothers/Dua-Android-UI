@@ -79,6 +79,9 @@ class ChatViewModelTest {
         memorySaveFailed = "save failed sentence",
         voiceNoteBusy = "voice note busy sentence",
         signInRequired = "sign in sentence",
+        teamStepDone = "Done",
+        teamStepFailed = "Failed",
+        teamStepSkipped = "Skipped",
     )
 
     @Before
@@ -121,6 +124,7 @@ class ChatViewModelTest {
         source: ChatDataSource? = null,
         chatId: String = "chat_1",
         initialMessage: String? = null,
+        isGroup: Boolean = false,
         saveMemory: suspend (String) -> Unit = { error("saveMemory not expected") },
         fetchConnectors: suspend () -> List<String> = { error("connectors not expected") },
         tasks: DuaTasksClient? = null,
@@ -129,7 +133,7 @@ class ChatViewModelTest {
         val factory = viewModelFactory {
             initializer {
                 ChatViewModel(
-                    args = ChatArgs(chatId = chatId, chatTitle = "Planner", initialMessage = initialMessage),
+                    args = ChatArgs(chatId = chatId, chatTitle = "Planner", isGroup = isGroup, initialMessage = initialMessage),
                     transcriptStore = store,
                     strings = strings,
                     chatDataSource = source,
@@ -420,6 +424,7 @@ class ChatViewModelTest {
     private class ThinkingSource(
         private val gate: kotlinx.coroutines.CompletableDeferred<Unit>,
         private val thoughtAgentId: String? = null,
+        private val progress: List<ChatProgressEvent> = emptyList(),
     ) : ChatDataSource {
         override suspend fun sendMessage(
             chatId: String,
@@ -449,6 +454,7 @@ class ChatViewModelTest {
             replyLanguage: String?,
         ): String {
             onThinking(thoughtAgentId, null, "Pehle plan.")
+            progress.forEach(onProgress)
             gate.await()
             onChunk(null, null, "Jawab")
             onThinking(thoughtAgentId, null, " Phir check.")
@@ -990,6 +996,32 @@ class ChatViewModelTest {
             "- Planning…\n- Searching the web\n\nCompare karte hain.",
             vm.uiState.value.messages.last().thinking,
         )
+    }
+
+    @Test
+    fun `team steps update in place in group chats and use localized status labels`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val label = "Researcher: Compare launch windows"
+        val source = ThinkingSource(
+            gate = gate,
+            progress = listOf(
+                ChatProgressEvent("team:agent-a", label, "active"),
+                ChatProgressEvent("team:agent-a", label, "done"),
+            ),
+        )
+        val vm = viewModel(source = source, chatId = "group:team-chat", isGroup = true)
+        vm.send("Compare these options", emptySet())
+        runCurrent()
+
+        assertEquals(
+            listOf(ChatProgressEvent("team:agent-a", "$label · Done", "done")),
+            vm.uiState.value.liveSteps,
+        )
+        assertEquals("- $label · Done", vm.uiState.value.liveCardText)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("- $label · Done", vm.uiState.value.messages.last().thinking)
     }
 
     @Test
