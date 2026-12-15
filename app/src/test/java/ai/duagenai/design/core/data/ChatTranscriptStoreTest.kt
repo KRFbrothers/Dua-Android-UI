@@ -1,33 +1,14 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.core.data
 
 import androidx.compose.ui.test.onNodeWithContentDescription
-import ai.duagenai.design.data.AGENT_GATEWAY_PATH
-import ai.duagenai.design.data.AgentSuggestion
 import ai.duagenai.design.data.ApiConfig
-import ai.duagenai.design.data.parseConnectorNames
-import ai.duagenai.design.data.ChatStreamParser
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.CHAT_ERROR_MESSAGE_MAX_CHARS
-import ai.duagenai.design.data.CHAT_HISTORY_MAX_CHARS
-import ai.duagenai.design.data.CHAT_HISTORY_MAX_TURNS
 import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
-import ai.duagenai.design.data.ChatProgressEvent
-import ai.duagenai.design.data.ChatReplyException
-import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.HttpStatusException
-import ai.duagenai.design.data.ChatFilePayload
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.PendingAgentApproval
-import ai.duagenai.design.data.RemoteChatDataSource
-import ai.duagenai.design.data.SpaceSavedEvent
-import ai.duagenai.design.data.sendableFiles
-import ai.duagenai.design.data.chatHistoryBefore
-import ai.duagenai.design.data.parseAgentReply
-import ai.duagenai.design.data.safeChatErrorMessage
-import ai.duagenai.design.data.streamErrorOf
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.feature.chat.ChatUiState
+import ai.duagenai.design.feature.chat.ui.ChatUiState
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -59,6 +40,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.formatChatMarkdown
+import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.feature.chat.ui.ChatScreen
 
 /**
  * The agent reply parser.
@@ -1219,21 +1204,21 @@ class ChatTranscriptStoreTest {
      */
     @Test
     fun `server conversation id reads the uuid of a local thread`() {
-        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId(conversationUuid))
-        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("dua-$conversationUuid"))
-        assertEquals(conversationUuid, ai.duagenai.design.data.serverConversationId("group_$conversationUuid"))
+        assertEquals(conversationUuid, ai.duagenai.design.core.data.serverConversationId(conversationUuid))
+        assertEquals(conversationUuid, ai.duagenai.design.core.data.serverConversationId("dua-$conversationUuid"))
+        assertEquals(conversationUuid, ai.duagenai.design.core.data.serverConversationId("group_$conversationUuid"))
         for (none in listOf("chat_1", AGENT_CHAT_ID, "dua-ai", "made_agent_x", "group_x", "dua-")) {
-            assertNull("no server id for $none", ai.duagenai.design.data.serverConversationId(none))
+            assertNull("no server id for $none", ai.duagenai.design.core.data.serverConversationId(none))
         }
     }
 
     /** Only a new Dua thread id (`dua-` plus a full UUID) counts as a Dua AI chat by its id. */
     @Test
     fun `a new Dua chat id is dua plus a full uuid and nothing else`() {
-        assertTrue(ai.duagenai.design.data.isNewDuaChatId(ai.duagenai.design.nav.newDuaChatId()))
-        assertTrue(ai.duagenai.design.data.isNewDuaChatId("dua-$conversationUuid"))
+        assertTrue(ai.duagenai.design.core.data.isNewDuaChatId(ai.duagenai.design.nav.newDuaChatId()))
+        assertTrue(ai.duagenai.design.core.data.isNewDuaChatId("dua-$conversationUuid"))
         for (other in listOf("dua-ai", "chat_agent", "dua-helper", "dua-", conversationUuid, "group_$conversationUuid", AGENT_CHAT_ID)) {
-            assertFalse("not a new Dua chat: $other", ai.duagenai.design.data.isNewDuaChatId(other))
+            assertFalse("not a new Dua chat: $other", ai.duagenai.design.core.data.isNewDuaChatId(other))
         }
     }
 
@@ -1273,7 +1258,7 @@ class ChatTranscriptStoreTest {
             ai.duagenai.design.data.InMemoryConversationsDataSource() {
             override suspend fun add(item: ai.duagenai.design.data.ConversationItem): ai.duagenai.design.data.ConversationItem {
                 created += item.id
-                return item.copy(id = ai.duagenai.design.data.serverConversationId(item.id)!!)
+                return item.copy(id = ai.duagenai.design.core.data.serverConversationId(item.id)!!)
             }
         }
         val bodies = mutableListOf<String?>()

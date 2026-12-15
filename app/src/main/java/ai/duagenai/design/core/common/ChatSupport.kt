@@ -1,0 +1,127 @@
+package ai.duagenai.design.core.common
+
+import ai.duagenai.design.data.isOfficialAgentId
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.withLink
+import ai.duagenai.design.core.ui.UrlOpener
+
+/**
+ * Dua AI's local conversation id.
+ *
+ * The hero card and the pinned "Dua AI" row on Agent home open this thread. A
+ * signed-in send posts `mode: "agent"` and `stream: true` to the engine, with
+ * the enabled skill ids. It is a stable id, so `CubeCatalog.forEntity` gives
+ * the thread a cube the same way it gives every other thread one.
+ */
+const val AGENT_CHAT_ID = "chat_agent"
+
+/**
+ * True for the single official Dua AI agent thread — whether opened from
+ * Home's local route ([AGENT_CHAT_ID]) or from backend agent id `"dua-ai"`.
+ */
+fun isOfficialAgentThread(chatId: String): Boolean =
+    chatId == AGENT_CHAT_ID || isOfficialAgentId(chatId)
+
+/** The clock label a freshly sent message carries, e.g. "9:41 AM". */
+internal fun nowLabel(): String =
+    java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date())
+
+/**
+ * Lightweight chat markdown so an agent reply does not show raw `* **Heading:**`.
+ *
+ * `**bold**` becomes bold, `` `code` `` becomes monospace, and a line that
+ * starts with `* ` or `- ` becomes a `• ` bullet. Anything else is left as text.
+ *
+ * With [onOpenLink], `[label](https://…)` and bare `https://…` become tappable
+ * links. Only https urls do ([UrlOpener.isWebUrl]); any other scheme stays the
+ * literal text the server sent.
+ */
+internal fun formatChatMarkdown(
+    raw: String,
+    linkColor: Color = Color.Unspecified,
+    onOpenLink: ((String) -> Unit)? = null,
+): AnnotatedString {
+    val normalized = raw.lineSequence().joinToString("\n") { line ->
+        val lead = line.takeWhile { it == ' ' || it == '\t' }
+        val body = line.substring(lead.length)
+        when {
+            body.startsWith("* ") -> lead + "• " + body.removePrefix("* ")
+            body.startsWith("- ") -> lead + "• " + body.removePrefix("- ")
+            else -> line
+        }
+    }
+    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink) }
+}
+
+private fun AnnotatedString.Builder.appendChatInline(
+    text: String,
+    linkColor: Color,
+    onOpenLink: ((String) -> Unit)?,
+) {
+    fun link(label: String, url: String) {
+        val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+        withLink(LinkAnnotation.Clickable(url, styles) { onOpenLink?.invoke(url) }) { append(label) }
+    }
+    var index = 0
+    while (index < text.length) {
+        if (text.startsWith("**", index)) {
+            val end = text.indexOf("**", startIndex = index + 2)
+            if (end != -1) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink)
+                }
+                index = end + 2
+                continue
+            }
+        }
+        if (text[index] == '`') {
+            val end = text.indexOf('`', startIndex = index + 1)
+            if (end != -1) {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
+                    append(text.substring(index + 1, end))
+                }
+                index = end + 1
+                continue
+            }
+        }
+        if (onOpenLink != null && text[index] == '[') {
+            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
+            if (match != null && UrlOpener.isWebUrl(match.groupValues[2])) {
+                link(match.groupValues[1], match.groupValues[2])
+                index = match.range.last + 1
+                continue
+            }
+        }
+        if (onOpenLink != null && text.startsWith("https://", index)) {
+            var end = index
+            while (end < text.length && !text[end].isWhitespace() && text[end] !in "<>\"`*|[]") end++
+            var url = text.substring(index, end).trimEnd('.', ',', ';', ':', '!', '?', '\'')
+            // "(see https://a.b/c)": the closing bracket belongs to the sentence.
+            while (url.endsWith(')') && url.count { it == ')' } > url.count { it == '(' }) {
+                url = url.dropLast(1).trimEnd('.', ',', ';', ':', '!', '?', '\'')
+            }
+            if (UrlOpener.isWebUrl(url)) {
+                link(url, url)
+                index += url.length
+                continue
+            }
+        }
+        append(text[index])
+        index++
+    }
+}
+
+internal val MARKDOWN_LINK = Regex("""\[([^\[\]\n]+)]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)""")
+internal val MARKDOWN_HEADING = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")
+internal val MARKDOWN_FENCE = Regex("""^\s*(`{3,}|~{3,})([^`]*)$""")
+internal val MARKDOWN_RULE = Regex("""^ {0,3}(-{3,}|\*{3,}|_{3,})\s*$""")
+internal val MARKDOWN_TABLE_CELL = Regex("""^:?-+:?$""")

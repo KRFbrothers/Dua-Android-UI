@@ -13,7 +13,7 @@ import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
-import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember

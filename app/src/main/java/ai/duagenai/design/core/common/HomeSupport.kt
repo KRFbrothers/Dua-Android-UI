@@ -5,7 +5,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import androidx.compose.runtime.compositionLocalOf
-import ai.duagenai.design.screens.formatChatMarkdown
 
 /** Official pinned agent identity (Dua AI). Copy in UI reads from `strings.xml`. */
 internal const val DUA_AI_TITLE = "Dua AI"

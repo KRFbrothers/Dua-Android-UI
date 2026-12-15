@@ -1,8 +1,8 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
-import ai.duagenai.design.screens.SavedMessage
-import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.common.isOfficialAgentThread
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
@@ -19,6 +19,13 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import org.json.JSONArray
 import org.json.JSONObject
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CHAT_READ_TIMEOUT_MS
+import ai.duagenai.design.data.HttpClientProvider
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.UrlConnectionTransport
 
 /* ============================================================================
  *  ChatTranscriptStore — where a thread's messages LIVE.

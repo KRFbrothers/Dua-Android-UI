@@ -72,7 +72,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.FlowPage
-import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.DUA_AI_PINNED_SUBTITLE

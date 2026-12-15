@@ -9,7 +9,7 @@ import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.MemoryItem
 import ai.duagenai.design.data.MemoryRepository
@@ -104,6 +104,7 @@ import ai.duagenai.design.feature.agents.navigation.agentsEntries
 import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
 import ai.duagenai.design.feature.home.navigation.homeEntries
 import ai.duagenai.design.feature.voice.navigation.voiceEntries
+import ai.duagenai.design.feature.chat.navigation.chatEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -434,6 +435,18 @@ fun DuaGenAINavHost(
                                 artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
                                 agentsRepository = agentsRepository,
+                                conversationsRepository = conversationsRepository,
+                                skillsRepository = skillsRepository,
+                            )
+                            chatEntries(
+                                navigator = navigator,
+                                scope = scope,
+                                enabledSkillsState = enabledSkillsState,
+                                mcpEnabledState = mcpEnabledState,
+                                transcriptStore = transcriptStore,
+                                homeViewModel = homeViewModel,
+                                agentsViewModel = agentsViewModel,
+                                settingsViewModel = settingsViewModel,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
                             )

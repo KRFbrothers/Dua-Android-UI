@@ -71,7 +71,7 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.WriteResult
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteArtifactsDataSource
-import ai.duagenai.design.data.RemoteChatDataSource
+import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.ConversationItem
@@ -112,11 +112,11 @@ import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_IN_LABEL
 import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_OUT_LABEL
 import ai.duagenai.design.feature.settings.ui.SettingsScreen
 import ai.duagenai.design.screens.demoArtifacts
-import ai.duagenai.design.screens.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_HERO_SUBTITLE
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.feature.home.ui.HomeScreen
-import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch as coroutineLaunch
@@ -5479,11 +5479,11 @@ class DuaGenAINavHostTest {
 
         // Each agent's own data: a transcript line and its flags.
         val transcripts = androidx.lifecycle.ViewModelProvider(compose.activity)[
-            ai.duagenai.design.data.ChatTranscriptStore::class.java,
+            ai.duagenai.design.core.data.ChatTranscriptStore::class.java,
         ]
         compose.runOnUiThread {
-            transcripts.append(beta, ai.duagenai.design.screens.SavedMessage(ai.duagenai.design.screens.SavedMessage.USER, "beta-only", "now"))
-            transcripts.append(gamma, ai.duagenai.design.screens.SavedMessage(ai.duagenai.design.screens.SavedMessage.USER, "gamma-only", "now"))
+            transcripts.append(beta, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "beta-only", "now"))
+            transcripts.append(gamma, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "gamma-only", "now"))
         }
         val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
         runBlocking {

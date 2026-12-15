@@ -1,9 +1,6 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.feature.chat.PlanCardPhase
-import ai.duagenai.design.feature.chat.PlanCardUi
-import ai.duagenai.design.feature.chat.visiblePlanSteps
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed

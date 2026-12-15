@@ -74,7 +74,7 @@ class HomeScreenTest {
 
     @Test
     fun theStoreMarksAFailedChatUnderBothItsIds() {
-        val store = ai.duagenai.design.data.ChatTranscriptStore()
+        val store = ai.duagenai.design.core.data.ChatTranscriptStore()
         val uuid = "123e4567-e89b-12d3-a456-426614174000"
         store.setFailed(uuid, true)
         assertEquals(setOf(uuid), store.failedChats.value)

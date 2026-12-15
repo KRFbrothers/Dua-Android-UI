@@ -3,7 +3,7 @@ package ai.duagenai.design.core.di
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.MemoryRepository
 import ai.duagenai.design.core.network.RealtimeTableEvent
@@ -29,11 +29,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import ai.duagenai.design.data.SpaceSaveEvents
-import ai.duagenai.design.data.SpaceSavedEvent
+import ai.duagenai.design.core.data.SpaceSaveEvents
+import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.chat.ChatViewModel
+import ai.duagenai.design.feature.chat.ui.ChatViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel

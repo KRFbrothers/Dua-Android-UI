@@ -404,7 +404,7 @@ claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-b
 
 
 claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed event flow", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ChatViewModel.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatViewModel.kt");
   const ok = src.includes("class ChatViewModel(") &&
     src.includes("StateFlow<ChatUiState>") &&
     src.includes("Channel<ChatUiEvent>(Channel.BUFFERED)") &&
@@ -413,7 +413,7 @@ claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed ev
 });
 
 claim("1", "ChatRoute collects uiState with collectAsStateWithLifecycle", () =>
-  has("app/src/main/java/ai/duagenai/design/feature/chat/ChatRoute.kt", "collectAsStateWithLifecycle()"),
+  has("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatRoute.kt", "collectAsStateWithLifecycle()"),
 );
 
 claim("1", "the CHAT destination renders ChatRoute", () =>
@@ -877,10 +877,10 @@ claim("6.9", "no unapproved top-level folders under ai/duagenai/design/", () => 
 // ---------------------------------------------------------------------------
 
 claim("7", "ChatTranscriptStore.kt cites sse.mjs", () =>
-  has("app/src/main/java/ai/duagenai/design/data/ChatTranscriptStore.kt", "sse.mjs"),
+  has("app/src/main/java/ai/duagenai/design/core/core/data/ChatTranscriptStore.kt", "sse.mjs"),
 );
 claim("7", "ChatTranscriptStoreTest.kt cites sse.mjs", () =>
-  has("app/src/test/java/ai/duagenai/design/screens/ChatTranscriptStoreTest.kt", "sse.mjs"),
+  has("app/src/test/java/ai/duagenai/design/core/data/ChatTranscriptStoreTest.kt", "sse.mjs"),
 );
 claim("7", "X-Dua-Native: 1 is sent from JsonHttpClient", () =>
   has("app/src/main/java/ai/duagenai/design/data/JsonHttpClient.kt", '"X-Dua-Native", "1"'),

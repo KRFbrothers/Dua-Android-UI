@@ -4,8 +4,8 @@ import ai.duagenai.design.core.model.ChatRow
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.screens.SavedMessage
-import ai.duagenai.design.screens.nowLabel
+import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.common.nowLabel
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import ai.duagenai.design.core.data.serverConversationId
 
 /* ============================================================================
  *  The shared repository engine — load / refresh / add / delete, once.

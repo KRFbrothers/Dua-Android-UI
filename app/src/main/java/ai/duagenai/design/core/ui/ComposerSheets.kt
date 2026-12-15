@@ -82,7 +82,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
-import ai.duagenai.design.feature.chat.ChatReplyLanguages
+import ai.duagenai.design.feature.chat.ui.ChatReplyLanguages
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.DuaGenAITheme

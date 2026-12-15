@@ -113,7 +113,7 @@ import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.FlowPage
-import ai.duagenai.design.screens.Message
+import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.ui.SettingsRow
 
 /* ============================================================================

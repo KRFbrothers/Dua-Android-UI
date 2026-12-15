@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.model.Message
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -210,14 +211,14 @@ class ChatBarTest {
 
     @Test
     fun chatViewModel_addAttachmentMergesPromptAndClearsAfterSend() {
-        val store = ai.duagenai.design.data.ChatTranscriptStore()
-        val vm = ai.duagenai.design.feature.chat.ChatViewModel(
-            args = ai.duagenai.design.feature.chat.ChatArgs(
+        val store = ai.duagenai.design.core.data.ChatTranscriptStore()
+        val vm = ai.duagenai.design.feature.chat.ui.ChatViewModel(
+            args = ai.duagenai.design.feature.chat.ui.ChatArgs(
                 chatId = "chat_attachment_test",
                 chatTitle = "Attachment Test",
             ),
             transcriptStore = store,
-            strings = ai.duagenai.design.feature.chat.ChatStrings(
+            strings = ai.duagenai.design.feature.chat.ui.ChatStrings(
                 timeout = "timeout",
                 emptyReply = "empty",
                 interrupted = "interrupted",
@@ -228,7 +229,7 @@ class ChatBarTest {
         )
 
         vm.addAttachment(
-            ai.duagenai.design.feature.chat.ChatAttachment(
+            ai.duagenai.design.feature.chat.ui.ChatAttachment(
                 chipLabel = "notes.md",
                 promptBlock = "[Attached file: notes.md (text/markdown, 18 B)]\n```\n# Release checklist\n```",
             ),

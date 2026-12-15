@@ -1,6 +1,6 @@
 package ai.duagenai.design.data
 
-import ai.duagenai.design.screens.nowLabel
+import ai.duagenai.design.core.common.nowLabel
 
 import java.io.IOException
 import java.net.HttpURLConnection

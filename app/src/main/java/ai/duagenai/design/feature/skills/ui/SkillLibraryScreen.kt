@@ -108,7 +108,7 @@ import ai.duagenai.design.core.ui.LoadingRow
 import ai.duagenai.design.core.ui.SkillCatalogState
 import ai.duagenai.design.core.ui.SkillIcon
 import ai.duagenai.design.core.ui.rememberSkillCatalogState
-import ai.duagenai.design.screens.formatChatMarkdown
+import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.ui.SKILL_CATALOG_CATEGORIES
 
 /* ============================================================================

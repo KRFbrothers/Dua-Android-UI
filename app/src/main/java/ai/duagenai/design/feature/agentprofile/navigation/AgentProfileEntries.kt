@@ -8,7 +8,7 @@ import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ArtifactsUiState
-import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
@@ -30,7 +30,7 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.SettingsSections
 import ai.duagenai.design.nav.WorkspaceTabs
-import ai.duagenai.design.screens.isOfficialAgentThread
+import ai.duagenai.design.core.common.isOfficialAgentThread
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf

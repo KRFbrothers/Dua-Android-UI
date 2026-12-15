@@ -1,11 +1,11 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.data.MemoryItem
-import ai.duagenai.design.data.SpaceSavedEvent
+import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextField
@@ -13,14 +13,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.gestures.scrollBy
-import ai.duagenai.design.data.AgentSuggestion
-import ai.duagenai.design.data.ChatDataSource
-import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.AgentSuggestion
+import ai.duagenai.design.core.data.ChatDataSource
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
-import ai.duagenai.design.data.PendingAgentApproval
+import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.isOfficialAgentId
 
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.core.designsystem.DemoBadge
@@ -36,8 +35,6 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
-import android.os.Parcel
-import android.os.Parcelable
 import android.provider.OpenableColumns
 import android.util.Base64
 import java.io.ByteArrayOutputStream
@@ -166,37 +163,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
-import ai.duagenai.design.data.ChatFilePayload
-import ai.duagenai.design.feature.chat.ChatAttachment
-import ai.duagenai.design.feature.chat.ChatModes
-import ai.duagenai.design.feature.chat.ChatThinkingLevels
-import ai.duagenai.design.feature.chat.ChatRoute
-import ai.duagenai.design.feature.chat.ChatUiState
-import ai.duagenai.design.feature.chat.PlanCardPhase
-import ai.duagenai.design.feature.chat.PlanCardUi
-import ai.duagenai.design.feature.chat.visiblePlanSteps
-import ai.duagenai.design.feature.chat.agentMentionTag
-import ai.duagenai.design.feature.chat.applyAgentMention
-import ai.duagenai.design.feature.chat.mentionQueryAt
+import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.data.AgentItem
 import androidx.compose.ui.text.TextRange
-import ai.duagenai.design.feature.chat.liveCardText
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -225,10 +202,18 @@ import ai.duagenai.design.core.ui.ComposerSkillsSheet
 import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.core.ui.ComposerAgentModeSheet
 import ai.duagenai.design.core.ui.QuickSkillsSheet
-import ai.duagenai.design.feature.chat.agentMentionDraft
 import ai.duagenai.design.core.ui.AgentChatHeaderPill
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.formatChatMarkdown
+import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.model.Message
+import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.common.MARKDOWN_FENCE
+import ai.duagenai.design.core.common.MARKDOWN_HEADING
+import ai.duagenai.design.core.common.MARKDOWN_RULE
+import ai.duagenai.design.core.common.MARKDOWN_TABLE_CELL
 
 /* ============================================================================
  *  Chat — M3 components used:
@@ -289,98 +274,8 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
  */
 const val SAMPLE_CHAT_ID = "chat_webpage_developer"
 
-/**
- * Dua AI's local conversation id.
- *
- * The hero card and the pinned "Dua AI" row on Agent home open this thread. A
- * signed-in send posts `mode: "agent"` and `stream: true` to the engine, with
- * the enabled skill ids. It is a stable id, so `CubeCatalog.forEntity` gives
- * the thread a cube the same way it gives every other thread one.
- */
-const val AGENT_CHAT_ID = "chat_agent"
-
-/**
- * True for the single official Dua AI agent thread — whether opened from
- * Home's local route ([AGENT_CHAT_ID]) or from backend agent id `"dua-ai"`.
- */
-fun isOfficialAgentThread(chatId: String): Boolean =
-    chatId == AGENT_CHAT_ID || isOfficialAgentId(chatId)
-
 /** The title Agent's thread shows in its preview top bar. */
 const val AGENT_CHAT_TITLE = DUA_AI_TITLE
-
-sealed interface Message {
-    val text: String
-    val time: String
-    data class Agent(override val text: String, override val time: String) : Message
-    data class User(override val text: String, override val time: String) : Message
-}
-
-/**
- * One message as the thread STORES it.
- *
- * The seed threads below are `Message` (a sealed type, pleasant to author); the
- * live list is a flat [SavedMessage] because it has to survive
- * `rememberSaveable`, which needs a single Bundle-storable shape rather than a
- * sealed hierarchy. [Message.toSaved] is the one-way bridge, so the seed and the
- * live list can never disagree about what a message is.
- *
- * It is `Parcelable` by hand rather than with `@Parcelize` so the file does not
- * depend on the kotlin-parcelize plugin being applied in the consuming module.
- *
- * [thinking] is Dua AI's streamed thought summary for this reply, shown in the
- * collapsed Thought card. It lives only while the app runs: it is not written
- * to the Parcel and the server does not store it.
- */
-data class SavedMessage(
-    val who: String,
-    val text: String,
-    val time: String,
-    val agentId: String? = null,
-    val agentName: String? = null,
-    val thinking: String = "",
-    val serverId: String? = null,
-    val audioPath: String? = null,
-    val pinned: Boolean = false,
-    val localId: String = java.util.UUID.randomUUID().toString(),
-) : Parcelable {
-    override fun describeContents(): Int = 0
-
-    override fun writeToParcel(dest: Parcel, flags: Int) {
-        dest.writeString(who)
-        dest.writeString(text)
-        dest.writeString(time)
-        dest.writeString(agentId)
-        dest.writeString(agentName)
-        dest.writeString(serverId)
-        dest.writeString(audioPath)
-        dest.writeInt(if (pinned) 1 else 0)
-        dest.writeString(localId)
-    }
-
-    companion object {
-        const val AGENT = "agent"
-        const val USER = "user"
-
-        @JvmField
-        val CREATOR: Parcelable.Creator<SavedMessage> =
-            object : Parcelable.Creator<SavedMessage> {
-                override fun createFromParcel(source: Parcel): SavedMessage = SavedMessage(
-                    who = source.readString().orEmpty(),
-                    text = source.readString().orEmpty(),
-                    time = source.readString().orEmpty(),
-                    agentId = source.readString(),
-                    agentName = source.readString(),
-                    serverId = source.readString(),
-                    audioPath = source.readString(),
-                    pinned = source.readInt() == 1,
-                    localId = source.readString() ?: java.util.UUID.randomUUID().toString(),
-                )
-
-                override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)
-            }
-    }
-}
 
 /** The seed -> stored bridge. `Agent` becomes [SavedMessage.AGENT], else user. */
 private fun Message.toSaved(): SavedMessage = SavedMessage(
@@ -398,97 +293,8 @@ internal const val AGENT_REPLY =
     "Got it — I've picked that up and I'm on it. I'll report back here as soon as it's done."
 
 
-/** The clock label a freshly sent message carries, e.g. "9:41 AM". */
-internal fun nowLabel(): String =
-    java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date())
-
 /** Larger than any thread, so a scroll by it always lands on the end. */
 private const val SCROLL_TO_END_PX = 1_000_000f
-
-/**
- * Lightweight chat markdown so an agent reply does not show raw `* **Heading:**`.
- *
- * `**bold**` becomes bold, `` `code` `` becomes monospace, and a line that
- * starts with `* ` or `- ` becomes a `• ` bullet. Anything else is left as text.
- *
- * With [onOpenLink], `[label](https://…)` and bare `https://…` become tappable
- * links. Only https urls do ([UrlOpener.isWebUrl]); any other scheme stays the
- * literal text the server sent.
- */
-internal fun formatChatMarkdown(
-    raw: String,
-    linkColor: Color = Color.Unspecified,
-    onOpenLink: ((String) -> Unit)? = null,
-): AnnotatedString {
-    val normalized = raw.lineSequence().joinToString("\n") { line ->
-        val lead = line.takeWhile { it == ' ' || it == '\t' }
-        val body = line.substring(lead.length)
-        when {
-            body.startsWith("* ") -> lead + "• " + body.removePrefix("* ")
-            body.startsWith("- ") -> lead + "• " + body.removePrefix("- ")
-            else -> line
-        }
-    }
-    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink) }
-}
-
-private fun AnnotatedString.Builder.appendChatInline(
-    text: String,
-    linkColor: Color,
-    onOpenLink: ((String) -> Unit)?,
-) {
-    fun link(label: String, url: String) {
-        val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
-        withLink(LinkAnnotation.Clickable(url, styles) { onOpenLink?.invoke(url) }) { append(label) }
-    }
-    var index = 0
-    while (index < text.length) {
-        if (text.startsWith("**", index)) {
-            val end = text.indexOf("**", startIndex = index + 2)
-            if (end != -1) {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink)
-                }
-                index = end + 2
-                continue
-            }
-        }
-        if (text[index] == '`') {
-            val end = text.indexOf('`', startIndex = index + 1)
-            if (end != -1) {
-                withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
-                    append(text.substring(index + 1, end))
-                }
-                index = end + 1
-                continue
-            }
-        }
-        if (onOpenLink != null && text[index] == '[') {
-            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
-            if (match != null && UrlOpener.isWebUrl(match.groupValues[2])) {
-                link(match.groupValues[1], match.groupValues[2])
-                index = match.range.last + 1
-                continue
-            }
-        }
-        if (onOpenLink != null && text.startsWith("https://", index)) {
-            var end = index
-            while (end < text.length && !text[end].isWhitespace() && text[end] !in "<>\"`*|[]") end++
-            var url = text.substring(index, end).trimEnd('.', ',', ';', ':', '!', '?', '\'')
-            // "(see https://a.b/c)": the closing bracket belongs to the sentence.
-            while (url.endsWith(')') && url.count { it == ')' } > url.count { it == '(' }) {
-                url = url.dropLast(1).trimEnd('.', ',', ';', ':', '!', '?', '\'')
-            }
-            if (UrlOpener.isWebUrl(url)) {
-                link(url, url)
-                index += url.length
-                continue
-            }
-        }
-        append(text[index])
-        index++
-    }
-}
 
 /** One block of an agent reply. [Text] keeps its raw lines for [formatChatMarkdown]. */
 internal sealed interface ChatBlock {
@@ -498,12 +304,6 @@ internal sealed interface ChatBlock {
     data class Table(val header: List<String>, val rows: List<List<String>>) : ChatBlock
     data object Rule : ChatBlock
 }
-
-private val MARKDOWN_LINK = Regex("""\[([^\[\]\n]+)]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)""")
-private val MARKDOWN_HEADING = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")
-private val MARKDOWN_FENCE = Regex("""^\s*(`{3,}|~{3,})([^`]*)$""")
-private val MARKDOWN_RULE = Regex("""^ {0,3}(-{3,}|\*{3,}|_{3,})\s*$""")
-private val MARKDOWN_TABLE_CELL = Regex("""^:?-+:?$""")
 
 private fun tableCells(line: String): List<String> {
     val cells = mutableListOf(StringBuilder())
@@ -3231,7 +3031,7 @@ private fun SpaceSavedChips(saves: List<SpaceSavedEvent>, modifier: Modifier = M
 
 /**
  * A task plan in the Dua AI chat. Ready shows the steps plus Start and Cancel.
- * Start and Cancel stay at least 48dp. At most [ai.duagenai.design.feature.chat.PLAN_CARD_STEP_LIMIT] steps.
+ * Start and Cancel stay at least 48dp. At most [ai.duagenai.design.feature.chat.ui.PLAN_CARD_STEP_LIMIT] steps.
  */
 @Composable
 internal fun PlanCard(

@@ -1,15 +1,14 @@
-package ai.duagenai.design.feature.chat
+package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.data.AgentItem
-import ai.duagenai.design.data.ChatDataSource
-import ai.duagenai.design.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.ChatDataSource
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.screens.ChatScreen
-import ai.duagenai.design.screens.SavedMessage
+import ai.duagenai.design.core.model.SavedMessage
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable

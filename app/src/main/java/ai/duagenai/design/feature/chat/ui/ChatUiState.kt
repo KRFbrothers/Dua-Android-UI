@@ -1,15 +1,15 @@
-package ai.duagenai.design.feature.chat
+package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.data.AgentSuggestion
-import ai.duagenai.design.data.SpaceSavedEvent
-import ai.duagenai.design.data.ChatFilePayload
-import ai.duagenai.design.data.ChatProgressEvent
-import ai.duagenai.design.data.PendingAgentApproval
-import ai.duagenai.design.data.REPLY_LANGUAGES
+import ai.duagenai.design.core.data.AgentSuggestion
+import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.data.ChatFilePayload
+import ai.duagenai.design.core.data.ChatProgressEvent
+import ai.duagenai.design.core.data.PendingAgentApproval
+import ai.duagenai.design.core.data.REPLY_LANGUAGES
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
-import ai.duagenai.design.screens.SavedMessage
+import ai.duagenai.design.core.model.SavedMessage
 import androidx.compose.runtime.Immutable
 
 /**
