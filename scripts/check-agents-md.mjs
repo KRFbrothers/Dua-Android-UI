@@ -417,7 +417,7 @@ claim("1", "ChatRoute collects uiState with collectAsStateWithLifecycle", () =>
 );
 
 claim("1", "the CHAT destination renders ChatRoute", () =>
-  has("app/src/main/java/ai/duagenai/design/nav/AgentEntries.kt", "ChatRoute("),
+  has("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt", "ChatRoute("),
 );
 
 claim("1", "AndroidManifest.xml registers DuaGenAIApplication", () =>
@@ -877,7 +877,7 @@ claim("6.9", "no unapproved top-level folders under ai/duagenai/design/", () => 
 // ---------------------------------------------------------------------------
 
 claim("7", "ChatTranscriptStore.kt cites sse.mjs", () =>
-  has("app/src/main/java/ai/duagenai/design/core/core/data/ChatTranscriptStore.kt", "sse.mjs"),
+  has("app/src/main/java/ai/duagenai/design/core/data/ChatTranscriptStore.kt", "sse.mjs"),
 );
 claim("7", "ChatTranscriptStoreTest.kt cites sse.mjs", () =>
   has("app/src/test/java/ai/duagenai/design/core/data/ChatTranscriptStoreTest.kt", "sse.mjs"),
@@ -1015,7 +1015,7 @@ claim("6.19", "the dock is four tabs and chat Explore more opens the agent catal
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
-  const chat = read("app/src/main/java/ai/duagenai/design/nav/AgentEntries.kt");
+  const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = read("AGENTS.md");
   const ok = tabs.join(",") === "Dua,Chats,Managed,Space"
     && chat.includes("onOpenAgentCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) }")
