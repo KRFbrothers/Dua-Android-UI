@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.InMemoryMemoryDataSource
 import ai.duagenai.design.core.data.MemoryDataSource
 import ai.duagenai.design.core.model.MemoryItem

@@ -1028,7 +1028,7 @@ claim("6.19", "the dock is four tabs and chat Explore more opens the agent catal
 });
 
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
-  const features = read("app/src/main/java/ai/duagenai/design/core/ui/DuaFeatures.kt");
+  const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
   const setAll = setAllStart >= 0 ? features.slice(setAllStart) : "";
   const bodyEnd = setAll.indexOf("\n    }");

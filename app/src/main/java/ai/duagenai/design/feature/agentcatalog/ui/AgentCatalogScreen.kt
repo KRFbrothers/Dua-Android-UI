@@ -5,7 +5,7 @@ import ai.duagenai.design.core.ui.agentShapeKey
 import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler

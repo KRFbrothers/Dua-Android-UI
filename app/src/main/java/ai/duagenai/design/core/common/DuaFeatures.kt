@@ -1,4 +1,4 @@
-package ai.duagenai.design.core.ui
+package ai.duagenai.design.core.common
 
 import androidx.annotation.VisibleForTesting
 

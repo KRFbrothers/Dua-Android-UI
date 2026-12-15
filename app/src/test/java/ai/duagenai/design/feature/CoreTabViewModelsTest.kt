@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature
 
 import androidx.lifecycle.SavedStateHandle
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState

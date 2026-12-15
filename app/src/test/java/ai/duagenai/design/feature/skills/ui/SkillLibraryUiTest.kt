@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.skills.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.data.InMemorySkillsDataSource

@@ -89,6 +89,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import androidx.compose.foundation.layout.PaddingValues
+import ai.duagenai.design.core.common.DuaFeatures
 
 /* ============================================================================
  *  Composer sheets — Attach (+), Skills and MCP Tools

@@ -5,7 +5,7 @@ package ai.duagenai.design.feature.settings.ui
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.McpDiscoveryResult

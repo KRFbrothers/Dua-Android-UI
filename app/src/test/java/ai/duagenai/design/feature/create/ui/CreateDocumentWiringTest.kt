@@ -12,7 +12,7 @@ import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.WriteResult
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.ui.QuickActionSheetContent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties

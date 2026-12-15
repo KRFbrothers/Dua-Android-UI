@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsUiState

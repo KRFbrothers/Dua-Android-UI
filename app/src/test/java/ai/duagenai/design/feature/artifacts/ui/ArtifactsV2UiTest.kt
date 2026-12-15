@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.data.ArtifactsDataSource

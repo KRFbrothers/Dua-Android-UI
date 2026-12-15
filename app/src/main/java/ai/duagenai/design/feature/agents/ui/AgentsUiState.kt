@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState

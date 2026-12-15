@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.agentprofile.ui
 
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaFeatures
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.model.AgentInstructionItem
 import ai.duagenai.design.core.model.AgentTriggerItem
