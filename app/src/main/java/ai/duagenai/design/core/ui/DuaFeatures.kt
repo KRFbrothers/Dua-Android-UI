@@ -159,9 +159,6 @@ object DuaFeatures {
     @VisibleForTesting
     fun setAgentTeamsTabForTests(shown: Boolean) {
         agentTeamsTab = shown
-        agentsInlineSearch = shown
-        agentsCatalogInline = shown
-        agentKindBadge = shown
     }
 
     /** Turns only the inline Agents search on or off. [resetForTests] turns it back on. */
@@ -214,5 +211,8 @@ object DuaFeatures {
         agentConnectorsRow = shown
         createGroup = shown
         agentTeamsTab = shown
+        agentsInlineSearch = shown
+        agentsCatalogInline = shown
+        agentKindBadge = shown
     }
 }
