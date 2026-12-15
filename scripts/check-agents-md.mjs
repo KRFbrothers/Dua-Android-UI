@@ -324,7 +324,12 @@ claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiSta
 });
 
 claim("1", "the HOME, AGENTS, MEMORY and ARTIFACTS destinations render their Route composables", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt");
+  // Tab entries moved from nav/MainTabEntries.kt into feature/<name>/navigation/; read every place.
+  const featRoot = "app/src/main/java/ai/duagenai/design/feature";
+  const navFiles = readdirSync(join(ROOT, featRoot), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(ROOT, featRoot, e.name, "navigation")))
+    .flatMap((e) => readdirSync(join(ROOT, featRoot, e.name, "navigation")).map((f) => read(featRoot + "/" + e.name + "/navigation/" + f)));
+  const src = [read("app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt"), ...navFiles].join("\n");
   const ok = src.includes("HomeRoute(") && src.includes("AgentsRoute(") && src.includes("MemoryRoute(") && src.includes("ArtifactsRoute(");
   return { ok, expected: "MainTabEntries delegates the four tabs to *Route", actual: ok ? "present" : "missing" };
 });
