@@ -1,5 +1,9 @@
 package ai.duagenai.design.screens
 
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
+import androidx.core.graphics.Insets
+import android.view.ViewGroup
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.AgentCatalogItem
@@ -241,5 +245,39 @@ class AgentCatalogUiTest {
         assertNull(teamCreateRequest(launch, "Team", (1..20).map { "u$it" }))
         assertEquals(19, teamCreateRequest(launch, "Team", (1..19).map { "u$it" })?.memberIds?.size)
         assertNull(teamCreateRequest(source.templates[1], "Team", emptyList()))
+    }
+
+    @Test
+    fun `the Teams chip hides with the Agent Teams tab and the Agents list stays`() {
+        DuaFeatures.resetForTests()
+        val source = FakeCatalogSource()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentCatalogScreen(repository = AgentsRepository(source), onBack = {}, onOpenChat = { _, _ -> })
+            }
+        }
+        waitForTag("agent_catalog_card_budget-coach")
+        compose.onNodeWithTag("agent_catalog_view_agents").assertExists()
+        assertTrue(compose.onAllNodes(hasTestTag("agent_catalog_view_teams")).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("agent_catalog_card_code-reviewer").assertExists()
+    }
+
+    @Test
+    fun `the catalog header sits below the status bar`() {
+        val source = FakeCatalogSource()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentCatalogScreen(repository = AgentsRepository(source), onBack = {}, onOpenChat = { _, _ -> })
+            }
+        }
+        val statusBarPx = 96
+        val content = compose.activity.findViewById<ViewGroup>(android.R.id.content)
+        val insets = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBarPx, 0, 0))
+            .build()
+        compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(content.getChildAt(0), insets) }
+        compose.waitForIdle()
+        val backTop = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the back button (top $backTop px) must sit below the $statusBarPx px status bar", backTop >= statusBarPx)
     }
 }

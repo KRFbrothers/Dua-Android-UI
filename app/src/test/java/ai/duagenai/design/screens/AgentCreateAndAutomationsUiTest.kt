@@ -1,15 +1,17 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.MaterialTheme
 import org.robolectric.annotation.GraphicsMode
 import org.junit.Assert.assertNull
 import org.junit.After
 import java.util.TimeZone
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
@@ -276,8 +278,13 @@ class AgentCreateAndAutomationsUiTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `filter tabs scroll on a narrow screen so Automations is never cut`() {
+        var fullWidth = 0
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
+                // The width "Automations" needs on one line, in the tab's own text style.
+                val measurer = rememberTextMeasurer()
+                val tabStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                fullWidth = measurer.measure("Automations", tabStyle, maxLines = 1).size.width
                 Box(Modifier.width(240.dp)) {
                     FilterTabs(
                         labels = listOf("Agents", "Agent Teams", "Automations"),
@@ -287,16 +294,16 @@ class AgentCreateAndAutomationsUiTest {
                 }
             }
         }
+        // The three labels need more than 240dp, so the row must scroll instead of squeezing the last one.
+        compose.onNode(hasScrollAction()).assertExists()
         val label = compose.onNode(hasText("Automations"), useUnmergedTree = true)
         label.performScrollTo().assertIsDisplayed()
-        val layouts = mutableListOf<TextLayoutResult>()
-        label.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        val layout = layouts.first()
-        assertEquals("Automations", layout.layoutInput.text.text)
-        val details = "lines=${layout.lineCount} size=${layout.size} textWidth=${layout.multiParagraph.width} " +
-            "maxWidth=${layout.layoutInput.constraints.maxWidth}"
-        assertFalse("the Automations label must not be cut sideways ($details)", layout.didOverflowWidth)
-        assertEquals("all of Automations must be drawn ($details)", "Automations".length, layout.getLineEnd(0, visibleEnd = true))
+        val drawnWidth = label.fetchSemanticsNode().boundsInRoot.width
+        assertTrue("the label must have measured text, got $fullWidth", fullWidth > 0)
+        assertTrue(
+            "Automations is drawn $drawnWidth px wide but needs $fullWidth px, so it is cut",
+            drawnWidth + 1f >= fullWidth,
+        )
     }
 
     @Test
