@@ -453,4 +453,10 @@ internal fun EntryProviderScope<NavKey>.agentEntries(
     entry<DuaNavKey.MeetingNotes> {
         LaunchedEffect(Unit) { navigator.popBack() }
     }
+
+    // The Computers screen was deleted. The key and entry stay so a saved back
+    // stack that holds Computers still resolves; it just goes straight back.
+    entry<DuaNavKey.Computers> {
+        LaunchedEffect(Unit) { navigator.popBack() }
+    }
 }

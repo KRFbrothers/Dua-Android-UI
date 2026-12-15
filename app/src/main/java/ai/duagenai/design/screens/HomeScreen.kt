@@ -95,13 +95,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Home
@@ -313,7 +311,6 @@ fun HomeScreen(
     onOpenSchedule: () -> Unit = {},
     onOpenMake: () -> Unit = {},
     onOpenCode: () -> Unit = {},
-    onOpenComputers: () -> Unit = {},
     /** The time line on the Morning brief card. Signed out starts as not scheduled. */
     morningBrief: MorningBriefTime = MorningBriefTime.NotScheduled,
     /** Real Morning brief content + generated time from `GET /api/brief/latest`. */
@@ -419,7 +416,7 @@ fun HomeScreen(
                 /* ================= DUA MODE (`Main.dc.html`) =================
                  * Top bar: sidebar menu circle · settings gear circle.
                  * Sheet: date + greeting, Morning brief card, Jump back in grid
-                 * (Tasks, Schedule, Make, Code, Computers), Today schedule card,
+                 * (Tasks, Schedule, Make, Code), Today schedule card,
                  * Dua AI suggests (Make) card, with the floating dock
                  * overlaid at the bottom. Discover is omitted while
                  * `DuaFeatures.discoverTab` is false. */
@@ -444,7 +441,6 @@ fun HomeScreen(
                         onOpenSchedule = onOpenSchedule,
                         onOpenMake = onOpenMake,
                         onOpenCode = onOpenCode,
-                        onOpenComputers = onOpenComputers,
                         morningBrief = morningBrief,
                         latestBrief = latestBrief,
                         today = today,
@@ -672,7 +668,7 @@ fun resolveMorningBriefState(brief: LatestMorningBrief?): MorningBriefState {
 
 /**
  * Dua home's sheet feed (`Main.dc.html`): date + greeting, Morning brief card,
- * Jump back in grid (Tasks, Schedule, Make, Code, Computers), Today schedule
+ * Jump back in grid (Tasks, Schedule, Make, Code), Today schedule
  * card, and Dua AI suggests card. Bottom padding clears the floating dock.
  */
 @Composable
@@ -684,7 +680,6 @@ private fun DuaHomeFeed(
     onOpenSchedule: () -> Unit,
     onOpenMake: () -> Unit,
     onOpenCode: () -> Unit,
-    onOpenComputers: () -> Unit,
     morningBrief: MorningBriefTime,
     latestBrief: MorningBriefState,
     today: TodaySchedule,
@@ -723,7 +718,6 @@ private fun DuaHomeFeed(
             onOpenSchedule = onOpenSchedule,
             onOpenMake = onOpenMake,
             onOpenCode = onOpenCode,
-            onOpenComputers = onOpenComputers,
         )
         DuaHomeSectionHeader(
             title = stringResource(R.string.dua_home_today_title),
@@ -1046,12 +1040,9 @@ private fun DuaJumpBackInGrid(
     onOpenSchedule: () -> Unit,
     onOpenMake: () -> Unit,
     onOpenCode: () -> Unit,
-    onOpenComputers: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val scheme = MaterialTheme.colorScheme
     val iconTint = if (DuaGenAITheme.isDark) palette.accentText else palette.accent
     val iconShape = RoundedCornerShape(14.dp)
 
@@ -1100,7 +1091,7 @@ private fun DuaJumpBackInGrid(
                 onClick = onOpenMake,
                 modifier = Modifier.weight(1f),
             )
-            // Code and Computers are hidden for now (DuaFeatures, owner decision 14 Dec 2026).
+            // Code is hidden for now (DuaFeatures, owner decision 14 Dec 2026).
             if (DuaFeatures.code) {
                 DuaJumpBackInTile(
                     icon = Icons.Outlined.Code,
@@ -1114,62 +1105,6 @@ private fun DuaJumpBackInGrid(
             } else {
                 // Keeps Make the same width as the tiles above it.
                 Spacer(Modifier.weight(1f))
-            }
-        }
-        if (DuaFeatures.computers) Surface(
-            onClick = onOpenComputers,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 76.dp),
-            shape = DuaHomeCardShape,
-            color = palette.navTabFill,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.s14),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(sizes.avatarList)
-                        .clip(iconShape)
-                        .background(palette.accentSoft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Outlined.Computer,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(sizes.iconLg),
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xxs),
-                ) {
-                    Text(
-                        text = stringResource(R.string.dua_bar_computers),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(R.string.dua_home_tile_computers_sub),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(sizes.iconBase),
-                )
             }
         }
     }

@@ -21,10 +21,6 @@ object DuaFeatures {
     var code: Boolean = false
         private set
 
-    /** The Computers screen: Sidebar row and the Jump back in card. */
-    var computers: Boolean = false
-        private set
-
     /** Sidebar Library, Images, Videos and Meetings rows (each only said "Soon"). */
     var soonRows: Boolean = false
         private set
@@ -184,7 +180,6 @@ object DuaFeatures {
 
     private fun setAll(shown: Boolean) {
         code = shown
-        computers = shown
         soonRows = shown
         demoCreateTiles = shown
         agentMailApiSites = shown
