@@ -207,7 +207,7 @@ internal fun EntryProviderScope<NavKey>.notificationsEntries(
 
 ## 5. All features: where they are and where they go
 
-Risk: **low** = one or two files, few users of the code, small tests. **medium** = several files or shared data. **high** = big files, many tests (the 6,168-line `nav/DuaGenAINavHostTest.kt` drives many screens through the NavHost), auth, or chat streaming.
+Risk: **low** = one or two files, few users of the code, small tests. **medium** = several files or shared data. **high** = big files, many tests (the 6,167-line `nav/DuaGenAINavHostTest.kt` drives many screens through the NavHost), auth, or chat streaming.
 
 Friend circle (friend groups, DMs, invites) was removed by PR #425, so it is not in this table.
 
