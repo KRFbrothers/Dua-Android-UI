@@ -44,7 +44,8 @@ class AgentsViewModel(
     private val _uiState = MutableStateFlow(
         AgentsUiState(
             selectedTab = saved.get<String>(KEY_TAB)?.let { name ->
-                AgentsTab.entries.firstOrNull { it.name == name }
+                // A saved tab that is hidden now (Agent Teams) falls back to Agents.
+                visibleAgentsTabs().firstOrNull { it.name == name }
             } ?: AgentsTab.Agents,
             searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
             sort = saved.get<String>(KEY_SORT)?.let { name ->

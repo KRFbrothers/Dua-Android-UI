@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature
 
+import androidx.lifecycle.SavedStateHandle
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentsRepository
@@ -373,5 +374,18 @@ class CoreTabViewModelsTest {
         advanceUntilIdle()
         assertTrue(repo.loadCount > loadsBefore)
         assertTrue(vm.uiState.value.loadState is ArtifactsLoadState.Loaded)
+    }
+
+    @Test
+    fun `a saved Agent Teams tab falls back to Agents while the tab is hidden`() {
+        DuaFeatures.resetForTests()
+        val hidden = remember { AgentsViewModel(savedState = SavedStateHandle(mapOf("agents_tab" to "Teams"))) }
+        assertEquals(AgentsTab.Agents, hidden.uiState.value.selectedTab)
+        val automations = remember { AgentsViewModel(savedState = SavedStateHandle(mapOf("agents_tab" to "Automations"))) }
+        assertEquals(AgentsTab.Automations, automations.uiState.value.selectedTab)
+
+        DuaFeatures.showAllForTests()
+        val shown = remember { AgentsViewModel(savedState = SavedStateHandle(mapOf("agents_tab" to "Teams"))) }
+        assertEquals(AgentsTab.Teams, shown.uiState.value.selectedTab)
     }
 }

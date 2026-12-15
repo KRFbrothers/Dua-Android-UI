@@ -99,6 +99,14 @@ object DuaFeatures {
     var createGroup: Boolean = false
         private set
 
+    /**
+     * The Agent Teams sub-tab on the Agents screen. Hidden: its list comes from the empty
+     * team templates table, so it only said "No team templates yet."
+     * [ai.duagenai.design.feature.agents.AgentsTab.Teams] and the Teams pane stay.
+     */
+    var agentTeamsTab: Boolean = false
+        private set
+
     /** The Website create tile. It makes one private page. On by default. */
     var websiteTile: Boolean = true
         private set
@@ -154,5 +162,6 @@ object DuaFeatures {
         discoverTab = shown
         agentConnectorsRow = shown
         createGroup = shown
+        agentTeamsTab = shown
     }
 }

@@ -1,5 +1,22 @@
 package ai.duagenai.design.screens
 
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.MaterialTheme
+import org.robolectric.annotation.GraphicsMode
+import org.junit.Assert.assertNull
+import org.junit.After
+import java.util.TimeZone
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import ai.duagenai.design.feature.agents.AgentsTab
+import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.AgentTriggerItem
@@ -208,5 +225,117 @@ class AgentCreateAndAutomationsUiTest {
         assertEquals(null, nextRunSummary("0 8 * * 1-5"))
         assertEquals(null, nextRunSummary("0 8 * *"))
         assertEquals(null, nextRunSummary(null))
+    }
+
+    @After
+    fun resetHiddenParts() {
+        DuaFeatures.resetForTests()
+        TimeZone.setDefault(originalZone)
+    }
+
+    private val originalZone: TimeZone = TimeZone.getDefault()
+
+    @Test
+    fun `the Agent Teams tab is hidden and tapping Automations opens Automations`() {
+        var picked: AgentsTab? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(selectedTab = AgentsTab.Agents, onSelectTab = { picked = it })
+            }
+        }
+        assertTrue(compose.onAllNodes(hasText("Agent Teams")).fetchSemanticsNodes().isEmpty())
+        compose.onNode(hasContentDescription("Agents") and isSelected()).assertExists()
+        compose.onNode(hasContentDescription("Automations") and isNotSelected()).performClick()
+        assertEquals(AgentsTab.Automations, picked)
+    }
+
+    @Test
+    fun `a hidden Teams selection shows the Agents tab instead`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(selectedTab = AgentsTab.Teams, onSelectTab = {})
+            }
+        }
+        assertTrue(compose.onAllNodes(hasText("Agent Teams")).fetchSemanticsNodes().isEmpty())
+        compose.onNode(hasContentDescription("Agents") and isSelected()).assertExists()
+        compose.onNode(hasContentDescription("Automations") and isNotSelected()).assertExists()
+    }
+
+    @Test
+    fun `with the flag on all three tabs show and each tap opens its own tab`() {
+        DuaFeatures.showAllForTests()
+        val picked = mutableListOf<AgentsTab>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(selectedTab = AgentsTab.Agents, onSelectTab = { picked += it })
+            }
+        }
+        compose.onNode(hasContentDescription("Agent Teams") and isNotSelected()).performClick()
+        compose.onNode(hasContentDescription("Automations") and isNotSelected()).performClick()
+        assertEquals(listOf(AgentsTab.Teams, AgentsTab.Automations), picked)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `filter tabs scroll on a narrow screen so Automations is never cut`() {
+        var fullWidth = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                // The width "Automations" needs on one line, in the tab's own text style.
+                val measurer = rememberTextMeasurer()
+                val tabStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                fullWidth = measurer.measure("Automations", tabStyle, maxLines = 1).size.width
+                Box(Modifier.width(240.dp)) {
+                    FilterTabs(
+                        labels = listOf("Agents", "Agent Teams", "Automations"),
+                        selectedIndex = 0,
+                        onSelect = {},
+                    )
+                }
+            }
+        }
+        // The three labels need more than 240dp, so the row must scroll instead of squeezing the last one.
+        compose.onNode(hasScrollAction()).assertExists()
+        val label = compose.onNode(hasText("Automations"), useUnmergedTree = true)
+        label.performScrollTo().assertIsDisplayed()
+        val drawnWidth = label.fetchSemanticsNode().boundsInRoot.width
+        assertTrue("the label must have measured text, got $fullWidth", fullWidth > 0)
+        assertTrue(
+            "Automations is drawn $drawnWidth px wide but needs $fullWidth px, so it is cut",
+            drawnWidth + 1f >= fullWidth,
+        )
+    }
+
+    @Test
+    fun `last run is shown in the phone time zone and an unreadable value gives nothing`() {
+        val kolkata = TimeZone.getTimeZone("Asia/Kolkata")
+        assertEquals("14 Dec, 9:25 PM", formatLastRunAt("2026-12-14T15:55:00+00:00", kolkata))
+        assertEquals("14 Dec, 9:25 PM", formatLastRunAt("2026-12-14T15:55:00.123456+00:00", kolkata))
+        assertNull(formatLastRunAt("Just now", kolkata))
+        assertNull(formatLastRunAt("", kolkata))
+    }
+
+    @Test
+    fun `my automations rows show Last in the device time zone and hide an unreadable value`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
+        val readable = trigger.copy(lastRunAt = "2026-12-14T15:55:00+00:00")
+        val unreadable = trigger.copy(id = "t2", prompt = "Evening summary", lastRunAt = "not a time")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AutomationsTabContent(
+                    agents = listOf(agent),
+                    state = MyAutomationsUi(triggers = listOf(readable, unreadable)),
+                    query = "",
+                    contentPadding = PaddingValues(0.dp),
+                    onLoad = {},
+                    onOpenSchedule = {},
+                    onStartTemplate = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Last: 14 Dec, 9:25 PM").assertExists()
+        compose.onNodeWithTag("my_automation_t2").assertExists()
+        assertEquals(1, compose.onAllNodes(hasText("Last:", substring = true)).fetchSemanticsNodes().size)
+        assertTrue(compose.onAllNodes(hasText("not a time", substring = true)).fetchSemanticsNodes().isEmpty())
     }
 }

@@ -1,5 +1,7 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.feature.agents.visibleAgentsTabs
+import ai.duagenai.design.feature.agents.AgentsTab
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.FRIEND_GROUP_AGENT_ID
 import ai.duagenai.design.feature.home.HomeFilter
@@ -125,5 +127,17 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.agentConnectorsRow)
         assertFalse(DuaFeatures.createGroup)
         assertTrue(DuaFeatures.websiteTile)
+    }
+
+    @Test
+    fun `the Agent Teams tab is hidden by default and comes back with showAllForTests`() {
+        assertFalse(DuaFeatures.agentTeamsTab)
+        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Automations), visibleAgentsTabs())
+        DuaFeatures.showAllForTests()
+        assertTrue(DuaFeatures.agentTeamsTab)
+        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Teams, AgentsTab.Automations), visibleAgentsTabs())
+        DuaFeatures.resetForTests()
+        assertFalse(DuaFeatures.agentTeamsTab)
+        assertEquals(listOf(AgentsTab.Agents, AgentsTab.Automations), visibleAgentsTabs())
     }
 }
