@@ -28,6 +28,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class McpToolDiscoveryTest {
 
+    private companion object {
+        /** A stand-in for the Dua API host (ApiConfig.BASE_URL in the app). */
+        const val DUA_API = "https://api.dua.test"
+    }
+
     /** Records every request so a test can assert the handshake really happened. */
     private class FakeServer(
         private val respond: (method: String, call: Int) -> McpHttpResponse,
@@ -244,6 +249,9 @@ class McpToolDiscoveryTest {
 
     // ---- The auth header on the handshake ------------------------------------
     //
+    // The Dua token goes only to the Dua API host ([DUA_API]); see the "other host"
+    // tests below. These three use that host because they pin the header itself.
+    //
     // The bug this pins: `tools/list` sent `Authorization: Bearer <token>` and
     // `initialize` sent `emptyMap()`. An auth-gated server answered the
     // handshake with 401, no session id was issued, and the user was told the
@@ -259,8 +267,8 @@ class McpToolDiscoveryTest {
             }
         }
 
-        McpToolDiscovery(server, TokenProvider { "tok-abc" })
-            .discover("http", "https://mcp.example.com/rpc")
+        McpToolDiscovery(server, TokenProvider { "tok-abc" }, { DUA_API })
+            .discover("http", "$DUA_API/mcp")
 
         assertEquals(
             listOf("initialize", "notifications/initialized", "tools/list"),
@@ -317,8 +325,8 @@ class McpToolDiscoveryTest {
             }
         }
 
-        McpToolDiscovery(server, TokenProvider { null })
-            .discover("http", "https://mcp.example.com/rpc")
+        McpToolDiscovery(server, TokenProvider { null }, { DUA_API })
+            .discover("http", "$DUA_API/mcp")
 
         server.headers.forEach { headers ->
             assertFalse("an anonymous server must not get an empty bearer", headers.containsKey("Authorization"))
@@ -335,8 +343,8 @@ class McpToolDiscoveryTest {
             }
         }
 
-        McpToolDiscovery(server, TokenProvider { "   " })
-            .discover("http", "https://mcp.example.com/rpc")
+        McpToolDiscovery(server, TokenProvider { "   " }, { DUA_API })
+            .discover("http", "$DUA_API/mcp")
 
         server.headers.forEach { headers ->
             assertFalse("whitespace is not a token", headers.containsKey("Authorization"))

@@ -559,6 +559,9 @@ private val MANAGED_AGENTS = listOf("Code Reviewer", "Backend Architect", "DevOp
  * beside the one in the header.
  */
 private const val THREAD_BUBBLE_CUBES = 1
+
+/** What a signed-out send shows in the thread (R.string.chat_sign_in_required). */
+private const val SIGN_IN_REQUIRED = "Sign in from Settings to send messages."
 private const val THREAD_HEADER_CUBES = 1
 
 /**
@@ -1080,9 +1083,9 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Sends one message in the open thread and waits for the canned offline
-     * reply, leaving exactly one user bubble and one agent bubble. Only the
-     * agent bubble carries the bot mark.
+     * Sends one message in the open thread (signed out) and waits for the sign-in
+     * message, leaving one user bubble and one agent-side bubble that carries the
+     * bot mark. No canned agent reply is added.
      */
     private fun startConversation() {
         compose.onNode(hasSetTextAction()).performTextInput("Test message")
@@ -1090,9 +1093,14 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
+        assertEquals(
+            0,
+            compose.onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes().size,
+        )
     }
 
     // ------------------------------------------------- Dua mode is plain
@@ -1209,7 +1217,7 @@ class DuaGenAINavHostTest {
         assertVisible(DUA_THREAD_TITLE)
         assertVisibleSubstring(DUA_START_DAY_PROMPT)
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
 
@@ -1583,18 +1591,24 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
 
-        // Offline canned reply in a thread.
+        // Signed-out send in a thread: the sign-in sentence, not a canned reply.
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
         val before = demoCount()
         compose.onNode(hasSetTextAction()).performTextInput("Hi")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
         compose.waitForIdle()
-        assertTrue("offline canned reply carries Demo", demoCount() > before)
+        assertEquals("the sign-in sentence is not a demo reply", before, demoCount())
+        assertEquals(
+            "no canned agent reply",
+            0,
+            compose.onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -3939,13 +3953,18 @@ class DuaGenAINavHostTest {
         assertVisible("What's next?")
         assertNotVisible(AGENT_COMPOSER_HINT)
 
-        // \u2026and Agent replies after the typing beat. The reply is a canned
-        // string, so this waits for it rather than asserting it instantly.
+        // \u2026and, signed out, the thread asks the user to sign in instead of
+        // faking an agent reply.
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
-        assertVisibleSubstring("I've picked that up")
+        assertVisible(SIGN_IN_REQUIRED)
+        assertEquals(
+            0,
+            compose.onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes().size,
+        )
     }
 
     /**
@@ -4068,25 +4087,24 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * While Agent's reply is pending the trailing control is Stop; tapping it
-     * cancels the reply, so Agent never answers and the control returns to the
-     * voice waveform.
+     * Signed out there is no agent to answer, so no reply is pending and the trailing
+     * control never turns into Stop. The thread shows the user's message and the
+     * sign-in sentence, never a canned agent reply, and the control is the voice
+     * waveform again.
      */
     @Test
-    fun stopCancelsThePendingReply() {
+    fun signedOutSendShowsTheSignInMessageAndNoReply() {
+        TokenStore.token = null
         openAgentThread()
-        compose.mainClock.autoAdvance = false
         compose.onNode(hasSetTextAction()).performTextInput("Cancel this one")
-        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
-        compose.mainClock.advanceTimeByFrame()
-
-        compose.onNodeWithContentDescription(STOP_LABEL).performClick()
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_000)
-        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
 
         assertVisibleSubstring("Cancel this one")
+        assertVisible(SIGN_IN_REQUIRED)
         assertEquals(
             0,
             compose.onAllNodes(hasText("I've picked that up", substring = true))
@@ -5085,7 +5103,7 @@ class DuaGenAINavHostTest {
 
     // ------------------------------------------- genuine Teamily UI wiring
 
-    /** The hero card opens Dua AI's official thread, where sending yields an agent reply. */
+    /** The hero card opens Dua AI's official thread, where sending (signed out) asks the user to sign in. */
     @Test
     fun heroCardOpensDuaAiOfficialThreadAndSendsMessage() {
         TokenStore.token = null
@@ -5101,7 +5119,7 @@ class DuaGenAINavHostTest {
         compose.onNode(hasSetTextAction()).performTextInput("Plan our sprint")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
+            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
     }

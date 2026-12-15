@@ -79,6 +79,7 @@ class ChatViewModelTest {
         memorySaved = "saved sentence",
         memorySaveFailed = "save failed sentence",
         voiceNoteBusy = "voice note busy sentence",
+        signInRequired = "sign in sentence",
     )
 
     @Before
@@ -252,11 +253,11 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `stop cancels the offline canned reply`() = runTest(dispatcher) {
+    fun `stop after a signed-out send leaves only the user message and no canned reply`() = runTest(dispatcher) {
         val vm = viewModel(source = null)
 
         vm.send("Cancel this one", emptySet())
-        advanceTimeBy(AGENT_REPLY_DELAY_MS / 2)
+        advanceTimeBy(1)
         vm.onStop()
         advanceTimeBy(5_000)
         advanceUntilIdle()
@@ -266,16 +267,22 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `offline the canned reply lands after the typing beat`() = runTest(dispatcher) {
-        val vm = viewModel(source = null)
+    fun `signed out the send shows the sign-in message instead of an agent reply`() = runTest(dispatcher) {
+        val store = ChatTranscriptStore()
+        val vm = viewModel(store = store, source = null)
 
         vm.send("Book the venue", emptySet())
-        advanceTimeBy(AGENT_REPLY_DELAY_MS - 1)
-        assertTrue(vm.uiState.value.isStreaming)
         advanceUntilIdle()
 
-        assertEquals(listOf("Book the venue", AGENT_REPLY), vm.uiState.value.messages.map { it.text })
-        assertFalse(vm.uiState.value.isStreaming)
+        val state = vm.uiState.value
+        assertEquals(listOf("Book the venue"), state.messages.map { it.text })
+        assertEquals("sign in sentence", state.errorMessage)
+        assertNull("nothing to retry while signed out", state.failedPrompt)
+        assertFalse(state.isStreaming)
+        // Not saved as an agent message: the stored thread holds only the user's message.
+        assertEquals(listOf("Book the venue"), store.threads.value["chat_1"]?.map { it.text })
+        assertTrue(store.threads.value["chat_1"].orEmpty().none { it.who == SavedMessage.AGENT })
+        assertTrue(state.messages.none { it.text == AGENT_REPLY })
     }
 
     @Test
