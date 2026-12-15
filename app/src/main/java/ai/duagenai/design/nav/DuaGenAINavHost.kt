@@ -24,6 +24,7 @@ import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
+import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
@@ -395,6 +396,9 @@ fun DuaGenAINavHost(
                                 channelState = channelState,
                                 languageIdState = languageIdState,
                                 enabledSkillsState = enabledSkillsState,
+                            )
+                            codeEntries(
+                                navigator = navigator,
                             )
                             nextActionsEntries(
                                 navigator = navigator,
