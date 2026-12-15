@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -380,6 +381,7 @@ fun AgentCatalogScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(top = spacing.sm, end = spacing.gutter),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -420,15 +422,18 @@ fun AgentCatalogScreen(
                     modifier = Modifier
                         .testTag("agent_catalog_view_agents"),
                 )
-                DuaChip(
-                    selected = showTeams,
-                    onClick = { showTeams = true },
-                    label = stringResource(R.string.agent_catalog_view_teams),
-                    modifier = Modifier
-                        .testTag("agent_catalog_view_teams"),
-                )
+                // Team templates are empty for now, so the chip hides with the Agent Teams tab.
+                if (DuaFeatures.agentTeamsTab) {
+                    DuaChip(
+                        selected = showTeams,
+                        onClick = { showTeams = true },
+                        label = stringResource(R.string.agent_catalog_view_teams),
+                        modifier = Modifier
+                            .testTag("agent_catalog_view_teams"),
+                    )
+                }
             }
-            if (showTeams) {
+            if (showTeams && DuaFeatures.agentTeamsTab) {
                 TeamTemplatesList(repository = repository, onCreate = { createFor = it })
                 return@Column
             }
