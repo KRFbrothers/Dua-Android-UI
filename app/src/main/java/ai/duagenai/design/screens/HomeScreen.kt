@@ -201,7 +201,6 @@ import java.util.TimeZone
  *      • canvas rows with no card boxes: "Pinned · 1" → Dua AI ✓, a thin
  *        divider, then "Chats · N"; both section headers collapse
  *      • bottom: floating capsule dock drawn over the list, as in the reference.
- *        Discover is omitted while `DuaFeatures.discoverTab` is false.
  *
  *  Everything visual comes from the kit's own tokens — the green palette, Lato,
  *  the 20dp card radius, the 4dp spacing grid. The mockups' purple (#7C3AED) and
@@ -258,7 +257,6 @@ enum class HomeTab(@param:StringRes val labelRes: Int) {
     Dua(R.string.home_tab_dua),
     Chats(R.string.home_tab_chats),
     Managed(R.string.home_tab_agents),
-    Discover(R.string.home_tab_discover),
     /**
      * The artifact library. Named "Space" to match the reference dock; the
      * screen behind it is still [ArtifactsScreen] and its route is still
@@ -285,7 +283,7 @@ fun HomeScreen(
     onOpenMe: () -> Unit = {},
     /** Empty Chats list: "Start a chat" opens a new Dua thread. */
     onNewChat: () -> Unit = {},
-    /** Bottom navigation. Only Chats / Managed / Discover have screens. */
+    /** Bottom navigation. Only Chats / Managed / Space have screens. */
     onSelectTab: (HomeTab) -> Unit = {},
     /**
      * Opens Dua AI's thread. Used by the Morning brief's "Reply to Dua" button
@@ -418,8 +416,7 @@ fun HomeScreen(
                  * Sheet: date + greeting, Morning brief card, Jump back in grid
                  * (Tasks, Schedule, Make, Code), Today schedule card,
                  * Dua AI suggests (Make) card, with the floating dock
-                 * overlaid at the bottom. Discover is omitted while
-                 * `DuaFeatures.discoverTab` is false. */
+                 * overlaid at the bottom. */
                 DuaHomeTopBar(
                     onOpenDrawer = onOpenDrawer,
                     onOpenSettings = onOpenSettings,
@@ -635,7 +632,6 @@ private fun DuaSidebarMenuGlyph(tint: Color, modifier: Modifier = Modifier) {
  *  ONE filled hero card (Dua AI) → canvas rows with no card boxes
  *  (Pinned · N → Dua AI ✓ + pinned chats, divider, Chats · N → listed chats) →
  *  floating dock drawn OVER the list, so the last row sits under it.
- *  Discover is omitted while `DuaFeatures.discoverTab` is false.
  * ==========================================================================*/
 
 /** Official pinned agent identity (Dua AI). Copy in UI reads from `strings.xml`. */
@@ -2129,13 +2125,12 @@ private fun AgentHomeHeaderBlock(
 /**
  * The floating bottom dock: a detached capsule (16dp side margin) on
  * `surfaceContainerLow` with a 1dp `outline` rim and no shadow, as in the
- * Dua Warm LabeledBottomBar. Draws every [HomeTab] except Discover while
- * [DuaFeatures.discoverTab] is false, so the default dock is Dua, Chats,
- * Agents and Space. The active tab sits in a `navTabFill` block with a 1dp
+ * Dua Warm LabeledBottomBar. Draws every [HomeTab]: Dua, Chats, Agents and
+ * Space. The active tab sits in a `navTabFill` block with a 1dp
  * outline, every tab uses `onSurface`.
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
- * (Agents, Discover when the flag is on, Memory, Artifacts) through their
+ * (Agents, Memory, Artifacts) through their
  * `bottomBar` slot.
  */
 @Composable
@@ -2170,13 +2165,11 @@ internal fun HomeBottomNav(
         val haptics = rememberDuaHaptics()
         Row(
             // `selectableGroup()` makes the tabs that are showing one tab list
-            // for TalkBack (the HTML preview's role="tablist"). Discover is
-            // left out while the flag is off, so the list is four tabs.
+            // for TalkBack (the HTML preview's role="tablist"): four tabs.
             modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HomeTab.entries.forEach { tab ->
-                if (tab == HomeTab.Discover && !DuaFeatures.discoverTab) return@forEach
                 val active = tab == selected
                 val tabLabel = stringResource(tab.labelRes)
                 val spaceCd = if (hasUnreadSpace) {
@@ -2338,19 +2331,6 @@ private fun TabGlyph(
                 drawLine(tint, Offset(w * 0.92f, h * 0.52f), Offset(w * 0.92f, h * 0.62f), stroke.width, StrokeCap.Round)
             }
 
-            // A compass: ring plus needle.
-            HomeTab.Discover -> {
-                drawCircle(tint, radius = w * 0.38f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
-                val p = Path().apply {
-                    moveTo(w * 0.64f, h * 0.36f)
-                    lineTo(w * 0.55f, h * 0.58f)
-                    lineTo(w * 0.36f, h * 0.64f)
-                    lineTo(w * 0.45f, h * 0.42f)
-                    close()
-                }
-                drawPath(p, color = tint, style = stroke)
-            }
-
             // Three stacked layers, same geometry as the Dua Warm LabeledBottomBar
             // Space glyph (24 grid): a diamond over two chevrons.
             HomeTab.Space -> {
@@ -2381,7 +2361,7 @@ private fun TabGlyph(
 }
 
 /**
- * The filter tabs of the Agents, Discover and Me headers (Dua Warm `dw-filters`):
+ * The filter tabs of the Agents and Me headers (Dua Warm `dw-filters`):
  * the selected label sits on a `surface-muted` 10dp highlight, the rest stay
  * `onSurfaceVariant`. With [fillWidth] the tabs split the row into equal columns;
  * without it the row scrolls sideways when the labels are wider than the screen.
@@ -2445,8 +2425,8 @@ internal fun FilterTabs(
 }
 
 /**
- * The capsule search field (`surface-card` with a hairline) used by the Agents and
- * Discover headers, plus an optional round sliders button ([showFilter]). The field is a real input: it live-filters
+ * The capsule search field (`surface-card` with a hairline) used by the Agents
+ * header, plus an optional round sliders button ([showFilter]). The field is a real input: it live-filters
  * the list below.
  */
 @Composable

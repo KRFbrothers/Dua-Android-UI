@@ -66,13 +66,6 @@ object DuaFeatures {
         private set
 
     /**
-     * The Discover dock tab. Hidden by owner decision (15 Dec 2026).
-     * [ai.duagenai.design.screens.DiscoverScreen] and the Discover nav entry stay.
-     */
-    var discoverTab: Boolean = false
-        private set
-
-    /**
      * The Connectors row on the agent profile. Hidden: it showed a fixed "2 apps connected" and
      * GitHub/Agent switches that changed nothing.
      */
@@ -191,7 +184,6 @@ object DuaFeatures {
         mcpToggle = shown
         briefRows = shown
         homeSuggests = shown
-        discoverTab = shown
         agentConnectorsRow = shown
         createGroup = shown
         agentTeamsTab = shown

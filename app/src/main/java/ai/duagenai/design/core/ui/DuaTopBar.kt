@@ -143,7 +143,7 @@ fun DuaSubScreenTopBar(
 }
 
 /**
- * Scroll-driven collapsing state for tab screen headers (Agents, Discover, Space).
+ * Scroll-driven collapsing state for tab screen headers (Agents, Space).
  *
  * At rest (`collapseOffsetPx == 0`), the top bar shows only its action buttons and
  * the large title sits below it above the sheet. Scrolling up collapses the large

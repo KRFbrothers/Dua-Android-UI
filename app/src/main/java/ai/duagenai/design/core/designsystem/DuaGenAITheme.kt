@@ -222,10 +222,6 @@ data class DuaGenAISizes(
     val avatarList: Dp = 40.dp,
     /** 48dp — an Agents, team or automation card's leading avatar circle. */
     val avatarCard: Dp = 48.dp,
-    /** 60dp — a Discover agents-row avatar. */
-    val discoverAvatar: Dp = 60.dp,
-    /** 76dp — one cell of the Discover agents row (avatar plus name). */
-    val discoverAgent: Dp = 76.dp,
 
     /* ---- Controls ---- */
     /** 38dp — a mode-toggle cell and the Agents "Chat" capsule. */

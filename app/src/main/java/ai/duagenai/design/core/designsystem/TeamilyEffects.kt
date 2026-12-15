@@ -48,7 +48,7 @@ fun Modifier.teamilyPressScale(
 
 /**
  * The small "Demo" label on sample data that is not live yet (drawer history,
- * agent home chats, Agents, Discover, the plan label and the offline canned
+ * agent home chats, Agents, the plan label and the offline canned
  * reply). A capsule outline in M3 theme roles only (`outlineVariant`
  * edge, `onSurfaceVariant` ink, `labelSmall` Lato), so it adds no new colour
  * and follows light/dark on its own. The text is `R.string.demo_label`.

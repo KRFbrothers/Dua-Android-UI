@@ -1,6 +1,5 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeMode
@@ -56,7 +55,6 @@ sealed interface DuaNavKey : NavKey {
     // Top-level tabs & root surfaces
     @Serializable data object Home : DuaNavKey
     @Serializable data object Agents : DuaNavKey
-    @Serializable data object Discover : DuaNavKey
     @Serializable data object Memory : DuaNavKey
     @Serializable data object Artifacts : DuaNavKey
     @Serializable data object Me : DuaNavKey
@@ -150,7 +148,6 @@ sealed interface DuaNavKey : NavKey {
 internal fun homeTabFor(key: NavKey?): HomeTab? = when (key) {
     DuaNavKey.Home -> HomeTab.Chats
     DuaNavKey.Agents -> HomeTab.Managed
-    DuaNavKey.Discover -> HomeTab.Discover
     DuaNavKey.Artifacts -> HomeTab.Space
     else -> null
 }
@@ -212,10 +209,6 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
                 return
             }
             HomeTab.Managed -> DuaNavKey.Agents
-            // Discover stays a tab in the enum. While the flag is off the dock
-            // hides it, and any caller still lands on the agent catalog.
-            HomeTab.Discover ->
-                if (DuaFeatures.discoverTab) DuaNavKey.Discover else DuaNavKey.AgentCatalog
             HomeTab.Space -> DuaNavKey.Artifacts
         }
         if (backStack.lastOrNull() == target) return
