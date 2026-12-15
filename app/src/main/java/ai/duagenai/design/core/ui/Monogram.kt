@@ -1,4 +1,4 @@
-package ai.duagenai.design.duaavatar
+package ai.duagenai.design.core.ui
 
 /**
  * The letter or glyph shown when a user has no photo and no chosen look.

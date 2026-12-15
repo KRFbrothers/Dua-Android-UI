@@ -26,6 +26,7 @@ import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ArtifactsViewModel
 import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.avatar.navigation.avatarEntries
 import ai.duagenai.design.feature.make.navigation.makeEntries
 import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
@@ -39,7 +40,7 @@ import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeBottomNav
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.duaavatar.LocalProfileLook
+import ai.duagenai.design.core.ui.LocalProfileLook
 import ai.duagenai.design.screens.LocalFailedChatIds
 import ai.duagenai.design.screens.ThemeMode
 import ai.duagenai.design.screens.demoArtifacts
@@ -409,6 +410,10 @@ fun DuaGenAINavHost(
                             notificationsEntries(
                                 accountDataSource = accountDataSource,
                                 navigator = navigator,
+                            )
+                            avatarEntries(
+                                navigator = navigator,
+                                settingsViewModel = settingsViewModel,
                             )
                         },
                     )

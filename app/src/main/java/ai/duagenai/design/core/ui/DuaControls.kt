@@ -2,7 +2,6 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import androidx.compose.ui.graphics.Color
-import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
@@ -10,10 +9,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.data.AgentLook
 import ai.duagenai.design.data.SettingsStore
-import ai.duagenai.design.duaavatar.DuaProfileAvatar
-import ai.duagenai.design.duaavatar.agentShapeKey
-import ai.duagenai.design.duaavatar.LocalProfileLook
-import ai.duagenai.design.duaavatar.Monogram
 import android.graphics.Bitmap
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.semantics

@@ -47,7 +47,7 @@ import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.LatestMorningBrief
 import ai.duagenai.design.data.MorningBriefStatus
-import ai.duagenai.design.duaavatar.DuaMark
+import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.feature.home.HomeFilter
 import ai.duagenai.design.feature.home.visibleHomeConversations
 import ai.duagenai.design.nav.DUA_THREAD_TITLE

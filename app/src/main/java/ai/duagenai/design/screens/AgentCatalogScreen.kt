@@ -1,8 +1,8 @@
 package ai.duagenai.design.screens
 
-import ai.duagenai.design.duaavatar.toAgentAvatar
-import ai.duagenai.design.duaavatar.agentShapeKey
-import ai.duagenai.design.duaavatar.AvatarEditorScreen
+import ai.duagenai.design.core.ui.toAgentAvatar
+import ai.duagenai.design.core.ui.agentShapeKey
+import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaFeatures
@@ -17,7 +17,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSwitchRow
-import ai.duagenai.design.duaavatar.DuaProfileCard
+import ai.duagenai.design.core.ui.DuaProfileCard
 import ai.duagenai.design.data.AgentCatalogItem
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ApiError

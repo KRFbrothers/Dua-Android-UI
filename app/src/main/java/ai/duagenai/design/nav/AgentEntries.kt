@@ -1,11 +1,11 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.duaavatar.agentShapeKey
-import ai.duagenai.design.duaavatar.parseProfileLook
+import ai.duagenai.design.core.ui.agentShapeKey
+import ai.duagenai.design.core.ui.parseProfileLook
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.duaavatar.AgentSilhouette
-import ai.duagenai.design.duaavatar.AgentSwatch
+import ai.duagenai.design.core.ui.AgentSilhouette
+import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.screens.CreateAgentScreen
 import ai.duagenai.design.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.data.AGENT_KIND_TEAM

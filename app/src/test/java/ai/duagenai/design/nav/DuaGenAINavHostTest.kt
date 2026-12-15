@@ -105,8 +105,8 @@ import ai.duagenai.design.screens.madeAgentName
 import ai.duagenai.design.screens.madeAgentShapeKey
 import ai.duagenai.design.screens.plusLine
 import ai.duagenai.design.screens.profileAgentRows
-import ai.duagenai.design.duaavatar.AgentSilhouette
-import ai.duagenai.design.duaavatar.AgentSwatch
+import ai.duagenai.design.core.ui.AgentSilhouette
+import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.SETTINGS_EDIT_PROFILE_LABEL

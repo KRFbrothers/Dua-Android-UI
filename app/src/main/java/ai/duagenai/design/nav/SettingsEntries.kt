@@ -2,7 +2,6 @@ package ai.duagenai.design.nav
 
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.duaavatar.AvatarEditorScreen
 import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.settings.AppearanceRoute
 import ai.duagenai.design.feature.settings.NotificationsRoute
@@ -98,18 +97,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenAgents = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.AGENTS)) },
             onOpenArtifacts = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.ARTIFACTS)) },
             onOpenAvatarPicker = { navigator.navigate(DuaNavKey.AvatarPicker) },
-        )
-    }
-
-    entry<DuaNavKey.AvatarPicker> {
-        val state by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        AvatarEditorScreen(
-            initial = state.profileLook,
-            onSave = { value ->
-                settingsViewModel.saveProfileLook(value)
-                navigator.popBack()
-            },
-            onCancel = navigator::popBack,
         )
     }
 

@@ -1,4 +1,4 @@
-package ai.duagenai.design.duaavatar
+package ai.duagenai.design.core.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

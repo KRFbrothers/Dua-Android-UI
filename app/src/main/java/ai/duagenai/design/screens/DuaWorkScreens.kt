@@ -66,9 +66,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import ai.duagenai.design.duaavatar.AvatarEditorScreen
-import ai.duagenai.design.duaavatar.agentShapeKey
-import ai.duagenai.design.duaavatar.toAgentAvatar
+import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
+import ai.duagenai.design.core.ui.agentShapeKey
+import ai.duagenai.design.core.ui.toAgentAvatar
 import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -108,7 +108,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import kotlinx.coroutines.launch
-import ai.duagenai.design.duaavatar.DuaMark
+import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

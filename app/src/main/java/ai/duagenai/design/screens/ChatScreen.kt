@@ -25,7 +25,7 @@ import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.data.isOfficialAgentId
 
-import ai.duagenai.design.duaavatar.DuaMark
+import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
 import android.app.Activity

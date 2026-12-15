@@ -14,7 +14,7 @@ import ai.duagenai.design.data.AgentItem
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ImageAltText
 import ai.duagenai.design.data.BuildApi
-import ai.duagenai.design.duaavatar.Monogram
+import ai.duagenai.design.core.ui.Monogram
 import ai.duagenai.design.data.BuildPullRequest
 import ai.duagenai.design.data.BuildReply
 import ai.duagenai.design.data.ImagineApi
@@ -135,7 +135,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.duaavatar.LocalProfileLook
+import ai.duagenai.design.core.ui.LocalProfileLook
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing

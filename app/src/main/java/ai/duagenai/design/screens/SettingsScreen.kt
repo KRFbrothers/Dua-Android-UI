@@ -18,8 +18,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.CircularProgressIndicator
 
 import ai.duagenai.design.R
-import ai.duagenai.design.duaavatar.DuaProfileAvatar
-import ai.duagenai.design.duaavatar.LocalProfileLook
+import ai.duagenai.design.core.ui.DuaProfileAvatar
+import ai.duagenai.design.core.ui.LocalProfileLook
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -139,7 +139,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.duaavatar.DuaMark
+import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException

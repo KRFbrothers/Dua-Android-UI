@@ -1,4 +1,4 @@
-package ai.duagenai.design.duaavatar
+package ai.duagenai.design.feature.avatar.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.data.AgentLook
@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The Avatar editor (duaavatar/DuaProfile.kt) on its Dua Bot tab: pick, Done, Back and Clear. */
+/** The Avatar editor (feature/avatar/ui/AvatarEditorScreen.kt) on its Dua Bot tab: pick, Done, Back and Clear. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class AvatarEditorScreenTest {
