@@ -1,9 +1,9 @@
 package ai.duagenai.design.core.model
 
-import ai.duagenai.design.data.AGENT_KIND_PERSONAL
-import ai.duagenai.design.data.AGENT_KIND_TEAM
-import ai.duagenai.design.data.CATALOG_PAGE_SIZE
-import ai.duagenai.design.data.Identifiable
+import ai.duagenai.design.core.data.AGENT_KIND_PERSONAL
+import ai.duagenai.design.core.data.AGENT_KIND_TEAM
+import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
+import ai.duagenai.design.core.data.Identifiable
 
 /**
  * A character look for an agent avatar: the Dua Bot with a mood, a background tint, headwear, eyewear

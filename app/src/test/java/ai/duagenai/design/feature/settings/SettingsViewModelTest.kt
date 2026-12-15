@@ -3,9 +3,9 @@ package ai.duagenai.design.feature.settings
 import ai.duagenai.design.data.ApiConfig
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.SettingsRepository
-import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.SettingsRepository
+import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState

@@ -4,10 +4,10 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
-import ai.duagenai.design.data.InMemorySkillsDataSource
+import ai.duagenai.design.core.data.InMemorySkillsDataSource
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.SkillsDataSource
-import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.core.data.SkillsDataSource
+import ai.duagenai.design.core.data.SkillsRepository
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled

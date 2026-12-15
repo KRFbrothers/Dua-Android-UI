@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -12,6 +12,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import ai.duagenai.design.core.model.McpDiscoveryResult
 import ai.duagenai.design.core.model.McpToolInfo
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.TokenProvider
 
 /* ============================================================================
  *  Asking an MCP server what tools it actually exposes

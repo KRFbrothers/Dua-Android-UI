@@ -3,12 +3,12 @@ package ai.duagenai.design.feature.artifacts.ui
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.ApiConfig
 import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.data.ArtifactsDataSource
-import ai.duagenai.design.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ArtifactsDataSource
+import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.data.HttpTransport
-import ai.duagenai.design.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.RemoteFilesDataSource
+import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.data.TokenStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

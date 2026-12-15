@@ -3,9 +3,9 @@ package ai.duagenai.design.feature.memory.ui
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryListQuery
 import ai.duagenai.design.core.model.MemoryReorganizeResult
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
-import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
 import androidx.lifecycle.SavedStateHandle

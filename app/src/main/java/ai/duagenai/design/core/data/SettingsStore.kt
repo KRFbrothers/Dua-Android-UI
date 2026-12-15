@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode

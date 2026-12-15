@@ -6,8 +6,8 @@ import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.data.EncryptedTokenStore
 import ai.duagenai.design.data.GoogleSignIn
 import ai.duagenai.design.data.GoogleSignInException
-import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.R
 import androidx.compose.foundation.background

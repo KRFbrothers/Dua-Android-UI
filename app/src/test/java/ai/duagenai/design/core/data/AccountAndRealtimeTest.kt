@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -17,6 +17,11 @@ import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.network.RealtimeScheduler
 import ai.duagenai.design.core.network.SupabaseRealtimeClient
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.TokenStore
 
 /**
  * Account profile and realtime socket tests, kept from the friend-circle test

@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +13,15 @@ import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryListQuery
 import ai.duagenai.design.core.model.MemoryReorganizeResult
 import ai.duagenai.design.core.model.MemoryVersion
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CursorPage
+import ai.duagenai.design.data.HttpClientProvider
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.encodePathSegment
+import ai.duagenai.design.data.parseCursorPage
+import ai.duagenai.design.data.unwrapList
+import ai.duagenai.design.data.withQuery
 
 /* ============================================================================
  *  Memory — the data source

@@ -1,10 +1,10 @@
 package ai.duagenai.design.feature.home.ui
 
-import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.WriteResult
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

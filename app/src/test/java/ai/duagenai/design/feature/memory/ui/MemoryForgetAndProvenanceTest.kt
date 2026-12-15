@@ -6,9 +6,9 @@ import ai.duagenai.design.data.HttpStatusException
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
 import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.MemoryUiState
-import ai.duagenai.design.data.RemoteMemoryDataSource
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState
+import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.data.TokenStore
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription

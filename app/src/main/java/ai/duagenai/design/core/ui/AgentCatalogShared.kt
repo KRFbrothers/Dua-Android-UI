@@ -2,11 +2,11 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentCatalogItem
-import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.CATALOG_PAGE_SIZE
-import ai.duagenai.design.data.WriteResult
-import ai.duagenai.design.data.nextCatalogOffset
+import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
+import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.data.nextCatalogOffset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth

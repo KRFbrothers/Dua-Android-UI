@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -7,6 +7,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.data.ApiError
 
 /** `POST /api/imagine/image` and video job response parsing (API_CONTRACT.md, "Imagine and voice"). */
 @RunWith(AndroidJUnit4::class)

@@ -54,41 +54,41 @@ import ai.duagenai.design.BuildConfig
 import ai.duagenai.design.data.ApiConfig
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.data.ArtifactsDataSource
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ArtifactsUiState
-import ai.duagenai.design.data.BaseRemoteRepository
+import ai.duagenai.design.core.data.ArtifactsDataSource
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ArtifactsUiState
+import ai.duagenai.design.core.data.BaseRemoteRepository
 import ai.duagenai.design.data.HttpClientProvider
 import ai.duagenai.design.data.HttpStatusException
 import ai.duagenai.design.data.HttpTransport
 import ai.duagenai.design.data.JsonHttpClient
-import ai.duagenai.design.data.MemoryDataSource
+import ai.duagenai.design.core.data.MemoryDataSource
 import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.MemoryUiState
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.data.TokenProvider
 import ai.duagenai.design.data.TokenStore
-import ai.duagenai.design.data.WriteResult
-import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.RemoteArtifactsDataSource
 import ai.duagenai.design.core.data.RemoteChatDataSource
-import ai.duagenai.design.data.RemoteMemoryDataSource
+import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.ConversationsDataSource
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.InMemoryConversationsDataSource
-import ai.duagenai.design.data.AgentsDataSource
+import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
+import ai.duagenai.design.core.data.AgentsDataSource
 import kotlinx.coroutines.CompletableDeferred
-import ai.duagenai.design.data.InMemoryAgentsDataSource
-import ai.duagenai.design.data.InMemorySkillsDataSource
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.data.InMemorySkillsDataSource
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.isOfficialAgentId
-import ai.duagenai.design.data.parseMessages
+import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.data.parseMessages
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsScreen
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeTab
@@ -784,7 +784,7 @@ class DuaGenAINavHostTest {
         // Mute / Pin now persist in the process-wide DataStore: a test that
         // toggles a built-in agent must not leak it into the next one.
         runBlocking {
-            val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
+            val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
             BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) }
         }
         TokenStore.token = null
@@ -5485,7 +5485,7 @@ class DuaGenAINavHostTest {
             transcripts.append(beta, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "beta-only", "now"))
             transcripts.append(gamma, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "gamma-only", "now"))
         }
-        val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
+        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
         runBlocking {
             settings.setAgentMuted(beta, true)
             settings.setAgentPinned(beta, true)
@@ -5598,7 +5598,7 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun muteAndPinStayPerAgentAndSurviveHostRecreation() {
-        val settings = ai.duagenai.design.data.SettingsStore(compose.activity.applicationContext)
+        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
         runBlocking { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
         val restorer = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
         restorer.setContent {
@@ -5648,7 +5648,7 @@ class DuaGenAINavHostTest {
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun theProfilePhotoSaveReplaceAndClearUpdateVersionAndPath() {
         val context = compose.activity.applicationContext
-        val settings = ai.duagenai.design.data.SettingsStore(context)
+        val settings = ai.duagenai.design.core.data.SettingsStore(context)
         runBlocking {
             settings.clearProfilePhoto()
             val v0 = settings.profilePhotoVersion.first()
@@ -5660,7 +5660,7 @@ class DuaGenAINavHostTest {
             val v1 = settings.profilePhotoVersion.first()
             assertTrue(v1 > v0)
             assertEquals(p1, settings.profilePhotoPath.first())
-            val shown = ai.duagenai.design.data.SettingsStore.decodeSampledFile(p1)
+            val shown = ai.duagenai.design.core.data.SettingsStore.decodeSampledFile(p1)
             assertTrue("decoded=${shown?.width}x${shown?.height} file=${java.io.File(p1).length()}", shown != null && maxOf(shown.width, shown.height) <= 512)
 
             // Replace (gallery path): a NEW file, a higher version, the old file gone.
@@ -5672,7 +5672,7 @@ class DuaGenAINavHostTest {
             assertTrue(v2 > v1)
             assertEquals(p2, settings.profilePhotoPath.first())
             assertFalse(java.io.File(p1).exists())
-            val replaced = ai.duagenai.design.data.SettingsStore.decodeSampledFile(p2!!)
+            val replaced = ai.duagenai.design.core.data.SettingsStore.decodeSampledFile(p2!!)
             assertTrue(replaced != null && maxOf(replaced.width, replaced.height) <= 1024)
 
             // An unreadable uri saves nothing.
@@ -5686,9 +5686,9 @@ class DuaGenAINavHostTest {
             assertTrue(settings.profilePhotoVersion.first() > v2)
         }
         // The sample size keeps the longest side at or above the target.
-        assertEquals(1, ai.duagenai.design.data.SettingsStore.sampleSizeFor(500, 300, 512))
-        assertEquals(2, ai.duagenai.design.data.SettingsStore.sampleSizeFor(1500, 800, 512))
-        assertEquals(8, ai.duagenai.design.data.SettingsStore.sampleSizeFor(4096, 3072, 512))
+        assertEquals(1, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(500, 300, 512))
+        assertEquals(2, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(1500, 800, 512))
+        assertEquals(8, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(4096, 3072, 512))
     }
 
     /**

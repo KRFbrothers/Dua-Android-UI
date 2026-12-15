@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.agents.navigation
 
-import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.ConversationsRepository
+import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
 import ai.duagenai.design.feature.agents.ui.AgentsRoute
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel

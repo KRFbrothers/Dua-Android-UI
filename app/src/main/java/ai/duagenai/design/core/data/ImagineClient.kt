@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import java.net.HttpURLConnection
 import java.net.URL
@@ -9,6 +9,10 @@ import org.json.JSONObject
 import ai.duagenai.design.core.model.ImagineImage
 import ai.duagenai.design.core.model.ImagineVideoJob
 import ai.duagenai.design.core.model.ImagineVideoStatus
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.HttpClientProvider
+import ai.duagenai.design.data.JsonHttpClient
 
 /* ============================================================================
  *  Imagine Studio: image generation through dua-api

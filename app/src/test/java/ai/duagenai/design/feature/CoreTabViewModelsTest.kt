@@ -3,22 +3,22 @@ package ai.duagenai.design.feature
 import androidx.lifecycle.SavedStateHandle
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.ConversationsDataSource
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.InMemoryAgentsDataSource
-import ai.duagenai.design.data.InMemoryConversationsDataSource
-import ai.duagenai.design.data.InMemorySkillsDataSource
+import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
+import ai.duagenai.design.core.data.InMemorySkillsDataSource
 import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
-import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.feature.agents.ui.AgentsSort
 import ai.duagenai.design.feature.agents.ui.AutomationsNotice
 import ai.duagenai.design.feature.agents.ui.AgentsTab

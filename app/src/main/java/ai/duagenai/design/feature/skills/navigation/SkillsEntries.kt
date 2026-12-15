@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.skills.navigation
 
-import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.feature.skills.ui.SkillLibraryScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator

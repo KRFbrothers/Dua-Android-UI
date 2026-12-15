@@ -25,7 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.core.notifications.NotificationSyncWorker
-import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.screens.RequestNotificationPermissionOnOpen
 import ai.duagenai.design.core.model.ThemeMode

@@ -1,9 +1,9 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel

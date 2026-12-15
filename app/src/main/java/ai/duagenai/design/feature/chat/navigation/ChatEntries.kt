@@ -3,10 +3,10 @@ package ai.duagenai.design.feature.chat.navigation
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.isNewDuaChatId
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.feature.agentprofile.ui.isAgentChatId
 import ai.duagenai.design.feature.agentprofile.ui.isGroupChatId
 import ai.duagenai.design.feature.agents.ui.AgentsTab

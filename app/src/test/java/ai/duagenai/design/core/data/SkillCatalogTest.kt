@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -12,6 +12,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.TokenStore
 
 /**
  * Skill catalog client (`GET /api/skills/catalog`, `GET /api/skills/catalog/:slug`,

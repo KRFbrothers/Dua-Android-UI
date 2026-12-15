@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -14,6 +14,11 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.model.TeamCreateRequest
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.TokenStore
 
 /**
  * Agent catalog client (`GET /api/agents/catalog`, `GET /api/agents/catalog/:slug`,

@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.net.UnknownHostException

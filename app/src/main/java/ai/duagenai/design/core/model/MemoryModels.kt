@@ -1,6 +1,6 @@
 package ai.duagenai.design.core.model
 
-import ai.duagenai.design.data.Identifiable
+import ai.duagenai.design.core.data.Identifiable
 
 /**
  * One remembered fact.

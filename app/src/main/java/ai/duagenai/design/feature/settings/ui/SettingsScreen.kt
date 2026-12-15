@@ -6,7 +6,7 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
-import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.data.TokenStore
 
 import ai.duagenai.design.R

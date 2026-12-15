@@ -13,11 +13,11 @@ import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.ParsedSkillMarkdown
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.SkillsUiState
-import ai.duagenai.design.data.WriteResult
-import ai.duagenai.design.data.parseSkillMarkdown
-import ai.duagenai.design.data.skillSlugOf
+import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.SkillsUiState
+import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.data.parseSkillMarkdown
+import ai.duagenai.design.core.data.skillSlugOf
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts

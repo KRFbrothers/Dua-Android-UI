@@ -8,7 +8,7 @@ import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.model.AgentLook
-import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.core.data.SettingsStore
 import android.graphics.Bitmap
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.semantics

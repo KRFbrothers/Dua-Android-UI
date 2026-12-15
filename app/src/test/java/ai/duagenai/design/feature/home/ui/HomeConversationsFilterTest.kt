@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

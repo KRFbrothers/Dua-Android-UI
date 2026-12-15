@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.model.DuaTaskState
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,6 +12,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.model.MorningBriefStatus
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.HttpStatusException
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.TokenStore
 
 /** Tasks screen data: `GET /api/tasks` read through [RemoteAccountDataSource.fetchDuaTasks]. */
 @RunWith(AndroidJUnit4::class)

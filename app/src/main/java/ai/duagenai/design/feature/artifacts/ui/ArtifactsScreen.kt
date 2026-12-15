@@ -28,10 +28,10 @@ import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.selection.selectableGroup
-import ai.duagenai.design.data.RemoteFilesDataSource
+import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.core.model.ArtifactVersionItem
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.artifactSizeLabel
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.artifactSizeLabel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiState as ArtifactsTabState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -160,7 +160,7 @@ import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.data.ArtifactsUiState
+import ai.duagenai.design.core.data.ArtifactsUiState
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.

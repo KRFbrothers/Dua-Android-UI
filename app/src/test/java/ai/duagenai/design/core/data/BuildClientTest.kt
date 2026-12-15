@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
@@ -11,6 +11,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.data.ApiError
 
 /** Build Studio wire format (API_CONTRACT.md "Chat, search, GitHub read"; `proposal` event in sse.mjs). */
 @RunWith(AndroidJUnit4::class)

@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.RemoteAccountDataSource
 
 /**
  * Thin wrapper: collects [SettingsViewModel.uiState] and feeds the existing

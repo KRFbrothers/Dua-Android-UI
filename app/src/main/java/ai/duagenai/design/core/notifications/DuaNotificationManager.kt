@@ -1,8 +1,8 @@
 package ai.duagenai.design.core.notifications
 
 import ai.duagenai.design.R
-import ai.duagenai.design.data.SettingsRepository
-import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.core.data.SettingsRepository
+import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.MainActivity

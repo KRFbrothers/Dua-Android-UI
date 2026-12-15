@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.tasks.ui
 
-import ai.duagenai.design.data.DuaTasksClient
-import ai.duagenai.design.data.createTaskWithoutStarting
+import ai.duagenai.design.core.data.DuaTasksClient
+import ai.duagenai.design.core.data.createTaskWithoutStarting
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

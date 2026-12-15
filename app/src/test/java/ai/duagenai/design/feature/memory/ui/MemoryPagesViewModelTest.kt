@@ -1,12 +1,12 @@
 package ai.duagenai.design.feature.memory.ui
 
-import ai.duagenai.design.data.InMemoryMemoryDataSource
-import ai.duagenai.design.data.MemoryDataSource
+import ai.duagenai.design.core.data.InMemoryMemoryDataSource
+import ai.duagenai.design.core.data.MemoryDataSource
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryReorganizeResult
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
-import ai.duagenai.design.data.PROFILE_MEMORY_ID
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.data.ApiError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

@@ -1,8 +1,8 @@
 package ai.duagenai.design.core.model
 
-import ai.duagenai.design.data.CATALOG_PAGE_SIZE
-import ai.duagenai.design.data.Identifiable
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
+import ai.duagenai.design.core.data.Identifiable
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 
 data class SkillItem(
     override val id: String,

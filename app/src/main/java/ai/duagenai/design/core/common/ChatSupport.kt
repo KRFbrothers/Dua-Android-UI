@@ -1,6 +1,6 @@
 package ai.duagenai.design.core.common
 
-import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.core.data.isOfficialAgentId
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation

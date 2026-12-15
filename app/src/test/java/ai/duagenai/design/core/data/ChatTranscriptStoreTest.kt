@@ -1230,7 +1230,7 @@ class ChatTranscriptStoreTest {
             bodies += body
             "{\"conversation\":{\"id\":\"$conversationUuid\",\"title\":\"Team\"}}"
         }
-        val source = ai.duagenai.design.data.RemoteConversationsDataSource(
+        val source = ai.duagenai.design.core.data.RemoteConversationsDataSource(
             client = JsonHttpClient(transport = transport, label = "Create conversation"),
         )
 
@@ -1254,8 +1254,8 @@ class ChatTranscriptStoreTest {
     fun `a new signed in home chat is saved on the server before its first send`() {
         val chatId = "dua-$conversationUuid"
         val created = mutableListOf<String>()
-        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
-            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data.InMemoryConversationsDataSource() {
             override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 created += item.id
                 return item.copy(id = ai.duagenai.design.core.data.serverConversationId(item.id)!!)
@@ -1297,8 +1297,8 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a signed in dua ai thread sends its server conversation uuid to the engine`() {
         val added = mutableListOf<ai.duagenai.design.core.model.ConversationItem>()
-        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
-            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data.InMemoryConversationsDataSource() {
             override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 added += item
                 return item
@@ -1323,7 +1323,7 @@ class ChatTranscriptStoreTest {
             compose.waitUntil(timeoutMillis = 10_000) { synchronized(bodies) { bodies.isNotEmpty() } }
 
             val created = added.single()
-            assertEquals(ai.duagenai.design.data.OFFICIAL_AGENT_ID, created.agentId)
+            assertEquals(ai.duagenai.design.core.data.OFFICIAL_AGENT_ID, created.agentId)
             assertEquals(created.id, JSONObject(bodies.first()!!).getString("conversation_id"))
         } finally {
             TokenStore.token = null
@@ -1334,11 +1334,11 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a dua ai thread reuses the owners existing dua ai conversation`() {
         val existing = ai.duagenai.design.core.model.ConversationItem(
-            id = conversationUuid, title = "Dua AI", agentId = ai.duagenai.design.data.OFFICIAL_AGENT_ID,
+            id = conversationUuid, title = "Dua AI", agentId = ai.duagenai.design.core.data.OFFICIAL_AGENT_ID,
         )
         var adds = 0
-        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
-            ai.duagenai.design.data.InMemoryConversationsDataSource(listOf(existing)) {
+        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data.InMemoryConversationsDataSource(listOf(existing)) {
             override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 adds++
                 return item
@@ -1377,8 +1377,8 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a dua ai conversation opened from history stays on the engine`() {
         var adds = 0
-        val conversations = object : ai.duagenai.design.data.ConversationsDataSource by
-            ai.duagenai.design.data.InMemoryConversationsDataSource() {
+        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data.InMemoryConversationsDataSource() {
             override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
                 adds++
                 return item

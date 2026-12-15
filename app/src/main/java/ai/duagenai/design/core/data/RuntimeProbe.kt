@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import ai.duagenai.design.data.ApiConfig
 
 /* ============================================================================
  *  Asking the backends whether they are actually up

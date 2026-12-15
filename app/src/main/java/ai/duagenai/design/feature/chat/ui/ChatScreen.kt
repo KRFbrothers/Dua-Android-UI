@@ -16,10 +16,10 @@ import androidx.compose.foundation.gestures.scrollBy
 import ai.duagenai.design.core.data.AgentSuggestion
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.core.data.SkillsRepository
 
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.core.designsystem.DemoBadge

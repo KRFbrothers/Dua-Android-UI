@@ -5,12 +5,12 @@ import ai.duagenai.design.core.ui.imageAltText
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.ImageAltText
-import ai.duagenai.design.data.BuildApi
+import ai.duagenai.design.core.data.ImageAltText
+import ai.duagenai.design.core.data.BuildApi
 import ai.duagenai.design.core.model.BuildPullRequest
 import ai.duagenai.design.core.model.BuildReply
-import ai.duagenai.design.data.ImagineApi
-import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.core.data.ImagineApi
+import ai.duagenai.design.core.data.WriteResult
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap

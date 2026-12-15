@@ -9,10 +9,10 @@ import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.McpDiscoveryResult
-import ai.duagenai.design.data.McpToolDiscovery
+import ai.duagenai.design.core.data.McpToolDiscovery
 import ai.duagenai.design.core.model.McpToolInfo
-import ai.duagenai.design.data.RuntimeProbe
-import ai.duagenai.design.data.RuntimeStatus
+import ai.duagenai.design.core.data.RuntimeProbe
+import ai.duagenai.design.core.data.RuntimeStatus
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.data.TokenStore
 import androidx.compose.foundation.Image

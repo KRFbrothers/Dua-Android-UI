@@ -19,12 +19,12 @@ import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaProfileCard
 import ai.duagenai.design.core.model.AgentCatalogItem
-import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.TEAM_TITLE_MAX
+import ai.duagenai.design.core.data.TEAM_TITLE_MAX
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
-import ai.duagenai.design.data.WriteResult
+import ai.duagenai.design.core.data.WriteResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

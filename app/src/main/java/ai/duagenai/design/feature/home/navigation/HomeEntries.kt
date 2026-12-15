@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.home.navigation
 
 import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.data.RemoteBriefDataSource
-import ai.duagenai.design.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.RemoteBriefDataSource
+import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel

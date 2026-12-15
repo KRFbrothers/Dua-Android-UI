@@ -7,7 +7,7 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.model.AgentInstructionItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.model.SkillItem
 
 import androidx.compose.foundation.Image

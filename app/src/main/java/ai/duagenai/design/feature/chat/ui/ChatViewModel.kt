@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.data.ApiError
 import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.data.ArtifactsDataSource
+import ai.duagenai.design.core.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
 import ai.duagenai.design.core.data.ChatDataSource
@@ -12,29 +12,29 @@ import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.fetchAgentConnectors
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.ConversationsDataSource
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.PendingAgentApproval
-import ai.duagenai.design.data.isGeneratedPage
-import ai.duagenai.design.data.RemoteArtifactsDataSource
-import ai.duagenai.design.data.RemoteMemoryDataSource
+import ai.duagenai.design.core.data.isGeneratedPage
+import ai.duagenai.design.core.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteChatDataSource
-import ai.duagenai.design.data.RemoteConversationsDataSource
-import ai.duagenai.design.data.RemoteFilesDataSource
-import ai.duagenai.design.data.RemoteSkillsDataSource
-import ai.duagenai.design.data.DuaTasksClient
-import ai.duagenai.design.data.RemoteTasksDataSource
-import ai.duagenai.design.data.createTaskWithoutStarting
+import ai.duagenai.design.core.data.RemoteConversationsDataSource
+import ai.duagenai.design.core.data.RemoteFilesDataSource
+import ai.duagenai.design.core.data.RemoteSkillsDataSource
+import ai.duagenai.design.core.data.DuaTasksClient
+import ai.duagenai.design.core.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.core.data.chatHistoryBefore
 import ai.duagenai.design.core.data.isNewDuaChatId
-import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.common.AGENT_CHAT_ID

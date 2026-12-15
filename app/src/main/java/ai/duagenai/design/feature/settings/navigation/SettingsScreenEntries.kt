@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.settings.navigation
 
-import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.feature.me.ui.profileArtifactRows

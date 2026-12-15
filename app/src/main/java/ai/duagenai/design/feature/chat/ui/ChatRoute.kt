@@ -5,9 +5,9 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.SkillsRepository
+import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.model.SavedMessage
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState

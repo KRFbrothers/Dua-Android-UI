@@ -4,9 +4,9 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactVersionItem
-import ai.duagenai.design.data.ArtifactsDataSource
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.core.data.ArtifactsDataSource
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed

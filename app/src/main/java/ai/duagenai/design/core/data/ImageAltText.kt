@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.model.AltSource
 import ai.duagenai.design.core.model.ImageAlt

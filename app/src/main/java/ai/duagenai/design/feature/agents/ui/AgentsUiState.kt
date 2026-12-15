@@ -3,9 +3,9 @@ package ai.duagenai.design.feature.agents.ui
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
-import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.data.SkillsUiState
+import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import androidx.compose.runtime.Immutable
 

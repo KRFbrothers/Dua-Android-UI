@@ -5,7 +5,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.ConversationsUiState
+import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.model.LatestMorningBrief
 import ai.duagenai.design.core.model.MorningBriefStatus
 import androidx.activity.ComponentActivity

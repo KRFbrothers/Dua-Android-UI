@@ -10,13 +10,13 @@ import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.data.DuaTasksClient
+import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.data.InMemoryArtifactsDataSource
-import ai.duagenai.design.data.InMemoryConversationsDataSource
+import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
 import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.data.MemoryRepository
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
@@ -138,7 +138,7 @@ class ChatViewModelTest {
                     fetchRemoteSkills = { error("signed out: never fetched") },
                     saveMemory = saveMemory,
                     fetchConnectors = fetchConnectors,
-                    tasksDataSource = tasks ?: ai.duagenai.design.data.RemoteTasksDataSource(),
+                    tasksDataSource = tasks ?: ai.duagenai.design.core.data.RemoteTasksDataSource(),
                 )
             }
         }

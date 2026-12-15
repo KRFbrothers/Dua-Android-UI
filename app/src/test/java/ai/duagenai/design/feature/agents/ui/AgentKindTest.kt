@@ -1,11 +1,11 @@
 package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.data.AGENT_KIND_PERSONAL
-import ai.duagenai.design.data.AGENT_KIND_TEAM
-import ai.duagenai.design.data.canCreateTeamAgents
-import ai.duagenai.design.data.parseAgents
-import ai.duagenai.design.data.parseSingleAgent
+import ai.duagenai.design.core.data.AGENT_KIND_PERSONAL
+import ai.duagenai.design.core.data.AGENT_KIND_TEAM
+import ai.duagenai.design.core.data.canCreateTeamAgents
+import ai.duagenai.design.core.data.parseAgents
+import ai.duagenai.design.core.data.parseSingleAgent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.test.assertIsDisplayed

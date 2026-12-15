@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.notifications.navigation
 
-import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.feature.notifications.ui.NotificationsInboxScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator

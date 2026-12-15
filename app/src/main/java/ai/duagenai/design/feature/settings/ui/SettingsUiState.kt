@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.data.SettingsStore
+import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState

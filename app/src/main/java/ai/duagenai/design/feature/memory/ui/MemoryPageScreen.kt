@@ -7,12 +7,12 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.data.MemoryPageRules
+import ai.duagenai.design.core.data.MemoryPageRules
 import ai.duagenai.design.core.model.MemoryVersion
-import ai.duagenai.design.data.NEXT_ACTIONS_MEMORY_ID
-import ai.duagenai.design.data.PROFILE_MEMORY_ID
-import ai.duagenai.design.data.cleanMemoryTopic
-import ai.duagenai.design.data.parseMemoryTags
+import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
+import ai.duagenai.design.core.data.cleanMemoryTopic
+import ai.duagenai.design.core.data.parseMemoryTags
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

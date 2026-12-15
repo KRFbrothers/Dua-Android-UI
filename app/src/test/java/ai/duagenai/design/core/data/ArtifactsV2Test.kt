@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -14,6 +14,14 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactListQuery
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.HttpStatusException
+import ai.duagenai.design.data.HttpTransport
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.RetryPolicy
+import ai.duagenai.design.data.TokenStore
+import ai.duagenai.design.data.parseCursorPage
 
 /**
  * Artifacts v2 client: the new fields on list / create / revise responses,

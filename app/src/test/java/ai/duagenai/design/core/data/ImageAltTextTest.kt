@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

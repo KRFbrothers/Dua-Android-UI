@@ -1,6 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsRepository
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

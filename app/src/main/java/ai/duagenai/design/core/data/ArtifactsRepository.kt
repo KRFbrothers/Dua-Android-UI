@@ -1,4 +1,4 @@
-package ai.duagenai.design.data
+package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.common.nowLabel
 
@@ -18,6 +18,15 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactListQuery
 import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.model.SignedFileUpload
+import ai.duagenai.design.data.ApiConfig
+import ai.duagenai.design.data.ApiError
+import ai.duagenai.design.data.CursorPage
+import ai.duagenai.design.data.HttpClientProvider
+import ai.duagenai.design.data.JsonHttpClient
+import ai.duagenai.design.data.encodePathSegment
+import ai.duagenai.design.data.parseCursorPage
+import ai.duagenai.design.data.unwrapList
+import ai.duagenai.design.data.withQuery
 
 /* ============================================================================
  *  Artifacts — the data source

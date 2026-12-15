@@ -5,13 +5,13 @@ import kotlinx.coroutines.CancellationException
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactListQuery
 import ai.duagenai.design.core.model.ArtifactVersionItem
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.model.PagingState
-import ai.duagenai.design.data.RemoteFilesDataSource
-import ai.duagenai.design.data.SettingsStore
-import ai.duagenai.design.data.WriteResult
-import ai.duagenai.design.data.artifactTypeAndKindFromMime
+import ai.duagenai.design.core.data.RemoteFilesDataSource
+import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.data.artifactTypeAndKindFromMime
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
 import ai.duagenai.design.core.model.ArtifactPane

@@ -5,7 +5,7 @@ import ai.duagenai.design.core.ui.DuaFeatures
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.ui.Monogram
-import ai.duagenai.design.data.isOfficialAgentId
+import ai.duagenai.design.core.data.isOfficialAgentId
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

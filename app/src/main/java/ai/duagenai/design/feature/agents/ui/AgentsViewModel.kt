@@ -1,13 +1,13 @@
 package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.model.AgentTriggerItem
-import ai.duagenai.design.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.data.ApiError
-import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.data.AgentsUiState as AgentsLoadState
-import ai.duagenai.design.data.RemoteWorkflowsDataSource
-import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.SkillsUiState
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.data.RemoteWorkflowsDataSource
+import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.feature.Handle
 import ai.duagenai.design.feature.savedStateOrNull
