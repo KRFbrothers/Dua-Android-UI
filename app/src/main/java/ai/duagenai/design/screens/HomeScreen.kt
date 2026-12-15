@@ -50,7 +50,6 @@ import ai.duagenai.design.data.MorningBriefStatus
 import ai.duagenai.design.duaavatar.DuaMark
 import ai.duagenai.design.feature.home.HomeFilter
 import ai.duagenai.design.feature.home.visibleHomeConversations
-import ai.duagenai.design.feature.home.visibleHomeFilters
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
@@ -1500,7 +1499,7 @@ private fun HomeFilterSheetContent(
                 contentPadding = PaddingValues(horizontal = spacing.gutter),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                items(visibleHomeFilters()) { entry ->
+                items(HomeFilter.entries) { entry ->
                     val label = stringResource(entry.labelRes)
                     val chipCd = stringResource(R.string.home_filter_chip_cd, label)
                     DuaChip(
@@ -2104,20 +2103,18 @@ private fun ListedConversationRow(
                     onTogglePin()
                 },
             )
-            if (item.mine) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(R.string.home_chat_delete),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    },
-                    onClick = {
-                        menuOpen = false
-                        onRequestDelete()
-                    },
-                )
-            }
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(R.string.home_chat_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onRequestDelete()
+                },
+            )
         }
     }
 }
@@ -2732,7 +2729,7 @@ internal fun chatRowSubtitle(item: ConversationItem, emptyText: String): String 
  * agent name ("Dua") under it. Named chats, groups and teams keep their title.
  */
 internal fun hasDefaultChatTitle(item: ConversationItem): Boolean {
-    if (item.isGroup || item.isFriendGroup) return false
+    if (item.isGroup) return false
     val title = item.title.trim()
     return title.isEmpty() || title == DUA_THREAD_TITLE || title == "New chat"
 }

@@ -86,12 +86,13 @@ class SidebarAndChipsTest {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua AI")
         listOf(
-            "Friend groups", "Code", "Tasks", "Make", "Computers",
+            "Code", "Tasks", "Make", "Computers",
             "Library", "Images", "Videos", "Meetings",
         ).forEach { label ->
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
             compose.onNodeWithText(label).assertExists()
         }
+        compose.onNodeWithText("Friend groups").assertDoesNotExist()
         compose.onNodeWithText("HISTORY").assertDoesNotExist()
         compose.onNodeWithText("No conversations yet").assertDoesNotExist()
         compose.onNodeWithContentDescription("Search").assertDoesNotExist()

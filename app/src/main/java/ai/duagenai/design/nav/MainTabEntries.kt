@@ -8,11 +8,9 @@ import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ArtifactsUiState
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteBriefDataSource
 import ai.duagenai.design.data.RemoteBuildApi
-import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.RemoteImagineApi
 import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.createTaskWithoutStarting
@@ -83,7 +81,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     agentsRepository: AgentsRepository,
     artifactsRepository: ArtifactsRepository,
     conversationsRepository: ConversationsRepository,
-    groupsDataSource: RemoteGroupsDataSource,
     accountDataSource: RemoteAccountDataSource,
     transcriptStore: ChatTranscriptStore? = null,
 ) {
@@ -169,8 +166,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
                         scope.launch { conversationsRepository.refresh() }
                         navigator.openChat(chatId, title)
                     },
-                    loadCircle = { groupsDataSource.circle() },
-                    loadAccountId = { groupsDataSource.accountId() },
                 )
             },
         )
@@ -187,8 +182,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
                     scope.launch { conversationsRepository.refresh() }
                     navigator.replaceTop(DuaNavKey.Chat(chatId, title))
                 },
-                loadCircle = { groupsDataSource.circle() },
-                loadAccountId = { groupsDataSource.accountId() },
             )
         } else {
             val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
@@ -221,8 +214,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
     }
 
     entry<DuaNavKey.Artifacts> {
-        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-        val conversationsState = homeState.conversationsState
         val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
         ArtifactsRoute(
             viewModel = artifactsViewModel,
@@ -231,10 +222,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onNew = { navigator.openNewDuaChat() },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
             onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
-            // Friend groups are hidden for now (DuaFeatures.friends), so Share to a group stays off.
-            shareGroups = if (!DuaFeatures.friends) emptyList() else (conversationsState as? ConversationsUiState.Loaded)
-                ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
-            groupsDataSource = groupsDataSource,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             memoryUnreadCount = memoryState.unreadCount,
         )
@@ -251,9 +238,7 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             agents = agentsState.agents.map { it.name },
             photoPath = settingsState.profilePhotoPath,
             onEditProfile = { navigator.navigate(DuaNavKey.Profile) },
-            onOpenContacts = { navigator.navigate(DuaNavKey.FriendGroups) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
-            onOpenFriends = { navigator.navigate(DuaNavKey.Friends) },
         )
     }
 

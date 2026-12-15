@@ -285,7 +285,6 @@
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_me">Me</string>
     <string name="drawer_me_cd">Open Me</string>
-    <string name="drawer_dest_friend_groups">Friend groups</string>
     <string name="drawer_dest_library">Library</string>
     <string name="drawer_dest_images">Images</string>
     <string name="drawer_dest_computer">Computers</string>
@@ -303,7 +302,6 @@
     <string name="home_filter_title">Filter chats</string>
     <string name="home_filter_all">All</string>
     <string name="home_filter_agents">Agents</string>
-    <string name="home_filter_groups">Groups</string>
     <string name="home_filter_pinned">Pinned</string>
     <string name="home_filter_chip_cd">Filter: %1$s</string>
     <string name="home_no_match_query">No chats match \u201c%1$s\u201d</string>
@@ -581,71 +579,9 @@
     <string name="sign_in_no_connection">Sign in: no connection.</string>
     <string name="sign_in_reset_sent">Password reset email sent.</string>
     <string name="sign_in_reset_failed">Password reset failed.</string>
-    <!-- Friend circle: join with an invite code, and the owner's invite screen -->
-    <string name="join_title">Join with invite</string>
-    <string name="join_action">Join</string>
-    <string name="join_busy">Joining…</string>
-    <string name="join_code_label">Invite code</string>
-    <string name="join_code_placeholder">DUA-XXXX-XXXX</string>
-    <string name="join_switch_to_join">Have an invite code? Join</string>
-    <string name="join_switch_to_sign_in">Already joined? Sign in</string>
-    <string name="join_confirm_email">Check your email to confirm the account, then sign in here.</string>
-    <string name="friend_circle_title">Friend circle</string>
-    <string name="friend_circle_subtitle">Invite friends with a one-time code</string>
-    <string name="friend_circle_explainer">Create a code and send it to one friend. It works once and expires in 7 days. Friends get their own chats, agents and memories.</string>
-    <string name="friend_circle_create">Create invite code</string>
-    <string name="friend_circle_code_once">This code is shown only now. Share it before closing.</string>
-    <string name="friend_circle_copy">Copy</string>
-    <string name="friend_circle_copied">Invite code copied</string>
-    <string name="friend_circle_share">Share</string>
-    <string name="friend_circle_share_title">Dua invite code</string>
-    <string name="friend_circle_share_text">Join my Dua friend circle. Open the Dua app, tap Sign in, then \"Have an invite code? Join\" and enter: %1$s (valid for 7 days, works once).</string>
-    <string name="friend_circle_members">Members %1$d of %2$d</string>
-    <string name="friend_circle_no_members">No friends have joined yet.</string>
-    <string name="friend_circle_remove">Remove</string>
-    <string name="friend_circle_remove_title">Remove friend?</string>
-    <string name="friend_circle_remove_body">They lose access on their next request. Their own chats are not deleted.</string>
-    <string name="friend_circle_open_invites">Unused invites</string>
-    <string name="friend_circle_invite_expires">Invite, expires %1$s</string>
-    <string name="friend_circle_cancel_invite">Cancel</string>
-    <string name="friend_circle_retry">Retry</string>
-    <string name="friend_circle_done">Done</string>
-    <string name="profile_name_sync_failed">Name saved on this phone. Your friends will see it after the next save.</string>
-    <!-- Friend groups (Phase 2) -->
-    <string name="friend_groups_title">Friend groups</string>
-    <string name="friend_groups_subtitle">Chat with your friend circle</string>
-    <string name="friend_groups_back">Back</string>
-    <string name="friend_groups_new">New group</string>
-    <string name="friend_groups_name_label">Group name</string>
-    <string name="friend_groups_create">Create</string>
-    <string name="friend_groups_create_failed">The group could not be created. Retry.</string>
-    <string name="friend_groups_loading">Loading your groups…</string>
-    <string name="friend_groups_load_failed">Your groups could not be loaded.</string>
-    <string name="friend_groups_empty">No groups yet. Tap + to start one, then add friends from the members button.</string>
-    <string name="friend_groups_yours">Your group</string>
-    <string name="friend_groups_shared">Shared with you</string>
-    <string name="friend_group_members">Members</string>
-    <string name="friend_group_owner_badge">Owner</string>
-    <string name="friend_group_add_title">Add from your friend circle</string>
-    <string name="friend_group_add">Add</string>
-    <string name="friend_group_leave">Leave group</string>
-    <string name="friend_group_you">You</string>
-    <string name="friend_group_someone">Friend</string>
-    <string name="friend_group_ai">Dua</string>
-    <string name="friend_group_empty">No messages yet. Say hello!</string>
-    <string name="friend_group_placeholder">Message the group</string>
-    <string name="friend_group_send">Send</string>
-    <string name="friend_group_shared_artifacts">Shared artifacts</string>
-    <string name="friend_group_shared_empty">Nothing shared yet. Share an artifact from Space to show it here.</string>
-    <string name="friend_group_shared_by">%1$s · %2$s</string>
-    <string name="artifacts_share_title">Share to a group</string>
+    <string name="profile_name_sync_failed">Name saved on this phone. It will sync to your account after the next save.</string>
     <string name="artifacts_open_file">Open file</string>
     <string name="artifacts_open_file_failed">The file could not be opened. Retry.</string>
-    <string name="artifact_comments_title">Comments (%1$d)</string>
-    <string name="artifact_comments_empty">No comments yet.</string>
-    <string name="artifact_comment_placeholder">Add a comment</string>
-    <string name="artifact_comment_send">Post comment</string>
-    <string name="artifact_comment_delete">Delete comment</string>
     <!-- Memory detail dialog actions -->
     <string name="memory_action_open_source">Open source</string>
     <string name="memory_action_copy_text">Copy text</string>
@@ -657,7 +593,6 @@
     <string name="public_profile_followers">Followers</string>
     <string name="public_profile_likes_saves">Likes &amp; Saves</string>
     <string name="public_profile_edit_cd">Edit your profile</string>
-    <string name="public_profile_contacts_cd">Contacts</string>
     <string name="public_profile_agents_heading">Agents</string>
     <string name="public_profile_share">Share</string>
     <string name="public_profile_tab_posts">Posts</string>
@@ -696,7 +631,6 @@
         <item quantity="other">%1$d active skills</item>
     </plurals>
     <string name="agent_calendar_day_mark">31</string>
-    <string name="agent_new_group_friends_count">0</string>
     <string name="agent_team_default_title">Agent Team</string>
     <string name="agent_skills_empty_title">No skills yet</string>
     <string name="agent_skills_empty_body">Add a skill to teach this agent something new.</string>
@@ -794,7 +728,6 @@
     <string name="agent_new_group_name_hint">Enter group name (Optional)</string>
     <string name="agent_new_group_selected_one">Selected 1</string>
     <string name="agent_new_group_tab_agents">Agents</string>
-    <string name="agent_new_group_tab_friends">Friends</string>
     <string name="action_retry">Retry</string>
     <string name="action_sign_in">Sign in</string>
     <string name="conversations_loading_cd">Loading conversations</string>
@@ -1081,10 +1014,7 @@
     <string name="team_create_back_cd">Back to teams</string>
     <string name="team_create_name_label">Team name</string>
     <string name="team_create_agents_heading">Agents in this team</string>
-    <string name="team_create_friends_heading">Add friends</string>
-    <string name="team_create_friends_empty">No friends in your circle yet.</string>
-    <string name="team_create_friend_cd">Add %1$s</string>
-    <string name="team_create_billing_note">AI replies in this team use your quota. Friends can read and write messages.</string>
+    <string name="team_create_billing_note">AI replies in this team use your quota.</string>
     <string name="team_create_failed">Team nahi ban payi.</string>
     <string name="agent_category_all">All</string>
     <string name="agent_category_productivity">Productivity</string>
@@ -1320,7 +1250,7 @@
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
-    <!-- Phase 1: Pin conversation, Message feedback & search, Task actions, Friends/DMs, Memory create/export, Delete account, Replay onboarding, Video & Download -->
+    <!-- Phase 1: Pin conversation, Message feedback & search, Task actions, Memory create/export, Delete account, Replay onboarding, Video & Download -->
     <string name="home_chat_pin">Pin</string>
     <string name="home_chat_unpin">Unpin</string>
     <string name="home_chat_delete">Delete chat</string>
@@ -1358,13 +1288,6 @@
     <string name="plan_card_no_steps">Plan nahi bana</string>
     <string name="plan_card_step">%1$d. %2$s</string>
     <string name="plan_card_cd">Task plan</string>
-    <string name="friends_title">My Friends</string>
-    <string name="friends_subtitle">People in your friend circle</string>
-    <string name="friends_empty">No friends in your circle yet.</string>
-    <string name="friends_chat_action">Message</string>
-    <string name="friends_dm_failed">Could not open direct chat.</string>
-    <string name="friends_sign_in">Sign in to message friends in your circle.</string>
-    <string name="me_contacts_friends">My Friends</string>
     <string name="memory_create_title">New memory page</string>
     <string name="memory_create_title_label">Title</string>
     <string name="memory_create_topic_label">Topic (optional)</string>
@@ -1496,15 +1419,7 @@
     <string name="artifacts_preview_code">Code</string>
     <string name="artifacts_preview_mobile">Mobile</string>
     <string name="artifacts_preview_desktop">Desktop</string>
-    <!-- Phase 2C: Group info & clear chat -->
-    <string name="friend_group_rename">Rename group</string>
-    <string name="friend_group_rename_hint">Group name</string>
-    <string name="friend_group_save_name">Save</string>
-    <string name="friend_group_disband">Disband group</string>
-    <string name="friend_group_disband_confirm_title">Disband group?</string>
-    <string name="friend_group_disband_confirm_body">This deletes the group and its messages for everyone.</string>
-    <string name="friend_group_invite_external">Invite friend by code</string>
-    <string name="friend_group_invite_created">Invite code copied: %1$s</string>
+    <!-- Phase 2C: clear chat -->
     <!-- Phase 2C: Memory updates, tags, export -->
     <string name="memory_filters_sort">Order</string>
     <string name="memory_filter_recent_updates">Recent updates</string>
@@ -1512,7 +1427,7 @@
     <string name="memory_export_md_action">Export Markdown</string>
     <string name="memory_exported_md">Saved Markdown file</string>
     <string name="memory_export_md_failed">Could not save Markdown file</string>
-    <!-- Phase 3A: Enhance prompt, Attach memory, Forward modes, Group member card, Meeting recorder -->
+    <!-- Phase 3A: Enhance prompt, Attach memory, Forward modes, Meeting recorder -->
     <string name="chat_enhance_prompt_cd">Enhance prompt with Memory</string>
     <string name="chat_enhance_empty">Write a prompt first to enhance it.</string>
     <string name="chat_enhance_failed">Could not enhance prompt.</string>
@@ -1523,11 +1438,6 @@
     <string name="chat_attach_memory_search">Search memories\u2026</string>
     <string name="chat_forward_mode_combine">Combine</string>
     <string name="chat_forward_mode_one_by_one">One by one</string>
-    <string name="friend_group_member_owner_role">Group owner</string>
-    <string name="friend_group_member_role">Circle member</string>
-    <string name="friend_group_member_message">Send message</string>
-    <string name="friend_group_member_dm_failed">Could not open chat with member.</string>
-    <string name="friend_group_member_profile_cd">%1$s profile</string>
     <string name="meeting_notes_record">Record meeting</string>
     <string name="meeting_notes_stop">Stop &amp; transcribe</string>
     <string name="meeting_notes_recording">Recording %1$s</string>

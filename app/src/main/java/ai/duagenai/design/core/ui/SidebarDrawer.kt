@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
  *  Dua Gen AI — Sidebar drawer (canvas `Sidebar`)
  *
  *    Dua mark · "Dua AI"
- *    Friend groups, Code, Tasks, Make, Computers,
+ *    Code, Tasks, Make, Computers,
  *    then Library / Images / Videos / Meetings with a "Soon" chip
  *    (14 Dec 2026: only Tasks and Make show; the rest are hidden for now,
  *    see DuaFeatures)
@@ -94,7 +94,6 @@ import kotlinx.coroutines.launch
 enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boolean = false) {
     NewChat(R.string.drawer_dest_new_chat),
     Me(R.string.drawer_dest_me),
-    FriendGroups(R.string.drawer_dest_friend_groups),
     Code(R.string.drawer_dest_code),
     Tasks(R.string.dua_bar_tasks),
     Make(R.string.dua_bar_make),
@@ -115,7 +114,6 @@ private fun drawerRows(): List<DrawerDestination> = DrawerDestination.entries.fi
 
 /** False for a row whose screen is hidden for now; see [DuaFeatures]. */
 internal fun isDrawerRowShown(destination: DrawerDestination): Boolean = when (destination) {
-    DrawerDestination.FriendGroups -> DuaFeatures.friends
     DrawerDestination.Code -> DuaFeatures.code
     DrawerDestination.Computer -> DuaFeatures.computers
     else -> !destination.comingSoon || DuaFeatures.soonRows
@@ -309,7 +307,6 @@ private fun DrawerNavItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val icon = when (destination) {
-            DrawerDestination.FriendGroups -> Icons.Outlined.Group
             DrawerDestination.Code -> Icons.Outlined.Code
             DrawerDestination.Tasks -> Icons.Outlined.Checklist
             DrawerDestination.Make -> Icons.Outlined.EditNote

@@ -14,17 +14,8 @@ import ai.duagenai.design.data.GoogleSignInException
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.SettingsStore
 import ai.duagenai.design.data.TokenStore
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Intent
-import ai.duagenai.design.data.FriendCircle
-import ai.duagenai.design.data.RemoteInvitesDataSource
-import ai.duagenai.design.data.SignupResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.ui.text.input.KeyboardCapitalization
 
 import ai.duagenai.design.R
 import ai.duagenai.design.duaavatar.DuaProfileAvatar
@@ -225,10 +216,6 @@ fun SettingsScreen(
      * Previews and direct tests keep the original inline path via the default.
      */
     onPerformSignOut: (() -> Unit)? = null,
-    /** Owner-only friend circle calls; a test passes a fake. */
-    invitesDataSource: RemoteInvitesDataSource? = null,
-    /** Settings → Friend groups (signed in only). */
-    onOpenFriendGroups: () -> Unit = {},
     onReplayOnboarding: (() -> Unit)? = null,
     onDeleteAccount: (() -> Unit)? = null,
     taskCompletionAlerts: Boolean = true,
@@ -236,8 +223,6 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
-    val invites = remember(invitesDataSource) { invitesDataSource ?: RemoteInvitesDataSource() }
-    var showFriendCircle by rememberSaveable { mutableStateOf(false) }
     val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
     val signedIn = sessionToken != null
     val scope = rememberCoroutineScope()
@@ -393,25 +378,6 @@ fun SettingsScreen(
                                     onClick = onOpenProfile,
                                     position = SegmentedItemPosition.First,
                                 )
-                                // Friend circle and friend groups are hidden for now (DuaFeatures.friends, 14 Dec 2026).
-                                if (DuaFeatures.friends) {
-                                    SettingsRow(
-                                        title = stringResource(R.string.friend_circle_title),
-                                        subtitle = stringResource(R.string.friend_circle_subtitle),
-                                        icon = Icons.Outlined.Group,
-                                        onClick = { showFriendCircle = true },
-                                        position = SegmentedItemPosition.Middle,
-                                        modifier = Modifier.testTag("settings_friend_circle_row"),
-                                    )
-                                    SettingsRow(
-                                        title = stringResource(R.string.friend_groups_title),
-                                        subtitle = stringResource(R.string.friend_groups_subtitle),
-                                        icon = Icons.Outlined.Forum,
-                                        onClick = onOpenFriendGroups,
-                                        position = SegmentedItemPosition.Middle,
-                                        modifier = Modifier.testTag("settings_friend_groups_row"),
-                                    )
-                                }
                                 SettingsRow(
                                     title = stringResource(R.string.settings_token_login_title),
                                     subtitle = stringResource(R.string.settings_token_manage_subtitle),
@@ -505,12 +471,6 @@ fun SettingsScreen(
         AccountSignInDialog(
             accountDataSource = accountDataSource,
             onDismiss = { showSignIn = false },
-        )
-    }
-    if (showFriendCircle && signedIn) {
-        FriendCircleDialog(
-            invitesDataSource = invites,
-            onDismiss = { showFriendCircle = false },
         )
     }
     if (showDeleteAccount && signedIn) {
@@ -999,17 +959,16 @@ internal fun AccountSignInDialog(
     val noConnectionText = stringResource(R.string.sign_in_no_connection)
     val resetSentText = stringResource(R.string.sign_in_reset_sent)
     val resetFailedText = stringResource(R.string.sign_in_reset_failed)
-    val confirmEmailText = stringResource(R.string.join_confirm_email)
     val googleFailedText = stringResource(R.string.sign_in_google_failed)
     val googleNotConfiguredText = stringResource(R.string.sign_in_google_not_configured)
     val googleNoAccountText = stringResource(R.string.sign_in_google_no_account)
     SignInDialog(
         onDismiss = onDismiss,
-        onGoogle = { inviteCode, onResult ->
+        onGoogle = { onResult ->
             scope.launch {
                 try {
                     val google = GoogleSignIn.requestIdToken(context)
-                    val token = accountDataSource.googleSignIn(google.idToken, google.rawNonce, inviteCode)
+                    val token = accountDataSource.googleSignIn(google.idToken, google.rawNonce)
                     TokenStore.saveEncryptedToken(context, token)
                     // Google sign-in: the Google picture becomes the profile photo and keeps
                     // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
@@ -1036,25 +995,6 @@ internal fun AccountSignInDialog(
                     onResult(e.userMessage)
                 } catch (_: Exception) {
                     onResult(noConnectionText)
-                }
-            }
-        },
-        onJoin = { email, password, code, onResult ->
-            scope.launch {
-                try {
-                    when (val result = accountDataSource.emailSignup(email, password, code)) {
-                        is SignupResult.SignedIn -> {
-                            TokenStore.saveEncryptedToken(context, result.token)
-                            onDismiss()
-                        }
-                        is SignupResult.ConfirmEmail -> onResult(null, result.message.ifBlank { confirmEmailText })
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: ApiError) {
-                    onResult(e.userMessage, null)
-                } catch (_: Exception) {
-                    onResult(noConnectionText, null)
                 }
             }
         },
@@ -1103,29 +1043,20 @@ private fun SignInDialog(
     onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit,
     onResetPassword: ((email: String, onResult: (String?) -> Unit) -> Unit)? = null,
     /**
-     * Creates an account with a friend-circle invite code. Reports an error, or
-     * an info message (confirm your email) after which the dialog returns to
-     * sign-in with the email kept.
+     * Google sign-in reports a failure message, or null on success or when the
+     * user cancelled. Null hides the button.
      */
-    onJoin: ((email: String, password: String, code: String, onResult: (error: String?, info: String?) -> Unit) -> Unit)? = null,
-    /**
-     * Google sign-in. Gets the invite code typed so far (blank when none) and
-     * reports a failure message, or null on success or when the user cancelled.
-     * Null hides the button.
-     */
-    onGoogle: ((inviteCode: String, onResult: (String?) -> Unit) -> Unit)? = null,
+    onGoogle: (((String?) -> Unit) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    var joining by rememberSaveable { mutableStateOf(false) }
-    var inviteCode by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var infoMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     DuaAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(if (joining) R.string.join_title else R.string.sign_in_title)) },
+        title = { Text(stringResource(R.string.sign_in_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 DuaTextField(
@@ -1155,48 +1086,13 @@ private fun SignInDialog(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
-                if (joining) {
-                    DuaTextField(
-                        value = inviteCode,
-                        onValueChange = {
-                            inviteCode = it.uppercase()
-                            error = null
-                            infoMessage = null
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("invite_code_field"),
-                        enabled = !busy,
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.join_code_label)) },
-                        placeholder = { Text(stringResource(R.string.join_code_placeholder)) },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Ascii,
-                            capitalization = KeyboardCapitalization.Characters,
-                        ),
-                    )
-                }
-                if (onJoin != null) {
-                    TextButton(
-                        onClick = {
-                            joining = !joining
-                            error = null
-                            infoMessage = null
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.align(Alignment.End).testTag("join_toggle"),
-                    ) {
-                        Text(
-                            stringResource(if (joining) R.string.join_switch_to_sign_in else R.string.join_switch_to_join),
-                            style = DuaGenAITextStyles.meta,
-                        )
-                    }
-                }
                 if (onGoogle != null) {
                     OutlinedButton(
                         onClick = {
                             busy = true
                             error = null
                             infoMessage = null
-                            onGoogle(if (joining) inviteCode else "") { failure ->
+                            onGoogle { failure ->
                                 busy = false
                                 error = failure
                             }
@@ -1207,7 +1103,7 @@ private fun SignInDialog(
                         Text(stringResource(R.string.sign_in_google))
                     }
                 }
-                if (!joining && onResetPassword != null && email.isNotBlank()) {
+                if (onResetPassword != null && email.isNotBlank()) {
                     TextButton(
                         onClick = {
                             busy = true
@@ -1244,37 +1140,19 @@ private fun SignInDialog(
         },
         confirmButton = {
             DuaButton(
-                enabled = !busy && email.isNotBlank() && password.isNotEmpty() && (!joining || inviteCode.isNotBlank()),
+                enabled = !busy && email.isNotBlank() && password.isNotEmpty(),
                 onClick = {
                     busy = true
                     error = null
                     infoMessage = null
-                    if (joining && onJoin != null) {
-                        onJoin(email, password, inviteCode) { failure, info ->
-                            busy = false
-                            error = failure
-                            infoMessage = info
-                            if (info != null) joining = false
-                        }
-                    } else {
-                        onSubmit(email, password) { failure ->
-                            busy = false
-                            error = failure
-                        }
+                    onSubmit(email, password) { failure ->
+                        busy = false
+                        error = failure
                     }
                 },
                 modifier = Modifier.testTag("sign_in_confirm"),
             ) {
-                Text(
-                    stringResource(
-                        when {
-                            joining && busy -> R.string.join_busy
-                            joining -> R.string.join_action
-                            busy -> R.string.sign_in_busy
-                            else -> R.string.sign_in_title
-                        },
-                    ),
-                )
+                Text(stringResource(if (busy) R.string.sign_in_busy else R.string.sign_in_title))
             }
         },
         dismissButton = {
@@ -1283,200 +1161,6 @@ private fun SignInDialog(
             }
         },
     )
-}
-
-/**
- * The owner's friend circle: create a one-time invite code, share it, and see
- * or remove members. A friend opening it gets the server's 403 message.
- */
-@Composable
-internal fun FriendCircleDialog(
-    invitesDataSource: RemoteInvitesDataSource,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    val spacing = LocalDuaGenAISpacing.current
-    val scope = rememberCoroutineScope()
-    val noConnectionText = stringResource(R.string.sign_in_no_connection)
-    val shareTitle = stringResource(R.string.friend_circle_share_title)
-    var circle by remember { mutableStateOf<FriendCircle?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(true) }
-    var newCode by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingRemove by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-    val shareText = newCode?.let { stringResource(R.string.friend_circle_share_text, it) }
-    val copiedText = stringResource(R.string.friend_circle_copied)
-
-    fun launchCall(action: suspend () -> Unit) {
-        busy = true
-        error = null
-        scope.launch {
-            try {
-                action()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiError) {
-                error = e.userMessage
-            } catch (e: Exception) {
-                error = noConnectionText
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    LaunchedEffect(reload) { launchCall { circle = invitesDataSource.load() } }
-
-    DuaAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.friend_circle_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                Text(
-                    text = stringResource(R.string.friend_circle_explainer),
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val code = newCode
-                if (code != null) {
-                    Text(
-                        text = code,
-                        style = DuaGenAITextStyles.rowTitle,
-                        color = teamilyPalette().accentText,
-                        modifier = Modifier.testTag("friend_circle_code"),
-                    )
-                    Text(
-                        text = stringResource(R.string.friend_circle_code_once),
-                        style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        DuaButton(variant = DuaButtonVariant.Outline, onClick = {
-                            val clipboard = context.getSystemService(ClipboardManager::class.java)
-                            clipboard?.setPrimaryClip(ClipData.newPlainText(shareTitle, code))
-                            android.widget.Toast.makeText(context, copiedText, android.widget.Toast.LENGTH_SHORT).show()
-                        }) { Text(stringResource(R.string.friend_circle_copy)) }
-                        DuaButton(onClick = {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, shareText)
-                            }
-                            val chooser = Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            runCatching { context.startActivity(chooser) }
-                        }) { Text(stringResource(R.string.friend_circle_share)) }
-                    }
-                }
-                val loaded = circle
-                if (loaded != null) {
-                    val active = loaded.invites.filter { it.status == "active" }
-                    DuaButton(
-                        onClick = {
-                            launchCall {
-                                newCode = invitesDataSource.create().code
-                                circle = invitesDataSource.load()
-                            }
-                        },
-                        enabled = !busy && loaded.members.size + active.size < loaded.limit,
-                        modifier = Modifier.fillMaxWidth().testTag("friend_circle_create"),
-                    ) { Text(stringResource(R.string.friend_circle_create)) }
-                    Text(
-                        text = stringResource(R.string.friend_circle_members, loaded.members.size, loaded.limit),
-                        style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (loaded.members.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.friend_circle_no_members),
-                            style = DuaGenAITextStyles.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    loaded.members.forEach { member ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = member.email,
-                                style = DuaGenAITextStyles.snippet,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(
-                                onClick = { pendingRemove = member.userId },
-                                enabled = !busy,
-                            ) { Text(stringResource(R.string.friend_circle_remove)) }
-                        }
-                    }
-                    if (active.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.friend_circle_open_invites),
-                            style = DuaGenAITextStyles.eyebrow,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    active.forEach { invite ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(R.string.friend_circle_invite_expires, invite.expiresAt.take(10)),
-                                style = DuaGenAITextStyles.snippet,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(
-                                onClick = {
-                                    launchCall {
-                                        invitesDataSource.revoke(invite.id)
-                                        circle = invitesDataSource.load()
-                                    }
-                                },
-                                enabled = !busy,
-                            ) { Text(stringResource(R.string.friend_circle_cancel_invite)) }
-                        }
-                    }
-                }
-                if (busy) {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-                }
-                val message = error
-                if (message != null) {
-                    Text(
-                        text = message,
-                        style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    TextButton(onClick = { reload++ }, enabled = !busy) {
-                        Text(stringResource(R.string.friend_circle_retry))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            DuaButton(onClick = onDismiss) { Text(stringResource(R.string.friend_circle_done)) }
-        },
-    )
-
-    val removing = pendingRemove
-    if (removing != null) {
-        DuaAlertDialog(
-            onDismissRequest = { pendingRemove = null },
-            title = { Text(stringResource(R.string.friend_circle_remove_title)) },
-            text = { Text(stringResource(R.string.friend_circle_remove_body)) },
-            confirmButton = {
-                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
-                    pendingRemove = null
-                    launchCall {
-                        invitesDataSource.removeMember(removing)
-                        circle = invitesDataSource.load()
-                    }
-                }) { Text(stringResource(R.string.friend_circle_remove)) }
-            },
-            dismissButton = {
-                DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingRemove = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
 }
 
 // ---------------------------------------------------------------------------

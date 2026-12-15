@@ -2602,7 +2602,7 @@ fun DuaAgentSettingsScreen(
 /**
  * Dua Warm AgentNewGroupScreen: Close circle, centred title and Create; the shared segmented control
  * (Custom Group / AI Agent Team); an optional group name; "Selected 1"; and a picker card with search,
- * Agents / Friends tabs and one row per agent.
+ * an Agents tab and one row per agent.
  */
 @Composable
 fun DuaAgentNewGroupScreen(
@@ -2679,7 +2679,6 @@ fun DuaAgentNewGroupScreen(
                         )
                         Row(Modifier.fillMaxWidth()) {
                             GroupPickerTab(stringResource(R.string.agent_new_group_tab_agents), GROUP_AGENTS.size.toString(), selected = true, Modifier.weight(1f))
-                            GroupPickerTab(stringResource(R.string.agent_new_group_tab_friends), stringResource(R.string.agent_new_group_friends_count), selected = false, Modifier.weight(1f))
                         }
                         for ((fill, name) in GROUP_AGENTS.filter { it.second != agentName && (query.isBlank() || it.second.contains(query.trim(), ignoreCase = true)) }) {
                             Row(

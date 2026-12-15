@@ -12,7 +12,6 @@ import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.data.FRIEND_GROUP_AGENT_ID
 import ai.duagenai.design.data.InMemoryAgentsDataSource
 import ai.duagenai.design.data.InMemoryConversationsDataSource
 import ai.duagenai.design.data.InMemorySkillsDataSource
@@ -127,7 +126,7 @@ class CoreTabViewModelsTest {
     fun `home search and filter narrow visibleConversations and merge remote query hits`() = runTest(dispatcher) {
         val initial = listOf(
             ConversationItem(id = "c1", title = "Sprint planning", agentId = "writer-agent", pinned = true),
-            ConversationItem(id = "c2", title = "Design sync", agentId = FRIEND_GROUP_AGENT_ID),
+            ConversationItem(id = "c2", title = "Design sync", agentId = "writer-agent", isGroup = true),
             ConversationItem(id = "c3", title = "Release checklist", agentId = "writer-agent", lastMessagePreview = "Deploy build"),
         )
         val extraServerMatch = ConversationItem(id = "c4", title = "Old sprint retro", agentId = "writer-agent")
@@ -143,15 +142,12 @@ class CoreTabViewModelsTest {
 
         assertEquals(listOf("c1", "c2", "c3"), vm.uiState.value.visibleConversations.map { it.id })
 
-        vm.setFilter(HomeFilter.Groups)
-        assertEquals(listOf("c2"), vm.uiState.value.visibleConversations.map { it.id })
-        assertEquals(3, vm.uiState.value.conversations.size)
-
         vm.setFilter(HomeFilter.Pinned)
         assertEquals(listOf("c1"), vm.uiState.value.visibleConversations.map { it.id })
 
         vm.setFilter(HomeFilter.Agents)
-        assertEquals(listOf("c1", "c3"), vm.uiState.value.visibleConversations.map { it.id })
+        assertEquals(listOf("c1", "c2", "c3"), vm.uiState.value.visibleConversations.map { it.id })
+        assertEquals(3, vm.uiState.value.conversations.size)
 
         vm.setFilter(HomeFilter.All)
         vm.setSearchQuery("sprint")

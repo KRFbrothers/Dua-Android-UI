@@ -1928,7 +1928,7 @@ internal fun readChatAttachmentFromUri(
         }
     }
     val rawName = displayName
-        ?: uri.lastPathSegment?.substringAfterLast('/')?.trim()?.takeIf { it.isNotEmpty() }
+        ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast('\\')?.trim()?.takeIf { it.isNotEmpty() }
         ?: fallbackName
     val safeName = rawName.replace('\n', ' ').replace('\r', ' ').trim().ifEmpty { fallbackName }
     val resolvedMime = resolver.getType(uri)?.trim()?.takeIf { it.isNotEmpty() }

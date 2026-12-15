@@ -1,14 +1,9 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.RemoteAccountDataSource
-import ai.duagenai.design.data.RemoteGroupsDataSource
 import ai.duagenai.design.data.SkillsRepository
-import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.duaavatar.AvatarEditorScreen
 import ai.duagenai.design.feature.agents.AgentsViewModel
-import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.AppearanceRoute
 import ai.duagenai.design.feature.settings.NotificationsRoute
 import ai.duagenai.design.feature.settings.ProfileRoute
@@ -23,8 +18,6 @@ import ai.duagenai.design.screens.ChannelsScreen
 import ai.duagenai.design.screens.ConnectorRow
 import ai.duagenai.design.screens.ConnectorsScreen
 import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.FriendGroupsScreen
-import ai.duagenai.design.screens.FriendsListScreen
 import ai.duagenai.design.screens.LanguageScreen
 import ai.duagenai.design.screens.LoginScreen
 import ai.duagenai.design.screens.NotificationsInboxScreen
@@ -49,19 +42,16 @@ import kotlinx.coroutines.launch
 
 /**
  * Registers Settings, Profile, ProfileList, SettingsSection sub-pages, Login,
- * FriendGroups, and NotificationInbox entries.
+ * and NotificationInbox entries.
  *
  * State is read inside each `entry<...>` composable so updates propagate to
  * entries already on the back stack.
  */
 internal fun EntryProviderScope<NavKey>.settingsEntries(
     navigator: DuaNavigator,
-    homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
-    groupsDataSource: RemoteGroupsDataSource,
-    conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
     nameSyncFailedText: String,
     connectorState: MutableState<String>,
@@ -90,7 +80,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenAgentApi = {
                 navigator.navigate(DuaNavKey.AgentWorkspace(AGENT_CHAT_ID, DUA_AI_TITLE, WorkspaceTabs.API))
             },
-            onOpenFriendGroups = { navigator.navigate(DuaNavKey.FriendGroups) },
             onOpenAppearance = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.APPEARANCE)) },
             onOpenStorage = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.STORAGE)) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.NOTIFICATIONS)) },
@@ -235,36 +224,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
         )
     }
 
-    entry<DuaNavKey.FriendGroups> {
-        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-        val conversationsState = homeState.conversationsState
-        FriendGroupsScreen(
-            groups = (conversationsState as? ConversationsUiState.Loaded)
-                ?.conversations?.filter { it.isFriendGroup }.orEmpty(),
-            loading = conversationsState is ConversationsUiState.Loading,
-            loadError = (conversationsState as? ConversationsUiState.Error)?.message,
-            onRetry = homeViewModel::retry,
-            onBack = navigator::popBack,
-            onOpenGroup = { group -> navigator.openChat(group.id, group.title) },
-            onCreateGroup = { name ->
-                val group = groupsDataSource.create(name)
-                conversationsRepository.refresh()
-                group
-            },
-        )
-    }
-
-    entry<DuaNavKey.Friends> {
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val friendsScope = rememberCoroutineScope()
-        FriendsListScreen(
-            dataSource = groupsDataSource,
-            signedIn = sessionToken != null,
-            onBack = navigator::popBack,
-            onConversationSaved = { friendsScope.launch { conversationsRepository.refresh() } },
-            onOpenDm = { dm -> navigator.openChat(dm.id, dm.title) },
-        )
-    }
 
     entry<DuaNavKey.NotificationInbox> {
         NotificationsInboxScreen(

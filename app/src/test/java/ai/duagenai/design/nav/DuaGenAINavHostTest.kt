@@ -147,24 +147,21 @@ import ai.duagenai.design.core.ui.ChatBar
  *
  *  WHERE CHATS ARE OPENED FROM — this changed with the product model
  *  ---------------------------------------------------------------
- *  Dua's home is deliberately EMPTY (Dua is a chatbot, not an agent host), so
- *  there is no chat list on Home to tap. The drawer (canvas Sidebar) has no
- *  chat history any more, and the app ships no sample conversations. The
- *  route plumbing those rows used to drive
- *  is pinned by navigating straight to `chat/{chatId}?title={title}` — the
- *  same thing a deep link or a future real row does:
+ *  Dua's home is deliberately EMPTY (Dua is a chatbot, not an agent host). The
+ *  drawer (canvas Sidebar) has no chat history, and the app ships no sample
+ *  conversations. Route plumbing is checked both through seeded Chats rows and
+ *  direct navigation to `chat/{chatId}?title={title}`:
  *
  *      navigate("chat/<id>?title=<title>")  ->  assert ChatScreen
  *
- *  One test pins that the drawer shows no history; the rest pin the route, the
- *  title's survival through `Uri.encode`, and the cube the thread draws.
+ *  Tests pin that the drawer shows no history, both regular/team rows reach the
+ *  shared chat screen, and direct route navigation preserves title and avatar.
  *
  *  WHY EVERY ASSERTION IS DISPLAY-AWARE
  *  ------------------------------------
  *  `ModalNavigationDrawer` composes its `drawerContent` even while the drawer is
  *  CLOSED — it is merely translated off-screen. So a naive
- *  `onAllNodesWithText("Friend groups").assertCountEquals(0)` would fail on a
- *  perfectly correct screen, and a naive `onNodeWithText("Dua AI")` would throw
+ *  `onAllNodesWithText("Dua AI")` would throw
  *  "found 2 nodes" because the drawer has a "Dua AI" title too.
  *
  *  Every helper below therefore counts only nodes that are actually ON SCREEN
@@ -1552,7 +1549,7 @@ class DuaGenAINavHostTest {
 
         // Drawer (canvas Sidebar): rows only, no history, so no sample list.
         openDrawer()
-        assertVisible("Friend groups")
+        assertNotVisible("Friend groups")
         assertEquals("drawer ships no demo sample", 0, demoCount())
 
         // Profile plan is still a placeholder and says so.
@@ -2176,7 +2173,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertVisible("Filter chats")
 
-        compose.onNodeWithContentDescription("Filter: Groups").performClick()
+        compose.onNodeWithContentDescription("Filter: Agents").performClick()
         compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         assertTrue(
@@ -3263,7 +3260,7 @@ class DuaGenAINavHostTest {
         openDrawer()
 
         // Canvas Sidebar: chats live on the Chats tab, the drawer has no history…
-        assertVisible("Friend groups")
+        assertNotVisible("Friend groups")
         assertNotVisible("HISTORY")
         assertNotVisible("No conversations yet")
 
@@ -3301,6 +3298,32 @@ class DuaGenAINavHostTest {
             compose.onNodeWithContentDescription("Back").performClick()
             compose.waitForIdle()
             assertEquals("back must return to Home between rows", DuaNavKey.Home, currentKey())
+        }
+    }
+
+    @Test
+    fun everyChatsRowOpensTheSharedChatScreen() {
+        val conversations = listOf(
+            ConversationItem(id = "chat_regular_1", title = "Research notes", agentId = "writer-agent"),
+            ConversationItem(id = "group_team_1", title = "Launch team", agentId = "writer-agent", isGroup = true),
+        )
+        launch(
+            conversationsRepositoryOverride = ConversationsRepository(
+                InMemoryConversationsDataSource(conversations),
+            ),
+        )
+        switchTo(HomeMode.Agent)
+
+        for (conversation in conversations) {
+            compose.onNodeWithText(conversation.title).performClick()
+            compose.waitForIdle()
+
+            assertEquals(DuaNavKey.Chat(conversation.id, conversation.title), currentKey())
+            assertOnChat()
+
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitForIdle()
+            assertEquals(DuaNavKey.Home, currentKey())
         }
     }
 
@@ -3427,7 +3450,7 @@ class DuaGenAINavHostTest {
     fun theDrawerClosesFromTheScrimAndHasNoCloseX() {
         launch()
         openDrawer()
-        assertVisible("Friend groups")
+        assertNotVisible("Friend groups")
         // ChatGPT layout: no X. TalkBack closes it through M3's scrim.
         assertVisibleDescCount("Close menu", 0)
         compose.onNodeWithContentDescription(CLOSE_DRAWER).performClick()
@@ -3550,7 +3573,7 @@ class DuaGenAINavHostTest {
     fun theDrawerChatPillStartsANewChat() {
         launch()
         openDrawer()
-        assertVisible("Friend groups")
+        assertNotVisible("Friend groups")
         compose.onNodeWithContentDescription("Start a new chat").performClick()
         compose.waitForIdle()
         assertNotVisible("Friend groups")
@@ -6067,9 +6090,10 @@ class DuaGenAINavHostTest {
         val items = listOf(
             ConversationItem(id = "chat_pin_1", title = "Sprint planning", agentId = "writer-agent", pinned = true),
             ConversationItem(
-                id = "chat_grp_1",
+                id = "group_chat_1",
                 title = "Family group",
-                agentId = ai.duagenai.design.data.FRIEND_GROUP_AGENT_ID,
+                agentId = "writer-agent",
+                isGroup = true,
                 pinned = false,
             ),
         )
