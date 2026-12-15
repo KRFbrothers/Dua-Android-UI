@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -8,8 +8,6 @@ import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.LatestMorningBrief
 import ai.duagenai.design.data.MorningBriefStatus
-import ai.duagenai.design.feature.home.HomeRoute
-import ai.duagenai.design.feature.home.HomeViewModel
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -34,6 +32,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.common.formatChatTime
+import ai.duagenai.design.core.common.chatPreviewText
 
 /** Chats and Dua home: hero card, voice entry, new chat, mode toggle, and search/empty states. */
 @RunWith(AndroidJUnit4::class)

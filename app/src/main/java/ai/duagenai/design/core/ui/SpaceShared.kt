@@ -51,7 +51,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.common.CAUGHT_UP_MIN_ROWS
-import ai.duagenai.design.screens.ListSearchRow
 
 @Composable
 internal fun SpaceShell(

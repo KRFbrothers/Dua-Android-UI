@@ -246,6 +246,7 @@ import ai.duagenai.design.core.ui.QuickSkillsSheet
 import ai.duagenai.design.feature.chat.agentMentionDraft
 import ai.duagenai.design.core.ui.AgentChatHeaderPill
 import ai.duagenai.design.feature.agentprofile.ui.matches
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 
 /* ============================================================================
  *  Chat — M3 components used:

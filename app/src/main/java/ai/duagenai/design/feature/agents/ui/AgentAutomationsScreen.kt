@@ -70,8 +70,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
-import ai.duagenai.design.screens.ListErrorState
-import ai.duagenai.design.screens.ListLoadingState
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 
 /** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
 data class AgentAutomationsUi(

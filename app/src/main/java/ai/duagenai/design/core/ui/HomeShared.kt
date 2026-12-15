@@ -1,0 +1,334 @@
+package ai.duagenai.design.core.ui
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.data.ConversationItem
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.common.LocalFailedChatIds
+import ai.duagenai.design.core.common.chatPreviewText
+
+/**
+ * The Dua Warm filter glyph: three centred bars, longest on top, drawn in
+ * [LocalContentColor]. Shared by the Chats and Agents top bars' filter circle.
+ */
+@Composable
+internal fun FilterBarsGlyph() {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    val ink = LocalContentColor.current
+    Column(
+        verticalArrangement = Arrangement.spacedBy(spacing.s3),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        listOf(sizes.filterBarLong, sizes.filterBarMid, sizes.filterBarShort).forEach { w ->
+            Box(
+                modifier = Modifier
+                    .width(w)
+                    .height(sizes.strokeBar)
+                    .clip(CircleShape)
+                    .background(ink),
+            )
+        }
+    }
+}
+
+/** The dark emerald green verified check with white tick next to "Dua AI", matching Teamily AI. */
+@Composable
+internal fun VerifiedCheck() {
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    val verifiedCd = stringResource(R.string.home_verified_cd)
+    Canvas(
+        Modifier
+            // Reference measures 14×13 px (11–12dp). 12dp is the 4dp-grid size.
+            .size(sizes.iconVerified)
+            .semantics { contentDescription = verifiedCd },
+    ) {
+        val w = size.width
+        val h = size.height
+        drawCircle(palette.accent)
+        val p = Path().apply {
+            moveTo(w * 0.28f, h * 0.52f)
+            lineTo(w * 0.44f, h * 0.67f)
+            lineTo(w * 0.72f, h * 0.36f)
+        }
+        drawPath(
+            p,
+            color = TeamilyMarks.paper,
+            style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+}
+
+/**
+ * The filter tabs of the Agents and Me headers (Dua Warm `dw-filters`):
+ * the selected label sits on a `surface-muted` 10dp highlight, the rest stay
+ * `onSurfaceVariant`. With [fillWidth] the tabs split the row into equal columns;
+ * without it the row scrolls sideways when the labels are wider than the screen.
+ */
+@Composable
+internal fun FilterTabs(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    /** True splits the row into equal columns (the Me profile's tabs). */
+    fillWidth: Boolean = false,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val scrollState = rememberScrollState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Without equal columns the row scrolls sideways when the labels do not fit,
+            // so a label is never cut ("Automati"). fillWidth rows keep their columns.
+            .then(if (fillWidth) Modifier else Modifier.horizontalScroll(scrollState))
+            .padding(horizontal = spacing.lg)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s14),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        labels.forEachIndexed { index, label ->
+            val active = index == selectedIndex
+            Box(
+                modifier = Modifier
+                    .then(if (fillWidth) Modifier.weight(1f) else Modifier)
+                    .heightIn(min = sizes.touchTarget)
+                    .clip(TeamilyShapes.xs)
+                    .clickable(role = Role.Button, onClick = { onSelect(index) })
+                    .semantics {
+                        contentDescription = label
+                        this.selected = active
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (active) {
+                        MaterialTheme.colorScheme.onBackground
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    modifier = Modifier
+                        .background(
+                            if (active) palette.navTabFill else Color.Transparent,
+                            TeamilyShapes.xs,
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The capsule search field (`surface-card` with a hairline) used by the Agents
+ * header, plus an optional round sliders button ([showFilter]). The field is a real input: it live-filters
+ * the list below.
+ */
+@Composable
+internal fun ListSearchRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    showFilter: Boolean,
+    filterOpen: Boolean,
+    onToggleFilter: () -> Unit,
+    filterCd: String = stringResource(R.string.agents_filter_cd),
+    /** Drawn after the filter (the Space list / grid toggle). */
+    trailing: (@Composable () -> Unit)? = null,
+    /** Active filters, drawn as a small count badge on the filter button; 0 draws none. */
+    filterCount: Int = 0,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = spacing.lg,
+                end = if (trailing != null) spacing.lg else if (showFilter) spacing.s12 else spacing.lg,
+                top = spacing.smd,
+                bottom = spacing.s12,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DuaSearchField(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = placeholder,
+            modifier = Modifier.weight(1f),
+        )
+        if (showFilter) {
+            Spacer(Modifier.width(spacing.smd))
+            // The Dua Warm filter circle: the shared round icon button, tinted
+            // while the sort row is open.
+            if (filterCount > 0) {
+                androidx.compose.material3.BadgedBox(
+                    badge = {
+                        androidx.compose.material3.Badge(modifier = Modifier.testTag("filter_count_badge")) {
+                            Text(text = filterCount.toString())
+                        }
+                    },
+                ) {
+                    DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
+                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                    }
+                }
+            } else {
+                DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
+                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                }
+            }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(spacing.xs))
+            trailing()
+        }
+    }
+}
+
+/** A small pill: "Team" in primaryContainer for a shared team agent, "Personal" in surfaceVariant. */
+@Composable
+internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val spacing = LocalDuaGenAISpacing.current
+    Text(
+        text = stringResource(if (team) R.string.agent_kind_team else R.string.agent_kind_personal),
+        style = MaterialTheme.typography.labelSmall,
+        color = if (team) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = modifier
+            .background(if (team) scheme.primaryContainer else scheme.surfaceVariant, CircleShape)
+            .padding(horizontal = spacing.smd, vertical = spacing.xxs)
+            .testTag(if (team) "agent_kind_team" else "agent_kind_personal"),
+    )
+}
+
+/** The first-load state: a centred spinner, announced to TalkBack. */
+@Composable
+internal fun ListLoadingState(
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    testTag: String? = null,
+) {
+    Box(
+        modifier = modifier
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/**
+ * The error state: the message plus Retry, or Sign in when a retry cannot help
+ * (the same 401/403 rule Artifacts and Memory use).
+ */
+@Composable
+internal fun ListErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    retryContentDescription: String,
+    signInContentDescription: String,
+    modifier: Modifier = Modifier,
+    retryable: Boolean = true,
+    onSignIn: () -> Unit = {},
+    testTag: String? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val actionCd = if (retryable) retryContentDescription else signInContentDescription
+    Box(
+        modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = spacing.gutter),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(spacing.lg))
+            DuaButton(
+                onClick = if (retryable) onRetry else onSignIn,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = actionCd },
+            ) {
+                Text(
+                    text = stringResource(
+                        if (retryable) R.string.action_retry else R.string.action_sign_in,
+                    ),
+                    style = DuaGenAITextStyles.button,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun chatRowSubtitle(item: ConversationItem, emptyText: String): String =
+    if (item.id in LocalFailedChatIds.current) {
+        stringResource(R.string.home_last_message_failed)
+    } else {
+        chatPreviewText(item.lastMessagePreview).ifBlank { emptyText }
+    }

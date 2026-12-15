@@ -6,7 +6,7 @@ import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.MainActivity
-import ai.duagenai.design.screens.DUA_AI_TITLE
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.defaultNotificationState
 import android.Manifest

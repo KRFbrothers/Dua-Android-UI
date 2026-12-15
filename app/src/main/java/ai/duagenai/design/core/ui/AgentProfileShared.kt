@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.screens.isOfficialAgentThread
-import ai.duagenai.design.screens.VerifiedCheck
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap

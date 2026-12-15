@@ -310,7 +310,7 @@ claim("1", "TabViewModelSupport.kt exists under feature/", () =>
 
 claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiState with collectAsStateWithLifecycle", () => {
   const files = [
-    "app/src/main/java/ai/duagenai/design/feature/home/HomeRoute.kt",
+    "app/src/main/java/ai/duagenai/design/feature/home/ui/HomeRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryRoute.kt",
     "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsRoute.kt",
@@ -324,12 +324,12 @@ claim("1", "HomeRoute, AgentsRoute, MemoryRoute and ArtifactsRoute collect uiSta
 });
 
 claim("1", "the HOME, AGENTS, MEMORY and ARTIFACTS destinations render their Route composables", () => {
-  // Tab entries moved from nav/MainTabEntries.kt into feature/<name>/navigation/; read every place.
+  // Tab entries moved from feature/home/navigation/HomeEntries.kt into feature/<name>/navigation/.
   const featRoot = "app/src/main/java/ai/duagenai/design/feature";
   const navFiles = readdirSync(join(ROOT, featRoot), { withFileTypes: true })
     .filter((e) => e.isDirectory() && existsSync(join(ROOT, featRoot, e.name, "navigation")))
     .flatMap((e) => readdirSync(join(ROOT, featRoot, e.name, "navigation")).map((f) => read(featRoot + "/" + e.name + "/navigation/" + f)));
-  const src = [read("app/src/main/java/ai/duagenai/design/nav/MainTabEntries.kt"), ...navFiles].join("\n");
+  const src = navFiles.join("\n");
   const ok = src.includes("HomeRoute(") && src.includes("AgentsRoute(") && src.includes("MemoryRoute(") && src.includes("ArtifactsRoute(");
   return { ok, expected: "MainTabEntries delegates the four tabs to *Route", actual: ok ? "present" : "missing" };
 });
@@ -345,7 +345,7 @@ claim("1", "AppContainer registers the four tab ViewModels", () => {
 
 claim("1", "tab ViewModels bind the current repository instead of holding a stale one", () => {
   const files = [
-    "app/src/main/java/ai/duagenai/design/feature/home/HomeViewModel.kt",
+    "app/src/main/java/ai/duagenai/design/feature/home/ui/HomeViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryViewModel.kt",
     "app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsViewModel.kt",
@@ -781,7 +781,7 @@ claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () =>
 });
 
 claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const agents = read("AGENTS.md");
   const ok =
     src.includes("fun DuaAiHeroCard(") &&
@@ -1010,7 +1010,7 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // ---------------------------------------------------------------------------
 
 claim("6.19", "the dock is four tabs and chat Explore more opens the agent catalog", () => {
-  const home = read("app/src/main/java/ai/duagenai/design/screens/HomeScreen.kt");
+  const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);

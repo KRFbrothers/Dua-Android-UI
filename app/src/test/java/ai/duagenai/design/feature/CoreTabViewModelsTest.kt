@@ -25,13 +25,13 @@ import ai.duagenai.design.feature.agents.ui.AgentsTab
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.home.HomeFilter
-import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.home.ui.HomeFilter
+import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryUiEvent
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactFilter
 import ai.duagenai.design.feature.artifacts.ui.ArtifactViewMode
-import ai.duagenai.design.screens.HomeMode
+import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.memory.ui.MemoryCategory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

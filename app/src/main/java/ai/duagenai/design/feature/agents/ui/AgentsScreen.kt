@@ -103,11 +103,11 @@ import ai.duagenai.design.core.ui.AgentCatalogErrorRow
 import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
 import ai.duagenai.design.core.ui.AgentCatalogState
 import ai.duagenai.design.core.ui.rememberAgentCatalogState
-import ai.duagenai.design.screens.AgentKindBadge
-import ai.duagenai.design.screens.FilterBarsGlyph
-import ai.duagenai.design.screens.FilterTabs
-import ai.duagenai.design.screens.ListErrorState
-import ai.duagenai.design.screens.ListLoadingState
+import ai.duagenai.design.core.ui.AgentKindBadge
+import ai.duagenai.design.core.ui.FilterBarsGlyph
+import ai.duagenai.design.core.ui.FilterTabs
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 
 @Composable
 fun AgentsScreen(

@@ -25,7 +25,7 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.code.navigation.codeEntries
-import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.avatar.navigation.avatarEntries
 import ai.duagenai.design.feature.make.navigation.makeEntries
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
@@ -35,11 +35,11 @@ import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.settings.ui.DEFAULT_CHANNEL_STATE
 import ai.duagenai.design.feature.settings.ui.DEFAULT_CONNECTOR_STATE
-import ai.duagenai.design.screens.HomeBottomNav
-import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.feature.home.ui.HomeBottomNav
+import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.core.ui.LocalProfileLook
-import ai.duagenai.design.screens.LocalFailedChatIds
+import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.sampleMemories
@@ -102,6 +102,7 @@ import ai.duagenai.design.feature.memory.navigation.memoryEntries
 import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
 import ai.duagenai.design.feature.agents.navigation.agentsEntries
 import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
+import ai.duagenai.design.feature.home.navigation.homeEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -364,23 +365,15 @@ fun DuaGenAINavHost(
                             }
                         },
                         entryProvider = entryProvider {
-                            mainTabEntries(
+                            homeEntries(
                                 navigator = navigator,
-                                scope = scope,
                                 openDrawer = { scope.launch { drawerState.open() } },
                                 openSignIn = openSignIn,
-                                tabDock = tabDock,
                                 onSelectTab = selectTab,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
-                                memoryViewModel = memoryViewModel,
                                 artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
-                                agentsRepository = agentsRepository,
-                                artifactsRepository = artifactsRepository,
-                                conversationsRepository = conversationsRepository,
-                                accountDataSource = accountDataSource,
-                                transcriptStore = transcriptStore,
                             )
                             agentsEntries(
                                 navigator = navigator,

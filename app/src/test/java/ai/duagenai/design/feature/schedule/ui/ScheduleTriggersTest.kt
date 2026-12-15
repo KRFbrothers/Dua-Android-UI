@@ -40,8 +40,8 @@ import ai.duagenai.design.core.common.formatClock12
 import ai.duagenai.design.core.common.pickMorningBrief
 import ai.duagenai.design.core.common.pickTodaySchedule
 import ai.duagenai.design.core.common.todayCronDay
-import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.HomeScreen
+import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.home.ui.HomeScreen
 import ai.duagenai.design.feature.search.ui.matches
 
 /**

@@ -1,56 +1,37 @@
-package ai.duagenai.design.nav
+package ai.duagenai.design.feature.home.navigation
 
-import ai.duagenai.design.data.AgentsRepository
-import ai.duagenai.design.data.ArtifactsRepository
-import ai.duagenai.design.data.ChatTranscriptStore
-import ai.duagenai.design.data.ConversationsRepository
-import ai.duagenai.design.data.RemoteAccountDataSource
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.data.RemoteBriefDataSource
 import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.home.HomeRoute
-import ai.duagenai.design.feature.home.HomeViewModel
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.home.ui.HomeRoute
+import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.nav.DUA_THREAD_TITLE
+import ai.duagenai.design.nav.DuaNavKey
+import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.HomeTab
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.CoroutineScope
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
-/**
- * Registers the primary bottom-dock tabs (`Home`, `Agents`,
- * `Artifacts`), `Me` (opened from the avatar, not a tab) plus `Memory`, `Create`, and `Search`.
- *
- * State is collected inside each `entry<...>` composable rather than captured
- * by value when the provider is built, so updates always recompose the entry.
- */
-internal fun EntryProviderScope<NavKey>.mainTabEntries(
+/** Registers the home entries (moved unchanged from MainTabEntries.kt). */
+internal fun EntryProviderScope<NavKey>.homeEntries(
     navigator: DuaNavigator,
-    scope: CoroutineScope,
     openDrawer: () -> Unit,
     openSignIn: () -> Unit,
-    tabDock: @Composable () -> Unit,
     onSelectTab: (HomeTab) -> Unit,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
-    memoryViewModel: MemoryViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
-    agentsRepository: AgentsRepository,
-    artifactsRepository: ArtifactsRepository,
-    conversationsRepository: ConversationsRepository,
-    accountDataSource: RemoteAccountDataSource,
-    transcriptStore: ChatTranscriptStore? = null,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
@@ -108,5 +89,4 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             onNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup()) },
         )
     }
-
 }

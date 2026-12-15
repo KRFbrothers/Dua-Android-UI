@@ -8,7 +8,7 @@ import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.create.ui.CreateKindScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
-import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.feature.home.ui.HomeTab
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue

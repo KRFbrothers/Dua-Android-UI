@@ -1,11 +1,10 @@
-package ai.duagenai.design.feature.home
+package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.WriteResult
-import ai.duagenai.design.screens.HomeMode
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

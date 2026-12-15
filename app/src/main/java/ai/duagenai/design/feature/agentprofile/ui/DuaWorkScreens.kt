@@ -164,9 +164,9 @@ import ai.duagenai.design.core.ui.AgentIcon
 import ai.duagenai.design.core.common.circle
 import ai.duagenai.design.core.common.rrect
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.chatRowSubtitle
-import ai.duagenai.design.screens.formatChatTime
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.ui.chatRowSubtitle
+import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.screens.isOfficialAgentThread
 
 /* ============================================================================

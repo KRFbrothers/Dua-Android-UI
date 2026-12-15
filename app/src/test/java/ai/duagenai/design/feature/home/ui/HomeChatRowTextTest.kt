@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.data.ConversationItem
 import org.junit.Assert.assertEquals

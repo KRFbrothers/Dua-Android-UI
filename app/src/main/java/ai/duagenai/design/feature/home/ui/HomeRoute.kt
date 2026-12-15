@@ -1,19 +1,15 @@
-package ai.duagenai.design.feature.home
+package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.data.AgentTriggerItem
 import ai.duagenai.design.data.LatestMorningBrief
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.screens.HomeScreen
-import ai.duagenai.design.screens.HomeTab
-import ai.duagenai.design.screens.MorningBriefState
 import ai.duagenai.design.core.common.MorningBriefTime
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.common.TodaySchedule
 import ai.duagenai.design.core.model.countOpenTasks
 import ai.duagenai.design.core.common.pickMorningBrief
 import ai.duagenai.design.core.common.pickTodaySchedule
-import ai.duagenai.design.screens.resolveMorningBriefState
 import ai.duagenai.design.core.common.todayCronDay
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable

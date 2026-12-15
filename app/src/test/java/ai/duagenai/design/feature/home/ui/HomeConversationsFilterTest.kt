@@ -1,9 +1,7 @@
-package ai.duagenai.design.feature
+package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.feature.home.HomeFilter
-import ai.duagenai.design.feature.home.visibleHomeConversations
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

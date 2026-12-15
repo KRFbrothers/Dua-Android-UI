@@ -47,7 +47,7 @@ import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.feature.schedule.ui.ScheduleLoad
 import ai.duagenai.design.feature.schedule.ui.DuaScheduleScreen
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
-import ai.duagenai.design.screens.FilterTabs
+import ai.duagenai.design.core.ui.FilterTabs
 import ai.duagenai.design.core.common.circle
 
 /**

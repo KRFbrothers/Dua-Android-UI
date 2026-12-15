@@ -90,8 +90,8 @@ import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.parseMessages
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsScreen
-import ai.duagenai.design.screens.HomeMode
-import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.memory.ui.MemoryScreen
 import ai.duagenai.design.feature.memory.ui.MemorySharer
 import ai.duagenai.design.screens.sampleMemories
@@ -113,9 +113,9 @@ import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_OUT_LABEL
 import ai.duagenai.design.feature.settings.ui.SettingsScreen
 import ai.duagenai.design.screens.demoArtifacts
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AI_HERO_SUBTITLE
-import ai.duagenai.design.screens.DUA_AI_TITLE
-import ai.duagenai.design.screens.HomeScreen
+import ai.duagenai.design.core.common.DUA_AI_HERO_SUBTITLE
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.feature.home.ui.HomeScreen
 import ai.duagenai.design.screens.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import kotlinx.coroutines.Dispatchers
@@ -1696,7 +1696,7 @@ class DuaGenAINavHostTest {
         val unread = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.screens.HomeBottomNav(
+                ai.duagenai.design.feature.home.ui.HomeBottomNav(
                     selected = HomeTab.Chats,
                     onSelect = {},
                     hasUnreadSpace = unread.value,
@@ -2050,7 +2050,7 @@ class DuaGenAINavHostTest {
     fun theDockShowsFourTabs() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.screens.HomeBottomNav(
+                ai.duagenai.design.feature.home.ui.HomeBottomNav(
                     selected = HomeTab.Chats,
                     onSelect = {},
                 )

@@ -24,7 +24,7 @@ import ai.duagenai.design.feature.agentprofile.ui.DuaAgentWorkspaceScreen
 import ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator

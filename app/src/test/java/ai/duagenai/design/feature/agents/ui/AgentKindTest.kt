@@ -25,7 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
-import ai.duagenai.design.screens.AgentKindBadge
+import ai.duagenai.design.core.ui.AgentKindBadge
 
 /** Team agents (backend `kind` and `editable`): parsing, the owner check, the badge and the create switch. */
 @RunWith(AndroidJUnit4::class)

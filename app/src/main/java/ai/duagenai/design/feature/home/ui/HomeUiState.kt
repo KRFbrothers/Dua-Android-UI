@@ -1,10 +1,9 @@
-package ai.duagenai.design.feature.home
+package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.data.ConversationItem
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.ConversationsUiState
-import ai.duagenai.design.screens.HomeMode
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 
@@ -17,7 +16,7 @@ enum class HomeFilter(@param:StringRes val labelRes: Int) {
 
 /**
  * Filters [conversations] by [query] (title or last-message preview) and [filter].
- * Shared by [HomeViewModel] and [ai.duagenai.design.screens.HomeScreen]'s standalone fallback.
+ * Shared by [HomeViewModel] and [ai.duagenai.design.feature.home.ui.HomeScreen]'s standalone fallback.
  */
 internal fun visibleHomeConversations(
     conversations: List<ConversationItem>,

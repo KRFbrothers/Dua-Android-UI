@@ -16,7 +16,7 @@ import ai.duagenai.design.nav.ProfileListKinds
 import ai.duagenai.design.nav.SettingsSections
 import ai.duagenai.design.nav.WorkspaceTabs
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AI_TITLE
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle

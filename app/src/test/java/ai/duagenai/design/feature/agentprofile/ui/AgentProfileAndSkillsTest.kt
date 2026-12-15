@@ -44,7 +44,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
 import ai.duagenai.design.screens.AGENT_CHAT_ID
-import ai.duagenai.design.screens.DUA_AI_TITLE
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 
 /**
  * Tests for the agent profile Instructions/Triggers loading and running,

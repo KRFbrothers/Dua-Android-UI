@@ -13,10 +13,10 @@ import ai.duagenai.design.feature.agents.ui.AgentsTab
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ChatRoute
-import ai.duagenai.design.feature.home.HomeViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.voice.VoiceLiveRoute
-import ai.duagenai.design.screens.HomeTab
+import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.agentprofile.ui.isAgentChatId
 import ai.duagenai.design.feature.agentprofile.ui.isGroupChatId
 import androidx.compose.runtime.LaunchedEffect
