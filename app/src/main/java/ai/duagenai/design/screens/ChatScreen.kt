@@ -246,6 +246,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.material3.LocalContentColor
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.feature.search.ui.matches
 
 /* ============================================================================
  *  Chat — M3 components used:

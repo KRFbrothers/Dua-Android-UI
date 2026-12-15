@@ -118,6 +118,7 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.feature.search.ui.matches
 
 /* ============================================================================
  *  Agent catalog — ready-made agents over the backend's agent catalog

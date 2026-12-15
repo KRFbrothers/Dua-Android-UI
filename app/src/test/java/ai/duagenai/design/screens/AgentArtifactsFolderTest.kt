@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.feature.search.ui.matches
 
 /** The agent artifacts folder (Stitch "Space Folder Detail"): real rows, type chips, open, new. */
 @RunWith(AndroidJUnit4::class)

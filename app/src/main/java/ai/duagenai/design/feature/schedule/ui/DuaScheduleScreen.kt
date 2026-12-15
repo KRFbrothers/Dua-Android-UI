@@ -74,7 +74,7 @@ import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.isValidCronShape
-import ai.duagenai.design.screens.matches
+import ai.duagenai.design.feature.search.ui.matches
 
 /**
  * What the Schedule screen shows. [Demo] is signed out: no saved rows.

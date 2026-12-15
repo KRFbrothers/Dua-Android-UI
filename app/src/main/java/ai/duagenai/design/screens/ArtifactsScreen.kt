@@ -173,6 +173,7 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
 import ai.duagenai.design.core.ui.DuaCollapsingTopBar
 import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
+import ai.duagenai.design.feature.search.ui.matches
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.

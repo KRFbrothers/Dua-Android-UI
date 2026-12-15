@@ -42,7 +42,7 @@ import ai.duagenai.design.core.common.pickTodaySchedule
 import ai.duagenai.design.core.common.todayCronDay
 import ai.duagenai.design.screens.HomeMode
 import ai.duagenai.design.screens.HomeScreen
-import ai.duagenai.design.screens.matches
+import ai.duagenai.design.feature.search.ui.matches
 
 /**
  * The Schedule screen signed in: it lists the owner's Dua AI schedules with their time in

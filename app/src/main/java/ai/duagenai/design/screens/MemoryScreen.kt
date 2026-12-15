@@ -142,6 +142,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.feature.search.ui.matches
 
 /* ============================================================================
  *  Memory — M3 components used:

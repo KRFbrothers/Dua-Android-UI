@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.feature.search.ui.matches
 
 /** The Space viewer shows a Slides deck like a Website: as a page, with JavaScript off. */
 @RunWith(AndroidJUnit4::class)

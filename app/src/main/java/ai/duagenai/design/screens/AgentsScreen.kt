@@ -105,6 +105,7 @@ import ai.duagenai.design.core.ui.DuaCollapsingHeaderState
 import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
 import ai.duagenai.design.core.ui.DuaCollapsingTopBar
 import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
+import ai.duagenai.design.feature.search.ui.matches
 
 @Composable
 fun AgentsScreen(
