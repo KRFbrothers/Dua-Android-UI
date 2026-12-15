@@ -4,8 +4,10 @@ import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.ConversationsUiState
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteGroupsDataSource
+import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.duaavatar.AvatarEditorScreen
+import ai.duagenai.design.feature.agents.AgentsViewModel
 import ai.duagenai.design.feature.home.HomeViewModel
 import ai.duagenai.design.feature.settings.AppearanceRoute
 import ai.duagenai.design.feature.settings.NotificationsRoute
@@ -55,12 +57,13 @@ import kotlinx.coroutines.launch
 internal fun EntryProviderScope<NavKey>.settingsEntries(
     navigator: DuaNavigator,
     homeViewModel: HomeViewModel,
+    agentsViewModel: AgentsViewModel,
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     groupsDataSource: RemoteGroupsDataSource,
     conversationsRepository: ConversationsRepository,
+    skillsRepository: SkillsRepository,
     nameSyncFailedText: String,
-    madeAgentsState: MutableState<String>,
     connectorState: MutableState<String>,
     recentConnectorsState: MutableState<String>,
     channelState: MutableState<String>,
@@ -95,12 +98,13 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
     }
 
     entry<DuaNavKey.Profile> {
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         ProfileRoute(
             viewModel = settingsViewModel,
             nameSyncFailedMessage = nameSyncFailedText,
             onBack = navigator::popBack,
             chatCount = profileChatRows().size,
-            agentCount = profileAgentRows(linesOf(madeAgentsState.value)).size,
+            agentCount = profileAgentRows(agentsState.agents).size,
             artifactCount = profileArtifactRows().size,
             onOpenChats = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.CHATS)) },
             onOpenAgents = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.AGENTS)) },
@@ -129,12 +133,15 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
                 onBack = navigator::popBack,
                 onOpenRow = { row -> navigator.openChat(row.id, row.title) },
             )
-            ProfileListKinds.AGENTS -> ProfileListScreen(
-                title = "Agents",
-                rows = profileAgentRows(linesOf(madeAgentsState.value)),
-                onBack = navigator::popBack,
-                onOpenRow = { row -> navigator.openChat(row.id, row.title) },
-            )
+            ProfileListKinds.AGENTS -> {
+                val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+                ProfileListScreen(
+                    title = "Agents",
+                    rows = profileAgentRows(agentsState.agents),
+                    onBack = navigator::popBack,
+                    onOpenRow = { row -> navigator.openChat(row.id, row.title) },
+                )
+            }
             else -> ProfileListScreen(
                 title = "Artifacts",
                 rows = profileArtifactRows(),
@@ -197,12 +204,22 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
                 onBack = navigator::popBack,
             )
             SettingsSections.SKILLS -> {
-                val enabledSkills = enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
+                val scope = rememberCoroutineScope()
+                val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+                val remoteSkills = agentsState.skills
+                val enabledSkills = remoteSkills?.filter { it.enabled }?.map { it.id }
+                    ?: enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
                 SkillConfigScreen(
+                    skills = remoteSkills.orEmpty(),
                     enabledIds = enabledSkills.toSet(),
                     onToggle = { id ->
-                        val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
-                        enabledSkillsState.value = next.joinToString(",")
+                        val match = remoteSkills?.firstOrNull { it.id == id }
+                        if (match != null) {
+                            scope.launch { skillsRepository.setEnabled(match, !match.enabled) }
+                        } else {
+                            val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                            enabledSkillsState.value = next.joinToString(",")
+                        }
                     },
                     onBack = navigator::popBack,
                 )

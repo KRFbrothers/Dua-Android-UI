@@ -85,7 +85,10 @@ import ai.duagenai.design.data.InMemoryConversationsDataSource
 import ai.duagenai.design.data.AgentsDataSource
 import kotlinx.coroutines.CompletableDeferred
 import ai.duagenai.design.data.InMemoryAgentsDataSource
+import ai.duagenai.design.data.InMemorySkillsDataSource
 import ai.duagenai.design.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.data.SkillItem
+import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.data.isOfficialAgentId
 import ai.duagenai.design.data.parseMessages
 import ai.duagenai.design.screens.ArtifactsScreen
@@ -105,7 +108,6 @@ import ai.duagenai.design.screens.profileAgentRows
 import ai.duagenai.design.duaavatar.AgentSilhouette
 import ai.duagenai.design.duaavatar.AgentSwatch
 import ai.duagenai.design.core.ui.UrlOpener
-import ai.duagenai.design.core.ui.DuaAgentSkills
 import ai.duagenai.design.screens.ProfileScreen
 import ai.duagenai.design.screens.SETTINGS_EDIT_PROFILE_LABEL
 import ai.duagenai.design.screens.SETTINGS_SIGN_IN_LABEL
@@ -323,15 +325,6 @@ private const val DUA_START_DAY_PROMPT = "Start my day with a morning brief"
 private const val DUA_REPLY_LABEL = "Reply to Dua"
 private const val DUA_TRY_IT_LABEL = "Try it"
 private const val DUA_HOME_SETTINGS_CD = "Dua AI home settings"
-
-/** The Skills sheet's rows — Dua-ai's `DuaAgentSkills` titles, in order. */
-private val DUA_AGENT_SKILL_TITLES = listOf(
-    "Frontend Developer",
-    "Backend Architect",
-    "API Tester",
-    "DevOps Automator",
-    "Code Reviewer",
-)
 
 /** The MCP sheet's built-in tool chips. */
 private val BUILT_IN_TOOLS = listOf(
@@ -811,6 +804,7 @@ class DuaGenAINavHostTest {
     private fun launch(
         conversationsRepositoryOverride: ConversationsRepository? = null,
         agentsRepositoryOverride: AgentsRepository? = null,
+        skillsRepositoryOverride: SkillsRepository? = null,
     ) {
         compose.setContent {
             backStack = rememberNavBackStack(DuaNavKey.Home)
@@ -825,6 +819,7 @@ class DuaGenAINavHostTest {
                     signedOutMemories = sampleMemories,
                     conversationsRepositoryOverride = conversationsRepositoryOverride,
                     agentsRepositoryOverride = agentsRepositoryOverride,
+                    skillsRepositoryOverride = skillsRepositoryOverride,
                 )
             }
         }
@@ -982,8 +977,8 @@ class DuaGenAINavHostTest {
     }
 
     /** Opens Dua AI's thread the way a user does: Agent mode -> pinned row. */
-    private fun openAgentThread() {
-        launch()
+    private fun openAgentThread(skillsRepositoryOverride: SkillsRepository? = null) {
+        launch(skillsRepositoryOverride = skillsRepositoryOverride)
         switchTo(HomeMode.Agent)
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.waitForIdle()
@@ -3983,21 +3978,30 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Quick Actions' Skills row opens the Skills sheet: five Dua AI skills, all on, toggleable. */
+    /** Quick Actions' Skills row opens the Skills sheet: server skills load and toggle. */
     @Test
     fun thePlusSheetOpensTheSkillsSheetAndTogglesASkill() {
-        openAgentThread()
+        val skills = SkillsRepository(
+            dataSource = InMemorySkillsDataSource(
+                listOf(
+                    SkillItem(id = "skill-alpha", title = "Skill Alpha", summary = "First skill", enabled = true),
+                    SkillItem(id = "skill-beta", title = "Skill Beta", summary = "Second skill", enabled = true),
+                ),
+            ),
+        )
+        openAgentThread(skillsRepositoryOverride = skills)
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
         compose.onNode(hasText(SKILLS_LABEL) and hasContentDescription(SKILLS_LABEL)).performClick()
         compose.waitForIdle()
 
-        for (title in DUA_AGENT_SKILL_TITLES) {
+        val titles = listOf("Skill Alpha", "Skill Beta")
+        for (title in titles) {
             compose.onNode(hasContentDescription(title) and isOn()).assertExists()
         }
-        compose.onNode(hasContentDescription(DUA_AGENT_SKILL_TITLES.first())).performClick()
+        compose.onNode(hasContentDescription(titles.first())).performClick()
         compose.waitForIdle()
-        compose.onNode(hasContentDescription(DUA_AGENT_SKILL_TITLES.first()) and isOff())
+        compose.onNode(hasContentDescription(titles.first()) and isOff())
             .assertExists()
     }
 
@@ -4031,10 +4035,10 @@ class DuaGenAINavHostTest {
 
         compose.onNodeWithText("Quick Actions").assertExists()
         compose.onNodeWithText("Agent tools").assertExists()
-        // The sheet's Skills row.
+        // The sheet's Skills row opens the empty state when no skills are installed.
         compose.onNode(hasText(SKILLS_LABEL) and hasContentDescription(SKILLS_LABEL)).performClick()
         compose.waitForIdle()
-        compose.onNode(hasContentDescription(DUA_AGENT_SKILL_TITLES.first())).assertExists()
+        compose.onNodeWithText("No skills yet").assertExists()
     }
 
     /** Quick Actions sheet displays all 5 sections and Context/Automate respond cleanly. */
@@ -4934,7 +4938,7 @@ class DuaGenAINavHostTest {
         val source = RemoteChatDataSource(
             client = JsonHttpClient(transport = transport, label = "Chat request"),
         )
-        val skills = DuaAgentSkills.ids.toSet()
+        val skills = setOf("skill-b", "skill-a")
 
         val auto = kotlinx.coroutines.runBlocking {
             source.sendMessage("chat_david_park", "Hi there", skills)
@@ -4962,12 +4966,9 @@ class DuaGenAINavHostTest {
         assertEquals("agent", agentBody.getString("mode"))
         assertEquals(true, agentBody.getBoolean("stream"))
         val sentSkills = agentBody.getJSONArray("skills")
-        assertEquals(DuaAgentSkills.ids.size, sentSkills.length())
-        assertEquals("frontend-developer", sentSkills.getString(0))
-        assertEquals("backend-architect", sentSkills.getString(1))
-        assertEquals("api-tester", sentSkills.getString(2))
-        assertEquals("devops-automator", sentSkills.getString(3))
-        assertEquals("code-reviewer", sentSkills.getString(4))
+        assertEquals(2, sentSkills.length())
+        assertEquals("skill-a", sentSkills.getString(0))
+        assertEquals("skill-b", sentSkills.getString(1))
 
         val plain = RemoteChatDataSource(
             client = JsonHttpClient(
@@ -4976,7 +4977,7 @@ class DuaGenAINavHostTest {
             ),
         )
         val fallback = kotlinx.coroutines.runBlocking {
-            plain.sendMessage(AGENT_CHAT_ID, "Hi", setOf("code-reviewer"))
+            plain.sendMessage(AGENT_CHAT_ID, "Hi", setOf("skill-a"))
         }
         assertEquals("plain agent", fallback)
     }

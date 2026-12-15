@@ -236,7 +236,6 @@ import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.ComposerSkillsSheet
-import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
@@ -738,7 +737,7 @@ fun ChatScreen(
     // The composer's agent tools, hoisted by the nav host so the choice is one
     // app-wide setting, not per thread. Defaults keep every existing caller (and
     // the @Previews) compiling: with no handler the screen keeps its own copy.
-    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: ((String) -> Unit)? = null,
     mcpEnabled: Boolean = true,
     onToggleMcp: ((Boolean) -> Unit)? = null,
@@ -867,7 +866,7 @@ fun ChatScreen(
     /** Picks a [ChatThinkingLevels] value, or null for Automatic. */
     onSelectThinkingLevel: (String?) -> Unit = {},
     onBack: () -> Unit = {},
-    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: (String) -> Unit = {},
     mcpEnabled: Boolean = true,
     onToggleMcp: (Boolean) -> Unit = {},

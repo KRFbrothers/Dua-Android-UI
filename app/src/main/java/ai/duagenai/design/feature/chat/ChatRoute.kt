@@ -9,7 +9,6 @@ import ai.duagenai.design.data.ConversationsDataSource
 import ai.duagenai.design.data.SkillItem
 import ai.duagenai.design.data.SkillsRepository
 import ai.duagenai.design.screens.ChatScreen
-import ai.duagenai.design.core.ui.DEFAULT_DUA_SKILLS
 import ai.duagenai.design.screens.SavedMessage
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
@@ -56,7 +55,7 @@ fun ChatRoute(
     chatTitle: String = "Webpage Developer",
     isGroup: Boolean = false,
     onBack: () -> Unit = {},
-    enabledSkillIds: Set<String> = DEFAULT_DUA_SKILLS,
+    enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: ((String) -> Unit)? = null,
     mcpEnabled: Boolean = true,
     onToggleMcp: ((Boolean) -> Unit)? = null,
