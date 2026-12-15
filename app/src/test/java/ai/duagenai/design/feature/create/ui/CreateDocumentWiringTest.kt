@@ -1,4 +1,4 @@
-package ai.duagenai.design.screens
+package ai.duagenai.design.feature.create.ui
 
 import ai.duagenai.design.data.ArtifactItem
 import ai.duagenai.design.data.ArtifactVersionItem
@@ -35,6 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.screens.LoginScreen
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])

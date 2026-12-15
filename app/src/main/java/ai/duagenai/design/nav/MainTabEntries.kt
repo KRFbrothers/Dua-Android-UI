@@ -1,14 +1,11 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.R
 import ai.duagenai.design.data.AgentsRepository
 import ai.duagenai.design.data.ArtifactsRepository
 import ai.duagenai.design.data.ChatTranscriptStore
 import ai.duagenai.design.data.ConversationsRepository
 import ai.duagenai.design.data.RemoteAccountDataSource
 import ai.duagenai.design.data.RemoteBriefDataSource
-import ai.duagenai.design.data.RemoteBuildApi
-import ai.duagenai.design.data.RemoteImagineApi
 import ai.duagenai.design.data.RemoteTasksDataSource
 import ai.duagenai.design.data.TokenStore
 import ai.duagenai.design.feature.agents.AgentsRoute
@@ -22,14 +19,12 @@ import ai.duagenai.design.feature.memory.MemoryViewModel
 import ai.duagenai.design.feature.settings.SettingsViewModel
 import ai.duagenai.design.screens.AGENT_CHAT_ID
 import ai.duagenai.design.screens.AgentTeamsPane
-import ai.duagenai.design.screens.CreateKindScreen
 import ai.duagenai.design.screens.DUA_AI_TITLE
 import ai.duagenai.design.screens.HomeTab
 import ai.duagenai.design.screens.PublicProfileScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -186,28 +181,6 @@ internal fun EntryProviderScope<NavKey>.mainTabEntries(
             photoPath = settingsState.profilePhotoPath,
             onEditProfile = { navigator.navigate(DuaNavKey.Profile) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
-        )
-    }
-
-    entry<DuaNavKey.Create> { key ->
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val websiteFailed = stringResource(R.string.create_website_failed)
-        val slidesFailed = stringResource(R.string.create_slides_failed)
-        CreateKindScreen(
-            kind = key.kind,
-            onBack = navigator::popBack,
-            signedIn = sessionToken != null,
-            onBanao = { prompt ->
-                when (key.kind) {
-                    "website" -> artifactsRepository.createWebsite(prompt, websiteFailed)
-                    "slides" -> artifactsRepository.createSlides(prompt, slidesFailed)
-                    else -> artifactsRepository.createDocument(prompt)
-                }
-            },
-            onOpenLibrary = { navigator.navigateToTab(HomeTab.Space) },
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
-            imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
-            build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
         )
     }
 
