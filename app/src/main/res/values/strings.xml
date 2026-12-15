@@ -35,7 +35,7 @@
     <string name="dua_home_brief_subtitle_made_at">From Dua AI · Made at %1$s</string>
     <string name="dua_home_brief_subtitle_none">From Dua AI · Not scheduled yet</string>
     <string name="dua_home_brief_subtitle_unknown">From Dua AI</string>
-    <string name="dua_home_brief_summary">Here\u2019s your day. Review open tasks, upcoming schedule items, and recent code.</string>
+    <string name="dua_home_brief_summary">Here\'s your day. Review open tasks and upcoming schedule items.</string>
     <string name="dua_home_brief_item_tasks">Review today\u2019s open tasks</string>
     <string name="dua_home_brief_item_schedule">Check your next scheduled item</string>
     <string name="dua_home_brief_item_code">Inspect recent code sessions</string>
@@ -190,6 +190,7 @@
     <string name="chat_reply_empty">Dua sent an empty reply. Tap Retry.</string>
     <string name="chat_reply_interrupted">The reply stopped before it finished. Please try again.</string>
     <string name="chat_reply_failed">Something went wrong with this reply. Tap Retry.</string>
+    <string name="chat_sign_in_required">Sign in from Settings to send messages.</string>
     <string name="chat_approval_badge">Approval needed</string>
     <string name="chat_approval_approve">Approve</string>
     <string name="chat_approval_reject">Reject</string>
@@ -211,6 +212,8 @@
     <string name="voice_live_greeting_name">Hi %1$s, what\'s the plan?</string>
     <string name="voice_live_title">Voice Live</string>
     <string name="voice_live_listening">Listening…</string>
+    <string name="voice_live_ready">Tap Start to talk to Dua AI.</string>
+    <string name="voice_live_start">Start</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
     <string name="voice_live_add_cd">Add context</string>

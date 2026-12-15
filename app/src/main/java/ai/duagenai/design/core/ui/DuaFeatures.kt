@@ -85,6 +85,20 @@ object DuaFeatures {
     var discoverTab: Boolean = false
         private set
 
+    /**
+     * The Connectors row on the agent profile. Hidden: it showed a fixed "2 apps connected" and
+     * GitHub/Agent switches that changed nothing.
+     */
+    var agentConnectorsRow: Boolean = false
+        private set
+
+    /**
+     * The "New Group" entry points (agent profile action and the Chats + menu). Hidden: the screen
+     * they open lists a fixed set of agents, not the owner's real ones.
+     */
+    var createGroup: Boolean = false
+        private set
+
     /** The Website create tile. It makes one private page. On by default. */
     var websiteTile: Boolean = true
         private set
@@ -138,5 +152,7 @@ object DuaFeatures {
         briefRows = shown
         homeSuggests = shown
         discoverTab = shown
+        agentConnectorsRow = shown
+        createGroup = shown
     }
 }

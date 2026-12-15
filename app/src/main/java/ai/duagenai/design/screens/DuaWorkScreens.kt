@@ -928,10 +928,15 @@ fun DuaAgentProfileScreen(
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        val actions = listOf<Triple<String, String, () -> Unit>>(
+                        val actions = listOfNotNull<Triple<String, String, () -> Unit>>(
                             Triple("robot", stringResource(R.string.agent_action_workspace), onOpenWorkspace),
                             Triple("idcard", stringResource(R.string.agent_action_full_profile), onOpenOverview),
-                            Triple("person_plus", stringResource(R.string.agent_action_new_group), onOpenNewGroup),
+                            // Hidden (DuaFeatures.createGroup): New Group lists a fixed set of agents.
+                            if (DuaFeatures.createGroup) {
+                                Triple("person_plus", stringResource(R.string.agent_action_new_group), onOpenNewGroup)
+                            } else {
+                                null
+                            },
                             Triple("more", stringResource(R.string.agent_action_more), { sheet = true }),
                         )
                         for ((icon, label, action) in actions) {
@@ -988,23 +993,26 @@ fun DuaAgentProfileScreen(
                                     DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_skill), maxLines = 1) }
                                 }
                             }
-                            ProfileRow(
-                                c, "link", stringResource(R.string.agent_connectors),
-                                subtitle = stringResource(R.string.agent_connectors_connected), trail = if (connectors) Trail.ChevUp else Trail.ChevDown,
-                                onClick = { connectors = !connectors },
-                            )
-                            if (connectors) {
-                                Column(Modifier.fillMaxWidth().padding(start = 64.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    for (name in listOf("GitHub", "Agent")) {
-                                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text(name, style = t(16, 24), color = c.ink, modifier = Modifier.weight(1f))
-                                            DuaSwitch(on(name), { toggles[name] = it }, contentDescription = name)
+                            // Hidden (DuaFeatures.agentConnectorsRow): the row showed a fixed "2 apps connected" and switches that did nothing.
+                            if (DuaFeatures.agentConnectorsRow) {
+                                ProfileRow(
+                                    c, "link", stringResource(R.string.agent_connectors),
+                                    subtitle = stringResource(R.string.agent_connectors_connected), trail = if (connectors) Trail.ChevUp else Trail.ChevDown,
+                                    onClick = { connectors = !connectors },
+                                )
+                                if (connectors) {
+                                    Column(Modifier.fillMaxWidth().padding(start = 64.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        for (name in listOf("GitHub", "Agent")) {
+                                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text(name, style = t(16, 24), color = c.ink, modifier = Modifier.weight(1f))
+                                                DuaSwitch(on(name), { toggles[name] = it }, contentDescription = name)
+                                            }
                                         }
+                                        if (DuaFeatures.demoConnectors) {
+                                            DuaButton(onClick = onOpenConnectApp, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_connect_app_button), maxLines = 1) }
+                                        }
+                                        DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_mcp_server_button), maxLines = 1) }
                                     }
-                                    if (DuaFeatures.demoConnectors) {
-                                        DuaButton(onClick = onOpenConnectApp, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_connect_app_button), maxLines = 1) }
-                                    }
-                                    DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_mcp_server_button), maxLines = 1) }
                                 }
                             }
                             if (onReplyLanguageChange != null) {

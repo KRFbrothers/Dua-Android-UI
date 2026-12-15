@@ -1448,13 +1448,16 @@ private fun ChatsHomeTopBar(
                         onCreateAgent()
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_new_group)) },
-                    onClick = {
-                        menuOpen = false
-                        onNewGroup()
-                    },
-                )
+                // Hidden (DuaFeatures.createGroup): New Group lists a fixed set of agents.
+                if (DuaFeatures.createGroup) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_new_group)) },
+                        onClick = {
+                            menuOpen = false
+                            onNewGroup()
+                        },
+                    )
+                }
             }
         }
     }
