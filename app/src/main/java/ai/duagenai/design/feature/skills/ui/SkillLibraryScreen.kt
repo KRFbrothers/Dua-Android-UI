@@ -154,7 +154,7 @@ enum class SkillLibraryTab { Browse, Upload, Create, Installed }
 /**
  * The full Skill Library.
  *
- * @param isReadOnly true while viewing a friend's agent: a view-only banner is
+ * @param isReadOnly true while viewing a read-only agent: a view-only banner is
  *   shown and Add, Upload, Create, the Installed switches and Delete are off.
  */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -86,7 +86,7 @@ data class AgentItem(
     val updatedAt: String = "",
     /** `"personal"` (private to its owner, the default) or `"team"` (the Dua AI owner's, shared read only). */
     val kind: String = AGENT_KIND_PERSONAL,
-    /** False for a team agent seen by a friend: no edit, no delete. */
+    /** False for a team agent seen by a non-owner: no edit, no delete. */
     val editable: Boolean = true,
     /**
      * The agent's own avatar from the backend: an `AgentLook` value (`look:...`), a small `data:image/` picture,

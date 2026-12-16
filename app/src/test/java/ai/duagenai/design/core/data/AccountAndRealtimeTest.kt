@@ -24,8 +24,8 @@ import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 
 /**
- * Account profile and realtime socket tests, kept from the friend-circle test
- * class that was removed with the friend circle. They cover code that stays in
+ * Account profile and realtime socket tests, kept from an older test
+ * class that was removed with the friends feature. They cover code that stays in
  * the app: [RemoteAccountDataSource] (saveDisplayName, updateProfile,
  * savePhoneNumber), [parseAccountSession] and [SupabaseRealtimeClient].
  */

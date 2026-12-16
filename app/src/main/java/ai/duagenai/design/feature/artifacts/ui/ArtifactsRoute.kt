@@ -56,14 +56,14 @@ fun ArtifactsRoute(
     val context = androidx.compose.ui.platform.LocalContext.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
     val realtimeEvents = container?.realtimeEvents
-    // Space is owner-only: a friend (ai_access false) sees the owner-only state, never "Sign in".
+    // Space is owner-only: a non-owner (ai_access false) sees the owner-only state, never "Sign in".
     val aiAccess by (container?.aiAccess ?: remember { MutableStateFlow<Boolean?>(null) }).collectAsStateWithLifecycle()
     val ownerOnly = aiAccess == false ||
         (uiState.loadState as? ArtifactsLoadState.Error)?.ownerOnly == true
     val currentOwnerOnly by rememberUpdatedState(ownerOnly)
     LaunchedEffect(realtimeEvents) {
         realtimeEvents?.collect { event ->
-            // A friend's reload would only answer 403 again.
+            // A non-owner's reload would only answer 403 again.
             if (currentOwnerOnly) return@collect
             if (event.table == "dua_artifacts" || event.table == "dua_artifact_versions") {
                 if (event.eventType.equals("SYNC", ignoreCase = true)) {

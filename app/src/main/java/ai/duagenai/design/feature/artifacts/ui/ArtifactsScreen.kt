@@ -1683,7 +1683,7 @@ private fun ArtifactsError(
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
     /**
-     * A friend's account (403, or the session's `ai_access` false): Space is
+     * A non-owner account (403, or the session's `ai_access` false): Space is
      * the Dua AI owner's only, so neither Retry nor Sign in can help. Shows the
      * owner-only empty state with no button.
      */

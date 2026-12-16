@@ -141,7 +141,7 @@ sealed interface ArtifactsUiState {
         val retryable: Boolean = true,
         /**
          * True when the server answered 403 because Space is the Dua AI
-         * owner's only (a friend's account, `ai_access` false). Signing in
+         * owner's only (a non-owner account, `ai_access` false). Signing in
          * again cannot help, so the screen shows the owner-only empty state.
          */
         val ownerOnly: Boolean = false,
@@ -878,7 +878,7 @@ class ArtifactsRepository(
         data class Unsupported(val message: String) : BookmarkResult
 
         /**
-         * A real failure (offline, 5xx, or any other 4xx such as a friend's 403
+         * A real failure (offline, 5xx, or any other 4xx such as a non-owner's 403
          * or a 400): the row was rolled back and the caller must not keep it.
          */
         data class Failed(val message: String) : BookmarkResult
