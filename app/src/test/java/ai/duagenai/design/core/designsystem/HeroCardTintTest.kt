@@ -37,7 +37,7 @@ class HeroCardTintTest {
     }
 
     @Test
-    fun light_navPill_isUnchanged() {
+    fun light_navPill_usesBrandSoftAndClayText() {
         // The nav pill follows the Aibo Paper-Minimalist + Brand Clay palette:
         // DuagenAIGreenSoft (#F6E3DB) fill and DuagenAIGreenInk (#C0502B) content.
         assertEquals(Color(0xFFF6E3DB), TeamilyLightPalette.navSelected)
@@ -45,9 +45,9 @@ class HeroCardTintTest {
     }
 
     @Test
-    fun dark_navPill_isUnchanged() {
-        assertEquals(Color(0xFF545A56), TeamilyDarkPalette.navSelected)
-        assertEquals(Color(0xFFC1F0CE), TeamilyDarkPalette.navSelectedContent)
+    fun dark_navPill_usesBrandSoftDarkAndEmberText() {
+        assertEquals(Color(0xFF362219), TeamilyDarkPalette.navSelected)
+        assertEquals(Color(0xFFFFA359), TeamilyDarkPalette.navSelectedContent)
     }
 
     @Test
@@ -67,12 +67,12 @@ class HeroCardTintTest {
     }
 
     @Test
-    fun summaryCard_keepsItsOldValue_inBothThemes() {
-        // The Tool & Skill Configuration card is a different surface. Splitting
-        // it off the hero token must not change how it renders.
+    fun summaryCard_usesBrandSoftTokensInBothThemes() {
+        // The Tool & Skill Configuration card uses its own Brand Soft fill,
+        // separate from the neutral hero-card surface.
         // Light summary card follows DuagenAIGreenSoft in the Brand Clay palette (#F6E3DB).
         assertEquals(Color(0xFFF6E3DB), TeamilyLightPalette.cardSummaryColor)
-        assertEquals(Color(0xFF1E3A2B), TeamilyDarkPalette.cardSummaryColor)
+        assertEquals(Color(0xFF362219), TeamilyDarkPalette.cardSummaryColor)
     }
 
     @Test
@@ -82,5 +82,44 @@ class HeroCardTintTest {
             TeamilyLightPalette.cardHeroColor,
             TeamilyLightPalette.cardSummaryColor,
         )
+    }
+
+    @Test
+    fun lightPalette_matchesPaperAndClayTokens() {
+        val p = TeamilyLightPalette
+        assertEquals(Color(0xFFFAF9F5), p.bgCanvas)
+        assertEquals(Color(0xFFFFFFFF), p.bgSurface)
+        assertEquals(Color(0xFFF5F5F5), p.bgElevated)
+        assertEquals(Color(0xFFECEAE7), p.bgLayerBase)
+        assertEquals(Color(0xF0FFFFFF), p.bgGlass)
+        assertEquals(Color(0xFF141413), p.textPrimary)
+        assertEquals(Color(0xFF727278), p.textSecondary)
+        assertEquals(Color(0xFFE3DACC), p.border)
+        assertEquals(Color(0xFF9A8F7F), p.borderStrong)
+        assertEquals(Color(0xFFD97757), p.accent)
+        assertEquals(Color(0xFFF6E3DB), p.accentSoft)
+        assertEquals(Color(0xFFC0502B), p.accentText)
+        assertEquals(Color(0xFFFFA359), p.accentHover)
+        assertEquals(Color(0xFF141413), p.actionBlack)
+        assertEquals(Color(0xFF8A6A00), DuagenAIWarning)
+        assertEquals(Color(0xFFB3262E), DuagenAIError)
+    }
+
+    @Test
+    fun darkPalette_matchesCharcoalAndEmberTokens() {
+        val p = TeamilyDarkPalette
+        assertEquals(Color(0xFF141413), p.bgCanvas)
+        assertEquals(Color(0xFF1E1E1C), p.bgSurface)
+        assertEquals(Color(0xFF262624), p.bgElevated)
+        assertEquals(Color(0xFF262624), p.cardHeroColor)
+        assertEquals(Color(0xEB1E1E1C), p.bgGlass)
+        assertEquals(Color(0xFFFAF9F5), p.textPrimary)
+        assertEquals(Color(0xFFADADB1), p.textSecondary)
+        assertEquals(Color(0xFFFFA359), p.accent)
+        assertEquals(Color(0xFF362219), p.accentSoft)
+        assertEquals(Color(0xFFFFA359), p.accentText)
+        assertEquals(Color(0xFF141413), p.accentContrast)
+        assertEquals(Color(0xFFFAF9F5), p.actionBlack)
+        assertEquals(Color(0xFFFF9A9A), p.danger)
     }
 }

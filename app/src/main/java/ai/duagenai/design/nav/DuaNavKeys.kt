@@ -142,13 +142,15 @@ sealed interface DuaNavKey : NavKey {
 
 /**
  * The dock tab [key] belongs to, or null when [key] is not one of the
- * four tab destinations. [DuaNavKey.Home] is shared by the Dua and Chats tabs;
- * this returns Chats and [DuaNavigator.selectedTab] picks Dua from the mode.
+ * four tab destinations. Artifact and Memory are both Space destinations.
+ * [DuaNavKey.Home] is shared by Dua and Chats; [DuaNavigator.selectedTab]
+ * picks Dua from the mode.
  */
 internal fun homeTabFor(key: NavKey?): HomeTab? = when (key) {
     DuaNavKey.Home -> HomeTab.Chats
     DuaNavKey.Agents -> HomeTab.Managed
     DuaNavKey.Artifacts -> HomeTab.Space
+    DuaNavKey.Memory -> HomeTab.Space
     else -> null
 }
 

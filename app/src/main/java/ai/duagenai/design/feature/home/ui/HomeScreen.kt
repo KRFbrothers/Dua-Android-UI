@@ -65,12 +65,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -132,6 +134,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
@@ -184,14 +187,14 @@ import ai.duagenai.design.core.common.chatPreviewText
  *        list, no search row, no "CHATS" header and no bottom navigation here.
  *        The reference's body is empty and so is this one — nothing is invented
  *        to fill it.
- *      • bottom: one collapsed "Message Dua AI" pill (plus · placeholder · green
- *        voice button). The agent tools (Skills, MCP Tools, the `+` sheet) are
+ *      • bottom: one collapsed "Message Dua AI" pill (plus · placeholder · action
+ *        orb). The agent tools (Skills, MCP Tools, the `+` sheet) are
  *        drawn only under a thread, never here.
  *      • NO agent-related entry point of any kind. Not a row, not a badge, not
  *        a tab. Dua does not manage agents.
  *
  *    AGENT MODE (agent-home-reference.jpg — the Teamily chat-list home)
- *      • top bar: 48dp circular user avatar (opens the drawer) · green app
+ *      • top bar: 48dp circular user avatar (opens the drawer) · brand app
  *        badge + bold "Dua Gen AI" · 48dp circular plus (New chat). NO
  *        Dua | Agent toggle here: the drawer's "Dua" row switches back.
  *      • search row: 48dp circular filter button + full-width "Search" pill
@@ -201,7 +204,7 @@ import ai.duagenai.design.core.common.chatPreviewText
  *        divider, then "Chats · N"; both section headers collapse
  *      • bottom: floating capsule dock drawn over the list, as in the reference.
  *
- *  Everything visual comes from the kit's own tokens — the green palette, Lato,
+ *  Everything visual comes from the kit's own tokens — Brand Clay and Ember, Lato,
  *  the 20dp card radius, the 4dp spacing grid. The mockups' purple (#7C3AED) and
  *  blue (#2563EB) are deliberately absent: this is Dua Gen AI, not the other
  *  product.
@@ -450,7 +453,7 @@ fun HomeScreen(
                  * The reference's chat-list home: badge + "Dua Gen AI" · plus, then filter + Search, then the scrolling list (hero
                  * card, Pinned, Chats) with the floating dock drawn OVER it.
                  * No composer. */
-                // Chats top bar (canvas `Chats`): filter, search and the green plus in one row.
+                // Chats top bar (canvas `Chats`): filter, search and the Brand Clay plus in one row.
                 // The sidebar opens by a swipe from the left edge (and from Dua home's menu).
                 ChatsHomeTopBar(
                     query = activeQuery,
@@ -1284,7 +1287,7 @@ private fun DuaSuggestsCard(onTryIt: () -> Unit) {
 
 /**
  * Chats home's top bar (canvas `Chats`): a 48dp circular filter button, the
- * full-width pill search bar and the green "+" circle in one row. There is no
+ * full-width pill search bar and the Brand Clay "+" circle in one row. There is no
  * menu circle or name pill here; the sidebar opens by a swipe from the left
  * edge (`gesturesEnabled` in `DuaGenAINavHost`) and from Dua home's menu.
  *
@@ -1332,7 +1335,7 @@ private fun ChatsHomeTopBar(
             clearTestTag = "home_search_clear",
         )
 
-        // The green "+" circle opens the real-action menu.
+        // The Brand Clay "+" circle opens the real-action menu.
         var menuOpen by remember { mutableStateOf(false) }
         Box {
             DuaIconButton(
@@ -2066,11 +2069,9 @@ private fun AgentHomeHeaderBlock(
 }
 
 /**
- * The floating bottom dock: a detached capsule (16dp side margin) on
- * `surfaceContainerLow` with a 1dp `outline` rim and no shadow, as in the
- * Dua Warm LabeledBottomBar. Draws every [HomeTab]: Dua, Chats, Agents and
- * Space. The active tab sits in a `navTabFill` block with a 1dp
- * outline, every tab uses `onSurface`.
+ * The floating bottom dock: a frosted CircleShape capsule with 16dp side
+ * margins and a 1dp `outlineVariant` rim. Draws every [HomeTab]: Dua, Chats,
+ * Agents and Space; the active tab uses the palette's `chromeActive` pill.
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
  * (Agents, Memory, Artifacts) through their
@@ -2091,19 +2092,17 @@ internal fun HomeBottomNav(
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
+    if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
 
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            // Edge-to-edge: clear the gesture bar, then 4dp. A 12dp margin
-            // sat the capsule about 12dp above the Teamily reference.
             .navigationBarsPadding()
-            .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xs),
-        // Dua Warm LabeledBottomBar: `surface-card` capsule, hairline border.
-        shape = TeamilyShapes.capsule,
-        color = palette.bgSurface,
-        border = BorderStroke(sizes.strokeThin, scheme.outline),
+            .padding(start = 16.dp, end = 16.dp, bottom = spacing.xs),
+        shape = CircleShape,
+        color = palette.bgGlass,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
         val haptics = rememberDuaHaptics()
         Row(
@@ -2120,9 +2119,7 @@ internal fun HomeBottomNav(
                 } else {
                     tabLabel
                 }
-                // Dua Warm: no colour swap, every tab is `text-primary`; the
-                // selected one gets a muted block, an outline and a bold label.
-                val tint = scheme.onSurface
+                val tint = if (active) palette.navSelectedContent else scheme.onSurface
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center,
@@ -2159,14 +2156,8 @@ internal fun HomeBottomNav(
                             Modifier
                                 .matchParentSize()
                                 .padding(horizontal = spacing.xs, vertical = spacing.xs)
-                                .clip(TeamilyShapes.capsule)
-                                .background(if (active) palette.navTabFill else Color.Transparent)
-                                .then(
-                                    if (active) {
-                                        // `active-border-tab`: text-primary at 55%.
-                                        Modifier.border(sizes.strokeThin, scheme.onSurface.copy(alpha = 0.55f), TeamilyShapes.capsule)
-                                    } else Modifier,
-                                )
+                                .clip(CircleShape)
+                                .background(if (active) palette.chromeActive else Color.Transparent)
                                 .indication(interaction, LocalIndication.current),
                         )
                         Column(
@@ -2183,7 +2174,7 @@ internal fun HomeBottomNav(
                                     strong = active,
                                 )
                                 if (tab == HomeTab.Space && hasUnreadSpace) {
-                                    // The reference's unread dot: 13.dp pale-green dot (#A2E4B6 fill with 2.dp #141816 outline ring)
+                                    // Ember unread dot with a theme-surface outline.
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
@@ -2274,8 +2265,7 @@ private fun TabGlyph(
                 drawLine(tint, Offset(w * 0.92f, h * 0.52f), Offset(w * 0.92f, h * 0.62f), stroke.width, StrokeCap.Round)
             }
 
-            // Three stacked layers, same geometry as the Dua Warm LabeledBottomBar
-            // Space glyph (24 grid): a diamond over two chevrons.
+            // Three stacked layers form the Space glyph (24 grid): a diamond over two chevrons.
             HomeTab.Space -> {
                 val u = w / 24f
                 val top = Path().apply {
