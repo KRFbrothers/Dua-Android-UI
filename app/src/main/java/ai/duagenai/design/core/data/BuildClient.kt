@@ -9,10 +9,13 @@ import ai.duagenai.design.core.model.BuildFileChange
 import ai.duagenai.design.core.model.BuildProposal
 import ai.duagenai.design.core.model.BuildPullRequest
 import ai.duagenai.design.core.model.BuildReply
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
 import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.SessionRefresher
+import ai.duagenai.design.core.network.UrlConnectionTransport
 
 /* ============================================================================
  *  Build Studio: repo chat, change proposals, and the confirmed pull request
@@ -134,7 +137,12 @@ fun parseBuildPullRequest(body: String): BuildPullRequest {
 }
 
 class RemoteBuildApi(
-    private val http: JsonHttpClient = HttpClientProvider.client,
+    private val http: JsonHttpClient = JsonHttpClient(
+        transport = UrlConnectionTransport(readTimeoutMs = CHAT_READ_TIMEOUT_MS),
+        label = BUILD_LABEL,
+        tokenProvider = TokenStore.provider,
+        sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
+    ),
     private val urlOf: (String) -> String = ApiConfig::url,
 ) : BuildApi {
 

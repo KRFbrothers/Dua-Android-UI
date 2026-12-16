@@ -83,7 +83,7 @@ object ApiConfig {
      * failure is visible instead of masked.
      */
     val BASE_URL: String
-        get() = normalize(overrideBaseUrl ?: BuildConfig.API_BASE_URL)
+        get() = normalize(overrideBaseUrl?.takeIf { it.isNotBlank() } ?: BuildConfig.API_BASE_URL)
 
     /**
      * Builds a full endpoint URL from a path.
@@ -120,7 +120,8 @@ object ApiConfig {
      */
     val ENGINE_BASE_URL: String
         get() = normalize(
-            overrideEngineBaseUrl ?: BuildConfig.ENGINE_BASE_URL.ifBlank { FALLBACK_ENGINE_BASE_URL },
+            overrideEngineBaseUrl?.takeIf { it.isNotBlank() }
+                ?: BuildConfig.ENGINE_BASE_URL.ifBlank { FALLBACK_ENGINE_BASE_URL },
         )
 
     /**

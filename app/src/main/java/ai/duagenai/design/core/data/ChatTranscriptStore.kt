@@ -935,10 +935,9 @@ class RemoteChatDataSource(
 /**
  * Dua AI's chat route: the Node API's agent gateway, not the engine.
  *
- * dua-api checks the session, friend-circle membership and the daily quota
+ * dua-api checks the session, owner access policy, and the daily quota
  * there, then forwards the same body to the Python engine's `/api/chat`
- * (Dua-Backend `handleNativeAgentChat` in `service-handler.mjs`). Calling the
- * engine directly works only for the owner, so friends need this route.
+ * (Dua-Backend `handleNativeAgentChat` in `service-handler.mjs`).
  */
 internal const val AGENT_GATEWAY_PATH: String = "/api/agent/chat"
 
