@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.me.navigation
 
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.me.ui.ProfileListScreen
 import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.feature.me.ui.profileArtifactRows
@@ -17,15 +19,20 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.profileListEntries(
     navigator: DuaNavigator,
     agentsViewModel: AgentsViewModel,
+    homeViewModel: HomeViewModel,
+    artifactsViewModel: ArtifactsViewModel,
 ) {
     entry<DuaNavKey.ProfileList> { key ->
         when (key.kind) {
-            ProfileListKinds.CHATS -> ProfileListScreen(
-                title = "Chats",
-                rows = profileChatRows(),
-                onBack = navigator::popBack,
-                onOpenRow = { row -> navigator.openChat(row.id, row.title) },
-            )
+            ProfileListKinds.CHATS -> {
+                val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+                ProfileListScreen(
+                    title = "Chats",
+                    rows = profileChatRows(homeState.conversations),
+                    onBack = navigator::popBack,
+                    onOpenRow = { row -> navigator.openChat(row.id, row.title) },
+                )
+            }
             ProfileListKinds.AGENTS -> {
                 val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(
@@ -35,12 +42,18 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
                     onOpenRow = { row -> navigator.openChat(row.id, row.title) },
                 )
             }
-            else -> ProfileListScreen(
-                title = "Artifacts",
-                rows = profileArtifactRows(),
-                onBack = navigator::popBack,
-                onOpenRow = { _ -> },
-            )
+            else -> {
+                val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+                ProfileListScreen(
+                    title = "Artifacts",
+                    rows = profileArtifactRows(artifactsState.artifacts),
+                    onBack = navigator::popBack,
+                    onOpenRow = { row ->
+                        artifactsViewModel.requestOpenArtifact(row.id)
+                        navigator.navigate(DuaNavKey.Artifacts)
+                    },
+                )
+            }
         }
     }
 }

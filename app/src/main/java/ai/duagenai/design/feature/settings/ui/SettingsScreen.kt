@@ -8,6 +8,7 @@ import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.DuaFeatures
 
 import ai.duagenai.design.R
 import android.Manifest
@@ -1131,22 +1132,24 @@ fun ProfileScreen(
                     )
                 }
             }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .clip(DuaGenAITheme.shapes.pill)
-                            .background(colors.logoMint)
-                            .padding(horizontal = 10.dp, vertical = 3.dp),
-                    ) {
-                        Text(
-                            text = stringResource(if (signedIn) R.string.profile_plan_pro else R.string.profile_plan_free),
-                            style = DuaGenAITextStyles.eyebrow,
-                            color = colors.onLogoMint,
-                        )
+            if (DuaFeatures.profilePlanPill) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .clip(DuaGenAITheme.shapes.pill)
+                                .background(colors.logoMint)
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = stringResource(if (signedIn) R.string.profile_plan_pro else R.string.profile_plan_free),
+                                style = DuaGenAITextStyles.eyebrow,
+                                color = colors.onLogoMint,
+                            )
+                        }
+                        Spacer(Modifier.width(spacing.xs))
+                        DemoBadge()
                     }
-                    Spacer(Modifier.width(spacing.xs))
-                    DemoBadge()
                 }
             }
             item {

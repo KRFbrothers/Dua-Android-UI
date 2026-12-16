@@ -1,7 +1,9 @@
 package ai.duagenai.design.feature.settings.navigation
 
 import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.me.ui.profileAgentRows
 import ai.duagenai.design.feature.me.ui.profileArtifactRows
 import ai.duagenai.design.feature.me.ui.profileChatRows
@@ -27,6 +29,8 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     navigator: DuaNavigator,
     agentsViewModel: AgentsViewModel,
+    homeViewModel: HomeViewModel,
+    artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     nameSyncFailedText: String,
@@ -60,13 +64,15 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     }
     entry<DuaNavKey.Profile> {
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+        val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         ProfileRoute(
             viewModel = settingsViewModel,
             nameSyncFailedMessage = nameSyncFailedText,
             onBack = navigator::popBack,
-            chatCount = profileChatRows().size,
+            chatCount = profileChatRows(homeState.conversations).size,
             agentCount = profileAgentRows(agentsState.agents).size,
-            artifactCount = profileArtifactRows().size,
+            artifactCount = profileArtifactRows(artifactsState.artifacts).size,
             onOpenChats = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.CHATS)) },
             onOpenAgents = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.AGENTS)) },
             onOpenArtifacts = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.ARTIFACTS)) },

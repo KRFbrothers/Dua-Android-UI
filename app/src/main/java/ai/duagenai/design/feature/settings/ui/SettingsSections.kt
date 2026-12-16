@@ -295,7 +295,7 @@ internal fun SettingsDirectory(
     val rows = listOfNotNull(
         // Rows whose screens are only a demo are hidden for now (DuaFeatures, owner decision 14 Dec 2026).
         if (DuaFeatures.demoConnectors) DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors) else null,
-        DirRow("AI & Agent Setup", "Runtimes", "Python 3.11, Node 20, Chromium", icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
+        DirRow("AI & Agent Setup", "Runtimes", stringResource(R.string.runtimes_settings_subtitle), icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
         DirRow("AI & Agent Setup", "Skill Configuration", icon = Icons.Outlined.Build, onClick = onOpenSkills),
         if (DuaFeatures.noEffectSettings) DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage) else null,
         if (DuaFeatures.channels) DirRow("AI & Agent Setup", "Channels for Dua AI", "Where Dua AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels) else null,
@@ -637,7 +637,7 @@ private fun CatalogRow(app: CatalogApp, connected: Boolean, onAdd: () -> Unit) {
 }
 
 /**
- * Runtimes — what the sandbox image ships, and what the two backends say.
+ * Runtimes — the two backend checks and the optional sandbox information.
  *
  * WHY THIS SCREEN CHANGED
  * -----------------------
@@ -714,24 +714,26 @@ internal fun RuntimesScreen(
                 }
             }
 
-            SectionLabel(stringResource(R.string.runtimes_sandbox_label))
-            SandboxRow(
-                stringResource(R.string.runtimes_python_title),
-                stringResource(R.string.runtimes_python_subtitle),
-                "3.11",
-            )
-            SandboxRow(
-                stringResource(R.string.runtimes_node_title),
-                stringResource(R.string.runtimes_node_subtitle),
-                "20.x",
-            )
-            SandboxRow(
-                stringResource(R.string.runtimes_chromium_title),
-                stringResource(R.string.runtimes_chromium_subtitle),
-                "120+",
-            )
-            Note(stringResource(R.string.runtimes_sandbox_versions_note))
-            Note(stringResource(R.string.runtimes_sandbox_note))
+            if (DuaFeatures.runtimeSandbox) {
+                SectionLabel(stringResource(R.string.runtimes_sandbox_label))
+                SandboxRow(
+                    stringResource(R.string.runtimes_python_title),
+                    stringResource(R.string.runtimes_python_subtitle),
+                    "3.11",
+                )
+                SandboxRow(
+                    stringResource(R.string.runtimes_node_title),
+                    stringResource(R.string.runtimes_node_subtitle),
+                    "20.x",
+                )
+                SandboxRow(
+                    stringResource(R.string.runtimes_chromium_title),
+                    stringResource(R.string.runtimes_chromium_subtitle),
+                    "120+",
+                )
+                Note(stringResource(R.string.runtimes_sandbox_versions_note))
+                Note(stringResource(R.string.runtimes_sandbox_note))
+            }
         }
     }
 }
@@ -1046,7 +1048,13 @@ internal fun SkillConfigScreen(
     }
     var showAddMcpDialog by rememberSaveable { mutableStateOf(false) }
 
-    val categories = listOf("All", "Personas (${skills.size})", "Built-in (${DEFAULT_ADK_TOOLS.size})", "MCP Servers (${mcpServers.size})")
+    val selectedCategoryIndex = if (DuaFeatures.skillConfigMcp) selectedCategory else selectedCategory.coerceAtMost(2)
+    val categories = buildList {
+        add("All")
+        add("Personas (${skills.size})")
+        add("Built-in (${DEFAULT_ADK_TOOLS.size})")
+        if (DuaFeatures.skillConfigMcp) add("MCP Servers (${mcpServers.size})")
+    }
 
     val query = searchQuery.trim().lowercase()
 
@@ -1128,7 +1136,7 @@ internal fun SkillConfigScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
-                        val activeCount = enabledIds.size + activeTools.size
+                        val activeCount = enabledIds.size + (if (DuaFeatures.engineToolSwitches) activeTools.size else 0)
                         Surface(
                             shape = TeamilyShapes.md,
                             color = palette.primarySoft,
@@ -1189,7 +1197,7 @@ internal fun SkillConfigScreen(
             ) {
                 categories.forEachIndexed { index, label ->
                     DuaChip(
-                        selected = selectedCategory == index,
+                        selected = selectedCategoryIndex == index,
                         onClick = { selectedCategory = index },
                         label = label,
                     )
@@ -1197,7 +1205,7 @@ internal fun SkillConfigScreen(
             }
 
             // Section 1: Personas (Server Skills)
-            if (selectedCategory == 0 || selectedCategory == 1) {
+            if (selectedCategoryIndex == 0 || selectedCategoryIndex == 1) {
                 val matchingSkills = skills.filter {
                     query.isEmpty() || it.title.lowercase().contains(query) || it.summary.lowercase().contains(query)
                 }
@@ -1283,7 +1291,7 @@ internal fun SkillConfigScreen(
                             }
                         }
                     }
-                } else if (selectedCategory == 1 || skills.isEmpty()) {
+                } else if (selectedCategoryIndex == 1 || skills.isEmpty()) {
                     SectionLabel(stringResource(R.string.skills_personas_section))
                     Text(
                         text = stringResource(R.string.agent_skills_empty_title),
@@ -1295,7 +1303,7 @@ internal fun SkillConfigScreen(
             }
 
             // Section 2: Built-in ADK Tools
-            if (selectedCategory == 0 || selectedCategory == 2) {
+            if (selectedCategoryIndex == 0 || selectedCategoryIndex == 2) {
                 val matchingTools = DEFAULT_ADK_TOOLS.filter {
                     query.isEmpty() || it.name.lowercase().contains(query) || it.description.lowercase().contains(query)
                 }
@@ -1314,14 +1322,21 @@ internal fun SkillConfigScreen(
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .toggleable(
-                                        value = on,
-                                        role = Role.Switch,
-                                        onValueChange = {
-                                            activeTools = if (on) activeTools - tool.id else activeTools + tool.id
+                                    .then(
+                                        if (DuaFeatures.engineToolSwitches) {
+                                            Modifier
+                                                .toggleable(
+                                                    value = on,
+                                                    role = Role.Switch,
+                                                    onValueChange = {
+                                                        activeTools = if (on) activeTools - tool.id else activeTools + tool.id
+                                                    },
+                                                )
+                                                .semantics { contentDescription = toolCd }
+                                        } else {
+                                            Modifier
                                         },
-                                    )
-                                    .semantics { contentDescription = toolCd },
+                                    ),
                                 shape = TeamilyShapes.md,
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, palette.border),
@@ -1360,7 +1375,9 @@ internal fun SkillConfigScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                    DuaSwitch(checked = on, onCheckedChange = null)
+                                    if (DuaFeatures.engineToolSwitches) {
+                                        DuaSwitch(checked = on, onCheckedChange = null)
+                                    }
                                 }
                             }
                         }
@@ -1369,7 +1386,7 @@ internal fun SkillConfigScreen(
             }
 
             // Section 3: Model Context Protocol (MCP) Servers
-            if (selectedCategory == 0 || selectedCategory == 3) {
+            if (DuaFeatures.skillConfigMcp && (selectedCategoryIndex == 0 || selectedCategoryIndex == 3)) {
                 val matchingServers = mcpServers.filter {
                     query.isEmpty() || it.name.lowercase().contains(query) || it.command.lowercase().contains(query)
                 }
@@ -1534,13 +1551,12 @@ internal fun SkillConfigScreen(
                         }
                     }
                 }
+                Note(stringResource(R.string.mcp_configured_note))
             }
-
-            Note(stringResource(R.string.mcp_configured_note))
         }
     }
 
-    if (showAddMcpDialog) {
+    if (DuaFeatures.skillConfigMcp && showAddMcpDialog) {
         var serverName by rememberSaveable { mutableStateOf("") }
         var serverCommand by rememberSaveable { mutableStateOf("") }
         var serverTransport by rememberSaveable { mutableStateOf("stdio") }

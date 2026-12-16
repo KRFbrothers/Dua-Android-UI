@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -65,7 +66,7 @@ fun HomeRoute(
     sharedTriggers: List<AgentTriggerItem>? = null,
     sharedSchedulesLoading: Boolean = false,
     sharedSchedulesFailed: Boolean = false,
-    /** Signed in: reads the latest generated Morning brief from `GET /api/brief/latest`. Null keeps the fallback summary. */
+    /** Signed in: reads the latest generated Morning brief from `GET /api/brief/latest`. Null shows the signed-out state. */
     loadLatestBrief: (suspend () -> LatestMorningBrief?)? = null,
     /** Signed in: reads the owner's tasks for the Tasks tile count. Null (signed out) keeps the plain subtitle. */
     loadTasks: (suspend () -> List<DuaTask>)? = null,
@@ -77,18 +78,20 @@ fun HomeRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { message -> snackbarHostState.showSnackbar(message) }
     }
-    val signedIn = !useSharedSchedules && loadBriefTriggers != null
-    var morningBrief by remember(signedIn) {
-        mutableStateOf<MorningBriefTime>(if (signedIn) MorningBriefTime.Unknown else MorningBriefTime.NotScheduled)
+    val scheduleSignedIn = !useSharedSchedules && loadBriefTriggers != null
+    val signedIn = loadLatestBrief != null
+    val latestBriefLoader by rememberUpdatedState(loadLatestBrief)
+    var morningBrief by remember(scheduleSignedIn) {
+        mutableStateOf<MorningBriefTime>(if (scheduleSignedIn) MorningBriefTime.Unknown else MorningBriefTime.NotScheduled)
     }
-    var latestBrief by remember(loadLatestBrief != null) {
-        mutableStateOf<MorningBriefState>(MorningBriefState.Fallback)
+    var latestBrief by remember(signedIn) {
+        mutableStateOf<MorningBriefState>(if (signedIn) MorningBriefState.Loading else MorningBriefState.SignedOut)
     }
-    var today by remember(signedIn) {
-        mutableStateOf<TodaySchedule>(if (signedIn) TodaySchedule.Loading else TodaySchedule.Loaded(emptyList()))
+    var today by remember(scheduleSignedIn) {
+        mutableStateOf<TodaySchedule>(if (scheduleSignedIn) TodaySchedule.Loading else TodaySchedule.Loaded(emptyList()))
     }
     if (loadBriefTriggers != null && !useSharedSchedules) {
-        LaunchedEffect(signedIn) {
+        LaunchedEffect(scheduleSignedIn) {
             // One read of Dua AI's schedules feeds both the Morning brief time and the Today card.
             try {
                 val triggers = loadBriefTriggers()
@@ -102,14 +105,18 @@ fun HomeRoute(
             }
         }
     }
-    if (loadLatestBrief != null) {
-        LaunchedEffect(true) {
+    LaunchedEffect(signedIn) {
+        val loader = latestBriefLoader
+        if (loader == null) {
+            latestBrief = MorningBriefState.SignedOut
+        } else {
+            latestBrief = MorningBriefState.Loading
             latestBrief = try {
-                resolveMorningBriefState(loadLatestBrief())
+                resolveMorningBriefState(loader())
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                MorningBriefState.Fallback
+                MorningBriefState.Failed
             }
         }
     }

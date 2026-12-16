@@ -136,6 +136,11 @@ class ArtifactsViewModel(
         bound?.consumePendingOpen(id)
     }
 
+    /** Requests that the existing Space viewer open [id] after it is loaded. */
+    fun requestOpenArtifact(id: String) {
+        bound?.requestOpen(id)
+    }
+
     fun setQuery(query: String) {
         saved[KEY_QUERY] = query
         _uiState.update {

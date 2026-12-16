@@ -480,6 +480,8 @@ fun DuaGenAINavHost(
                             settingsScreenEntries(
                                 navigator = navigator,
                                 agentsViewModel = agentsViewModel,
+                                homeViewModel = homeViewModel,
+                                artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
                                 accountDataSource = accountDataSource,
                                 nameSyncFailedText = nameSyncFailedText,
@@ -503,6 +505,8 @@ fun DuaGenAINavHost(
                             profileListEntries(
                                 navigator = navigator,
                                 agentsViewModel = agentsViewModel,
+                                homeViewModel = homeViewModel,
+                                artifactsViewModel = artifactsViewModel,
                             )
                             codeEntries(
                                 navigator = navigator,

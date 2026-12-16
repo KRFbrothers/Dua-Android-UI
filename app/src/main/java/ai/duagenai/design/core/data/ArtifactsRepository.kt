@@ -807,6 +807,11 @@ class ArtifactsRepository(
     /** The page just made, opened by the existing Space viewer once that row is loaded. */
     val pendingOpenId: StateFlow<String?> = _pendingOpenId.asStateFlow()
 
+    /** Opens [id] in the existing Space viewer after its row is available. */
+    fun requestOpen(id: String) {
+        _pendingOpenId.value = id
+    }
+
     /** Drops [id] only when it is still the page waiting to be opened. */
     fun consumePendingOpen(id: String) {
         _pendingOpenId.compareAndSet(id, null)
