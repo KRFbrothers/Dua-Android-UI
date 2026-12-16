@@ -34,6 +34,7 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.engineToolSwitches)
         assertFalse(DuaFeatures.skillConfigMcp)
         assertFalse(DuaFeatures.mcpToggle)
+        assertFalse(DuaFeatures.mentionPickerEverywhere)
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
         assertFalse(DuaFeatures.agentConnectorsRow)
@@ -89,6 +90,7 @@ class DuaFeaturesTest {
         assertTrue(DuaFeatures.runtimeSandbox)
         assertTrue(DuaFeatures.engineToolSwitches)
         assertTrue(DuaFeatures.skillConfigMcp)
+        assertTrue(DuaFeatures.mentionPickerEverywhere)
         DuaFeatures.resetForTests()
         assertFalse(DuaFeatures.briefRows)
         assertFalse(DuaFeatures.homeSuggests)
@@ -96,6 +98,7 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.runtimeSandbox)
         assertFalse(DuaFeatures.engineToolSwitches)
         assertFalse(DuaFeatures.skillConfigMcp)
+        assertFalse(DuaFeatures.mentionPickerEverywhere)
         assertTrue(DuaFeatures.websiteTile)
         assertFalse(DuaFeatures.demoCreateTiles)
     }

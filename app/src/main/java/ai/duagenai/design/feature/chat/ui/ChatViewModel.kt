@@ -11,6 +11,7 @@ import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.fetchAgentConnectors
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
@@ -176,6 +177,7 @@ class ChatViewModel(
 ) : ViewModel() {
 
     private val chatId = args.chatId
+    private var mentionAgents: List<AgentItem> = emptyList()
 
     // What `ChatScreen` used to keep in `rememberSaveable`, now in the
     // SavedStateHandle so it still survives process death. Without a handle
@@ -619,6 +621,11 @@ class ChatViewModel(
         }
     }
 
+    /** Keeps routing aligned with the agents the chat's mention picker offers. */
+    fun updateMentionAgents(agents: List<AgentItem>) {
+        mentionAgents = agents.toList()
+    }
+
     // ------------------------------------------------------------ internals
 
     private fun syncMessages() {
@@ -870,7 +877,7 @@ class ChatViewModel(
         val official = isOfficialAgent
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
-        val viaApi = official && mentionsOtherAgent(text)
+        val viaApi = official && mentionsOtherAgent(text, mentionAgents)
         _uiState.update { it.copy(agentSuggestion = null, liveThinking = "", liveSteps = emptyList(), spaceSaves = emptyList()) }
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
@@ -972,7 +979,8 @@ class ChatViewModel(
                             )
                             syncMessages()
                         },
-                        onAgentDone = { _, _ -> setStreaming(false) },
+                        // agent_done is emitted per agent; the final stream return clears streaming in finally.
+                        onAgentDone = { _, _ -> },
                         onProgress = { progress ->
                             val isTeamProgress = progress.step.startsWith("team:")
                             val teamStatus = if (isTeamProgress) {
