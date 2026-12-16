@@ -77,7 +77,7 @@ interface AppContainer {
 
     /**
      * The session's `ai_access` (`GET /api/account/session`): true for the Dua
-     * AI owner, false for a friend or invited member, null while unknown
+     * AI owner, false for a non-owner account, null while unknown
      * (signed out, or the session check has not answered). Space (Artifacts and
      * Memory) is owner-only, so false shows its owner-only state and stops the
      * Space reloads that would only answer 403.
@@ -159,7 +159,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
             realtimeClient.connect(rt.url, rt.anonKey, token, rt.tables) { event ->
                 _realtimeEvents.tryEmit(event)
                 when (event.table) {
-                    // Space is owner-only: a friend also gets these row events, and
+                    // Space is owner-only: a non-owner also gets these row events, and
                     // every reload would only answer 403, so only the owner reloads.
                     "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
                         realtimeScope.launch { runCatching { artifactsRepository.load() } }
@@ -179,7 +179,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override fun notifyForegroundResume() {
         if (TokenStore.token.isNullOrBlank()) return
         _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_messages", eventType = "SYNC"))
-        // A friend's Space answers 403, so the artifact catch-up is the owner's only.
+        // A non-owner's Space answers 403, so the artifact catch-up is the owner's only.
         if (_aiAccess.value != false) {
             _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_artifacts", eventType = "SYNC"))
             realtimeScope.launch { runCatching { artifactsRepository.load() } }

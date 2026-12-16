@@ -17,7 +17,7 @@
     <string name="create_agent_action">Create</string>
     <string name="create_agent_name_label">Name</string>
     <string name="create_agent_team_title">Team agent</string>
-    <string name="create_agent_team_summary">Share it with your friends. They can chat with it but never see its prompt or model.</string>
+    <string name="create_agent_team_summary">Only you can edit a team agent. Its prompt and model stay private.</string>
     <!-- Dua home composer: Attach / Voice are not wired yet. Also used for
          Profile picture sources that are not built yet. -->
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
@@ -914,7 +914,7 @@
     <string name="skill_library_title">Skill Library</string>
     <string name="skill_library_subtitle">Browse, upload, or create skills to enhance Dua AI.</string>
     <string name="skill_library_back_cd">Back</string>
-    <string name="skill_library_read_only_banner">This is a friend\'s agent. Skills are view-only.</string>
+    <string name="skill_library_read_only_banner">This agent is view-only. Its skills can\'t be changed here.</string>
     <string name="skill_library_tab_browse">Browse</string>
     <string name="skill_library_tab_upload">Upload</string>
     <string name="skill_library_tab_create">Create</string>

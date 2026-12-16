@@ -246,7 +246,7 @@ private fun ArtifactPaneToggle(
 }
 
 /**
- * Space for a friend's account: Artifacts and Memory are the Dua AI owner's
+ * Space for a non-owner account: Artifacts and Memory are the Dua AI owner's
  * only (Dua-Backend answers 403, `ai_access` is false). A plain empty state in
  * M3 tokens with no button, because no tap can change it. Shared by the
  * Artifacts and Memory panes.

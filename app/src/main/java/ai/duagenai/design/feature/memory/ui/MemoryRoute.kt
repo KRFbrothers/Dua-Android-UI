@@ -44,7 +44,7 @@ fun MemoryRoute(
     onOpenChat: ((String, String) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Space is owner-only: a friend (ai_access false) sees the owner-only state, never "Sign in".
+    // Space is owner-only: a non-owner (ai_access false) sees the owner-only state, never "Sign in".
     val context = LocalContext.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
     val aiAccess by (container?.aiAccess ?: remember { MutableStateFlow<Boolean?>(null) }).collectAsStateWithLifecycle()

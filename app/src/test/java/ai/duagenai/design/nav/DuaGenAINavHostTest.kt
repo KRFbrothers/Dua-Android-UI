@@ -4959,7 +4959,7 @@ class DuaGenAINavHostTest {
         assertEquals("from api", auto)
         assertEquals("Hello world", agent)
         assertEquals("https://api.example/api/chat", transport.calls[0].second)
-        // Dua AI goes through the Node agent gateway (friend circle + daily quota), not the engine host.
+        // Dua AI goes through the Node agent gateway (access check + daily quota), not the engine host.
         assertEquals("https://api.example/api/agent/chat", transport.calls[1].second)
 
         val autoBody = JSONObject(transport.bodies[0]!!)

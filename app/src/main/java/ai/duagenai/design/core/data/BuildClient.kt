@@ -26,7 +26,7 @@ import ai.duagenai.design.core.network.UrlConnectionTransport
  *
  *  The model never writes to GitHub. It may send one `proposal` event; only the
  *  owner's Create PR tap ([BuildApi.createPullRequest]) opens a draft pull
- *  request, and the server never merges. Build is owner-only: a friend gets 403.
+ *  request, and the server never merges. Build is owner-only: a non-owner gets 403.
  * ==========================================================================*/
 
 interface BuildApi {

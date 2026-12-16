@@ -1041,7 +1041,7 @@ private fun MemoryError(
      */
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
-    /** A friend's account: Space is owner-only, so the owner-only state shows instead (see ArtifactsScreen). */
+    /** A non-owner account: Space is owner-only, so the owner-only state shows instead (see ArtifactsScreen). */
     ownerOnly: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
