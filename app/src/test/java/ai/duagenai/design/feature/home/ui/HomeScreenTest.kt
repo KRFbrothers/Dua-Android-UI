@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.model.LatestMorningBrief
 import ai.duagenai.design.core.model.MorningBriefStatus
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
@@ -348,13 +349,26 @@ class HomeScreenTest {
 
         compose.onNodeWithTag("dua_home_morning_brief").assertIsDisplayed()
         compose.onNodeWithTag("dua_home_brief_time").assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_summary)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_signed_out)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_jump_back_in)).performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_tasks)).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_schedule)).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_title)).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_body)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Dua home shows a loading message while the Morning brief is being fetched`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, latestBrief = MorningBriefState.Loading)
+            }
+        }
+
+        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
+            compose.activity.getString(R.string.dua_home_brief_summary),
+        )
     }
 
     @Test
@@ -390,7 +404,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home Morning brief keeps fallback summary when no brief exists yet`() {
+    fun `Dua home Morning brief explains when no brief exists yet`() {
         DuaFeatures.resetForTests()
         val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
         val viewModel = HomeViewModel()
@@ -407,13 +421,13 @@ class HomeScreenTest {
             compose.onAllNodes(hasText("From Dua AI \u00b7 11:00 AM")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
-            compose.activity.getString(R.string.dua_home_brief_summary),
+            compose.activity.getString(R.string.dua_home_brief_none_yet),
         )
         compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
     }
 
     @Test
-    fun `Dua home Morning brief keeps fallback summary when latest brief failed`() {
+    fun `Dua home Morning brief explains when latest brief failed`() {
         DuaFeatures.resetForTests()
         val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
         val viewModel = HomeViewModel()
@@ -436,10 +450,52 @@ class HomeScreenTest {
             compose.onAllNodes(hasText("From Dua AI \u00b7 11:00 AM")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
-            compose.activity.getString(R.string.dua_home_brief_summary),
+            compose.activity.getString(R.string.dua_home_brief_failed),
         )
         compose.onNodeWithText("brief failed").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
+    }
+
+    @Test
+    fun `Dua home Morning brief reports request errors honestly`() {
+        DuaFeatures.resetForTests()
+        val viewModel = HomeViewModel()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeRoute(
+                    viewModel = viewModel,
+                    loadLatestBrief = { throw IllegalStateException("request failed") },
+                )
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(compose.activity.getString(R.string.dua_home_brief_failed))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `Dua home reloads the brief when sign-in state changes`() {
+        DuaFeatures.resetForTests()
+        val loader = mutableStateOf<(suspend () -> LatestMorningBrief?)?>(null)
+        val viewModel = HomeViewModel()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeRoute(viewModel = viewModel, loadLatestBrief = loader.value)
+            }
+        }
+        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
+            compose.activity.getString(R.string.dua_home_brief_signed_out),
+        )
+
+        compose.runOnIdle {
+            loader.value = {
+                LatestMorningBrief(text = "Loaded after sign in", status = MorningBriefStatus.Ok)
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Loaded after sign in").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test

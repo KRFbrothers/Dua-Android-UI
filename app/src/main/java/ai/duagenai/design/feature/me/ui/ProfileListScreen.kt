@@ -4,6 +4,8 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.ui.Monogram
 import ai.duagenai.design.core.data.isOfficialAgentId
 import android.content.Intent
@@ -86,11 +88,15 @@ internal data class ProfileListRow(
     val meta: String = "",
 )
 
-/**
- * The Profile "Chats" list. No fake conversations: empty until real chats
- * exist, so the screen renders its honest empty state.
- */
-internal fun profileChatRows(): List<ProfileListRow> = emptyList()
+/** The Profile "Chats" list from the real conversation list. */
+internal fun profileChatRows(conversations: List<ConversationItem>): List<ProfileListRow> =
+    conversations.map { conversation ->
+        ProfileListRow(
+            id = conversation.id,
+            title = conversation.title,
+            subtitle = conversation.lastMessagePreview,
+        )
+    }
 
 /**
  * The Profile "Agents" list: the single official pinned agent ([DUA_AI_TITLE])
@@ -188,11 +194,16 @@ internal fun madeAgentShapeKey(line: String): String? =
 internal fun madeAgentColorKey(line: String): String? =
     line.split('\t').getOrNull(2)?.trim()?.takeIf { it.isNotEmpty() }
 
-/**
- * The Profile "Artifacts" list. The fabrication that invented "New artifact N"
- * entries is gone, so until a real save exists this stays empty.
- */
-internal fun profileArtifactRows(): List<ProfileListRow> = emptyList()
+/** The Profile "Artifacts" list from the shared Artifacts screen data. */
+internal fun profileArtifactRows(artifacts: List<ArtifactItem>): List<ProfileListRow> =
+    artifacts.map { artifact ->
+        ProfileListRow(
+            id = artifact.id,
+            title = artifact.title,
+            subtitle = artifact.type,
+            meta = artifact.timestamp,
+        )
+    }
 
 internal fun linesOf(raw: String): List<String> =
     raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
@@ -526,7 +537,7 @@ private fun PublicAgentRow(name: String) {
 private fun ProfileListLight() = DuaGenAITheme(darkTheme = false) {
     ProfileListScreen(
         title = "Chats",
-        rows = profileChatRows(),
+        rows = profileChatRows(emptyList()),
         onBack = {},
         onOpenRow = {},
     )
@@ -537,7 +548,7 @@ private fun ProfileListLight() = DuaGenAITheme(darkTheme = false) {
 private fun ProfileListDark() = DuaGenAITheme(darkTheme = true) {
     ProfileListScreen(
         title = "Chats",
-        rows = profileChatRows(),
+        rows = profileChatRows(emptyList()),
         onBack = {},
         onOpenRow = {},
     )

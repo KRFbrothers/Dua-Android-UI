@@ -306,7 +306,7 @@ fun HomeScreen(
     /** The time line on the Morning brief card. Signed out starts as not scheduled. */
     morningBrief: MorningBriefTime = MorningBriefTime.NotScheduled,
     /** Real Morning brief content + generated time from `GET /api/brief/latest`. */
-    latestBrief: MorningBriefState = MorningBriefState.Fallback,
+    latestBrief: MorningBriefState = MorningBriefState.SignedOut,
     /** The rows on the Today card. Signed out starts empty. */
     today: TodaySchedule = TodaySchedule.Loaded(emptyList()),
     /** Tasks waiting or running, for the Tasks tile. Null (signed out, loading or failed) keeps the plain subtitle. */
@@ -632,21 +632,26 @@ private val DuaHomeCardShape = RoundedCornerShape(22.dp)
 
 /** What the home Morning brief card displays as its body and timestamp. */
 sealed interface MorningBriefState {
-    /** Loading, signed out, missing brief, or failed generation: shows `dua_home_brief_summary`. */
-    data object Fallback : MorningBriefState
+    data object Loading : MorningBriefState
+
+    data object SignedOut : MorningBriefState
+
+    data object NoneYet : MorningBriefState
+
+    data object Failed : MorningBriefState
 
     /** Latest brief (`ok` or `empty`) generated at [createdAt]. */
     data class Ready(val text: String, val createdAt: String = "") : MorningBriefState
 }
 
-/** Maps a fetched brief into [MorningBriefState]; failed, blank, or missing briefs keep [MorningBriefState.Fallback]. */
+/** Maps a fetched brief into [MorningBriefState], keeping missing and failed results distinct. */
 fun resolveMorningBriefState(brief: LatestMorningBrief?): MorningBriefState {
-    if (brief == null) return MorningBriefState.Fallback
+    if (brief == null) return MorningBriefState.NoneYet
     if (brief.status == MorningBriefStatus.Failed || brief.status == MorningBriefStatus.Unknown) {
-        return MorningBriefState.Fallback
+        return MorningBriefState.Failed
     }
     val text = brief.text.trim()
-    if (text.isEmpty()) return MorningBriefState.Fallback
+    if (text.isEmpty()) return MorningBriefState.NoneYet
     return MorningBriefState.Ready(text = text, createdAt = brief.createdAt.trim())
 }
 
@@ -780,7 +785,7 @@ private fun DuaMorningBriefCard(
     onStartMyDay: () -> Unit,
     onReplyToDua: () -> Unit,
     morningBrief: MorningBriefTime,
-    latestBrief: MorningBriefState = MorningBriefState.Fallback,
+    latestBrief: MorningBriefState = MorningBriefState.SignedOut,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -848,7 +853,10 @@ private fun DuaMorningBriefCard(
             Text(
                 text = when (latestBrief) {
                     is MorningBriefState.Ready -> latestBrief.text
-                    MorningBriefState.Fallback -> stringResource(R.string.dua_home_brief_summary)
+                    MorningBriefState.Loading -> stringResource(R.string.dua_home_brief_summary)
+                    MorningBriefState.SignedOut -> stringResource(R.string.dua_home_brief_signed_out)
+                    MorningBriefState.NoneYet -> stringResource(R.string.dua_home_brief_none_yet)
+                    MorningBriefState.Failed -> stringResource(R.string.dua_home_brief_failed)
                 },
                 modifier = Modifier.testTag("dua_home_brief_summary"),
                 style = MaterialTheme.typography.bodyLarge,

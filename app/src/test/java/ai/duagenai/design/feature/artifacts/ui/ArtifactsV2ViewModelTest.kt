@@ -67,6 +67,18 @@ class ArtifactsV2ViewModelTest {
     )
 
     @Test
+    fun `profile selection requests the existing Space viewer to open the artifact`() = runTest(dispatcher) {
+        val repository = ArtifactsRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { ArtifactsViewModel(initialRepository = repository) }
+
+        vm.requestOpenArtifact("web")
+        assertEquals("web", repository.pendingOpenId.value)
+
+        vm.consumeOpenArtifact("web")
+        assertEquals(null, repository.pendingOpenId.value)
+    }
+
+    @Test
     fun `server saved rows are bookmarked and the Saved filter shows only them`() = runTest(dispatcher) {
         val vm = remember { ArtifactsViewModel(initialRepository = ArtifactsRepository(seed = seed, loadDelayMs = 0)) }
         vm.retry()

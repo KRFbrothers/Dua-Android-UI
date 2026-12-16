@@ -53,6 +53,22 @@ object DuaFeatures {
     var socialProfile: Boolean = false
         private set
 
+    /** The Profile plan pill and Demo badge; no plan is available from the backend. */
+    var profilePlanPill: Boolean = false
+        private set
+
+    /** The sandbox-runtimes section, whose version and capacity claims are not verified. */
+    var runtimeSandbox: Boolean = false
+        private set
+
+    /** Native Engine Tools switches; their state is not sent to the server. */
+    var engineToolSwitches: Boolean = false
+        private set
+
+    /** The local-only MCP Servers section and its add flow in Skill Configuration. */
+    var skillConfigMcp: Boolean = false
+        private set
+
     /** The on/off switch in the chat MCP sheet (it never reaches the server). The tool list stays. */
     var mcpToggle: Boolean = false
         private set
@@ -181,6 +197,10 @@ object DuaFeatures {
         storage = shown
         noEffectSettings = shown
         socialProfile = shown
+        profilePlanPill = shown
+        runtimeSandbox = shown
+        engineToolSwitches = shown
+        skillConfigMcp = shown
         mcpToggle = shown
         briefRows = shown
         homeSuggests = shown
