@@ -206,8 +206,9 @@ fun ChatRoute(
         viewModel.onConversationSaved = { currentOnConversationSaved() }
         onDispose { viewModel.onConversationSaved = null }
     }
-    LaunchedEffect(viewModel, chatTitle, isGroup, isDuaAiConversation, conversationId) {
+    LaunchedEffect(viewModel, chatTitle, isGroup, isDuaAiConversation, conversationId, mentionAgents) {
         viewModel.updateArgs(chatTitle, isGroup, isDuaAiConversation, conversationId)
+        viewModel.updateMentionAgents(mentionAgents)
     }
     LaunchedEffect(viewModel) { viewModel.start(currentSkills) }
 

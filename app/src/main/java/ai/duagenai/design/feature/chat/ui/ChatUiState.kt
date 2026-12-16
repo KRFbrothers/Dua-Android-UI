@@ -1,16 +1,19 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.data.AgentSuggestion
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.REPLY_LANGUAGES
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
 import androidx.compose.runtime.Immutable
+import java.util.Locale
 
 /**
  * Everything the chat thread draws, as one immutable snapshot.
@@ -19,10 +22,8 @@ import androidx.compose.runtime.Immutable
  * by the stateless `ChatScreen`. Unidirectional data flow: the screen renders
  * this and sends user intents back as lambdas; it never mutates it.
  *
- * @property isStreaming true while the reply is pending and no text has arrived
- *   yet: the typing bubble shows and the composer's trailing control is Stop.
- *   It drops to false on the first streamed chunk, exactly as the old
- *   `agentTyping` flag in `ChatScreen` did.
+ * @property isStreaming true while the reply stream is active: the typing
+ *   bubble shows before text arrives and the composer's trailing control is Stop.
  * @property liveThinking Dua AI's thought summary streamed so far for the
  *   pending reply (`thinking` events), shown open above the typing bubble.
  *   It moves onto the reply bubble with the first text chunk.
@@ -153,9 +154,11 @@ fun agentMentionDraft(suggestion: AgentSuggestion, question: String): String =
     listOf("@${agentMentionTag(suggestion.agentName, suggestion.agentId)}", question.trim())
         .filter { it.isNotEmpty() }.joinToString(" ")
 
-/** The text after `@` that Dua-Backend `parseMentions` matches for an agent: its name without spaces, else its id. */
-fun agentMentionTag(name: String, id: String): String =
-    name.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { id }
+/** The ASCII text after `@` that Dua-Backend `parseMentions` matches for an agent. */
+fun agentMentionTag(name: String, id: String): String {
+    val nameTag = name.filter(::isAsciiMentionCharacter)
+    return if (nameTag.any(::isAsciiLetter)) nameTag else id.filter(::isAsciiMentionCharacter)
+}
 
 /**
  * The `@` token the cursor sits right after, as (index of the `@`, text typed after it), or null.
@@ -178,18 +181,41 @@ fun applyAgentMention(text: String, cursor: Int, tag: String): Pair<String, Int>
 
 private val MENTION_TAIL = Regex("""(?:^|[\s,.;:!?()\[\]{}'"`])@([a-zA-Z0-9_-]*)$""")
 
-/**
- * True when [text] @mentions an agent other than Dua AI, the same way
- * Dua-Backend `parseMentions` reads a tag (start or after a space or
- * punctuation, then a letter or digit). Such a turn in a Dua AI thread goes to
- * the Node `/api/chat`, where the mentioned agent answers in this chat.
- */
-fun mentionsOtherAgent(text: String): Boolean =
-    MENTION.findAll(text).any { match ->
-        match.groupValues[1].lowercase().filter { it.isLetterOrDigit() } != "duaai"
+/** True when [text] mentions an actual, non-official agent by id or name. */
+fun mentionsOtherAgent(text: String, mentionAgents: List<AgentItem>): Boolean {
+    val availableTags = mentionAgents.asSequence()
+        .filterNot { it.isOfficial || it.id == OFFICIAL_AGENT_ID }
+        .flatMap { sequenceOf(it.id, it.name) }
+        .map(::normalizedMentionTag)
+        .filter { it.isNotEmpty() }
+        .toSet()
+    return MENTION.findAll(text).any { match ->
+        normalizedMentionTag(match.groupValues[1]) in availableTags
     }
+}
+
+/** Whether this thread can show the picker, while respecting the backend's three-mention limit. */
+fun shouldShowMentionSuggestions(
+    isOfficialAgent: Boolean,
+    isAgentChat: Boolean,
+    isGroup: Boolean,
+    mentionPickerEverywhere: Boolean,
+    draft: String,
+): Boolean {
+    val enabledForThread = isOfficialAgent || (mentionPickerEverywhere && (isAgentChat || isGroup))
+    return enabledForThread && MENTION.findAll(draft).count() < CHAT_MENTION_MAX
+}
+
+private fun normalizedMentionTag(value: String): String =
+    value.lowercase(Locale.ROOT).filter { isAsciiLetter(it) || it in '0'..'9' }
+
+private fun isAsciiMentionCharacter(char: Char): Boolean =
+    isAsciiLetter(char) || char in '0'..'9' || char == '-' || char == '_'
+
+private fun isAsciiLetter(char: Char): Boolean = char in 'a'..'z' || char in 'A'..'Z'
 
 private val MENTION = Regex("""(?:^|[\s,.;:!?()\[\]{}'"`])@([a-zA-Z0-9][a-zA-Z0-9_-]*)""")
+private const val CHAT_MENTION_MAX = 3
 
 /** The chat modes [ChatUiState.selectedMode] can hold. */
 object ChatModes {

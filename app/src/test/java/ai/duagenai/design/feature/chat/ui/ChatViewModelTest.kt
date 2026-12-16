@@ -12,6 +12,7 @@ import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.core.data.InMemoryConversationsDataSource
 import ai.duagenai.design.core.model.MemoryItem
@@ -21,6 +22,7 @@ import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
@@ -52,6 +54,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+
+private typealias AgentStreamOverride =
+    ((String?, String?, String) -> Unit, (String?, String?) -> Unit) -> Unit
 
 /**
  * [ChatViewModel], the chat thread's logic moved out of `ChatScreen` (Phase 2).
@@ -129,6 +134,7 @@ class ChatViewModelTest {
         fetchConnectors: suspend () -> List<String> = { error("connectors not expected") },
         tasks: DuaTasksClient? = null,
         sessionToken: () -> String? = { null },
+        mentionAgents: List<AgentItem> = emptyList(),
     ): ChatViewModel {
         val factory = viewModelFactory {
             initializer {
@@ -146,7 +152,9 @@ class ChatViewModelTest {
                 )
             }
         }
-        return ViewModelProvider(viewModelStore, factory)["vm-${created++}", ChatViewModel::class.java]
+        return ViewModelProvider(viewModelStore, factory)["vm-${created++}", ChatViewModel::class.java].also {
+            it.updateMentionAgents(mentionAgents)
+        }
     }
 
     /** A task client that records create, start and cancel and never calls the network. */
@@ -342,6 +350,7 @@ class ChatViewModelTest {
         private val suggestion: AgentSuggestion? = null,
         private val memoryFact: String? = null,
         private val spaceSaves: List<SpaceSavedEvent> = emptyList(),
+        private val streamOverride: AgentStreamOverride? = null,
     ) : ChatDataSource {
         val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
@@ -387,15 +396,45 @@ class ChatViewModelTest {
             viaApiSends += viaApi
             actions += contextActions
             if (fail) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
-            onChunk(null, null, "ok")
+            if (streamOverride == null) {
+                onChunk(null, null, "ok")
+            } else {
+                streamOverride(onChunk, onAgentDone)
+            }
             suggestion?.let(onSuggestion)
             memoryFact?.let(onMemoryFact)
             // What RemoteChatDataSource does for a space_*_saved event of this reply.
             val sink = kotlin.coroutines.coroutineContext[SpaceSaveSink]
             spaceSaves.forEach { sink?.onSaved?.invoke(it) }
-            onAgentDone(null, null)
+            if (streamOverride == null) onAgentDone(null, null)
             return "ok"
         }
+    }
+
+    @Test
+    fun `two agent completion events keep streaming active until the stream returns`() = runTest(dispatcher) {
+        lateinit var vm: ChatViewModel
+        val streamingAfterFirstDone = mutableListOf<Boolean>()
+        val source = ModeRecordingSource(
+            streamOverride = { onChunk, onAgentDone ->
+                onChunk("writer", "Writer", "First reply")
+                onAgentDone("writer", "Writer")
+                streamingAfterFirstDone += vm.uiState.value.isStreaming
+                onChunk("reviewer", "Reviewer", "Second reply")
+                onAgentDone("reviewer", "Reviewer")
+            },
+        )
+        vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        assertTrue(vm.send("compare these drafts", emptySet()))
+        runCurrent()
+
+        assertEquals(listOf(true), streamingAfterFirstDone)
+        assertFalse(vm.uiState.value.isStreaming)
+        assertEquals(
+            listOf("compare these drafts", "First reply", "Second reply"),
+            vm.uiState.value.messages.map { it.text },
+        )
     }
 
     @Test
@@ -572,6 +611,8 @@ class ChatViewModelTest {
         assertNull(mentionQueryAt("no token here", 13))
         assertNull(mentionQueryAt("@Writer done", 12))
         assertEquals("CodeHelper", agentMentionTag("Code Helper", "id1"))
+        assertEquals("BlogWriter", agentMentionTag("Blog Writer", "blog-writer"))
+        assertEquals("hindi-agent", agentMentionTag("नमस्ते", "hindi-agent"))
         assertEquals("id1", agentMentionTag("✨", "id1"))
         assertEquals("hello @CodeHelper " to 18, applyAgentMention("hello @Co", 9, "CodeHelper"))
         assertEquals("@CodeHelper  tail" to 12, applyAgentMention("@Co tail", 3, "CodeHelper"))
@@ -632,21 +673,24 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `a Dua AI turn that mentions another agent goes via the API without agentMode`() = runTest(dispatcher) {
+    fun `only known agent mentions route a Dua AI turn via the API`() = runTest(dispatcher) {
         val source = ModeRecordingSource()
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        val agents = listOf(AgentItem(id = "writer", name = "Writer"))
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID, mentionAgents = agents)
 
         vm.selectThinkingLevel("high")
         vm.send("@Writer ek blog likho", emptySet())
         advanceUntilIdle()
         vm.send("@DuaAI tum hi batao", emptySet())
         advanceUntilIdle()
+        vm.send("@home tum hi batao", emptySet())
+        advanceUntilIdle()
         vm.send("mail me at a@b.com", emptySet())
         advanceUntilIdle()
 
-        assertEquals(listOf(true, false, false), source.viaApiSends)
-        assertEquals(listOf(null, "auto", "auto"), source.modes)
-        assertEquals(listOf(null, "high", "high"), source.thinkingLevels)
+        assertEquals(listOf(true, false, false, false), source.viaApiSends)
+        assertEquals(listOf(null, "auto", "auto", "auto"), source.modes)
+        assertEquals(listOf(null, "high", "high", "high"), source.thinkingLevels)
     }
 
     @Test
@@ -678,12 +722,88 @@ class ChatViewModelTest {
     @Test
     fun `a suggestion fills an at mention plus the question`() {
         val writer = AgentSuggestion("code-helper", "Code Helper")
+        val agents = listOf(AgentItem(id = "writer", name = "Writer"))
+        val blogWriter = listOf(AgentItem(id = "blog-writer_1", name = "Blog Writer"))
         assertEquals("@CodeHelper review this", agentMentionDraft(writer, "  review this "))
         assertEquals("@CodeHelper", agentMentionDraft(writer, ""))
         assertEquals("@x-1", agentMentionDraft(AgentSuggestion("x-1", "✨"), "q").substringBefore(" "))
-        assertTrue(mentionsOtherAgent("(@Writer) please"))
-        assertFalse(mentionsOtherAgent("@dua-ai hi"))
-        assertFalse(mentionsOtherAgent("no mention here"))
+        assertTrue(mentionsOtherAgent("(@Writer) please", agents))
+        assertTrue(mentionsOtherAgent("@writer", agents))
+        assertTrue(mentionsOtherAgent("@blogwriter", blogWriter))
+        assertTrue(mentionsOtherAgent("@BLOG_WRITER_1", blogWriter))
+        assertFalse(mentionsOtherAgent("@home hi", agents))
+        assertFalse(mentionsOtherAgent("@dua-ai hi", agents))
+        assertFalse(mentionsOtherAgent("mail me at a@b.com", agents))
+        assertFalse(mentionsOtherAgent("no mention here", agents))
+    }
+
+    @Test
+    fun `the mention picker stays available for Dua AI and is opt-in in agent and team chats`() {
+        try {
+            DuaFeatures.resetForTests()
+            assertFalse(
+                shouldShowMentionSuggestions(
+                    isOfficialAgent = false,
+                    isAgentChat = true,
+                    isGroup = false,
+                    mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
+                    draft = "@",
+                ),
+            )
+            assertTrue(
+                shouldShowMentionSuggestions(
+                    isOfficialAgent = true,
+                    isAgentChat = false,
+                    isGroup = false,
+                    mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
+                    draft = "@",
+                ),
+            )
+
+            DuaFeatures.showAllForTests()
+            assertTrue(
+                shouldShowMentionSuggestions(
+                    isOfficialAgent = false,
+                    isAgentChat = true,
+                    isGroup = false,
+                    mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
+                    draft = "@",
+                ),
+            )
+            assertTrue(
+                shouldShowMentionSuggestions(
+                    isOfficialAgent = false,
+                    isAgentChat = false,
+                    isGroup = true,
+                    mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
+                    draft = "@",
+                ),
+            )
+        } finally {
+            DuaFeatures.resetForTests()
+        }
+    }
+
+    @Test
+    fun `the mention picker hides after three draft mentions`() {
+        assertTrue(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = "@writer @reviewer",
+            ),
+        )
+        assertFalse(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = "@writer @reviewer @planner @",
+            ),
+        )
     }
 
     @Test
@@ -708,7 +828,11 @@ class ChatViewModelTest {
     @Test
     fun `an at mention turn and a normal thread never send contextActions`() = runTest(dispatcher) {
         val source = ModeRecordingSource()
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        val vm = viewModel(
+            source = source,
+            chatId = AGENT_CHAT_ID,
+            mentionAgents = listOf(AgentItem(id = "writer", name = "Writer")),
+        )
         vm.addContextChip("Memory")
         vm.send("@Writer yaad rakhna", emptySet())
         advanceUntilIdle()

@@ -73,6 +73,10 @@ object DuaFeatures {
     var mcpToggle: Boolean = false
         private set
 
+    /** @mention suggestions in agent and team chats; the Dua AI picker remains available. */
+    var mentionPickerEverywhere: Boolean = false
+        private set
+
     /** Morning brief quick-action rows inside the card (Tasks, Schedule, Code). */
     var briefRows: Boolean = false
         private set
@@ -202,6 +206,7 @@ object DuaFeatures {
         engineToolSwitches = shown
         skillConfigMcp = shown
         mcpToggle = shown
+        mentionPickerEverywhere = shown
         briefRows = shown
         homeSuggests = shown
         agentConnectorsRow = shown

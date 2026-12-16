@@ -206,6 +206,7 @@ import ai.duagenai.design.core.ui.AgentChatHeaderPill
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.model.Message
@@ -1145,7 +1146,15 @@ fun ChatScreen(
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (isOfficialAgent) {
+                if (
+                    shouldShowMentionSuggestions(
+                        isOfficialAgent = isOfficialAgent,
+                        isAgentChat = onOpenAgentProfile != null,
+                        isGroup = isGroup,
+                        mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
+                        draft = draftState.text.toString(),
+                    )
+                ) {
                     MentionSuggestions(
                         agents = mentionAgents,
                         draftState = draftState,
