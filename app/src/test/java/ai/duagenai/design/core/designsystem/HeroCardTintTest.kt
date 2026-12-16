@@ -38,9 +38,10 @@ class HeroCardTintTest {
 
     @Test
     fun light_navPill_isUnchanged() {
-        // The nav pill must render exactly as before this refactor.
-        assertEquals(Color(0xFFDDF3E5), TeamilyLightPalette.navSelected)
-        assertEquals(Color(0xFF066A3B), TeamilyLightPalette.navSelectedContent)
+        // The nav pill follows the Aibo Paper-Minimalist + Brand Clay palette:
+        // DuagenAIGreenSoft (#F6E3DB) fill and DuagenAIGreenInk (#C0502B) content.
+        assertEquals(Color(0xFFF6E3DB), TeamilyLightPalette.navSelected)
+        assertEquals(Color(0xFFC0502B), TeamilyLightPalette.navSelectedContent)
     }
 
     @Test
@@ -61,15 +62,16 @@ class HeroCardTintTest {
 
     @Test
     fun dark_heroCardTint_matchesTheReference() {
-        // 1:1 with the Teamily AI reference screenshot: #253D30.
-        assertEquals(Color(0xFF253D30), TeamilyDarkPalette.cardHeroColor)
+        // Aibo Paper-Minimalist dark neutral-100 (#262624), DuagenAIHeroFill.
+        assertEquals(Color(0xFF262624), TeamilyDarkPalette.cardHeroColor)
     }
 
     @Test
     fun summaryCard_keepsItsOldValue_inBothThemes() {
         // The Tool & Skill Configuration card is a different surface. Splitting
         // it off the hero token must not change how it renders.
-        assertEquals(Color(0xFFDDF3E5), TeamilyLightPalette.cardSummaryColor)
+        // Light summary card follows DuagenAIGreenSoft in the Brand Clay palette (#F6E3DB).
+        assertEquals(Color(0xFFF6E3DB), TeamilyLightPalette.cardSummaryColor)
         assertEquals(Color(0xFF1E3A2B), TeamilyDarkPalette.cardSummaryColor)
     }
 
