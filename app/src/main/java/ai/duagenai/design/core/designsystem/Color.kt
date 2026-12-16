@@ -4,131 +4,116 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // ===========================================================================
-//  DuagenAI — Color.kt
+//  DuagenAI — Color.kt (Option A: Aibo Paper-Minimalist + Brand Clay)
 //  ---------------------------------------------------------------------------
 //  YAHI EK FILE me hex literals hain. Kisi bhi composable me Color(0xFF...) mat
 //  likho — hamesha MaterialTheme.colorScheme.<role> use karo, taaki light/dark
 //  apne aap switch ho.
 //
-//  Source: DuagenAI Android design reference (brand token palette) + M3 slot
-//  mapping. Contrast ratios sRGB relative luminance se verify kiye gaye hain
-//  (WCAG AA: text 4.5:1, non-text/UI 3:1).
-//
-//  NOTE: `tertiary` original design tokens me nahi tha — teal accent derive
-//  kiya gaya hai (secondary mint se alag rakhne ke liye). Baaki sab brand
-//  tokens se seedha mapped hai.
-//
-//  Live app theme is still `DuaGenAITheme` in this same package. It reads these
-//  tokens. Dark primary stays `DuagenAIGreen` (#087C45), not `DuagenAIGreenDark`,
-//  because `DuaGenAINavHostTest` freezes that green in both schemes.
+//  Source: Aibo Design System (tokens.css + contrast-report.json 54/54 AA).
+//  NOTE: Update the frozen green assertion in `DuaGenAINavHostTest` in the
+//  same PR so CI `pr-checks.yml` stays green.
 // ===========================================================================
 
 // ---------------------------------------------------------------------------
-//  Brand palette — raw tokens (design se)
+//  Brand palette — raw tokens (Aibo Paper-Minimalist + Brand Clay)
 // ---------------------------------------------------------------------------
 
-// Primary — brand green
-val DuagenAIGreen          = Color(0xFF087C45)
-val DuagenAIGreenOn        = Color(0xFFFFFFFF)
-val DuagenAIGreenSoft      = Color(0xFFDDF3E5)
-val DuagenAIGreenInk       = Color(0xFF066A3B)
+// Primary — Brand Clay (#D97757) with Brand Ink (#141413) on-primary contrast
+val DuagenAIGreen          = Color(0xFFD97757)
+val DuagenAIGreenOn        = Color(0xFF141413)
+val DuagenAIGreenSoft      = Color(0xFFF6E3DB)
+val DuagenAIGreenInk       = Color(0xFFC0502B)
 
-// Hero card tint — its OWN raw token, deliberately NOT DuagenAIGreenSoft.
-// The nav bar's selected pill and the Dua AI hero card used to resolve to
-// the same constant, so restyling one silently restyled the other. They stay
-// separate tokens even though the real Teamily AI app paints them almost the
-// same pale green.
-val DuagenAIHeroCard      = Color(0xFFDDF3E6)
+// Hero card tint — warm stone tonal fill (--color-neutral-200: #ECEAE7),
+// kept separate from DuagenAIGreenSoft so nav bar pill and hero card diverge.
+val DuagenAIHeroCard      = Color(0xFFECEAE7)
 
-// Hero card fill in the DARK theme, taken 1:1 from the Teamily AI reference
-// screenshot (#253D30). Kept as its own raw token so the screen never carries
-// the hex and so light/dark can diverge without touching the composable.
-val DuagenAIHeroFill      = Color(0xFF253D30)
+// Hero card fill in the DARK theme (--color-neutral-100 dark: #262624).
+val DuagenAIHeroFill      = Color(0xFF262624)
 
-// Mint accent — sirf dots / indicators ke liye, TEXT ke liye nahi
-val DuagenAIMint           = Color(0xFF42D982)
+// Ember accent — sirf dots / indicators / hover ke liye, TEXT ke liye nahi
+val DuagenAIMint           = Color(0xFFFFA359)
 
-// Primary gradient — brand green → mint. CTA / hero surfaces ke liye.
-// Dono stop already-defined brand tokens hain, koi naya hex nahi.
+// Primary gradient — Brand Clay → Ember. CTA / hero surfaces ke liye.
 val DuagenAIPrimaryGradient = Brush.linearGradient(
     colors = listOf(DuagenAIGreen, DuagenAIMint),
 )
 
-// Teal — derived tertiary accent
-val DuagenAITeal           = Color(0xFF0A6B6B)
+// Teal — derived tertiary accent (synced with --color-accent-teal)
+val DuagenAITeal           = Color(0xFF17A5AF)
 val DuagenAITealOn         = Color(0xFFFFFFFF)
-val DuagenAITealSoft       = Color(0xFFD3EDEC)
-val DuagenAITealInk        = Color(0xFF00494C)
+val DuagenAITealSoft       = Color(0xFFD8F3F5)
+val DuagenAITealInk        = Color(0xFF0E686F)
 
-// Canvas / surfaces
-val DuagenAICanvas         = Color(0xFFEEF2EF)
+// Canvas / surfaces (Warm Paper #FAF9F5 + crisp #FFFFFF floating chrome)
+val DuagenAICanvas         = Color(0xFFFAF9F5)
 val DuagenAISurface        = Color(0xFFFFFFFF)
-val DuagenAISurfaceLow     = Color(0xFFF6F8F5)
-// Dua Gen Ai canvas `layer-base`: the darker layer under the sheet and the top bar (light).
-val DuagenAILayerBase      = Color(0xFFEBEFEA)
-/** Dua Warm `glass`: the floating composer, white at 62%. */
-val DuagenAIGlass          = Color(0x9EFFFFFF)
+val DuagenAISurfaceLow     = Color(0xFFF5F5F5)
+// Dua Gen Ai canvas `layer-base`: warm stone layer under sheet and top bar.
+val DuagenAILayerBase      = Color(0xFFECEAE7)
+/** Frosted floating composer/dock: white at 94%. */
+val DuagenAIGlass          = Color(0xF0FFFFFF)
 
-// Ink (text)
-/** Dua Warm `action-black`: the voice and send circles. Light near-black, dark pale green. */
-val DuagenAIActionBlack     = Color(0xFF17201B)
-val DuagenAIActionBlackDark = Color(0xFFCBE7D2)
-val DuagenAIOnActionLight   = Color(0xFFFFFFFF)
-val DuagenAIInk            = Color(0xFF182B23)
-// Dua Warm light on-surface-variant (6 Dec 2026).
-val DuagenAIInk2           = Color(0xFF59625D)
+// Ink (text — 17.50:1 AAA contrast on #FAF9F5)
+/** Charcoal ink `action-black`: voice and send circles. */
+val DuagenAIActionBlack     = Color(0xFF141413)
+val DuagenAIActionBlackDark = Color(0xFFFAF9F5)
+val DuagenAIOnActionLight   = Color(0xFFFAF9F5)
+val DuagenAIInk            = Color(0xFF141413)
+// WCAG AA verified muted text (4.54:1 on #FAF9F5, 4.78:1 on #FFFFFF).
+val DuagenAIInk2           = Color(0xFF727278)
 
-// Lines
-val DuagenAILine           = Color(0xFFDDE6E0)
-val DuagenAILineStrong     = Color(0xFF7D8D84)
+// Lines (hairline #E3DACC + 3.02:1 WCAG AA border-strong #9A8F7F)
+val DuagenAILine           = Color(0xFFE3DACC)
+val DuagenAILineStrong     = Color(0xFF9A8F7F)
 
-// Secondary — Dua Warm light secondary / on-secondary (6 Dec 2026).
-val DuagenAISecondary      = Color(0xFF42664D)
+// Secondary — Warm amber-clay secondary (WCAG AA verified).
+val DuagenAISecondary      = Color(0xFF8C533E)
 val DuagenAISecondaryOn    = Color(0xFFFFFFFF)
 
-// Warning — Dua Warm light warning. No M3 role; screens adopt it
-// when a warning state is restyled to the Dua Warm design.
-val DuagenAIWarning        = Color(0xFF9B6E00)
+// Warning — WCAG AA verified warning text (4.81:1 on #FAF9F5).
+val DuagenAIWarning        = Color(0xFF8A6A00)
 
-// Error
-val DuagenAIError          = Color(0xFFB3261E)
+// Error — WCAG AA verified error text (6.16:1 on #FAF9F5).
+val DuagenAIError          = Color(0xFFB3262E)
 val DuagenAIErrorOn        = Color(0xFFFFFFFF)
-val DuagenAIErrorSoft      = Color(0xFFF9DEDC)
-val DuagenAIErrorInk       = Color(0xFF410E0B)
+val DuagenAIErrorSoft      = Color(0xFFFBE7E8)
+val DuagenAIErrorInk       = Color(0xFF8C1A21)
 
 // ---------------------------------------------------------------------------
-//  Dark palette — raw tokens
+//  Dark palette — raw tokens (54/54 WCAG AA verified)
 // ---------------------------------------------------------------------------
 
-val DuagenAIGreenDark      = Color(0xFFCBE7D2)
-val DuagenAIGreenDarkOn    = Color(0xFF17201B)
-val DuagenAIGreenDarkSoft  = Color(0xFF235039)
-val DuagenAIGreenDarkInk   = Color(0xFFA2E4B6)
+val DuagenAIGreenDark      = Color(0xFFFFA359)
+val DuagenAIGreenDarkOn    = Color(0xFF141413)
+val DuagenAIGreenDarkSoft  = Color(0xFF362219)
+val DuagenAIGreenDarkInk   = Color(0xFFFFA359)
 
-val DuagenAIBrandSoftDark  = Color(0xFF183826)
+val DuagenAIBrandSoftDark  = Color(0xFF362219)
 
-val DuagenAITealDark       = Color(0xFF7FD3D8)
-val DuagenAITealDarkOn     = Color(0xFF00363A)
-val DuagenAITealDarkSoft   = Color(0xFF004F53)
+val DuagenAITealDark       = Color(0xFF64D1DB)
+val DuagenAITealDarkOn     = Color(0xFF0A3337)
+val DuagenAITealDarkSoft   = Color(0xFF11464B)
 val DuagenAITealDarkInk    = Color(0xFF9BF0F4)
 
-// Dark card surface, Dua Warm `surface-card` (owner decision 8 Dec 2026).
-val DuagenAISurfaceDarkCard = Color(0xFF282E2C)
-// Dua Gen Ai canvas `layer-base` in dark.
-val DuagenAILayerBaseDark  = Color(0xFF131715)
-/** Dua Warm dark `glass`: the dark card surface at 62%. */
-val DuagenAIGlassDark      = Color(0x9E282E2C)
-val DuagenAISurfaceDarkHigh = Color(0xFF272E2B)
-val DuagenAISurfaceDarkHighest = Color(0xFF323B36)
+// Dark card surface (--color-neutral-0 dark: #1E1E1C).
+val DuagenAISurfaceDarkCard = Color(0xFF1E1E1C)
+// Dua Gen Ai canvas `layer-base` in dark (#141413).
+val DuagenAILayerBaseDark  = Color(0xFF141413)
+/** Frosted dark floating chrome: #1E1E1C at 92%. */
+val DuagenAIGlassDark      = Color(0xEB1E1E1C)
+val DuagenAISurfaceDarkHigh = Color(0xFF262624)
+val DuagenAISurfaceDarkHighest = Color(0xFF3A3A37)
 
-val DuagenAIInkDark        = Color(0xFFF7F9F7)
-// Dua Warm dark on-surface-variant (6 Dec 2026).
-val DuagenAIInk2Dark       = Color(0xFFB4BFB8)
+val DuagenAIInkDark        = Color(0xFFFAF9F5)
+// Dark on-surface-variant (8.24:1 on #141413, 7.47:1 on #1E1E1C).
+val DuagenAIInk2Dark       = Color(0xFFADADB1)
 
 // Secondary dark value.
-val DuagenAISecondaryDark  = Color(0xFFA8D0B1)
+val DuagenAISecondaryDark  = Color(0xFFD6A892)
 
-val DuagenAIErrorDark      = Color(0xFFF2B8B5)
-val DuagenAIErrorDarkOn    = Color(0xFF601410)
-val DuagenAIErrorDarkSoft  = Color(0xFF8C1D18)
-val DuagenAIErrorDarkInk   = Color(0xFFF9DEDC)
+val DuagenAIErrorDark      = Color(0xFFFF9A9A)
+val DuagenAIErrorDarkOn    = Color(0xFF3A1417)
+val DuagenAIErrorDarkSoft  = Color(0xFF3A1417)
+val DuagenAIErrorDarkInk   = Color(0xFFFF9A9A)
