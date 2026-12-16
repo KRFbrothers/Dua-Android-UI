@@ -2,7 +2,6 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import androidx.compose.foundation.shape.RoundedCornerShape
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
@@ -41,6 +40,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -107,8 +107,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The chat composer, following the approved Chat design (Teamily AI):
- * one 28dp-corner card, 8dp from the screen edges, `composerBg` fill with a
- * 1dp `chromeEdge` rim.
+ * one floating CircleShape frosted capsule with a 1dp `chromeEdge` rim.
  *
  * - Row 1: the text field, full width, growing to 7 lines.
  * - Row 2: `+` · optional "Auto" agent-mode chip · optional Skills · … ·
@@ -149,9 +148,9 @@ fun ChatBar(
     /** The agent-mode chip's text (Auto, Instant, Agentic); null shows "Auto". */
     agentModeLabel: String? = null,
     /**
-     * Dua Warm look (Dua AI only): one 56dp pill row with `+`, the field, a plain
-     * mic and a black action circle. Skills and Emoji are not shown; Skills stay
-     * in the `+` sheet.
+     * Compact composer layout: one 56dp row with `+`, the field, a plain mic,
+     * and a solid action circle. Skills and Emoji are not shown; Skills stay in
+     * the `+` sheet.
      */
     warm: Boolean = false,
 ) {
@@ -183,7 +182,7 @@ fun ChatBar(
     var lineCount by remember(state) { mutableIntStateOf(1) }
     val isMultiLine = lineCount > 1 || state.text.contains('\n')
 
-    val containerShape = RoundedCornerShape(28.dp)
+    val containerShape = CircleShape
 
     val circlePolygon = remember { PolygonShape.circle() }
     val starPolygon = remember {
@@ -379,13 +378,13 @@ fun ChatBar(
                                     Icons.Filled.Stop,
                                 )
                                 TrailingAction.Send -> Triple(
-                                    if (warm) palette.actionBlack else palette.sendButton,
-                                    if (warm) palette.onAction else palette.sendButtonIcon,
+                                    palette.actionBlack,
+                                    palette.onAction,
                                     Icons.Rounded.ArrowUpward,
                                 )
                                 TrailingAction.Voice -> Triple(
-                                    if (warm) palette.actionBlack else palette.primarySoft,
-                                    if (warm) palette.onAction else palette.primaryInk,
+                                    palette.actionBlack,
+                                    palette.onAction,
                                     Icons.Rounded.GraphicEq,
                                 )
                             }
@@ -424,11 +423,11 @@ fun ChatBar(
 
     Surface(
         modifier = modifier
+            .imePadding()
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
         shape = containerShape,
-        // Warm (Dua AI) composer floats as glass: translucent fill, hairline, no shadow.
-        color = if (warm) palette.bgGlass else palette.composerBg,
+        color = palette.bgGlass,
         border = BorderStroke(1.dp, palette.chromeEdge),
     ) {
         Column(
@@ -513,7 +512,7 @@ fun ChatBar(
                 )
             }
 
-            // Dua Warm composer: one 56dp pill row, `+` · field · mic · action circle.
+            // Compact composer: one 56dp row, `+` · field · mic · action circle.
             if (warm) {
                 Row(
                     modifier = Modifier

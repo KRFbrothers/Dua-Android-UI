@@ -1101,7 +1101,7 @@ class DuaGenAINavHostTest {
     // ------------------------------------------------- Dua mode is plain
 
     @Test
-    fun colorSchemes_mapSurfaceRolesFromPalette_primaryUnchanged() {
+    fun colorSchemes_mapBrandPrimaryAndSurfaceRoles() {
         val light = ai.duagenai.design.core.designsystem.DuaGenAITheme.lightScheme(
             ai.duagenai.design.core.designsystem.TeamilyLightPalette,
         )
@@ -1110,12 +1110,13 @@ class DuaGenAINavHostTest {
         )
         val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
         val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
-        // Freeze primary stays Brand Clay #D97757 (DuagenAIGreen) in both schemes.
+        // Light primary is Brand Clay; dark primary switches to Ember.
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFD97757), light.primary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFD97757), dark.primary)
-        // Dialog container (surfaceContainerHigh) comes from the palette, not M3 baseline (Stitch #EAEFEB / #282E2C).
-        org.junit.Assert.assertEquals(lp.searchFill, light.surfaceContainerHigh)
-        org.junit.Assert.assertEquals(dp.listCard, dark.surfaceContainerHigh)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFFFA359), dark.primary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF141413), light.onPrimary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF141413), dark.onPrimary)
+        org.junit.Assert.assertEquals(lp.bgLayerBase, light.surfaceContainerHigh)
+        org.junit.Assert.assertEquals(dp.bgElevated, dark.surfaceContainerHigh)
         val lightRoles = listOf(
             light.surfaceContainerLowest, light.surfaceContainerLow, light.surfaceContainer,
             light.surfaceContainerHigh, light.surfaceContainerHighest, light.surfaceDim,
@@ -1126,8 +1127,8 @@ class DuaGenAINavHostTest {
             dark.surfaceContainerHigh, dark.surfaceContainerHighest, dark.surfaceDim,
             dark.surfaceBright, dark.surfaceTint,
         )
-        val lightTokens = setOf(lp.bgSurface, ai.duagenai.design.core.designsystem.DuagenAICanvas, lp.surfaceRecessed, lp.searchFill, lp.bgCanvas, lp.accent)
-        val darkTokens = setOf(dp.surfaceRecessed, dp.bgCanvas, dp.bgSurface, dp.listCard, dp.chromeFill, dp.accent)
+        val lightTokens = setOf(lp.bgSurface, lp.bgElevated, lp.bgLayerBase, lp.surfaceRecessed, lp.searchFill, lp.bgCanvas, lp.accent)
+        val darkTokens = setOf(dp.bgCanvas, dp.bgSurface, dp.bgElevated, dp.chromeFill, dp.accent)
         org.junit.Assert.assertTrue(lightTokens.containsAll(lightRoles))
         org.junit.Assert.assertTrue(darkTokens.containsAll(darkRoles))
     }
@@ -2022,8 +2023,8 @@ class DuaGenAINavHostTest {
         // Me is opened from the avatar and the sidebar, not from a tab.
         assertEquals(null, homeTabFor(DuaNavKey.Me))
         assertEquals(null, homeTabFor(DuaNavKey.Profile))
-        // Memory is a real destination but NOT a dock tab any more.
-        assertEquals(null, homeTabFor(DuaNavKey.Memory))
+        // The Space dock tab stays selected across its Artifact and Memory destinations.
+        assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Memory))
         assertEquals(null, homeTabFor(DuaNavKey.Settings))
         assertEquals(4, HomeTab.entries.size)
     }
@@ -2091,6 +2092,7 @@ class DuaGenAINavHostTest {
             DuaNavKey.Memory,
             currentKey(),
         )
+        assertTabSelected(HomeTab.Space.label)
         // The screen itself, not just the route: its title and its real list.
         assertVisible(MEMORY_HEADING)
         assertVisible(MEMORY_FIRST_ITEM)

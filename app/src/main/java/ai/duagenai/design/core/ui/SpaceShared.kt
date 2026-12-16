@@ -204,15 +204,15 @@ internal fun SpaceShell(
 /**
  * The Artifact | Memory segmented control.
  *
- * A 40dp `searchFill` track (1dp `segmentEdge` in dark) holding two equal cells;
- * the active cell is a 32dp `segmentOn` pill with a bold label. Each cell is the
+ * A 48dp CircleShape `segmentTrack` holding two equal cells; the active cell is
+ * a 32dp `segmentOn` surface pill with a bold label. Each cell is the
  * full 48dp tall so it is a legal touch target, and publishes `Role.RadioButton`
  * + `selected` so TalkBack announces the pair as a single-choice group.
  *
  * NOT `Role.Tab`: the app's bottom dock is the only tab list, and
  * `tabScreensShareTheDockAndNeverStack` counts `Role.Tab` nodes on screen to
- * prove the dock has exactly five. A second tab-role pair here would make that
- * count seven and read as a second dock.
+ * prove the dock has exactly four. A second tab-role pair here would make that
+ * count six and read as a second dock.
  */
 @Composable
 private fun ArtifactPaneToggle(

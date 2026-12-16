@@ -620,7 +620,6 @@ object DuaGenAITheme {
         primary = p.accent,
         onPrimary = p.accentContrast,
         primaryContainer = p.accentSoft,
-        // Roles below follow the Dua Warm light scheme (6 Dec 2026).
         onPrimaryContainer = p.textPrimary,
         secondary = DuagenAISecondary,
         onSecondary = DuagenAISecondaryOn,
@@ -636,10 +635,8 @@ object DuaGenAITheme {
         onSurface = p.textPrimary,
         surfaceVariant = p.surfaceRecessed,
         onSurfaceVariant = p.textSecondary,
-        // Dua Warm `outline` is the 1px hairline (#E3EAE6); `outline-variant` the
-        // stronger divider (#CBD4CE).
-        outline = p.listCardEdge,
-        outlineVariant = p.borderStrong ?: p.border,
+        outline = p.borderStrong ?: p.border,
+        outlineVariant = p.border,
         error = p.danger,
         onError = DuagenAIErrorOn,
         errorContainer = p.dangerSoft,
@@ -649,12 +646,11 @@ object DuaGenAITheme {
         // M3 surface roles (dialogs, menus, sheets, nav bars read these).
         // Unset, they fall back to M3's baseline purple-grey tones. Mapped
         // lightest -> darkest from existing palette tokens; no new colors.
-        // Low / container / high are the Dua Warm values #EEF2EF / #F2F4F3 / #EAEFEB.
         surfaceContainerLowest = p.bgSurface,
-        surfaceContainerLow = DuagenAICanvas,
-        surfaceContainer = p.surfaceRecessed,
-        surfaceContainerHigh = p.searchFill,
-        surfaceContainerHighest = p.bgCanvas,
+        surfaceContainerLow = DuagenAISurfaceLow,
+        surfaceContainer = DuagenAILayerBase,
+        surfaceContainerHigh = DuagenAILayerBase,
+        surfaceContainerHighest = DuagenAIHeroCard,
         surfaceDim = p.bgCanvas,
         surfaceBright = p.bgSurface,
         surfaceTint = p.accent,
@@ -663,14 +659,10 @@ object DuaGenAITheme {
 
     /** The dark [TeamilyPalette] mapped onto M3's roles. */
     internal fun darkScheme(p: TeamilyPalette) = darkColorScheme(
-        // Freeze primary #087C45. onPrimary is textPrimary (#F7F9F7), not
-        // accentContrast (#17201B), which fails contrast on this fill.
         primary = p.accent,
-        onPrimary = p.textPrimary,
-        // Roles below follow the Dua Warm dark scheme (6 Dec 2026).
-        // primary-container is #253D30, the same fill as the Dua AI hero card.
-        primaryContainer = p.cardHeroColor,
-        onPrimaryContainer = p.textPrimary,
+        onPrimary = p.accentContrast,
+        primaryContainer = p.accentSoft,
+        onPrimaryContainer = p.accentText,
         secondary = DuagenAISecondaryDark,
         onSecondary = DuagenAIInk,
         secondaryContainer = p.listCard,
@@ -683,27 +675,24 @@ object DuaGenAITheme {
         onBackground = p.textPrimary,
         surface = p.bgSurface,
         onSurface = p.textPrimary,
-        surfaceVariant = p.bottomnavBg,
+        surfaceVariant = p.bgElevated,
         onSurfaceVariant = p.textSecondary,
-        // Dua Warm dark `outline` #323B36 (hairline) and `outline-variant` #545A56.
-        outline = DuagenAISurfaceDarkHighest,
-        outlineVariant = p.navSelected,
+        outline = p.borderStrong ?: p.border,
+        outlineVariant = p.border,
         error = DuagenAIErrorDark,
         onError = DuagenAIErrorDarkOn,
         errorContainer = DuagenAIErrorDarkSoft,
         onErrorContainer = DuagenAIErrorDarkInk,
         inverseSurface = p.textPrimary,
         inverseOnSurface = p.bgCanvas,
-        // M3 surface roles, darkest -> lightest from existing palette tokens.
-        // Primary / text-button colors are intentionally unchanged.
-        surfaceContainerLowest = p.surfaceRecessed,
-        surfaceContainerLow = p.bgCanvas,
-        surfaceContainer = p.bgSurface,
-        // Dua Warm dark surface-container-high #282E2C.
-        surfaceContainerHigh = p.listCard,
-        surfaceContainerHighest = p.chromeFill,
-        surfaceDim = p.surfaceRecessed,
-        surfaceBright = p.chromeFill,
+        // M3 surface roles, darkest -> lightest from the warm-charcoal tokens.
+        surfaceContainerLowest = p.bgCanvas,
+        surfaceContainerLow = p.bgSurface,
+        surfaceContainer = p.bgElevated,
+        surfaceContainerHigh = p.bgElevated,
+        surfaceContainerHighest = DuagenAISurfaceDarkHighest,
+        surfaceDim = p.bgCanvas,
+        surfaceBright = DuagenAISurfaceDarkHighest,
         surfaceTint = p.accent,
         scrim = Color.Black,
     )

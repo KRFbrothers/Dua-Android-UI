@@ -101,11 +101,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.semantics.selected
 
 // ===========================================================================
-//  Shared controls (the Dua Warm component library):
+//  Shared controls (the Aibo Paper-Minimalist design system):
 //  search pill (`input-field-icon`), switch and switch row (`toggle-*`), and
 //  the segmented control (`tabs-segmented`). Screens use these instead of
 //  drawing their own copy. Colours come from MaterialTheme roles only, which
-//  carry the Dua Warm values in both themes.
+//  carry the semantic palette values in both themes.
 // ===========================================================================
 
 /**
@@ -193,8 +193,8 @@ fun DuaSearchField(
 }
 
 /**
- * The Dua Warm switch: a 48 x 28dp pill track, 24dp thumb. On is `primary`
- * with a `surface` thumb; off is `outlineVariant` with a `surface` thumb.
+ * Shared 48 x 28dp switch track with a 24dp thumb. On uses the theme's primary
+ * color with a `surface` thumb; off uses `outlineVariant` with a `surface` thumb.
  *
  * With [onCheckedChange] it is its own toggle (role Switch, [contentDescription]
  * as its label, 48dp target). With null it only draws, for a row that owns the
@@ -323,9 +323,8 @@ data class DuaSegment(
 )
 
 /**
- * The segmented control (`tabs-segmented`): a 40dp pill track on
- * `secondaryContainer` with a 1dp `outline`, and the selected cell a raised
- * `surface` pill. Text segments share the width; icon segments are 32dp
+ * The segmented control (`tabs-segmented`): a CircleShape neutral track
+ * with the selected cell on a crisp `surface` pill. Text segments share the width; icon segments are 32dp
  * circles. The control is 48dp tall so every cell keeps a 48dp target.
  *
  * Each cell is selectable with [role] and its segment's description, so a
@@ -342,9 +341,8 @@ fun DuaSegmentedControl(
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
-    // Dua Warm `dw-seg`: a `surface-muted` track, the selected cell on `surface-card`.
     val palette = teamilyPalette()
-    val track = palette.navTabFill
+    val track = palette.segmentTrack
     val iconOnly = segments.all { it.icon != null }
     Box(
         modifier = modifier.height(sizes.touchTarget),
@@ -353,8 +351,8 @@ fun DuaSegmentedControl(
         Row(
             modifier = Modifier
                 .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
-                .height(sizes.pillButton)
-                .clip(TeamilyShapes.capsule)
+                .height(sizes.touchTarget)
+                .clip(CircleShape)
                 .background(track)
                 .padding(horizontal = spacing.xs)
                 .selectableGroup(),
@@ -397,7 +395,7 @@ fun DuaSegmentedControl(
                                 .fillMaxWidth()
                                 .height(sizes.segmentPill)
                                 .activePill(active)
-                                .clip(TeamilyShapes.capsule)
+                                .clip(CircleShape)
                                 .background(if (active) palette.bgSurface else track)
                                 .padding(horizontal = spacing.smd),
                             contentAlignment = Alignment.Center,
@@ -421,18 +419,17 @@ fun DuaSegmentedControl(
 
 /** `shadow-sm` under the selected cell only. */
 private fun Modifier.activePill(active: Boolean): Modifier =
-    if (active) shadow(1.dp, TeamilyShapes.capsule) else this
+    if (active) shadow(1.dp, CircleShape) else this
 
-/** The three Dua Warm button styles ("Create", "Chat", "Invite" in the component library). */
+/** The shared primary, tonal, outline, and destructive button styles. */
 enum class DuaButtonVariant { Primary, Tonal, Outline, Destructive }
 
 /**
- * The one text button: a capsule in the Dua Warm component library's styles.
- * [DuaButtonVariant.Primary] is the filled green call to action,
- * [DuaButtonVariant.Tonal] the pale green chip-like action, and
- * [DuaButtonVariant.Outline] the white button with green text, and
- * [DuaButtonVariant.Destructive] the `status-error` fill with `on-error` text for
- * the action of a dialog that deletes something. Disabled
+ * The shared text button styles. [DuaButtonVariant.Primary] uses Brand Clay with
+ * Brand Ink content and 10dp corners; tonal and outline variants remain pills.
+ * [DuaButtonVariant.Tonal] is a tonal action, [DuaButtonVariant.Outline] is a
+ * surface button with brand text, and [DuaButtonVariant.Destructive] uses the
+ * `status-error` fill with `on-error` text for a destructive dialog action. Disabled
  * colours stay the Material defaults. The touch target is at least 48dp
  * because Material's [Button] enforces it.
  */
@@ -456,7 +453,7 @@ fun DuaButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        shape = TeamilyShapes.capsule,
+        shape = if (variant == DuaButtonVariant.Primary) TeamilyShapes.button else TeamilyShapes.capsule,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
         border = if (variant == DuaButtonVariant.Primary || variant == DuaButtonVariant.Destructive) null else BorderStroke(sizes.strokeThin, scheme.outline),
         contentPadding = when (variant) {
@@ -470,10 +467,8 @@ fun DuaButton(
 }
 
 /**
- * The one chip, in the Dua Warm component library's two looks: a selected chip
- * is a pale green capsule ("My Automations"); an unselected chip or a plain
- * tag is a grey capsule with a 1dp outline ("engineering-ai"). An [icon] is
- * drawn 16dp in the brand green before the label ("Web Page").
+ * Shared chip styles use the semantic palette for selected and unselected
+ * states. An optional [icon] is drawn before the label.
  *
  * With [onClick] null it is a static tag. With [onClick] it is selectable with
  * [role] (a filter is a [Role.Checkbox], a tab row a [Role.Tab]), or a plain
@@ -594,7 +589,7 @@ private fun decodeAvatarPicture(value: String?): ImageBitmap? = runCatching {
 }.getOrNull()
 
 /**
- * The one list card container from the Dua Warm component library: a
+ * The shared list card container: a
  * 20dp-rounded surface with a 1dp outline ("My Profile"). It draws only the
  * container; the row or column inside is the caller's. With [onClick] the
  * whole card is one button.
@@ -628,7 +623,7 @@ fun DuaCard(
 }
 
 /**
- * The one text box (Dua Warm `TextField`): a `canvas-bg` fill, a hairline outline that becomes a 2dp brand ring on
+ * The shared text box: a canvas fill, a hairline outline that becomes a 2dp brand ring on
  * focus, a brand cursor, `radius-code` corners, and a 2dp error outline with its message in [supportingText].
  * Every screen uses this instead of a raw `OutlinedTextField`; the colours are not parameters.
  */
@@ -686,10 +681,9 @@ fun DuaTextField(
 }
 
 /**
- * The one round icon button from the Dua Warm component library: a 44dp circle,
- * green with a white glyph when [primary] ("Add"), otherwise the grey
- * secondary-container circle with a 1dp outline ("Filter"). [selected] paints
- * the pale green fill and publishes `selected` so the state is announced.
+ * A 44dp round icon button: Brand Clay with Brand Ink when [primary] ("Add"),
+ * otherwise the neutral secondary-container circle with a 1dp outline
+ * ("Filter"). [selected] paints the brand-soft fill and publishes `selected`.
  * [content] draws the glyph in [LocalContentColor]. The circle stays 44dp and
  * the touch box is 48dp via [minTouchTarget].
  */
@@ -732,7 +726,7 @@ fun DuaIconButton(
 }
 
 /**
- * A circular avatar with an optional green mini-badge at its bottom-end.
+ * A circular avatar with an optional status mini-badge at its bottom-end.
  * The badge is ringed in [ring] (the surface behind it) so it reads as a badge.
  */
 @Composable
@@ -769,9 +763,8 @@ fun DuaBadgedAvatar(
 }
 
 /**
- * Dua Warm `EmptyState`: what a screen shows before there is anything in it. Centred and quiet: an
- * optional 56dp `surface-muted` tile holding an [icon], a `titleMedium` [title], a `bodyMedium`
- * `text-secondary` [body] and, when [actionLabel] is given, exactly one tonal button. The one empty
+ * Shared empty state for a screen with no content. It uses a tonal icon tile, a
+ * title, body text and, when [actionLabel] is given, one tonal button. The one empty
  * state for every list screen; never show it while the list is still loading.
  */
 @Composable
@@ -835,8 +828,8 @@ fun DuaEmptyIcon(imageVector: ImageVector) {
 }
 
 /**
- * Dua Warm `Dialog`: a 28dp `surface-card` panel for one question that needs an answer, with a
- * `titleLarge` [title] and `bodyMedium` `text-secondary` [text]. The one dialog for the whole app, so
+ * Shared dialog: a 28dp surface panel for one question that needs an answer,
+ * with a `titleLarge` [title] and `bodyMedium` supporting [text]. One dialog for the whole app, so
  * every confirm, rename and sign-in box looks the same.
  */
 @Composable
@@ -869,8 +862,8 @@ fun DuaAlertDialog(
 }
 
 /**
- * Dua Warm `Sheet`: a modal bottom sheet on `surface-card`, 28dp on the top corners, a hairline edge and
- * a `surface-muted` grabber. [containerColor] is only for the settings sheet, which sits on `canvas-bg`.
+ * Shared modal bottom sheet with 28dp top corners, a hairline edge and a tonal
+ * grabber. [containerColor] is only for the settings sheet, which sits on canvas.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -897,7 +890,7 @@ fun DuaSheet(
 }
 
 /**
- * Dua Warm `hairline-border` rule: 1dp in the same `hairline` colour as every card and pill edge. The one
+ * Shared 1dp hairline rule for card edges, pills, list rows, sheet sections and chat rules. The one
  * divider for list rows, sheet sections and chat rules, so no screen picks its own colour or thickness.
  */
 @Composable
@@ -911,7 +904,7 @@ fun DuaDivider(modifier: Modifier = Modifier) {
 
 /**
  * The user's own face at 32dp: the photo or chosen look when there is one,
- * otherwise the name's first letter in a pale-green circle (Dua Warm).
+ * otherwise the name's first letter in a tonal circle.
  * Shared by the Dua home top bar and the Sidebar footer.
  */
 @Composable

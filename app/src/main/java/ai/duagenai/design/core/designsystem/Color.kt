@@ -6,13 +6,12 @@ import androidx.compose.ui.graphics.Color
 // ===========================================================================
 //  DuagenAI — Color.kt (Option A: Aibo Paper-Minimalist + Brand Clay)
 //  ---------------------------------------------------------------------------
-//  YAHI EK FILE me hex literals hain. Kisi bhi composable me Color(0xFF...) mat
-//  likho — hamesha MaterialTheme.colorScheme.<role> use karo, taaki light/dark
-//  apne aap switch ho.
+//  Hex literals stay in core design-system tokens. Composables use
+//  MaterialTheme.colorScheme.<role> so light and dark switch together.
 //
 //  Source: Aibo Design System (tokens.css + contrast-report.json 54/54 AA).
-//  NOTE: Update the frozen green assertion in `DuaGenAINavHostTest` in the
-//  same PR so CI `pr-checks.yml` stays green.
+//  Palette assertions live in `HeroCardTintTest` and
+//  `DuaGenAINavHostTest`; keep them synchronized with these tokens.
 // ===========================================================================
 
 // ---------------------------------------------------------------------------
