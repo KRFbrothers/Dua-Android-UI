@@ -102,6 +102,9 @@ fun ChatRoute(
         taskFailed = stringResource(R.string.tasks_action_failed),
         voiceNoteBusy = stringResource(R.string.voice_note_busy),
         signInRequired = stringResource(R.string.chat_sign_in_required),
+        teamStepDone = stringResource(R.string.chat_team_step_done),
+        teamStepFailed = stringResource(R.string.chat_team_step_failed),
+        teamStepSkipped = stringResource(R.string.chat_team_step_skipped),
     )
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as? DuaGenAIApplication }

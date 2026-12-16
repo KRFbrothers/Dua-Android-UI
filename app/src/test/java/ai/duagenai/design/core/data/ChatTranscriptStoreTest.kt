@@ -1537,6 +1537,77 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
+    fun `team plan creates active steps and truncates task labels`() {
+        val progress = mutableListOf<ChatProgressEvent>()
+        val parser = ChatStreamParser(onProgress = { progress += it })
+        val task = "x".repeat(121)
+        parser.accept(
+            """data: {"type":"team_plan","route":"team","plan":[{"agentId":"agent-a","agentName":"Researcher","task":"$task"},{"agentName":"Broken","task":"ignored"}]}""",
+        )
+
+        assertEquals(
+            listOf(ChatProgressEvent("team:agent-a", "Researcher: ${task.take(120)}", "active")),
+            progress,
+        )
+    }
+
+    @Test
+    fun `team step emits a terminal update for its planned step`() {
+        val progress = mutableListOf<ChatProgressEvent>()
+        val parser = ChatStreamParser(onProgress = { progress += it })
+        parser.accept(
+            """data: {"type":"team_plan","route":"single","plan":[{"agentId":"agent-a","agentName":"Researcher","task":"Compare launch windows"},{"agentId":"agent-b","agentName":"Writer","task":"Draft a summary"},{"agentId":"agent-c","agentName":"Reviewer","task":"Check the summary"}]}""",
+        )
+        parser.accept(
+            """data: {"type":"team_step","agentId":"agent-a","agentName":"Researcher","status":"done"}""",
+        )
+        parser.accept(
+            """data: {"type":"team_step","agentId":"agent-b","agentName":"Writer","status":"failed"}""",
+        )
+        parser.accept(
+            """data: {"type":"team_step","agentId":"agent-c","agentName":"Reviewer","status":"skipped"}""",
+        )
+
+        assertEquals(listOf("team:agent-a", "team:agent-b", "team:agent-c"), progress.take(3).map { it.step })
+        assertEquals(listOf("active", "active", "active"), progress.take(3).map { it.state })
+        assertEquals(listOf("team:agent-a", "team:agent-b", "team:agent-c"), progress.drop(3).map { it.step })
+        assertEquals(listOf("done", "failed", "skipped"), progress.drop(3).map { it.state })
+        assertEquals("Researcher: Compare launch windows", progress[3].label)
+    }
+
+    @Test
+    fun `broken team payloads are ignored`() {
+        val progress = mutableListOf<ChatProgressEvent>()
+        val parser = ChatStreamParser(onProgress = { progress += it })
+        parser.accept("""data: {"type":"team_plan","route":"unknown","plan":[{"agentId":"agent-a","agentName":"Researcher","task":"ignored"}]}""")
+        parser.accept("""data: {"type":"team_plan","route":"team","plan":[{"agentId":"agent-a","agentName":" ","task":"ignored"}]}""")
+        parser.accept("""data: {"type":"team_step","agentId":"unknown","agentName":"Researcher","status":"failed"}""")
+        parser.accept("""data: {"type":"team_step","agentId":"agent-a","agentName":"Researcher","status":"unknown"}""")
+
+        assertTrue(progress.isEmpty())
+    }
+
+    @Test
+    fun `ordinary stream events keep their existing callbacks`() {
+        val answer = StringBuilder()
+        val completed = mutableListOf<Pair<String?, String?>>()
+        val progress = mutableListOf<ChatProgressEvent>()
+        val parser = ChatStreamParser(
+            onText = { _, _, delta -> answer.append(delta) },
+            onAgentDone = { agentId, agentName -> completed += agentId to agentName },
+            onProgress = { progress += it },
+        )
+        parser.accept("""data: {"type":"progress","step":"plan","label":"Planning…","state":"active"}""")
+        parser.accept("""data: {"type":"text","delta":"Answer","agentId":"agent-a","agentName":"Researcher"}""")
+        parser.accept("""data: {"type":"agent_done","agentId":"agent-a","agentName":"Researcher"}""")
+        parser.accept("""data: {"type":"done","agentId":"agent-a","agentName":"Researcher"}""")
+
+        assertEquals("Answer", answer.toString())
+        assertEquals(listOf("agent-a" to "Researcher", "agent-a" to "Researcher"), completed)
+        assertEquals(listOf(ChatProgressEvent("plan", "Planning…", "active")), progress)
+    }
+
+    @Test
     fun `the stream parser hands thinking events to onThinking and keeps them out of the answer`() {
         val thoughts = mutableListOf<Triple<String?, String?, String>>()
         val answer = StringBuilder()
