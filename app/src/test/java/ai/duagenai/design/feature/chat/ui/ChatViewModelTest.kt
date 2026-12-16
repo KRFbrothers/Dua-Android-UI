@@ -828,7 +828,11 @@ class ChatViewModelTest {
     @Test
     fun `an at mention turn and a normal thread never send contextActions`() = runTest(dispatcher) {
         val source = ModeRecordingSource()
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        val vm = viewModel(
+            source = source,
+            chatId = AGENT_CHAT_ID,
+            mentionAgents = listOf(AgentItem(id = "writer", name = "Writer")),
+        )
         vm.addContextChip("Memory")
         vm.send("@Writer yaad rakhna", emptySet())
         advanceUntilIdle()
