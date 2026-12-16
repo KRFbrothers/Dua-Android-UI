@@ -77,9 +77,9 @@ jobs:
           languages: java-kotlin
           build-mode: manual
 
-      - name: Compile Android app and unit test classes
+      - name: Compile Android app classes
         timeout-minutes: 15
-        run: ./gradlew :app:testDebugUnitTestClasses --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
+        run: ./gradlew :app:compileDebugKotlin :app:compileDebugJavaWithJavac --rerun --no-build-cache --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
