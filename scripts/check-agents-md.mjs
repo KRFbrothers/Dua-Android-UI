@@ -456,11 +456,9 @@ claim("1", "no gradle/libs.versions.toml", () => absent("gradle/libs.versions.to
 claim("1", "no app/schemas/", () => absent("app/schemas"));
 claim("1", "no supabase/", () => absent("supabase"));
 claim("1", "no webpages/", () => absent("webpages"));
-claim("1", "no Dependabot config", () => {
-  const a = exists(".github/dependabot.yml");
-  const b = exists(".github/dependabot.yaml");
-  return { ok: !a && !b, expected: "no .github/dependabot.yml or .yaml", actual: a || b ? "present" : "absent" };
-});
+claim("1", "Dependabot config exists in .github/dependabot.yml", () =>
+  present(".github/dependabot.yml"),
+);
 
 claim("1", "no Room, no KSP, no KAPT, no MigrationTest", () => {
   const hits = grepLineCount(

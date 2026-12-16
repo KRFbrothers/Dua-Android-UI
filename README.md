@@ -64,6 +64,7 @@ When neither is present, `assembleRelease` and `bundleRelease` fail on the `chec
 |---|---|---|
 | `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `:app:lintDebug` and `:app:minifyReleaseWithR8`, `contents: read` |
 | `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | `node scripts/check-agents-md.mjs`, checks the claims in `AGENTS.md` |
+| `.github/workflows/codeql.yml` | `pull_request` to `main`, `push` to `main`, weekly | CodeQL security scanning for `actions` and `java-kotlin` |
 | `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the debug APK and publishes a GitHub Release tagged `debug-apk-<run_number>` |
 
 A pull request is tested before merge, and the APK build and the release happen only after a push to `main`. `main` has no branch protection (not available for a private repo on the free plan), so `debug-apk-release.yml` starts with a release guard: it publishes only when the commit is the merge of a pull request. A direct push to `main` fails the workflow and publishes no release.
