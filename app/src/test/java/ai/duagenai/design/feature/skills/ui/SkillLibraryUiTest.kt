@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 import ai.duagenai.design.core.ui.QuickSkillsSheet
 
 /**
- * The Skill Library UI: Quick Skills sheet, the four tabs, the friend's-agent
+ * The Skill Library UI: Quick Skills sheet, the four tabs, the read-only agent's
  * view-only guard and the Details preview, against an in-memory catalog.
  */
 @RunWith(AndroidJUnit4::class)
@@ -90,14 +90,14 @@ class SkillLibraryUiTest {
     }
 
     @Test
-    fun `friend's agent shows the view-only banner and disables every write`() {
+    fun `read-only agent shows the view-only banner and disables every write`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SkillLibraryScreen(repository = repository(), onBack = {}, isReadOnly = true)
             }
         }
         compose.onNodeWithTag("skill_library_read_only_banner").assertIsDisplayed()
-        compose.onNodeWithText("This is a friend's agent. Skills are view-only.").assertExists()
+        compose.onNodeWithText("This agent is view-only. Its skills can't be changed here.").assertExists()
 
         waitForTag("skill_card_pdf-summarizer")
         compose.onNodeWithContentDescription("Add pdf-summarizer").assertIsNotEnabled()

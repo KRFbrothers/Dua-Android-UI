@@ -234,7 +234,7 @@ sealed interface MemoryUiState {
         val retryable: Boolean = true,
         /**
          * True when the server answered 403 because Space is the Dua AI owner's
-         * only (a friend's account, `ai_access` false). Signing in again cannot
+         * only (a non-owner account, `ai_access` false). Signing in again cannot
          * help, so the screen shows the owner-only empty state, not "Sign in".
          */
         val ownerOnly: Boolean = false,

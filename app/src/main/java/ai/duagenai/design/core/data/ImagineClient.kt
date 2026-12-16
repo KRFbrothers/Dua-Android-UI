@@ -21,7 +21,7 @@ import ai.duagenai.design.core.network.JsonHttpClient
  *  "Imagine and voice", `POST /api/imagine/image`. The server stores each image
  *  in the private files bucket, returns a short-lived signed `url`, and saves
  *  the image as an `image` artifact on its own, so the app never saves it twice.
- *  Imagine is owner-only today: a friend gets a 403 and sees that message.
+ *  Imagine is owner-only today: a non-owner gets a 403 and sees that message.
  * ==========================================================================*/
 
 /** What the Imagine Studio screen needs from the server. */
