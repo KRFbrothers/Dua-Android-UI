@@ -613,6 +613,66 @@ object TeamilyMarks {
 }
 
 /**
+ * Colours of the Dua wave-fold orb and its Smart Pill (ported from the Dua-Duet
+ * prototype). The orb is a lit glass sphere, so it needs more Clay steps than
+ * [TeamilyPalette] carries; they live here so `core/ui` never inlines a hex.
+ *
+ * [pillEdge] is the expanded pill's 1dp border: 3.02:1 on the light canvas
+ * (#9A8F7F) and 3.34:1 on the dark one (#696964), the WCAG 1.4.11 UI floor.
+ */
+data class DuaOrbPalette(
+    val deepCore: Color,
+    val primaryGlass: Color,
+    val luminousHighlight: Color,
+    val caustic: Color,
+    val dotFront: Color,
+    val dotBack: Color,
+    val approvalAccent: Color,
+    val ringColor: Color,
+    val pillSepRing: Color,
+    val badgeBorder: Color,
+    val pillEdge: Color,
+    val ambientBaseAlpha: Float,
+)
+
+val DuaOrbLightPalette = DuaOrbPalette(
+    deepCore = Color(0xFFB84E2C),
+    primaryGlass = DuagenAIGreen,
+    luminousHighlight = Color(0xFFF3A27B),
+    caustic = DuagenAICanvas,
+    dotFront = Color(0xFFFFFCF7),
+    dotBack = Color(0xFFFFCEAE),
+    approvalAccent = Color(0xFFA8472A),
+    ringColor = Color(0xFFA8472A),
+    pillSepRing = DuagenAICanvas,
+    badgeBorder = DuagenAICanvas,
+    pillEdge = DuagenAILineStrong,
+    ambientBaseAlpha = 0.18f,
+)
+
+val DuaOrbDarkPalette = DuaOrbPalette(
+    deepCore = Color(0xFF9A4224),
+    primaryGlass = Color(0xFFE57E48),
+    luminousHighlight = DuagenAIGreenDark,
+    caustic = DuagenAICanvas,
+    dotFront = Color(0xFFFFFCF7),
+    dotBack = Color(0xFFFFCEAE),
+    approvalAccent = DuagenAIGreenDark,
+    ringColor = DuagenAIGreenDark,
+    pillSepRing = DuagenAIActionBlack,
+    badgeBorder = DuagenAIActionBlack,
+    pillEdge = Color(0xFF696964),
+    ambientBaseAlpha = 0.30f,
+)
+
+/** The orb palette for the theme in effect, chosen the same way as [teamilyPalette]. */
+@Composable
+@ReadOnlyComposable
+fun duaOrbPalette(): DuaOrbPalette =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DuaOrbDarkPalette
+    else DuaOrbLightPalette
+
+/**
  * Max width for home, list, settings, and sheet bodies on large screens.
  * Phone widths (390dp) sit below this, so compact appearance is unchanged.
  */

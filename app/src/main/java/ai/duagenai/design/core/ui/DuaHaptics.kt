@@ -25,6 +25,8 @@ class DuaHaptics(private val haptic: HapticFeedback) {
     fun segmentTick() = haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
 
     fun virtualKey() = haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+
+    fun longPress() = haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 }
 
 @Composable

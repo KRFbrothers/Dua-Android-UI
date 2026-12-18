@@ -145,6 +145,48 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `Dua home Smart Pill orb opens Dua AI on tap and Voice Live on hold`() {
+        var chat = 0
+        var voice = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    onOpenDuaAiChat = { chat++ },
+                    onOpenVoiceLive = { voice++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        val orb = compose.onNodeWithTag("home_smart_pill_orb").assertIsDisplayed()
+        orb.performClick()
+        compose.waitForIdle()
+        assertEquals(1, chat)
+        assertEquals(0, voice)
+
+        orb.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(1, chat)
+        assertEquals(1, voice)
+    }
+
+    @Test
+    fun `Chats home has no Smart Pill orb`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Agent)
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("home_smart_pill_orb").assertDoesNotExist()
+    }
+
+    @Test
     fun `tapping empty state new chat button triggers onNewChat`() {
         var newChatTriggered = false
         compose.setContent {
