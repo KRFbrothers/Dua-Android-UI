@@ -117,7 +117,7 @@ fun DuaSmartPillFab(
         isCollapsed -> Color.Transparent
         state == DuaSmartOrbState.APPROVAL -> palette.accent
         state == DuaSmartOrbState.VOICE -> palette.actionBlack
-        else -> palette.bgSurface
+        else -> palette.bgGlass
     }
     val targetBorderColor = when {
         isCollapsed -> Color.Transparent
@@ -161,6 +161,7 @@ fun DuaSmartPillFab(
         shape = CircleShape,
         color = containerColor,
         border = if (isCollapsed) null else BorderStroke(sizes.strokeThin, borderColor),
+        shadowElevation = if (isCollapsed) 0.dp else sizes.chromeShadow,
         modifier = modifier
             .defaultMinSize(minWidth = sizes.touchTarget, minHeight = sizes.touchTarget)
             .graphicsLayer {
