@@ -28,6 +28,8 @@ import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
+import ai.duagenai.design.core.ui.DuaSmartOrbState
+import ai.duagenai.design.core.ui.DuaSmartPillFab
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaBadgedAvatar
 import ai.duagenai.design.core.ui.DuaButton
@@ -299,7 +301,7 @@ fun HomeScreen(
     onSendDuaMessage: (String) -> Unit = {},
     @Suppress("UNUSED_PARAMETER")
     onOpenCreate: (String) -> Unit = {},
-    @Suppress("UNUSED_PARAMETER")
+    /** Holding the Smart Pill orb on Dua home opens Voice Live. */
     onOpenVoiceLive: () -> Unit = {},
     /** Dua home's Jump back in tiles and Morning brief rows: each opens its screen. */
     onOpenTasks: () -> Unit = {},
@@ -440,6 +442,22 @@ fun HomeScreen(
                         today = today,
                         openTasks = openTasks,
                         modifier = Modifier.fillMaxSize(),
+                    )
+                    // Smart Pill (Dua tab only): the collapsed orb floats bottom-end
+                    // just above the dock. Tap opens Dua AI, hold opens Voice Live.
+                    DuaSmartPillFab(
+                        state = DuaSmartOrbState.IDLE,
+                        isCollapsed = true,
+                        onTap = onOpenDuaAiChat,
+                        onLongPressVoice = onOpenVoiceLive,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(
+                                end = spacing.homeGutter,
+                                bottom = LocalDuaGenAISizes.current.dockContentPadding,
+                            )
+                            .testTag("home_smart_pill_orb"),
                     )
                     HomeBottomNav(
                         selected = HomeTab.Dua,
@@ -688,7 +706,8 @@ private fun DuaHomeFeed(
                 start = spacing.homeGutter,
                 end = spacing.homeGutter,
                 top = spacing.xxl,
-                bottom = spacing.s112,
+                // Clears the dock and the Smart Pill orb that floats above it.
+                bottom = spacing.s112 + LocalDuaGenAISizes.current.orbFab,
             ),
         verticalArrangement = Arrangement.spacedBy(spacing.s20),
     ) {

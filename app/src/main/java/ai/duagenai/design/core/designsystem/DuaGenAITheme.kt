@@ -240,6 +240,10 @@ data class DuaGenAISizes(
     val listCardMin: Dp = 64.dp,
     /** 72dp — one dock tab. */
     val dockTab: Dp = 72.dp,
+    /** 66dp — the Smart Pill's collapsed orb (Dua home, above the dock). */
+    val orbFab: Dp = 66.dp,
+    /** 38dp — the orb inside the expanded Smart Pill, next to its label. */
+    val orbPill: Dp = 38.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
