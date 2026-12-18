@@ -620,24 +620,24 @@ object DuaGenAITheme {
         primary = p.accent,
         onPrimary = p.accentContrast,
         primaryContainer = p.accentSoft,
-        // Roles below follow the Dua Warm light scheme (6 Dec 2026).
+        // Roles below follow the `@dua` light scheme (18 Dec 2026).
         onPrimaryContainer = p.textPrimary,
         secondary = DuagenAISecondary,
         onSecondary = DuagenAISecondaryOn,
         secondaryContainer = p.searchFill,
         onSecondaryContainer = p.textPrimary,
-        tertiary = DuagenAITeal,
-        onTertiary = DuagenAITealOn,
-        tertiaryContainer = DuagenAITealSoft,
-        onTertiaryContainer = DuagenAITealInk,
+        tertiary = DuagenAIAmber,
+        onTertiary = DuagenAIAmberOn,
+        tertiaryContainer = DuagenAIAmberSoft,
+        onTertiaryContainer = DuagenAIAmberInk,
         background = p.bgCanvas,
         onBackground = p.textPrimary,
         surface = p.bgSurface,
         onSurface = p.textPrimary,
         surfaceVariant = p.surfaceRecessed,
         onSurfaceVariant = p.textSecondary,
-        // Dua Warm `outline` is the 1px hairline (#E3EAE6); `outline-variant` the
-        // stronger divider (#CBD4CE).
+        // `outline` is the 1px hairline (#E3DACC); `outline-variant` the
+        // stronger divider (#D6CDBE).
         outline = p.listCardEdge,
         outlineVariant = p.borderStrong ?: p.border,
         error = p.danger,
@@ -649,7 +649,7 @@ object DuaGenAITheme {
         // M3 surface roles (dialogs, menus, sheets, nav bars read these).
         // Unset, they fall back to M3's baseline purple-grey tones. Mapped
         // lightest -> darkest from existing palette tokens; no new colors.
-        // Low / container / high are the Dua Warm values #EEF2EF / #F2F4F3 / #EAEFEB.
+        // Low / container / high are #ECEAE7 / #F3F1EC / #ECEAE7.
         surfaceContainerLowest = p.bgSurface,
         surfaceContainerLow = DuagenAICanvas,
         surfaceContainer = p.surfaceRecessed,
@@ -663,29 +663,29 @@ object DuaGenAITheme {
 
     /** The dark [TeamilyPalette] mapped onto M3's roles. */
     internal fun darkScheme(p: TeamilyPalette) = darkColorScheme(
-        // Freeze primary #087C45. onPrimary is textPrimary (#F7F9F7), not
-        // accentContrast (#17201B), which fails contrast on this fill.
+        // Dark primary is Clay #D97757. onPrimary is the ink accentContrast
+        // (#141413, 5.9:1); paper text on Clay would be only 2.96:1.
         primary = p.accent,
-        onPrimary = p.textPrimary,
-        // Roles below follow the Dua Warm dark scheme (6 Dec 2026).
-        // primary-container is #253D30, the same fill as the Dua AI hero card.
+        onPrimary = p.accentContrast,
+        // Roles below follow the `@dua` dark scheme (18 Dec 2026).
+        // primary-container is #362219, the same fill as the Dua AI hero card.
         primaryContainer = p.cardHeroColor,
         onPrimaryContainer = p.textPrimary,
         secondary = DuagenAISecondaryDark,
         onSecondary = DuagenAIInk,
         secondaryContainer = p.listCard,
         onSecondaryContainer = p.textPrimary,
-        tertiary = DuagenAITealDark,
-        onTertiary = DuagenAITealDarkOn,
-        tertiaryContainer = DuagenAITealDarkSoft,
-        onTertiaryContainer = DuagenAITealDarkInk,
+        tertiary = DuagenAIAmberDark,
+        onTertiary = DuagenAIAmberDarkOn,
+        tertiaryContainer = DuagenAIAmberDarkSoft,
+        onTertiaryContainer = DuagenAIAmberDarkInk,
         background = p.bgCanvas,
         onBackground = p.textPrimary,
         surface = p.bgSurface,
         onSurface = p.textPrimary,
         surfaceVariant = p.bottomnavBg,
         onSurfaceVariant = p.textSecondary,
-        // Dua Warm dark `outline` #323B36 (hairline) and `outline-variant` #545A56.
+        // Dark `outline` #3A3A37 (hairline) and `outline-variant` #45443F.
         outline = DuagenAISurfaceDarkHighest,
         outlineVariant = p.navSelected,
         error = DuagenAIErrorDark,
@@ -699,7 +699,7 @@ object DuaGenAITheme {
         surfaceContainerLowest = p.surfaceRecessed,
         surfaceContainerLow = p.bgCanvas,
         surfaceContainer = p.bgSurface,
-        // Dua Warm dark surface-container-high #282E2C.
+        // Dark surface-container-high #1E1E1C.
         surfaceContainerHigh = p.listCard,
         surfaceContainerHighest = p.chromeFill,
         surfaceDim = p.surfaceRecessed,

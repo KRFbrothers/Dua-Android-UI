@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 
 /* ============================================================================
  *  Teamily 1:1 spec effects (sections 3 and 8): resting
- *  glass shadow, primary green glow and press lift. Every colour comes from
+ *  glass shadow, primary Clay glow and press lift. Every colour comes from
  *  [TeamilyPalette]; screens apply these modifiers instead of raw values.
  * ==========================================================================*/
 

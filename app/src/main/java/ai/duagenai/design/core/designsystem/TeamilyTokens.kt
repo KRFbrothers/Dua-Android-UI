@@ -17,26 +17,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
- *  Teamily-grade Forest-Slate glass tokens (Dua Gen AI v01)
+ *  `@dua` Warm Paper + Brand Clay tokens (owner decision 18 Dec 2026)
  *
- *  The ONLY place the forest-slate polish colours live. Screens read them via
+ *  The ONLY place the palette colours live. Screens read them via
  *  [teamilyPalette] and never declare their own `Color(0x...)`.
  *
- *  Source of truth: the `--nv-*` tokens of teamily.zip (styles-T3LtfMsY.css,
- *  `:root[data-ui="2.0"]` and `.dark`). Where the earlier pasted 1:1 spec
- *  disagreed with the zip, the zip value is used.
- *    brand   logoMint #42D982 · accent #087C45
- *            accentHover #118A51 · accentPressed #066A3B · accentSoft #EEF8F2
- *            brandGradient = DuagenAIPrimaryGradient (green #087C45 -> mint #42D982)
- *    light   atmosphere: #E8F3EC ellipse at 8% 92%, transparent at 52%, over #FAFBFA
- *            bgElevated #F6F8F5 · chromeFill #EEF2EF · composerBg #F8FAF7
- *            border #DDE6E0 · borderStrong #C9D5CD · textPrimary #182B23
- *            borderGradient (--nv-edge) 145deg #FFF 0% / #E8EDE9 35% / #CFD9D2 100%
- *    dark    measured on the real Teamily AI app, 4 Dec 2026 (rulebook v0.6):
- *            canvas #1D2120 (#242B27 glow at 8% 92%, transparent at 48%)
- *            bgSurface #282E2C · bottomnavBg #1F2521 · composerBg #1F2521 · cardHero #1E3A2B
- *            border / rim #D1DAD3 @ 0x38 · borderGradient (--nv-edge) #AEBBB1 @ 0x5C -> #4B5750
- *            primary fill = brandGradient #0B8249 -> #087C45, white glyph, subtle glow
+ *  Source of truth: the `@dua` palette (Warm Paper canvas, Brand Clay, Ember),
+ *  raw values in `Color.kt`. Text-safe Clay rule: white text never sits on
+ *  Clay #D97757 (3.12:1), so the light primary is #C0502B.
+ *    brand   Clay #D97757 · Ember #FFA359 · brandGradient Clay -> Ember
+ *    light   canvas #FAF9F5 · card #FFFFFF · muted #ECEAE7 · hairline #E3DACC
+ *            accent #C0502B (white 4.75:1) · soft tint #F6E3DB · ink #141413
+ *            brand text #9A4122 (6.32:1 on paper, 5.37:1 on the soft tint)
+ *    dark    canvas #141413 · surface #1E1E1C / #262624 · hairline #3A3A37
+ *            accent #D97757 with ink #141413 (5.9:1) · tint #362219
+ *            brand text Ember #FFA359 (9.34:1) · strong border #696964
  *
  *  Compose has no backdrop blur, so the "frosted" dock is the opaque-ish
  *  `bottomnavBg` fill plus a 1dp `borderGradient` edge — no faked blur.
@@ -60,7 +55,7 @@ data class TeamilyPalette(
      * Fill of the official agent hero card (Dua AI).
      *
      * Its own token, NOT an alias of [navSelected]: the two used to share the
-     * raw `DuagenAIGreenSoft` constant, so a change to the nav pill's selected
+     * raw soft-tint constant, so a change to the nav pill's selected
      * state would have repainted the hero card too. They are now independent
      * in both themes.
      */
@@ -70,7 +65,7 @@ data class TeamilyPalette(
      *
      * Split out of [cardHeroColor] when the home hero card got its own tint:
      * this card is a different surface and must keep rendering exactly as it
-     * did, so it holds the old `DuagenAIGreenSoft` value.
+     * did, so it holds the soft tint (`DuagenAIClaySoft`).
      */
     val cardSummaryColor: Color,
     /** Soft rim on the official agent hero card: 0.5dp Color(0x18AEBBB1). */
@@ -148,10 +143,10 @@ data class TeamilyPalette(
     val accentSoft: Color,
     val accentContrast: Color,
     /**
-     * Green for TEXT (links, badges, status lines), not for fills. Light keeps
-     * the brand green (#087C45, 5:1 on white). Dark uses the pale green ink
-     * #A2E4B6, because #087C45 text on the dark canvas / cards is only
-     * 3.1:1 / 2.6:1, below the 4.5:1 text minimum.
+     * Brand colour for TEXT (links, badges, status lines), not for fills.
+     * Light uses Clay ink #9A4122 (6.32:1 on paper). Dark uses Ember #FFA359
+     * (9.34:1 on #141413), because Clay #D97757 text on the light canvas is
+     * only 2.96:1, below the 4.5:1 text minimum.
      */
     val accentText: Color,
     val logoMint: Color,
@@ -177,8 +172,8 @@ data class TeamilyPalette(
      *
      * `#926343`, not the original `#8B5E3C`: the swatch is a filled dot on the
      * screen canvas, and the old value measured 2.92:1 against the dark canvas
-     * (`#1D2120`), under the 3:1 WCAG 1.4.11 floor for a UI component. This one
-     * is 3.17:1 on dark and 4.55:1 on the light canvas (`#EEF2EF`).
+     * of the time, under the 3:1 WCAG 1.4.11 floor for a UI component. This one
+     * is 3.59:1 on the dark canvas (`#141413`) and 4.88:1 on the light one (`#FAF9F5`).
      */
     val tileBrown: Color,
     /** Create Agent swatch: red. */
@@ -191,9 +186,9 @@ data class TeamilyPalette(
     val atmosphereDeep: Color,
     /** Where the glow reaches transparent, as a fraction of the CSS farthest-corner ellipse. */
     val atmosphereStop: Float,
-    /** Active Skills / MCP Tools glyph in the composer. Light `--nv-green-700`; dark keeps logoMint. */
+    /** Active Skills / MCP Tools glyph in the composer. Light text-safe Clay; dark Ember. */
     val toolActive: Color,
-    /** Unread dot on the dock's Memory tab (measured on agent-home-reference.jpg: #A2E4B6 = dark `--nv-green-700`). */
+    /** Unread dot on a dock tab: light text-safe Clay, dark Ember. */
     val notificationDot: Color,
     /** `--nv-notification-outline`: the ring around [notificationDot]. */
     val notificationOutline: Color,
@@ -202,7 +197,7 @@ data class TeamilyPalette(
     /** `--nv-shadow-resting` colours for glass cards. */
     val restingShadowAmbient: Color,
     val restingShadowSpot: Color,
-    /** `--nv-primary-shadow-hover` green glow. Null disables it. */
+    /** Brand glow under primary CTAs. Null disables it. */
     val primaryGlowAmbient: Color?,
     val primaryGlowSpot: Color?,
 )
@@ -210,121 +205,118 @@ data class TeamilyPalette(
 val TeamilyDarkPalette = TeamilyPalette(
     bgLayerBase = DuagenAILayerBaseDark,
     bgGlass = DuagenAIGlassDark,
-    // Dark canvas: warm dark slate Color(0xFF1D2120) (RGB 29, 33, 32) matching Teamily AI.
-    bgCanvas = Color(0xFF1D2120),
-    bgCanvasTop = Color(0xFF1D2120),
-    bgCanvasBottom = Color(0xFF1D2120),
+    // `@dua` dark canvas #141413.
+    bgCanvas = DuagenAICanvasDark,
+    bgCanvasTop = DuagenAICanvasDark,
+    bgCanvasBottom = DuagenAICanvasDark,
     bgCanvasGradient = Brush.verticalGradient(
-        listOf(Color(0xFF1D2120), Color(0xFF1D2120), Color(0xFF1D2120)),
+        listOf(DuagenAICanvasDark, DuagenAICanvasDark, DuagenAICanvasDark),
     ),
-    // Dark card surface, Dua Warm `surface-card` #282E2C (owner decision 8 Dec
-    // 2026; replaces the old #1A231E). Same colour as `listCard` below.
-    // Cards are told apart from the #1D2120 canvas by their hairline border.
+    // `@dua` dark surface #1E1E1C. Same colour as `listCard` below.
+    // Cards are told apart from the #141413 canvas by their hairline border.
     bgSurface = DuagenAISurfaceDarkCard,
     // --nv-glass-2-surface dark
     surfaceGradient = Brush.verticalGradient(
-        0f to Color(0xBD2F3932),
-        0.48f to Color(0xA3232C26),
-        1f to Color(0x941B231E),
+        0f to Color(0xBD2E2D2A),
+        0.48f to Color(0xA3222220),
+        1f to Color(0x941A1A18),
     ),
     // Elevated surface (dark).
     bgElevated = DuagenAISurfaceDarkHigh,
     // --nv-glass-surface dark
     cardGradient = Brush.verticalGradient(
         listOf(
-            Color(0xCC29322C),
-            Color(0xAD1D2520),
+            Color(0xCC262624),
+            Color(0xAD1A1A18),
         ),
     ),
-    // --nv-edge dark: linear-gradient(145deg, #aebbb15c, #4b5750)
+    // Edge dark: #ADADB1 at 0x5C -> #4A4945.
     borderGradient = Brush.linearGradient(
         listOf(
-            Color(0x5CAEBBB1),
-            Color(0xFF4B5750),
+            Color(0x5CADADB1),
+            Color(0xFF4A4945),
         ),
     ),
-    // Hero pinned card fill (dark) — 1:1 with the Teamily AI reference (#253D30).
+    // Hero pinned card fill (dark): the `@dua` dark tint #362219.
     cardHeroColor = DuagenAIHeroFill,
     // Summary card keeps the value it had before the hero tint split.
-    cardSummaryColor = Color(0xFF1E3A2B),
-    heroCardBorder = Color(0x18AEBBB1),
-    // Live measured recessed search field: #181C1B (R=24, G=28, B=27)
-    surfaceRecessed = Color(0xFF181C1B),
+    cardSummaryColor = DuagenAIClaySoftDark,
+    heroCardBorder = Color(0x18ADADB1),
+    // Recessed search field, one step under the canvas.
+    surfaceRecessed = Color(0xFF10100F),
     // Header sits on the canvas, so it matches it (no band at the top).
-    statusbarBg = Color(0xFF1D2120),
-    topbarBg = Color(0xFF1D2120),
+    statusbarBg = DuagenAICanvasDark,
+    topbarBg = DuagenAICanvasDark,
     // Chat composer and header pill, approved Chat design.
-    composerBg = Color(0xFF1F2521),
-    chromeEdge = Color(0xFF454B47),
-    composerChip = Color(0xFF1D2120),
-    listHeader = Color(0xFF1F2521),
-    listCanvas = Color(0xFF171C18),
-    listDivider = Color(0xFF404642),
+    composerBg = DuagenAISurfaceDarkCard,
+    chromeEdge = Color(0xFF45443F),
+    composerChip = DuagenAICanvasDark,
+    listHeader = DuagenAISurfaceDarkCard,
+    listCanvas = Color(0xFF10100F),
+    listDivider = DuagenAISurfaceDarkHighest,
     listCard = DuagenAISurfaceDarkCard,
-    listCardEdge = Color(0xFF465048),
-    searchFill = Color(0xFF1A1F1B),
-    pillFill = Color(0xFF1D2120),
-    tabIndicator = DuagenAIGreenDarkInk,
-    stackMore = Color(0xFF323B36),
+    listCardEdge = Color(0xFF45443F),
+    searchFill = Color(0xFF1A1A18),
+    pillFill = DuagenAICanvasDark,
+    tabIndicator = DuagenAIEmber,
+    stackMore = DuagenAISurfaceDarkHighest,
     stackMoreInk = DuagenAIInkDark,
-    templateIconFill = Color(0xFF3E4842),
-    segmentOn = Color(0xFF424C44),
-    segmentEdge = Color(0xFF424743),
+    templateIconFill = Color(0xFF34322E),
+    segmentOn = Color(0xFF45443F),
+    segmentEdge = Color(0xFF45443F),
     bookmarkOn = Color(0xFFF5B200),
-    memoryCanvas = Color(0xFF1B201C),
+    memoryCanvas = Color(0xFF1A1A18),
     memoryTileProfile = Color(0xFF00B4D8),
     memoryTileActions = Color(0xFFFFD100),
     memoryTileArtifacts = Color(0xFF9D4EDD),
     memoryTileMeetings = Color(0xFFA2E4B6),
     memoryTileInk = Color(0xFFFFFFFF),
     memoryTileInkDark = Color(0xFF1A1A1A),
-    memorySection = Color(0xFFB5C1B7),
-    drawerDivider = Color(0xFF323B36),
+    memorySection = DuagenAISecondaryDark,
+    drawerDivider = DuagenAISurfaceDarkHighest,
     avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
-    // Floating dark dock fill, measured on the real Teamily AI app (4 Dec 2026): #1F2521.
-    bottomnavBg = Color(0xFF1F2521),
-    // Live measured primary text: #F7F9F7 (R=247, G=249, B=247)
+    // Floating dark dock fill: the `@dua` dark surface.
+    bottomnavBg = DuagenAISurfaceDarkCard,
+    // `@dua` paper text on ink: 17.5:1.
     textPrimary = DuagenAIInkDark,
-    // Section labels on the home list, sampled 8 Nov 2026: #B4BFB8
+    // Secondary text #ADADB1: 7.47:1 on the dark surface.
     textSecondary = DuagenAIInk2Dark,
-    // --nv-glass-rim dark: #d1dad338
-    border = Color(0x38D1DAD3),
+    // Glass rim dark: #D6D4CE at 0x38.
+    border = Color(0x38D6D4CE),
     borderStrong = null,
     // Filter circle / round icon button fill.
     chromeFill = DuagenAISurfaceDarkHighest,
-    // Header add button. Fill #CBE7D2, glyph #17201B.
-    plusFill = DuagenAIGreenDark,
-    plusIcon = DuagenAIGreenDarkOn,
-    // Selected tab bubble #545A56, label #F7F9F7. Idle icons #EDF1ED.
-    navSelected = Color(0xFF545A56),
-    // Selected tab label is a pale green on the real Teamily AI app (4 Dec 2026), not white.
-    navSelectedContent = Color(0xFFC1F0CE),
+    // Header add button: Clay fill, ink glyph (5.9:1).
+    plusFill = DuagenAIClay,
+    plusIcon = DuagenAIClayDarkOn,
+    // Selected tab bubble #45443F with an Ember label (4.94:1).
+    navSelected = Color(0xFF45443F),
+    navSelectedContent = DuagenAIEmber,
     navTabFill = DuagenAISurfaceDarkHighest,
     actionBlack = DuagenAIActionBlackDark,
     onAction = DuagenAIActionBlack,
-    accent = DuagenAIGreen,
-    // Dark --nv-green-600 / -800 / -50 (same ramp steps as the light values).
-    accentHover = Color(0xFF91D9A8),
-    accentPressed = Color(0xFFC0F0CD),
-    accentSoft = DuagenAIBrandSoftDark,
-    // Dark --action-primary-text.
-    accentContrast = Color(0xFF17201B),
-    accentText = DuagenAIGreenDarkInk,
-    // --nv-brand-product / --nv-signal
-    logoMint = DuagenAIMint,
-    gradientStart = DuagenAIGreen,
-    gradientEnd = DuagenAIMint,
+    // Dark primary: Clay #D97757 with an ink label (5.9:1).
+    accent = DuagenAIClay,
+    accentHover = Color(0xFFF3A27B),
+    accentPressed = Color(0xFFFFCEAE),
+    accentSoft = DuagenAIClaySoftDark,
+    accentContrast = DuagenAIClayDarkOn,
+    // Ember text: 9.34:1 on the canvas.
+    accentText = DuagenAIEmber,
+    logoMint = DuagenAIEmber,
+    gradientStart = DuagenAIClay,
+    gradientEnd = DuagenAIEmber,
     brandGradient = DuagenAIPrimaryGradient,
-    sendButton = DuagenAIGreen,
-    sendButtonIcon = DuagenAIGreenOn,
+    sendButton = DuagenAIClay,
+    sendButtonIcon = DuagenAIClayDarkOn,
     // Dark --nv-error-600 / -50 / -700.
     danger = DuagenAIErrorDark,
     dangerSoft = DuagenAIErrorDarkSoft,
     dangerInk = DuagenAIErrorDarkInk,
-    primarySoft = DuagenAIGreenDarkSoft,
-    primaryInk = DuagenAIGreenDarkInk,
-    // Dark --nv-field-edge.
-    fieldEdge = Color(0xFFAEBBB1),
+    primarySoft = DuagenAIClaySoftDark,
+    primaryInk = DuagenAIEmber,
+    // Field edge: 7.47:1 on the dark surface.
+    fieldEdge = DuagenAIInk2Dark,
     tileCyan = Color(0xFF3EC0EA),
     tileYellow = Color(0xFFF6C945),
     tileViolet = Color(0xFF9A7BFF),
@@ -334,28 +326,27 @@ val TeamilyDarkPalette = TeamilyPalette(
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
     tilePink = Color(0xFFE84A9B),
-    // --nv-atmosphere dark: radial-gradient(ellipse at 8% 92%, #242b27 0, transparent 48%), #171c19
-    atmosphereDeep = Color(0xFF242B27),
+    // Atmosphere dark: a #1E1E1C glow at 8% 92%, transparent at 48%.
+    atmosphereDeep = DuagenAISurfaceDarkCard,
     atmosphereStop = 0.48f,
-    toolActive = Color(0xFF42D982),
-    notificationDot = Color(0xFFA2E4B6),
-    // Dark --nv-notification-outline = #141816 ring.
-    notificationOutline = Color(0xFF141816),
+    toolActive = DuagenAIEmber,
+    notificationDot = DuagenAIEmber,
+    // Ring in the canvas colour.
+    notificationOutline = DuagenAICanvasDark,
     // Matches the dark header (= canvas).
-    avatarOnlineRing = Color(0xFF1D2120),
+    avatarOnlineRing = DuagenAICanvasDark,
     restingShadowAmbient = Color(0x55000000),
     restingShadowSpot = Color(0x88000000),
-    // Subtle emerald ambient glow under the Send disc / primary CTAs.
-    primaryGlowAmbient = Color(0x33087C45),
-    primaryGlowSpot = Color(0x66087C45),
+    // Subtle Clay glow under the Send disc / primary CTAs.
+    primaryGlowAmbient = Color(0x33D97757),
+    primaryGlowSpot = Color(0x66D97757),
 )
 
 val TeamilyLightPalette = TeamilyPalette(
     bgLayerBase = DuagenAILayerBase,
     bgGlass = DuagenAIGlass,
-    // Dua Warm `canvas-bg` #F6F8F5 is the light screen background; cards stay
-    // white (`bgSurface`). Replaces the pure white of 4 Dec 2026 (owner decision
-    // 8 Dec 2026, AGENTS.md 6.19).
+    // `@dua` Warm Paper #FAF9F5 is the light screen background; cards stay
+    // white (`bgSurface`). Owner decision 18 Dec 2026 (AGENTS.md 6.19).
     bgCanvas = DuagenAISurfaceLow,
     bgCanvasTop = DuagenAISurfaceLow,
     bgCanvasBottom = DuagenAISurfaceLow,
@@ -365,93 +356,95 @@ val TeamilyLightPalette = TeamilyPalette(
     bgSurface = DuagenAISurface,
     surfaceGradient = Brush.verticalGradient(
         0f to Color(0xB8FFFFFF),
-        0.48f to Color(0x8AF7FBF9),
-        1f to Color(0x7AECF3EF),
+        0.48f to Color(0x8AFAF9F5),
+        1f to Color(0x7AF1EFEA),
     ),
     bgElevated = DuagenAISurfaceLow,
     cardGradient = Brush.verticalGradient(
         listOf(
-            Color(0xBDFAFCFB),
-            Color(0x94F0F5F3),
+            Color(0xBDFDFCFA),
+            Color(0x94F3F1EC),
         ),
     ),
-    // --nv-edge: linear-gradient(145deg, #fff 0%, #e8ede9 35%, #cfd9d2 100%)
+    // Edge: #FFF 0% / #EFEBE4 35% / #E3DACC 100%.
     borderGradient = Brush.linearGradient(
         0f to Color(0xFFFFFFFF),
-        0.35f to Color(0xFFE8EDE9),
-        1f to Color(0xFFCFD9D2),
+        0.35f to Color(0xFFEFEBE4),
+        1f to Color(0xFFE3DACC),
     ),
-    // Hero card fill — own token. Was `DuagenAIGreenSoft`, which is also the
-    // nav pill's fill; that alias is what coupled the two surfaces.
+    // Hero card fill — own token, a shade off `DuagenAIClaySoft` (the nav
+    // pill's fill); a shared alias is what used to couple the two surfaces.
     cardHeroColor = DuagenAIHeroCard,
-    // Summary card keeps the value it had before the hero tint split.
-    cardSummaryColor = DuagenAIGreenSoft,
-    heroCardBorder = Color(0x18AEBBB1),
-    surfaceRecessed = Color(0xFFF2F4F3),
+    cardSummaryColor = DuagenAIClaySoft,
+    heroCardBorder = Color(0x189A8F7F),
+    surfaceRecessed = Color(0xFFF3F1EC),
     // Header sits on the white canvas (Teamily AI, 4 Dec 2026).
     statusbarBg = Color(0xFFFFFFFF),
     topbarBg = Color(0xFFFFFFFF),
     // Chat composer and header pill, approved Chat design.
-    composerBg = Color(0xFFF8FAF7),
-    chromeEdge = Color(0xFFE6ECE8),
+    composerBg = DuagenAISurfaceLow,
+    chromeEdge = DuagenAILine,
     composerChip = Color(0xFFFFFFFF),
-    listHeader = Color(0xFFF8FAF7),
-    listCanvas = Color(0xFFF9FBFA),
-    listDivider = Color(0xFFEDF2EE),
+    listHeader = DuagenAISurfaceLow,
+    listCanvas = DuagenAISurfaceLow,
+    listDivider = DuagenAICanvas,
     listCard = Color(0xFFFFFFFF),
-    listCardEdge = Color(0xFFE3EAE6),
-    searchFill = Color(0xFFEAEFEB),
+    listCardEdge = DuagenAILine,
+    searchFill = DuagenAICanvas,
     pillFill = Color(0xFFFFFFFF),
-    tabIndicator = DuagenAIGreen,
+    tabIndicator = DuagenAIClayDeep,
     stackMore = DuagenAIInk2,
     stackMoreInk = Color(0xFFFFFFFF),
-    templateIconFill = Color(0xFFEDF8F2),
+    templateIconFill = DuagenAIClaySoft,
     segmentOn = Color(0xFFFFFFFF),
     segmentEdge = Color.Transparent,
     bookmarkOn = Color(0xFFF5B200),
-    memoryCanvas = Color(0xFFF3F7F6),
+    memoryCanvas = Color(0xFFF3F1EC),
     memoryTileProfile = Color(0xFF00B4D8),
     memoryTileActions = Color(0xFFFFD100),
     memoryTileArtifacts = Color(0xFF9D4EDD),
     memoryTileMeetings = Color(0xFF077C45),
     memoryTileInk = Color(0xFFFFFFFF),
     memoryTileInkDark = Color(0xFF1A1A1A),
-    memorySection = Color(0xFF5C6B64),
-    drawerDivider = Color(0xFFEDF2EE),
+    memorySection = DuagenAISecondary,
+    drawerDivider = DuagenAICanvas,
     avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
-    bottomnavBg = Color(0xFFF8FAF7),
+    bottomnavBg = DuagenAISurfaceLow,
     textPrimary = DuagenAIInk,
     textSecondary = DuagenAIInk2,
     border = DuagenAILine,
-    borderStrong = Color(0xFFCBD4CE),
-    // Filter circle fill, measured on Teamily AI (4 Dec 2026).
-    chromeFill = Color(0xFFEDF2EE),
-    // Light add button is solid green #0A8048 with a white glyph.
-    plusFill = DuagenAIGreen,
-    plusIcon = DuagenAIGreenOn,
-    navSelected = DuagenAIGreenSoft,
-    navSelectedContent = DuagenAIGreenInk,
+    borderStrong = Color(0xFFD6CDBE),
+    // Filter circle fill: the muted fill.
+    chromeFill = DuagenAICanvas,
+    // Light add button: text-safe Clay with a white glyph (4.75:1).
+    plusFill = DuagenAIClayDeep,
+    plusIcon = DuagenAIClayOn,
+    navSelected = DuagenAIClaySoft,
+    // 5.37:1 on the soft tint.
+    navSelectedContent = DuagenAIClayInk,
     navTabFill = DuagenAICanvas,
     actionBlack = DuagenAIActionBlack,
     onAction = DuagenAIOnActionLight,
-    accent = DuagenAIGreen,
-    accentHover = Color(0xFF118A51),
-    accentPressed = DuagenAIGreenInk,
-    accentSoft = DuagenAIGreenSoft,
-    accentContrast = DuagenAIGreenOn,
-    accentText = DuagenAIGreen,
-    logoMint = DuagenAIMint,
-    gradientStart = DuagenAIGreen,
-    gradientEnd = DuagenAIMint,
+    // Light primary: text-safe Clay #C0502B, never #D97757 under white.
+    accent = DuagenAIClayDeep,
+    accentHover = DuagenAIClay,
+    accentPressed = DuagenAIClayPressed,
+    accentSoft = DuagenAIClaySoft,
+    accentContrast = DuagenAIClayOn,
+    // Brand text: 6.32:1 on paper, 5.55:1 on the muted fill.
+    accentText = DuagenAIClayInk,
+    logoMint = DuagenAIEmber,
+    gradientStart = DuagenAIClay,
+    gradientEnd = DuagenAIEmber,
     brandGradient = DuagenAIPrimaryGradient,
-    sendButton = DuagenAIGreen,
-    sendButtonIcon = DuagenAIGreenOn,
+    sendButton = DuagenAIClayDeep,
+    sendButtonIcon = DuagenAIClayOn,
     // --nv-error-600 / -50 / -700.
     danger = DuagenAIError,
     dangerSoft = DuagenAIErrorSoft,
     dangerInk = DuagenAIErrorInk,
-    primarySoft = DuagenAIGreenSoft,
-    primaryInk = DuagenAIGreenInk,
+    primarySoft = DuagenAIClaySoft,
+    primaryInk = DuagenAIClayInk,
     fieldEdge = DuagenAILineStrong,
     tileCyan = Color(0xFF3EC0EA),
     tileYellow = Color(0xFFF6C945),
@@ -462,20 +455,20 @@ val TeamilyLightPalette = TeamilyPalette(
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
     tilePink = Color(0xFFE84A9B),
-    // --nv-atmosphere: radial-gradient(ellipse at 8% 92%, #e8f3ec 0, transparent 52%), #fafbfa
-    atmosphereDeep = Color(0xFFE8F3EC),
+    // Atmosphere: a #FBEFE9 Clay glow at 8% 92%, transparent at 52%.
+    atmosphereDeep = Color(0xFFFBEFE9),
     atmosphereStop = 0.52f,
-    // --nv-green-700 (light --text-brand / active ink); #42D982 on #EEF2EF is 1.62:1.
-    toolActive = DuagenAIGreen,
-    notificationDot = DuagenAIGreen,
+    // Text-safe Clay; Ember on the muted fill would be too faint.
+    toolActive = DuagenAIClayDeep,
+    notificationDot = DuagenAIClayDeep,
     // --nv-notification-outline = --nv-neutral-0.
     notificationOutline = Color(0xFFFFFFFF),
-    avatarOnlineRing = Color(0xFFEEF2EF),
-    restingShadowAmbient = Color(0x0A284735),
-    restingShadowSpot = Color(0x1F284735),
-    // --nv-primary-shadow-hover: #06482a33 ambient, #087c4566 spot
-    primaryGlowAmbient = Color(0x3306482A),
-    primaryGlowSpot = Color(0x66087C45),
+    avatarOnlineRing = DuagenAISurfaceLow,
+    restingShadowAmbient = Color(0x0A141413),
+    restingShadowSpot = Color(0x1F141413),
+    // Clay glow under primary CTAs.
+    primaryGlowAmbient = Color(0x33BF360C),
+    primaryGlowSpot = Color(0x66D97757),
 )
 
 /** Corner radii — `--nv-radius-*`. */
@@ -566,7 +559,7 @@ object TeamilyMotion {
  * Colours that have no slot on [TeamilyPalette].
  *
  * Screens and the cube read these names. Hex literals stay in this file:
- * brand green, mint, and signal green stay on the palette; product marks
+ * brand Clay and Ember stay on the palette; product marks
  * (Gmail, Slack, Drive, create tiles) stay here so a composable never
  * inlines `Color(0x...)`.
  */
@@ -577,9 +570,9 @@ object TeamilyMarks {
     /** Opaque black. Vector masks. */
     val ink = Color(0xFF000000)
 
-    val dimDark = Color(0xFF8A958E)
-    val hairlineDark = Color(0xFF343A36)
-    val aiFillDark = Color(0xFF224735)
+    val dimDark = Color(0xFF8A8A86)
+    val hairlineDark = Color(0xFF3A3A37)
+    val aiFillDark = Color(0xFF362219)
     val wellConnectorsDark = Color(0xFF1B3A5C)
     val wellConnectorsLight = Color(0xFFD7E3F4)
     val wellConnectorsInkDark = Color(0xFF8BB4E0)
@@ -596,17 +589,17 @@ object TeamilyMarks {
     val needsYouLight = Color(0xFFC47A22)
     val scrimDark = Color(0xA8000000)
     val scrimLight = Color(0x99000000)
-    val dashedDark = Color(0xFF4B5750)
-    val dashedLight = Color(0xFFC9D5CD)
+    val dashedDark = Color(0xFF4A4945)
+    val dashedLight = Color(0xFFD6CDBE)
 
     /** Agent-home search pill 1dp edge. */
-    val searchEdge = Color(0xFF323A36)
+    val searchEdge = Color(0xFF3A3A37)
 
     /** Pale disc behind the hero's bot head. */
     val heroAvatarFill = Color(0xFFF3E8EE)
 
     /** Group-cluster avatar ring. Same hex as the light online ring. */
-    val clusterRing = Color(0xFF1D2220)
+    val clusterRing = Color(0xFF141413)
 
     val assistantSlides = Color(0xFFE07A3D)
     val assistantTravel = Color(0xFF2DD4BF)
