@@ -73,11 +73,11 @@ class DuaFeaturesTest {
     }
 
     @Test
-    fun sidebarShowsOnlyTasksAndMakeByDefault() {
+    fun sidebarShowsTasksMakeAndComputersByDefault() {
         val rows = DrawerDestination.entries
             .filter { it != DrawerDestination.NewChat && it != DrawerDestination.Me }
             .filter(::isDrawerRowShown)
-        assertEquals(listOf(DrawerDestination.Tasks, DrawerDestination.Make), rows)
+        assertEquals(listOf(DrawerDestination.Tasks, DrawerDestination.Make, DrawerDestination.Computer), rows)
     }
 
     @Test

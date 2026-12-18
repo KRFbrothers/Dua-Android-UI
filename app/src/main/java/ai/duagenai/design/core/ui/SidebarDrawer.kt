@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Image
@@ -65,10 +66,10 @@ import ai.duagenai.design.core.common.DuaFeatures
  *  Dua Gen AI — Sidebar drawer (canvas `Sidebar`)
  *
  *    Dua mark · "Dua AI"
- *    Code, Tasks, Make,
+ *    Code, Tasks, Make, Computers,
  *    then Library / Images / Videos / Meetings with a "Soon" chip
  *    (14 Dec 2026: only Tasks and Make show; the rest are hidden for now,
- *    see DuaFeatures)
+ *    see DuaFeatures. 18 Dec 2026: Computers is back and always shows)
  *    footer: Me avatar · settings circle · new-chat circle
  *
  *  No chat history and no search here (owner decision, 10 Dec 2026): chats
@@ -94,6 +95,7 @@ enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boole
     Code(R.string.drawer_dest_code),
     Tasks(R.string.dua_bar_tasks),
     Make(R.string.dua_bar_make),
+    Computer(R.string.drawer_dest_computer),
     Library(R.string.drawer_dest_library, comingSoon = true),
     Images(R.string.drawer_dest_images, comingSoon = true),
     Videos(R.string.drawer_dest_videos, comingSoon = true),
@@ -305,6 +307,7 @@ private fun DrawerNavItem(
             DrawerDestination.Code -> Icons.Outlined.Code
             DrawerDestination.Tasks -> Icons.Outlined.Checklist
             DrawerDestination.Make -> Icons.Outlined.EditNote
+            DrawerDestination.Computer -> Icons.Outlined.Computer
             DrawerDestination.Library -> Icons.Outlined.Book
             DrawerDestination.Images -> Icons.Outlined.Image
             DrawerDestination.Videos -> Icons.Outlined.SmartDisplay

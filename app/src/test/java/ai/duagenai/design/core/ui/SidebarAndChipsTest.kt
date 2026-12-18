@@ -80,7 +80,7 @@ class SidebarAndChipsTest {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua AI")
         listOf(
-            "Code", "Tasks", "Make",
+            "Code", "Tasks", "Make", "Computers",
             "Library", "Images", "Videos", "Meetings",
         ).forEach { label ->
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
