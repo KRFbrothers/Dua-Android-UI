@@ -1103,9 +1103,12 @@ class DuaGenAINavHostTest {
         )
         val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
         val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
-        // Freeze primary stays #087C45 in both schemes.
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), light.primary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), dark.primary)
+        // Text-safe Clay (owner decision 18 Dec 2026): light primary #C0502B
+        // under white, dark primary #D97757 under ink #141413.
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFC0502B), light.primary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFFFFFFF), light.onPrimary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFD97757), dark.primary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF141413), dark.onPrimary)
         // Dialog container (surfaceContainerHigh) comes from the palette, not M3 baseline (Stitch #EAEFEB / #282E2C).
         org.junit.Assert.assertEquals(lp.searchFill, light.surfaceContainerHigh)
         org.junit.Assert.assertEquals(dp.listCard, dark.surfaceContainerHigh)

@@ -9,7 +9,7 @@ import org.junit.Test
  * The Dua AI hero card and the nav bar's selected pill must be independent
  * tokens.
  *
- * They used to resolve to the same raw constant (`DuagenAIGreenSoft`) in the
+ * They used to resolve to the same raw soft-tint constant in the
  * light palette, so restyling the nav pill would silently repaint the hero
  * card. These tests pin the separation in both themes, and pin the nav pill's
  * value so a future hero-card tweak cannot drift it.
@@ -37,16 +37,16 @@ class HeroCardTintTest {
     }
 
     @Test
-    fun light_navPill_isUnchanged() {
-        // The nav pill must render exactly as before this refactor.
-        assertEquals(Color(0xFFDDF3E5), TeamilyLightPalette.navSelected)
-        assertEquals(Color(0xFF066A3B), TeamilyLightPalette.navSelectedContent)
+    fun light_navPill_isTheSoftTint() {
+        // `@dua` soft tint with the Clay ink (5.37:1), owner decision 18 Dec 2026.
+        assertEquals(Color(0xFFF6E3DB), TeamilyLightPalette.navSelected)
+        assertEquals(Color(0xFF9A4122), TeamilyLightPalette.navSelectedContent)
     }
 
     @Test
-    fun dark_navPill_isUnchanged() {
-        assertEquals(Color(0xFF545A56), TeamilyDarkPalette.navSelected)
-        assertEquals(Color(0xFFC1F0CE), TeamilyDarkPalette.navSelectedContent)
+    fun dark_navPill_isNeutralWithEmberLabel() {
+        assertEquals(Color(0xFF45443F), TeamilyDarkPalette.navSelected)
+        assertEquals(Color(0xFFFFA359), TeamilyDarkPalette.navSelectedContent)
     }
 
     @Test
@@ -60,17 +60,17 @@ class HeroCardTintTest {
     }
 
     @Test
-    fun dark_heroCardTint_matchesTheReference() {
-        // 1:1 with the Teamily AI reference screenshot: #253D30.
-        assertEquals(Color(0xFF253D30), TeamilyDarkPalette.cardHeroColor)
+    fun dark_heroCardTint_isTheDarkTint() {
+        // The `@dua` dark tint: #362219.
+        assertEquals(Color(0xFF362219), TeamilyDarkPalette.cardHeroColor)
     }
 
     @Test
-    fun summaryCard_keepsItsOldValue_inBothThemes() {
-        // The Tool & Skill Configuration card is a different surface. Splitting
-        // it off the hero token must not change how it renders.
-        assertEquals(Color(0xFFDDF3E5), TeamilyLightPalette.cardSummaryColor)
-        assertEquals(Color(0xFF1E3A2B), TeamilyDarkPalette.cardSummaryColor)
+    fun summaryCard_isTheSoftTint_inBothThemes() {
+        // The Tool & Skill Configuration card is a different surface from the
+        // hero card: it takes the plain `@dua` soft tint in each theme.
+        assertEquals(Color(0xFFF6E3DB), TeamilyLightPalette.cardSummaryColor)
+        assertEquals(Color(0xFF362219), TeamilyDarkPalette.cardSummaryColor)
     }
 
     @Test
