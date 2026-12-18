@@ -37,6 +37,7 @@ import ai.duagenai.design.feature.chat.ui.ChatViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.computers.ui.ComputersViewModel
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -241,6 +242,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
             initializer { MemoryViewModel.create(this) }
             initializer { ArtifactsViewModel.create(this) }
             initializer { SettingsViewModel.create(this) }
+            initializer { ComputersViewModel.create(this) }
         }
     }
 }

@@ -217,7 +217,7 @@ Friend circle (friend groups, DMs, invites) was removed by PR #425, so it is not
 | 2 | Next actions | `screens/NextActionsScreen.kt`, entry in `nav/AgentEntries.kt` | `feature/nextactions/` | low | Entry reads `MemoryViewModel` state; that stays. |
 | 3 | Meeting notes (deleted) | Screen deleted. `nav/AgentEntries.kt` keeps an entry for `DuaNavKey.MeetingNotes` that goes straight back | none | n/a | Key and entry stay so a saved back stack still opens. |
 | 4 | Code (hidden: `DuaFeatures.code`) | `screens/DuaCodeScreen.kt` (with `DuaCodeRoute`), entry in `nav/MainTabEntries.kt` | `feature/code/` | low | Stays hidden, not deleted. |
-| 5 | Computers (deleted) | Screen deleted. `nav/AgentEntries.kt` keeps an entry for `DuaNavKey.Computers` that goes straight back | none | n/a | Key and entry stay so a saved back stack still opens. |
+| 5 | Computers | `feature/computers/` (data, ui, navigation; entry in `navigation/ComputersEntries.kt`) | `feature/computers/` (done) | low | Deleted 15 Dec 2026, brought back 18 Dec 2026 (owner decision). Reads the owner-only `/api/computers` routes; Dua sees folder names only. |
 | 6 | Make | `screens/DuaMakeScreen.kt`, entry in `nav/MainTabEntries.kt` | `feature/make/` | low | |
 | 7 | Discover (deleted) | Screen, nav key and entry deleted | none | n/a | Permanently deleted (owner decision 15 Dec 2026). |
 | 8 | Onboarding | `screens/OnboardingScreen.kt`, called from `nav/MainActivity.kt` | `feature/onboarding/ui/` | low | Not a nav entry; only the import in `MainActivity` changes. |

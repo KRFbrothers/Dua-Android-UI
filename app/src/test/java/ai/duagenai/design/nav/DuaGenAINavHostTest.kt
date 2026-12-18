@@ -3433,9 +3433,9 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
-    /** Tasks / Make / Code rows and the footer Me avatar open their screens; Back returns Home. */
+    /** Tasks / Make / Code / Computers rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
-    fun drawerMeTasksMakeAndCodeRowsOpenTheirScreens() {
+    fun drawerMeTasksMakeCodeAndComputersRowsOpenTheirScreens() {
         launch()
         openDrawer()
         compose.onNodeWithTag("drawer_me").performClick()
@@ -3448,6 +3448,7 @@ class DuaGenAINavHostTest {
             "Tasks" to DuaNavKey.Tasks,
             "Make" to DuaNavKey.Make,
             "Code" to DuaNavKey.Code,
+            "Computers" to DuaNavKey.Computers,
         ).forEach { (label, key) ->
             openDrawerIfClosed()
             compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
@@ -3458,6 +3459,10 @@ class DuaGenAINavHostTest {
                 assertNotVisible("Fix login crash")
                 assertVisible("New session")
                 assertVisible("No code sessions yet. Nothing is saved.")
+            }
+            if (key == DuaNavKey.Computers) {
+                // Signed out in this test: no call, just the sign-in note.
+                assertVisible("Sign in to see your computers.")
             }
             compose.activity.onBackPressedDispatcher.onBackPressed()
             compose.waitForIdle()
