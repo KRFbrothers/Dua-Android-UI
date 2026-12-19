@@ -554,7 +554,7 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `the context status follows what the chat is doing`() {
-        val base = ChatUiState(chatId = AGENT_CHAT_ID, isOfficialAgent = true)
+        val base = ChatUiState(chatId = AGENT_CHAT_ID, chatTitle = "Dua AI", isOfficialAgent = true)
         assertEquals(ChatContextStatus.Ready, chatContextStatus(base))
         assertEquals(ChatContextStatus.Working, chatContextStatus(base.copy(isStreaming = true)))
         val waiting = PendingAgentApproval(id = "a1", tool = "send_email", title = "Send it?")
