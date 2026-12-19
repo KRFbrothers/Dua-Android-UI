@@ -7,9 +7,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /**
- * The profile Avatar editor was removed (owner, 19 Dec 2026, Dua-Duet audit): a profile picture
- * comes from Camera or Gallery. [ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen] stays for
- * agent avatars. The key and entry stay so a saved back stack still resolves; it goes straight back.
+ * The Avatar editor was removed: the profile one on 19 Dec 2026 (a profile picture comes from Camera
+ * or Gallery) and the agent one on 20 Dec 2026 (an agent's avatar is made from its name), both owner
+ * decisions from the Dua-Duet audit. The key and entry stay so a saved back stack still resolves; it
+ * goes straight back.
  */
 internal fun EntryProviderScope<NavKey>.avatarEntries(
     navigator: DuaNavigator,

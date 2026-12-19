@@ -1,8 +1,5 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
-import ai.duagenai.design.core.ui.toAgentAvatar
-import ai.duagenai.design.core.ui.agentShapeKey
-import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
@@ -23,7 +20,6 @@ import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.data.WriteResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +50,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -79,7 +74,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -523,7 +517,10 @@ internal fun TeamCreatePane(
     }
 }
 
-/** Create Agent — the avatar is picked in the shared [AvatarEditorScreen] (Shapes or Dua Bot). */
+/**
+ * Create Agent. The avatar is made from the name (the Avatar editor was deleted, owner 20 Dec 2026,
+ * Dua-Duet audit group B), so no avatar is sent and the server keeps its default.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateAgentScreen(
@@ -541,8 +538,6 @@ fun CreateAgentScreen(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var name by rememberSaveable { mutableStateOf("") }
-    var avatar by rememberSaveable { mutableStateOf<String?>(null) }
-    var avatarEditor by rememberSaveable { mutableStateOf(false) }
     var description by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
     var team by rememberSaveable { mutableStateOf(false) }
@@ -591,7 +586,7 @@ fun CreateAgentScreen(
                     DuaButton(
                         onClick = {
                             val create = onCreateTeam?.takeIf { team } ?: onCreate
-                            create(name.trim(), avatar, description.trim(), prompt.trim())
+                            create(name.trim(), null, description.trim(), prompt.trim())
                         },
                         enabled = canCreate,
                         modifier = Modifier
@@ -617,19 +612,12 @@ fun CreateAgentScreen(
             DuaAvatar(
                 size = 96.dp,
                 seed = name.trim().ifEmpty { "new-agent" },
-                avatar = avatar,
+                avatar = null,
                 contentDescription = stringResource(R.string.create_agent_avatar_cd),
                 modifier = Modifier
                     .clip(CircleShape)
-                    .clickable(role = Role.Button) { avatarEditor = true }
                     .testTag("create_agent_avatar"),
             )
-            TextButton(
-                onClick = { avatarEditor = true },
-                modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
-            ) {
-                Text(stringResource(R.string.create_agent_avatar_cd))
-            }
             Spacer(Modifier.height(spacing.md))
 
             DuaProfileCard {
@@ -722,23 +710,6 @@ fun CreateAgentScreen(
                     )
                 }
             }
-        }
-    }
-
-    if (avatarEditor) {
-        Dialog(
-            onDismissRequest = { avatarEditor = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        ) {
-            AvatarEditorScreen(
-                initial = agentShapeKey(avatar) ?: avatar,
-                botSeed = name.trim().ifEmpty { "new-agent" },
-                onSave = { picked ->
-                    avatarEditor = false
-                    avatar = toAgentAvatar(picked)
-                },
-                onCancel = { avatarEditor = false },
-            )
         }
     }
 }

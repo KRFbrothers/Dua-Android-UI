@@ -57,11 +57,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
-import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
-import ai.duagenai.design.core.ui.agentShapeKey
-import ai.duagenai.design.core.ui.toAgentAvatar
 import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -141,8 +137,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.sp
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyLightPalette
@@ -2311,13 +2305,13 @@ fun DuaAgentSettingsScreen(
     val initialLook = avatar ?: AgentLook.fromSeed(agentId).encode()
     var name by rememberSaveable { mutableStateOf(agentName) }
     var about by rememberSaveable { mutableStateOf(description) }
-    var look by rememberSaveable { mutableStateOf(initialLook) }
-    var lookSheet by rememberSaveable { mutableStateOf(false) }
+    // The Avatar editor was deleted (owner 20 Dec 2026, Dua-Duet audit group B): the look is kept as it is.
+    val look = initialLook
     var saving by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failedMsg = stringResource(R.string.agent_settings_save_failed)
-    val changed = name.trim() != agentName || about.trim() != description || look != initialLook
+    val changed = name.trim() != agentName || about.trim() != description
     val canSave = changed && name.trim().isNotEmpty() && !saving
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -2357,20 +2351,10 @@ fun DuaAgentSettingsScreen(
             ) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val avatarCd = stringResource(R.string.cd_avatar, agentName)
-                    Box {
-                        if (agentId == AGENT_CHAT_ID && look == initialLook && avatar == null) {
-                            DuaMark(size = 96.dp, contentDescription = avatarCd)
-                        } else {
-                            DuaAvatar(seed = agentId, avatar = look, size = 96.dp, modifier = Modifier.semantics { contentDescription = avatarCd })
-                        }
-                        DuaIconButton(
-                            onClick = { lookSheet = true },
-                            contentDescription = stringResource(R.string.agent_settings_change_photo),
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
-                        ) { Icon(Icons.Filled.Edit, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp)) }
-                    }
-                    TextButton(onClick = { lookSheet = true }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
-                        Text(stringResource(R.string.agent_settings_change_photo), color = scheme.primary)
+                    if (agentId == AGENT_CHAT_ID && avatar == null) {
+                        DuaMark(size = 96.dp, contentDescription = avatarCd)
+                    } else {
+                        DuaAvatar(seed = agentId, avatar = look, size = 96.dp, modifier = Modifier.semantics { contentDescription = avatarCd })
                     }
                 }
                 Text(
@@ -2392,22 +2376,6 @@ fun DuaAgentSettingsScreen(
                     onValueChange = { about = it.take(500) },
                     modifier = Modifier.fillMaxWidth().testTag("agent_settings_description"),
                     minLines = 4,
-                )
-            }
-        }
-        if (lookSheet) {
-            Dialog(
-                onDismissRequest = { lookSheet = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-            ) {
-                AvatarEditorScreen(
-                    initial = agentShapeKey(look) ?: look,
-                    botSeed = agentId,
-                    onSave = { picked ->
-                        lookSheet = false
-                        look = toAgentAvatar(picked)
-                    },
-                    onCancel = { lookSheet = false },
                 )
             }
         }
