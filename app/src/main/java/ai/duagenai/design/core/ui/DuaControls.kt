@@ -109,9 +109,9 @@ import androidx.compose.ui.semantics.selected
 // ===========================================================================
 
 /**
- * The search pill: `secondaryContainer` fill, 1dp `outline` hairline,
- * 20dp search glyph, body-md text, and a clear button once there is a query.
- * At least 48dp tall.
+ * The search pill, as Dua-Duet `DuaSearchField`: `searchFill` (the muted
+ * surface at 78%), the 1dp `border` hairline, an 18dp search glyph, body-md
+ * text, and a clear button once there is a query. At least 48dp tall.
  */
 @Composable
 fun DuaSearchField(
@@ -129,9 +129,10 @@ fun DuaSearchField(
     val textStyle = MaterialTheme.typography.bodyMedium
     Surface(
         modifier = modifier.heightIn(min = sizes.touchTarget),
+        // Dua-Duet `DuaSearchField`: muted fill at 78% and the hairline border.
         shape = TeamilyShapes.capsule,
-        color = teamilyPalette().bgSurface,
-        border = BorderStroke(sizes.strokeThin, teamilyPalette().chromeEdge),
+        color = teamilyPalette().searchFill,
+        border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
     ) {
         Row(
             modifier = Modifier
@@ -144,7 +145,7 @@ fun DuaSearchField(
                 Icons.Rounded.Search,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
-                modifier = Modifier.size(sizes.iconBase),
+                modifier = Modifier.size(sizes.searchIcon),
             )
             Spacer(Modifier.width(spacing.smd))
             BasicTextField(
@@ -184,7 +185,7 @@ fun DuaSearchField(
                         Icons.Rounded.Close,
                         contentDescription = clearCd,
                         tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(sizes.iconBase),
+                        modifier = Modifier.size(sizes.searchIcon),
                     )
                 }
             }

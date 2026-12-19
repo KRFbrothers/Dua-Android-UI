@@ -208,6 +208,8 @@ data class DuaGenAISizes(
     val iconSection: Dp = 13.dp,
     /** 20dp — a top-bar or search-field icon. */
     val iconBase: Dp = 20.dp,
+    /** Dua-Duet `DuaSearchField`: 18dp search and clear glyphs. */
+    val searchIcon: Dp = 18.dp,
     /** 22dp — a dock tab glyph and a header button's icon. */
     val iconLg: Dp = 22.dp,
     /** 24dp — the Agents filter icon. */
