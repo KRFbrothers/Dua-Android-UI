@@ -210,7 +210,7 @@ import ai.duagenai.design.core.common.chatPreviewText
  *        divider, then "Chats · N"; both section headers collapse
  *      • bottom: floating capsule dock drawn over the list, as in the reference.
  *
- *  Everything visual comes from the kit's own tokens — Brand Clay and Ember, Lato,
+ *  Everything visual comes from the kit's own tokens — Brand Clay and Ember, Inter,
  *  the 20dp card radius, the 4dp spacing grid. The mockups' purple (#7C3AED) and
  *  blue (#2563EB) are deliberately absent: this is Dua Gen AI, not the other
  *  product.
