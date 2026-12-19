@@ -1133,20 +1133,30 @@ private fun ArtifactRow(
             // The meta line: the source chip, then "type · Created when".
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 ArtifactSourceChip(artifact = artifact)
-                Text(
-                    text = listOf(
-                        artifact.type,
-                        stringResource(R.string.artifacts_created, artifact.timestamp),
-                    ).filter { it.isNotBlank() }.joinToString(stringResource(R.string.meta_separator)),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+                // The type and the created time stay separate texts, so each one is findable.
+                listOf(
+                    artifact.type,
+                    stringResource(R.string.artifacts_created, artifact.timestamp),
+                ).filter { it.isNotBlank() }.forEachIndexed { index, label ->
+                    if (index > 0) {
+                        Text(
+                            text = stringResource(R.string.meta_separator),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
             }
         }
         val addBookmarkCd = stringResource(R.string.artifacts_bookmark_add_cd, artifact.title)
