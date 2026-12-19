@@ -169,10 +169,14 @@ data class DuaGenAISpacing(
     val s3: Dp = 3.dp,
     /** 5dp — the unread dot's vertical offset. */
     val s5: Dp = 5.dp,
+    /** 9dp — gap between the Smart Pill's orb and its label (Dua-Duet `DuaSmartPillFab`). */
+    val s9: Dp = 9.dp,
     /** 12dp — the Agents list's row gap and the header's vertical padding. */
     val s12: Dp = 12.dp,
     /** 14dp — an inner inset that happens to equal the gutter but is not one. */
     val s14: Dp = 14.dp,
+    /** 15dp — the expanded Smart Pill's end padding (Dua-Duet `DuaSmartPillFab`). */
+    val s15: Dp = 15.dp,
     /** 20dp — the Agents tab switcher's gap and a chat row's side padding. */
     val s20: Dp = 20.dp,
     /** 108dp — the Agents list's bottom inset, clearing the floating dock. */
@@ -246,6 +250,9 @@ data class DuaGenAISizes(
     val orbPill: Dp = 38.dp,
     /** 4dp — the soft lift under floating glass chrome (dock, composer, expanded Smart Pill). */
     val chromeShadow: Dp = 4.dp,
+    /** 6dp light / 10dp dark — the expanded Smart Pill's lift (Dua-Duet `DuaSmartPillFab`). */
+    val pillShadow: Dp = 6.dp,
+    val pillShadowDark: Dp = 10.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
@@ -357,6 +364,13 @@ object DuaGenAITextStyles {
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
+        )
+
+    /** The Smart Pill's label: labelLarge at 13.5sp SemiBold (Dua-Duet `DuaSmartPillFab`). */
+    val smartPill: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelLarge.copy(
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.5.sp,
         )
 
     /** The dock's tab label. */

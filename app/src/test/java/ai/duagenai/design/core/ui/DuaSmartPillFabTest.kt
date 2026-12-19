@@ -38,6 +38,7 @@ class DuaSmartPillFabTest {
 
     private var taps = 0
     private var voices = 0
+    private var holdCancels = 0
 
     private fun pill(
         state: DuaSmartOrbState = DuaSmartOrbState.IDLE,
@@ -53,6 +54,7 @@ class DuaSmartPillFabTest {
                     pendingApprovals = approvals,
                     onTap = { taps++ },
                     onLongPressVoice = { voices++ },
+                    onHoldCancelled = { holdCancels++ },
                     modifier = Modifier.testTag(TAG),
                 )
             }
@@ -105,6 +107,7 @@ class DuaSmartPillFabTest {
         compose.waitForIdle()
         assertEquals(0, taps)
         assertEquals(0, voices)
+        assertEquals(1, holdCancels)
     }
 
     @Test

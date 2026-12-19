@@ -123,6 +123,7 @@ fun DuaWaveFoldOrb(
     onApprovalPill: Boolean = false,
     isCompact: Boolean = false,
     holdProgress: Float = 0f,
+    micRms: Float = 0f,
 ) {
     val palette = duaOrbPalette()
     val paletteState = rememberUpdatedState(palette)
@@ -140,6 +141,7 @@ fun DuaWaveFoldOrb(
 
     val currentState by rememberUpdatedState(state)
     val currentHoldProgress by rememberUpdatedState(holdProgress)
+    val currentExternalMicRms by rememberUpdatedState(micRms)
 
     LaunchedEffect(reduceMotion, state) {
         if (reduceMotion) {
@@ -187,11 +189,16 @@ fun DuaWaveFoldOrb(
                 val targetFold = smoothstep(0.24f, 0.46f, nextCycle) * (1f - smoothstep(0.66f, 0.88f, nextCycle))
                 smoothFoldState.floatValue += (targetFold - smoothFoldState.floatValue) * min(1f, dt * 7f)
 
-                // No mic level is wired yet, so Voice breathes on a synthetic speech curve.
+                // Voice follows a live mic level when one is passed (Dua-Duet
+                // `micRms`), else it breathes on a synthetic speech curve.
                 val targetRms = if (activeState == DuaSmartOrbState.VOICE) {
-                    val baseSpeech = max(0f, sin(nextPhase * 4.5f)) * 0.55f +
-                        max(0f, sin(nextPhase * 7.2f + 1.1f)) * 0.30f + 0.15f
-                    (baseSpeech * 0.55f).coerceIn(0f, 1f)
+                    if (currentExternalMicRms > 0.01f) {
+                        currentExternalMicRms.coerceIn(0f, 1f)
+                    } else {
+                        val baseSpeech = max(0f, sin(nextPhase * 4.5f)) * 0.55f +
+                            max(0f, sin(nextPhase * 7.2f + 1.1f)) * 0.30f + 0.15f
+                        (baseSpeech * 0.55f).coerceIn(0f, 1f)
+                    }
                 } else {
                     0f
                 }
