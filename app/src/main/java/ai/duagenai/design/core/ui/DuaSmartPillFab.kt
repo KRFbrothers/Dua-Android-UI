@@ -2,6 +2,7 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.duaOrbPalette
@@ -75,6 +76,9 @@ internal const val HOLD_VOICE_DURATION_MS = 450L
  *   long-click action, so Voice does not depend on a timed gesture.
  * - Every colour comes from [teamilyPalette] and [duaOrbPalette]; every label
  *   from `strings.xml`. The touch target never drops below 48dp.
+ * - Fills, shadow, padding and label follow Dua-Duet `DuaSmartPillFab`.
+ *   [micRms] passes a live mic level (0..1) to the orb in Voice;
+ *   [onHoldCancelled] runs when a drag cancels a hold.
  */
 @Composable
 fun DuaSmartPillFab(
@@ -84,6 +88,8 @@ fun DuaSmartPillFab(
     modifier: Modifier = Modifier,
     pendingApprovals: Int = 1,
     isCollapsed: Boolean = false,
+    micRms: Float = 0f,
+    onHoldCancelled: (() -> Unit)? = null,
 ) {
     val palette = teamilyPalette()
     val orbPalette = duaOrbPalette()
@@ -96,6 +102,8 @@ fun DuaSmartPillFab(
 
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPressVoice by rememberUpdatedState(onLongPressVoice)
+    val currentOnHoldCancelled by rememberUpdatedState(onHoldCancelled)
+    val isDark = DuaGenAITheme.isDark
 
     var isPressed by remember { mutableStateOf(false) }
     var holdProgress by remember { mutableFloatStateOf(0f) }
@@ -111,17 +119,20 @@ fun DuaSmartPillFab(
     val accessibleDesc = stringResource(R.string.smart_pill_cd, pillLabel)
     val voiceActionLabel = stringResource(R.string.smart_pill_action_voice)
 
-    // Approval fills with the accent and takes its contrast ink (ink on Clay,
-    // 5.9:1 light; ink on Ember, 9.3:1 dark). Voice uses the action black.
+    // As in Dua-Duet: Approval fills with Clay in light and Ember in dark, with
+    // ink on top (5.9:1 on Clay, 9.3:1 on Ember). Voice uses the action black.
+    // Idle and Thinking sit on the card surface, 96% in light, solid in dark.
+    val approvalFill = if (isDark) palette.accentText else palette.accent
     val targetContainerColor = when {
         isCollapsed -> Color.Transparent
-        state == DuaSmartOrbState.APPROVAL -> palette.accent
+        state == DuaSmartOrbState.APPROVAL -> approvalFill
         state == DuaSmartOrbState.VOICE -> palette.actionBlack
-        else -> palette.bgGlass
+        else -> palette.bgSurface.copy(alpha = if (isDark) 1f else 0.96f)
     }
+    // The idle edge keeps the 3:1 WCAG 1.4.11 [duaOrbPalette] pillEdge.
     val targetBorderColor = when {
         isCollapsed -> Color.Transparent
-        state == DuaSmartOrbState.APPROVAL -> palette.accent
+        state == DuaSmartOrbState.APPROVAL -> approvalFill
         state == DuaSmartOrbState.VOICE -> palette.actionBlack
         else -> orbPalette.pillEdge
     }
@@ -147,7 +158,7 @@ fun DuaSmartPillFab(
     )
     val padSpec = tween<Dp>(if (reduceMotion) 0 else COLOR_MS)
     val startPadding by animateDpAsState(if (isCollapsed) 0.dp else spacing.sm, padSpec, label = "pad_start")
-    val endPadding by animateDpAsState(if (isCollapsed) 0.dp else spacing.s14, padSpec, label = "pad_end")
+    val endPadding by animateDpAsState(if (isCollapsed) 0.dp else spacing.s15, padSpec, label = "pad_end")
     val verticalPadding by animateDpAsState(if (isCollapsed) 0.dp else spacing.s5, padSpec, label = "pad_v")
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed && !reduceMotion) 0.93f else 1f,
@@ -161,7 +172,11 @@ fun DuaSmartPillFab(
         shape = CircleShape,
         color = containerColor,
         border = if (isCollapsed) null else BorderStroke(sizes.strokeThin, borderColor),
-        shadowElevation = if (isCollapsed) 0.dp else sizes.chromeShadow,
+        shadowElevation = when {
+            isCollapsed -> 0.dp
+            isDark -> sizes.pillShadowDark
+            else -> sizes.pillShadow
+        },
         modifier = modifier
             .defaultMinSize(minWidth = sizes.touchTarget, minHeight = sizes.touchTarget)
             .graphicsLayer {
@@ -228,6 +243,7 @@ fun DuaSmartPillFab(
                             )
                             if (dist > dragSlopPx && !holdFired) {
                                 cancelledByDrag = true
+                                currentOnHoldCancelled?.invoke()
                                 break
                             }
                         }
@@ -261,6 +277,7 @@ fun DuaSmartPillFab(
                 onApprovalPill = !isCollapsed,
                 isCompact = !isCollapsed,
                 holdProgress = holdProgress,
+                micRms = micRms,
             )
             AnimatedVisibility(
                 visible = !isCollapsed,
@@ -268,11 +285,11 @@ fun DuaSmartPillFab(
                 exit = if (reduceMotion) fadeOut(tween(0)) else fadeOut(tween(140)) + shrinkHorizontally(tween(180)),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(spacing.smd))
-                    // Thinking is plain text on purpose: no shimmer port.
+                    Spacer(Modifier.width(spacing.s9))
+                    // Thinking is plain text until DuaTextShimmer is ported.
                     Text(
                         text = pillLabel,
-                        style = DuaGenAITextStyles.button,
+                        style = DuaGenAITextStyles.smartPill,
                         color = inkColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

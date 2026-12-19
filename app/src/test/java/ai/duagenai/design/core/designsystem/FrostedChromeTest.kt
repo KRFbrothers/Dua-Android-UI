@@ -39,4 +39,12 @@ class FrostedChromeTest {
     fun chromeShadow_isTheSoftFourDpLift() {
         assertEquals(4.dp, DuaGenAISizes().chromeShadow)
     }
+
+    @Test
+    fun smartPill_shadowAndPadding_matchDuaDuet() {
+        assertEquals(6.dp, DuaGenAISizes().pillShadow)
+        assertEquals(10.dp, DuaGenAISizes().pillShadowDark)
+        assertEquals(9.dp, DuaGenAISpacing().s9)
+        assertEquals(15.dp, DuaGenAISpacing().s15)
+    }
 }
