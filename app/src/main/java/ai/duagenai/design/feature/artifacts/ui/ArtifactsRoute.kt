@@ -40,6 +40,8 @@ fun ArtifactsRoute(
     onNew: () -> Unit = {},
     /** Opens the notifications inbox from the Space bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
+    /** The header's search circle: opens Global search. */
+    onOpenSearch: (() -> Unit)? = null,
     onOpenMemory: () -> Unit = {},
     /** Opens a chat (id, title): the detail sheet's "Open source chat". Null hides it. */
     onOpenChat: ((String, String) -> Unit)? = null,
@@ -131,6 +133,7 @@ fun ArtifactsRoute(
         bottomBar = bottomBar,
         onNew = onNew,
         onOpenNotifications = onOpenNotifications,
+        onOpenSearch = onOpenSearch,
         onSourceFilterChange = viewModel::setSourceFilter,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,

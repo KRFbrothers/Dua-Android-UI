@@ -27,6 +27,7 @@ internal fun EntryProviderScope<NavKey>.artifactsEntries(
             bottomBar = tabDock,
             onNew = { navigator.openNewDuaChat() },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             memoryUnreadCount = memoryState.unreadCount,

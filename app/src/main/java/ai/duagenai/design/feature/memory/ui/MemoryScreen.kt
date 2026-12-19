@@ -379,6 +379,8 @@ fun MemoryScreen(
     onSelectArtifact: () -> Unit = {},
     /** The Space header `+`: starts a new chat. */
     onNew: () -> Unit = {},
+    /** The header's search circle: opens Global search. Null hides it. */
+    onOpenSearch: (() -> Unit)? = null,
     /** Creates a new memory page from the Memory `+` button. */
     onCreatePage: ((title: String, topic: String, body: String, failureMessage: String) -> Unit)? = null,
     /** Appends the next page (the Load more button and the bottom-of-list trigger). */
@@ -499,6 +501,7 @@ fun MemoryScreen(
             pane = ArtifactPane.Memory,
             onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
             onNew = if (onCreatePage != null) { { createOpen = true } } else onNew,
+            onOpenSearch = onOpenSearch,
             query = query,
             onQueryChange = onQueryChange,
             searchHint = stringResource(R.string.memory_search_placeholder),

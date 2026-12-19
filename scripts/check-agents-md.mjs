@@ -1030,6 +1030,20 @@ claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Expl
   };
 });
 
+claim("1", "the Space shell has the Dua-Duet header with the search circle", () => {
+  const shell = read("app/src/main/java/ai/duagenai/design/core/ui/SpaceShared.kt");
+  const agents = read("AGENTS.md");
+  const ok = shell.includes("space_global_search_button")
+    && !shell.includes("DuaCollapsingTopBar")
+    && !shell.includes("DuaCollapsingLargeTitle")
+    && agents.includes("whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026)");
+  return {
+    ok,
+    expected: "SpaceShell draws the Duet header with space_global_search_button and no collapsing title",
+    actual: ok ? "holds" : "the Space header drifted from AGENTS.md",
+  };
+});
+
 claim("1", "the Agents screen has the Dua-Duet header, underline tabs and inline search", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsScreen.kt");
   const agents = read("AGENTS.md");
