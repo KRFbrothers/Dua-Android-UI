@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -428,7 +429,8 @@ fun ChatBar(
             .padding(horizontal = 8.dp),
         shape = containerShape,
         color = palette.bgGlass,
-        border = BorderStroke(1.dp, palette.chromeEdge),
+        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.chromeEdge),
+        shadowElevation = LocalDuaGenAISizes.current.chromeShadow,
     ) {
         Column(
             modifier = Modifier

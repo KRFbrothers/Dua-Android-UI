@@ -2121,7 +2121,9 @@ internal fun HomeBottomNav(
             .padding(start = 16.dp, end = 16.dp, bottom = spacing.xs),
         shape = CircleShape,
         color = palette.bgGlass,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        // Frosted chrome: glass fill, the shared chrome hairline and a soft lift.
+        border = BorderStroke(sizes.strokeThin, palette.chromeEdge),
+        shadowElevation = sizes.chromeShadow,
     ) {
         val haptics = rememberDuaHaptics()
         Row(

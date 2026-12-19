@@ -244,6 +244,8 @@ data class DuaGenAISizes(
     val orbFab: Dp = 66.dp,
     /** 38dp — the orb inside the expanded Smart Pill, next to its label. */
     val orbPill: Dp = 38.dp,
+    /** 4dp — the soft lift under floating glass chrome (dock, composer, expanded Smart Pill). */
+    val chromeShadow: Dp = 4.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
