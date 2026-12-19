@@ -3,6 +3,8 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChannelRule
 import ai.duagenai.design.core.data.ChatChannel
+import ai.duagenai.design.core.common.cronSummaryText
+import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -13,15 +15,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
@@ -63,6 +69,8 @@ fun ChannelInfoSheet(
     onDeleteRule: (ChannelRule) -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    schedules: List<AgentTriggerItem>? = null,
+    onManageSchedules: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -75,6 +83,8 @@ fun ChannelInfoSheet(
             deleteFailed = deleteFailed,
             onDeleteRule = onDeleteRule,
             onRetry = onRetry,
+            schedules = schedules,
+            onManageSchedules = onManageSchedules,
         )
     }
 }
@@ -88,6 +98,10 @@ fun ChannelInfoContent(
     onDeleteRule: (ChannelRule) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** This channel's schedules (Dua AI triggers with its conversation); null while they load. */
+    schedules: List<AgentTriggerItem>? = null,
+    /** Opens the Schedule screen for this channel; null (signed out) hides the Schedules part. */
+    onManageSchedules: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -182,6 +196,69 @@ fun ChannelInfoContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.error,
                 modifier = Modifier.testTag("channel_info_delete_failed"),
+            )
+        }
+        if (onManageSchedules != null) {
+            HorizontalDivider(color = palette.border)
+            Text(
+                text = stringResource(R.string.channel_info_schedules),
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+            )
+            when {
+                schedules == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(modifier = Modifier.size(sizes.iconXl).testTag("channel_info_schedules_loading"))
+                }
+                schedules.isEmpty() -> Text(
+                    text = stringResource(R.string.channel_info_schedules_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("channel_info_schedules_empty"),
+                )
+                else -> Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                    schedules.forEach { ScheduleRow(it) }
+                }
+            }
+            OutlinedButton(
+                onClick = onManageSchedules,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                modifier = Modifier.fillMaxWidth().heightIn(min = sizes.touchTarget).testTag("channel_info_manage_schedules"),
+            ) {
+                Text(
+                    text = stringResource(R.string.channel_info_manage_schedules),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+/** One schedule of the channel: what Dua does, when, and whether it is on. */
+@Composable
+private fun ScheduleRow(trigger: AgentTriggerItem) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = scheme.surfaceVariant,
+        border = BorderStroke(1.dp, teamilyPalette().border),
+        modifier = Modifier.fillMaxWidth().testTag("channel_schedule_${trigger.id}"),
+    ) {
+        Column(Modifier.padding(horizontal = spacing.s14, vertical = spacing.s12)) {
+            Text(
+                text = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = cronSummaryText(trigger.cronExpr) + stringResource(R.string.meta_separator) +
+                    stringResource(if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
             )
         }
     }
