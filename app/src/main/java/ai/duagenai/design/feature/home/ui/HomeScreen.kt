@@ -33,6 +33,10 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
 import ai.duagenai.design.core.ui.DuaSmartOrbState
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.rounded.Search
 import ai.duagenai.design.core.ui.DuaWaveFoldOrb
@@ -69,7 +73,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,7 +107,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckBox
@@ -2238,14 +2240,17 @@ private fun AgentHomeHeaderBlock(
     }
 }
 
+/** Test tag of the dock button for [tab] (Dua-Duet tags its dock tabs the same way). */
+internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase()}"
+
 /**
- * The floating bottom dock: a frosted CircleShape capsule with 16dp side
- * margins and a 1dp `outlineVariant` rim. Draws every [HomeTab]: Dua, Chats,
- * Agents and Space; the active tab uses the palette's `chromeActive` pill.
+ * The floating bottom dock, shaped as Dua-Duet `DuaBottomNavigation`: a 58dp
+ * frosted capsule with icon-only Dua, Chats and Space tabs, and Agents as its
+ * own 58dp circle beside it. The tabs keep their names for TalkBack; the
+ * selected tab sits on a `secondaryContainer` pill (Dua-Duet `chromeActive`).
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
- * (Agents, Memory, Artifacts) through their
- * `bottomBar` slot.
+ * (Agents, Memory, Artifacts) through their `bottomBar` slot.
  */
 @Composable
 internal fun HomeBottomNav(
@@ -2265,204 +2270,141 @@ internal fun HomeBottomNav(
     if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
 
     val scheme = MaterialTheme.colorScheme
-    Surface(
+    val haptics = rememberDuaHaptics()
+    val edge = BorderStroke(sizes.strokeThin, palette.border)
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = spacing.xs),
-        shape = CircleShape,
-        color = palette.bgGlass,
-        // Frosted chrome: glass fill, the shared chrome hairline and a soft lift.
-        border = BorderStroke(sizes.strokeThin, palette.chromeEdge),
-        shadowElevation = sizes.chromeShadow,
+            .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val haptics = rememberDuaHaptics()
-        Row(
-            // `selectableGroup()` makes the tabs that are showing one tab list
-            // for TalkBack (the HTML preview's role="tablist"): four tabs.
-            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs).selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            shape = CircleShape,
+            color = palette.bgGlass,
+            border = edge,
+            shadowElevation = sizes.chromeShadow,
+            modifier = Modifier
+                .weight(1f)
+                .height(sizes.dockHeight),
         ) {
-            HomeTab.entries.forEach { tab ->
-                val active = tab == selected
-                val tabLabel = stringResource(tab.labelRes)
-                val spaceCd = if (hasUnreadSpace) {
-                    stringResource(R.string.home_tab_space_updates, tabLabel)
-                } else {
-                    tabLabel
-                }
-                val tint = if (active) palette.navSelectedContent else scheme.onSurface
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // The capsule clip lives on a background layer only, so the
-                    // Memory dot (which sits just outside the glyph) is not cut
-                    // by the selected pill's rounded corner. The ripple is drawn
-                    // in that clipped layer, so it keeps the capsule shape.
+            Row(
+                // One tab list for TalkBack: the Agents circle joins it below.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.sm)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                for (tab in listOf(HomeTab.Dua, HomeTab.Chats, HomeTab.Space)) {
+                    val active = tab == selected
+                    val tabLabel = stringResource(tab.labelRes)
+                    val cd = if (tab == HomeTab.Space && hasUnreadSpace) {
+                        stringResource(R.string.home_tab_space_updates, tabLabel)
+                    } else {
+                        tabLabel
+                    }
                     val interaction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
+                            .weight(1f)
+                            .height(sizes.touchTarget)
                             .teamilyPressScale(interaction, targetScale = 0.97f)
-                            .clickable(interactionSource = interaction, indication = null) {
+                            .clip(CircleShape)
+                            .background(if (active) scheme.secondaryContainer else Color.Transparent)
+                            .clickable(interactionSource = interaction, indication = LocalIndication.current) {
                                 haptics.segmentTick()
                                 onSelect(tab)
                             }
-                            // 72dp tab. The selected pill is inset 6dp, so it draws at 60dp
-                            // (reference 75px) instead of the old ~66dp.
-                            .height(sizes.dockTab)
-                            .fillMaxWidth()
+                            .testTag(homeDockTag(tab))
                             .semantics {
                                 role = Role.Tab
-                                // `this.` — the parameter `selected` would shadow it.
                                 this.selected = active
-                                // Matches Teamily mobile app accessibility label.
-                                // "New updates" only with a real unread source.
-                                if (tab == HomeTab.Space) {
-                                    contentDescription = spaceCd
-                                }
+                                contentDescription = cd
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            Modifier
-                                .matchParentSize()
-                                .padding(horizontal = spacing.xs, vertical = spacing.xs)
-                                .clip(CircleShape)
-                                .background(if (active) palette.chromeActive else Color.Transparent)
-                                .indication(interaction, LocalIndication.current),
-                        )
-                        Column(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(horizontal = spacing.xs, vertical = spacing.xs),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Box {
-                                TabGlyph(
-                                    tab = tab,
-                                    tint = tint,
-                                    strong = active,
-                                )
-                                if (tab == HomeTab.Space && hasUnreadSpace) {
-                                    // Ember unread dot with a theme-surface outline.
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopStart)
-                                            .offset(x = spacing.lg, y = -spacing.s5)
-                                            .size(sizes.iconSection)
-                                            .clip(CircleShape)
-                                            .background(palette.notificationOutline)
-                                            .padding(spacing.xxs)
-                                            .clip(CircleShape)
-                                            .background(palette.notificationDot),
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(spacing.s3))
-                            Text(
-                                text = tabLabel,
-                                style = DuaGenAITextStyles.navLabel.copy(
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                ),
-                                color = tint,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        Box {
+                            DockGlyph(
+                                tab = tab,
+                                active = active,
+                                tint = if (active) palette.textPrimary else palette.textSecondary,
                             )
+                            if (tab == HomeTab.Space && hasUnreadSpace) {
+                                // Ember unread dot with a theme-surface outline.
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = spacing.xs, y = -spacing.xs)
+                                        .size(sizes.iconSection)
+                                        .clip(CircleShape)
+                                        .background(palette.notificationOutline)
+                                        .padding(spacing.xxs)
+                                        .clip(CircleShape)
+                                        .background(palette.notificationDot),
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+
+        val agentsActive = selected == HomeTab.Managed
+        val agentsLabel = stringResource(HomeTab.Managed.labelRes)
+        // A Box, not Surface(onClick): Surface would stamp Role.Button on the
+        // node, and Agents is one of the dock's tabs.
+        Box(
+            modifier = Modifier
+                .size(sizes.dockHeight)
+                .shadow(sizes.chromeShadow, CircleShape)
+                .clip(CircleShape)
+                .background(if (agentsActive) palette.accentSoft else palette.bgSurface)
+                .border(
+                    sizes.strokeThin,
+                    if (agentsActive) palette.accent.copy(alpha = 0.45f) else palette.border,
+                    CircleShape,
+                )
+                .clickable {
+                    haptics.segmentTick()
+                    onSelect(HomeTab.Managed)
+                }
+                .testTag(homeDockTag(HomeTab.Managed))
+                .semantics {
+                    role = Role.Tab
+                    this.selected = agentsActive
+                    contentDescription = agentsLabel
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            DockGlyph(
+                tab = HomeTab.Managed,
+                active = agentsActive,
+                tint = if (agentsActive) palette.accentText else palette.textSecondary,
+            )
+        }
     }
 }
 
 /**
- * One 24dp glyph per tab. Dua is the default mark and Chats a Material
- * chat-bubble icon; the other three are drawn with [Canvas].
+ * One 22dp dock glyph. Chats, Space and Agents use Dua-Duet's icons (chat
+ * bubble, layers, robot); Dua keeps its own mark.
  */
 @Composable
-private fun TabGlyph(
-    tab: HomeTab,
-    tint: Color,
-    strong: Boolean = false,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    // The Dua tab's glyph is the default mark, drawn untinted at 24dp like every
-    // other tab icon, so the selected block holds icon + label.
-    if (tab == HomeTab.Dua) {
-        DuaMark(size = 24.dp)
-        return
-    }
-    if (tab == HomeTab.Chats) {
-        Icon(
-            Icons.AutoMirrored.Outlined.Chat,
-            contentDescription = null,
-            modifier = Modifier.size(sizes.iconLg),
-            tint = tint,
-        )
-        return
-    }
-    Canvas(Modifier.size(sizes.iconLg)) {
-        val w = size.width
-        val h = size.height
-        // `--nv-icon-stroke` 1.75; the active tab uses `--nv-icon-stroke-strong` 2.25.
-        val width = if (strong) TeamilyStroke.iconStrong else TeamilyStroke.icon
-        val stroke = Stroke(width = width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-        when (tab) {
-            // Drawn above (mark and chat bubble). This branch is only for exhaustiveness.
-            HomeTab.Dua, HomeTab.Chats -> Unit
-
-            // A robot: antenna, rounded head, two eyes, side ears.
-            HomeTab.Managed -> {
-                drawLine(tint, Offset(w * 0.5f, h * 0.12f), Offset(w * 0.5f, h * 0.30f), stroke.width, StrokeCap.Round)
-                val head = Path().apply {
-                    moveTo(w * 0.32f, h * 0.30f)
-                    lineTo(w * 0.68f, h * 0.30f)
-                    quadraticTo(w * 0.80f, h * 0.30f, w * 0.80f, h * 0.42f)
-                    lineTo(w * 0.80f, h * 0.70f)
-                    quadraticTo(w * 0.80f, h * 0.82f, w * 0.68f, h * 0.82f)
-                    lineTo(w * 0.32f, h * 0.82f)
-                    quadraticTo(w * 0.20f, h * 0.82f, w * 0.20f, h * 0.70f)
-                    lineTo(w * 0.20f, h * 0.42f)
-                    quadraticTo(w * 0.20f, h * 0.30f, w * 0.32f, h * 0.30f)
-                    close()
-                }
-                drawPath(head, color = tint, style = stroke)
-                drawLine(tint, Offset(w * 0.40f, h * 0.50f), Offset(w * 0.40f, h * 0.60f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.60f, h * 0.50f), Offset(w * 0.60f, h * 0.60f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.08f, h * 0.52f), Offset(w * 0.08f, h * 0.62f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.92f, h * 0.52f), Offset(w * 0.92f, h * 0.62f), stroke.width, StrokeCap.Round)
-            }
-
-            // Three stacked layers form the Space glyph (24 grid): a diamond over two chevrons.
-            HomeTab.Space -> {
-                val u = w / 24f
-                val top = Path().apply {
-                    moveTo(12f * u, 3f * u)
-                    lineTo(21f * u, 8f * u)
-                    lineTo(12f * u, 13f * u)
-                    lineTo(3f * u, 8f * u)
-                    close()
-                }
-                drawPath(top, color = tint, style = stroke)
-                val mid = Path().apply {
-                    moveTo(3f * u, 12.5f * u)
-                    lineTo(12f * u, 17.5f * u)
-                    lineTo(21f * u, 12.5f * u)
-                }
-                drawPath(mid, color = tint, style = stroke)
-                val low = Path().apply {
-                    moveTo(3f * u, 16.5f * u)
-                    lineTo(12f * u, 21.5f * u)
-                    lineTo(21f * u, 16.5f * u)
-                }
-                drawPath(low, color = tint, style = stroke)
-            }
+private fun DockGlyph(tab: HomeTab, active: Boolean, tint: Color) {
+    val iconSize = LocalDuaGenAISizes.current.iconLg
+    val icon = when (tab) {
+        HomeTab.Dua -> {
+            DuaMark(size = iconSize)
+            return
         }
+        HomeTab.Chats -> if (active) Icons.Rounded.ChatBubble else Icons.Outlined.ChatBubbleOutline
+        HomeTab.Space -> Icons.Outlined.Layers
+        HomeTab.Managed -> Icons.Outlined.SmartToy
     }
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
 }
 
 @Preview(name = "Home Dua — light", showBackground = true, widthDp = 390, heightDp = 844)
