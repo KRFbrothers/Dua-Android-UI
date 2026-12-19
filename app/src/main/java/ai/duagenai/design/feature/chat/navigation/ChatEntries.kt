@@ -17,12 +17,14 @@ import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ui.ChatRoute
+import ai.duagenai.design.feature.chat.ui.LocalOpenChannel
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.WorkspaceTabs
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +77,13 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                     ?: ChannelRulesState.Failed
             }
         }
+        // "Open in <channel>" (`dua://channel/<id>` in an Everything reply) opens only a channel the owner has.
+        val openChannel: (String) -> Unit = { id ->
+            chatChannels.firstOrNull { it.id == id }?.let { target ->
+                if ("dua-${target.id}" != chatId) navigator.openChat(chatId = "dua-${target.id}", title = target.title)
+            }
+        }
+        CompositionLocalProvider(LocalOpenChannel provides openChannel) {
         ChatRoute(
             chatId = chatId,
             initialMessage = key.initialMessage?.ifBlank { null },
@@ -148,6 +157,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                 }
             },
         )
+        }
         if (channel != null && channelInfoOpen) {
             ChannelInfoSheet(
                 channel = channel,

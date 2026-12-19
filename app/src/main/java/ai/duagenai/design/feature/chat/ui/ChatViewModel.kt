@@ -31,6 +31,7 @@ import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SpaceSaveSink
+import ai.duagenai.design.core.data.ChannelRuleSink
 import ai.duagenai.design.core.data.ReplySuggestionSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.auth.TokenStore
@@ -936,7 +937,9 @@ class ChatViewModel(
                 val replySink = ReplySuggestionSink { replies ->
                     if (official) _uiState.update { it.copy(replySuggestions = replies) }
                 }
-                withContext(ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink) {
+                // A rule Dua saved for this channel (`channel_rule_saved`) shows as "Rule saved".
+                val ruleSink = ChannelRuleSink { rule -> if (official) _events.trySend(ChatUiEvent.RuleSaved(rule)) }
+                withContext(ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink) {
                     actualSource.streamMessage(
                         // Every Dua AI thread goes to the engine, whose route id
                         // is the home thread's; the transcript stays under chatId.

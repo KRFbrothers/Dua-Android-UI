@@ -224,6 +224,10 @@ fun ChatRoute(
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(event.message)
                 }
+                is ChatUiEvent.RuleSaved -> scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(context.getString(R.string.chat_rule_saved, event.rule))
+                }
             }
         }
     }

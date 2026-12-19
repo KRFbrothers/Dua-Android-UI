@@ -384,6 +384,15 @@ class SpaceSaveSink(val onSaved: (SpaceSavedEvent) -> Unit) : AbstractCoroutineC
 }
 
 /**
+ * The chat turn's listener for a rule Dua saved for this channel (engine `channel_rule_saved`
+ * `{ "type", "id", "rule", "channelId" }`, Dua-Backend `agent_tools.py` `save_channel_rule`), carried
+ * in the coroutine context like [SpaceSaveSink]. Only a Dua AI engine turn asks for it (`channelRules: true`).
+ */
+class ChannelRuleSink(val onSaved: (rule: String) -> Unit) : AbstractCoroutineContextElement(ChannelRuleSink) {
+    companion object Key : CoroutineContext.Key<ChannelRuleSink>
+}
+
+/**
  * The chat turn's listener for Dua AI's quick replies (engine `type: "reply_suggestions"`,
  * Dua-Backend `reply_suggest.py`), carried in the coroutine context of the `streamMessage` call
  * like [SpaceSaveSink]. Only a Dua AI engine turn asks for them (`replySuggestions: true`).
@@ -793,6 +802,7 @@ class RemoteChatDataSource(
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val spaceSink = coroutineContext[SpaceSaveSink]
         val replySink = coroutineContext[ReplySuggestionSink]
+        val ruleSink = coroutineContext[ChannelRuleSink]
 
         // The server's own `event: error` (always the LAST event of a failed
         // reply) is kept by the parser and thrown after the stream ends, so the
@@ -810,6 +820,7 @@ class RemoteChatDataSource(
                 spaceSink?.onSaved?.invoke(saved)
             },
             onReplySuggestions = { replies -> replySink?.onReplies?.invoke(replies) },
+            onChannelRuleSaved = { rule -> ruleSink?.onSaved?.invoke(rule) },
         )
 
         try {
@@ -940,6 +951,10 @@ class RemoteChatDataSource(
             if (stream) payload.put("replySuggestions", true)
             // Dua-Backend engine `canvasLinks`: the app opens `dua://canvas/<id>` itself (Duet inline link).
             payload.put("canvasLinks", true)
+            // Dua-Backend engine `channelRules` (a `channel_rule_saved` event after a saved rule) and
+            // `channelLinks` (the app opens `dua://channel/<id>` itself); both only matter in a channel chat.
+            payload.put("channelRules", true)
+            payload.put("channelLinks", true)
         }
         val cleanMemory = memory?.trim()?.take(2800)?.takeIf { it.isNotEmpty() }
         if (cleanMemory != null) payload.put("memory", cleanMemory)
@@ -1165,6 +1180,7 @@ internal class ChatStreamParser(
     private val onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
     private val onSpaceSaved: (SpaceSavedEvent) -> Unit = {},
     private val onReplySuggestions: (List<String>) -> Unit = {},
+    private val onChannelRuleSaved: (rule: String) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -1252,6 +1268,8 @@ internal class ChatStreamParser(
             }
             "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
             "space_artifact_saved", "space_memory_saved" -> parseSpaceSaved(type, obj)?.let(onSpaceSaved)
+            "channel_rule_saved" -> obj.optString("rule").trim().take(CHANNEL_RULE_SHOWN_MAX)
+                .takeIf { obj.optString("id").isNotBlank() && it.isNotEmpty() && it != "null" }?.let(onChannelRuleSaved)
             "reply_suggestions" -> parseReplySuggestions(obj).takeIf { it.isNotEmpty() }?.let(onReplySuggestions)
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
@@ -1394,6 +1412,8 @@ internal class ChatStreamParser(
         const val MEMORY_FACT_MAX = 200
         /** Longest Space save title kept for the chat chip. */
         const val SPACE_SAVED_TITLE_MAX = 200
+        /** The longest saved channel rule the "Rule saved" line shows. */
+        const val CHANNEL_RULE_SHOWN_MAX = 120
     }
 }
 

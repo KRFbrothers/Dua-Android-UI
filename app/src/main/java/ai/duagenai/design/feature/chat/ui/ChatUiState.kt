@@ -302,6 +302,9 @@ object ChatReplyLanguages {
  */
 sealed interface ChatUiEvent {
     data class ShowSnackbar(val message: String) : ChatUiEvent
+
+    /** Dua saved [rule] for this channel (engine `channel_rule_saved`); the route says "Rule saved". */
+    data class RuleSaved(val rule: String) : ChatUiEvent
 }
 
 /**

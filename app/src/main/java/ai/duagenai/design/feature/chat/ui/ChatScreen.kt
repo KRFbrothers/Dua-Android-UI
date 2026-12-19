@@ -399,6 +399,9 @@ internal fun parseChatBlocks(raw: String): List<ChatBlock> {
 /** Opens a canvas by id for a `dua://canvas/<id>` link in a reply; null where nothing can open it. */
 internal val LocalOpenCanvas = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
+/** Opens one of the owner's channels for a `dua://channel/<id>` link in a reply; null where nothing can. */
+internal val LocalOpenChannel = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
 /** An agent reply drawn block by block; code and tables scroll sideways on their own. */
 @Composable
 internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener: UrlOpener = rememberUrlOpener()) {
@@ -408,7 +411,9 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val body = DuaGenAITextStyles.chatBody
     val blocks = remember(raw) { parseChatBlocks(raw) }
     val openCanvas = LocalOpenCanvas.current
-    fun inline(text: String) = formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas) { urlOpener.open(it) }
+    val openChannel = LocalOpenChannel.current
+    fun inline(text: String) =
+        formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas, onOpenChannel = openChannel) { urlOpener.open(it) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
         blocks.forEach { block ->
             when (block) {
