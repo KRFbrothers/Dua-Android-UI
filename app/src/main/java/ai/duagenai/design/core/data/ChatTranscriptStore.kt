@@ -938,6 +938,8 @@ class RemoteChatDataSource(
             if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
             // Dua-Backend engine `replySuggestions` (Duet quick replies, `reply_suggest.py`); an older engine ignores it.
             if (stream) payload.put("replySuggestions", true)
+            // Dua-Backend engine `canvasLinks`: the app opens `dua://canvas/<id>` itself (Duet inline link).
+            payload.put("canvasLinks", true)
         }
         val cleanMemory = memory?.trim()?.take(2800)?.takeIf { it.isNotEmpty() }
         if (cleanMemory != null) payload.put("memory", cleanMemory)

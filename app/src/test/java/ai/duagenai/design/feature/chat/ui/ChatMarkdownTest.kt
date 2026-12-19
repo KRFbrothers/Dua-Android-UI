@@ -76,6 +76,26 @@ class ChatMarkdownTest {
         assertTrue("no links without a handler", formatChatMarkdown("https://a.b").getLinkAnnotations(0, 11).isEmpty())
     }
 
+    /** Duet inline link: `[title](dua://canvas/<id>)` opens that canvas in the app, never the browser. */
+    @Test
+    fun `a canvas link opens the canvas by id`() {
+        val opened = mutableListOf<String>()
+        val web = mutableListOf<String>()
+        val styled = formatChatMarkdown("Saved **[Trip plan](dua://canvas/art_1)** for you.", onOpenCanvas = { opened += it }) { web += it }
+        assertEquals("Saved Trip plan for you.", styled.text)
+        val annotation = styled.getLinkAnnotations(0, styled.length).single()
+        assertEquals("Trip plan", styled.text.substring(annotation.start, annotation.end))
+        (annotation.item as LinkAnnotation.Clickable).linkInteractionListener!!.onClick(annotation.item)
+        assertEquals(listOf("art_1"), opened)
+        assertTrue(web.isEmpty())
+        // No canvas opener: the title alone, not the raw markdown. A bad id stays literal.
+        val plain = formatChatMarkdown("[Trip plan](dua://canvas/art_1)") {}
+        assertEquals("Trip plan", plain.text)
+        assertTrue(plain.getLinkAnnotations(0, plain.length).isEmpty())
+        assertEquals("[x](dua://canvas/a b)", formatChatMarkdown("[x](dua://canvas/a b)", onOpenCanvas = {}) {}.text)
+        assertEquals("[x](dua://other/art_1)", formatChatMarkdown("[x](dua://other/art_1)", onOpenCanvas = {}) {}.text)
+    }
+
     @Test
     fun `blocks are drawn and a link reaches the opener`() {
         val opened = mutableListOf<String>()
