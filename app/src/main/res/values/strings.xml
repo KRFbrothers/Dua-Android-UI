@@ -1336,10 +1336,11 @@
     <string name="memory_sign_in">Sign in</string>
     <string name="artifacts_bookmark_add_cd">Bookmark %1$s</string>
     <string name="artifacts_bookmark_remove_cd">Remove bookmark from %1$s</string>
-    <string name="chat_space_saved_artifact">Saved to Artifacts</string>
+    <string name="chat_space_saved_artifact">Saved to Canvases</string>
     <string name="chat_space_saved_memory">Saved to Memory</string>
-    <string name="chat_space_saved_artifact_titled">Saved to Artifacts · %1$s</string>
-    <string name="chat_space_saved_memory_titled">Saved to Memory · %1$s</string>
+    <string name="chat_space_card_artifact">Canvas</string>
+    <string name="chat_space_card_memory">Memory</string>
+    <string name="chat_space_card_open_cd">Open %1$s</string>
     <!-- Phase 2C: Studio edit/restore/preview -->
     <string name="artifacts_edit_action">Edit</string>
     <string name="artifacts_edit_save">Save edit</string>

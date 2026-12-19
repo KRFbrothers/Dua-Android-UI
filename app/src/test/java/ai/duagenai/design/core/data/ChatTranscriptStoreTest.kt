@@ -1662,6 +1662,40 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
+    fun `what Dua AI saved shows as canvas cards that open on tap`() {
+        val opened = mutableListOf<SpaceSavedEvent>()
+        val page = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id = "art_1", title = "Launch plan", kind = "document")
+        val fact = SpaceSavedEvent(SpaceSavedEvent.Target.Memory, id = "mem_1")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.USER, "Write a launch plan", "10:00"),
+                            SavedMessage(SavedMessage.AGENT, "Done, it is in Space.", "10:00"),
+                        ),
+                        isOfficialAgent = true,
+                        spaceSaves = listOf(page, fact),
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onOpenSpaceSave = { opened += it },
+                )
+            }
+        }
+        compose.onNodeWithText("Launch plan").assertIsDisplayed()
+        compose.onNodeWithText("Saved to Canvases").assertIsDisplayed()
+        // A memory with no title falls back to "Memory".
+        compose.onNodeWithText("Saved to Memory").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open Launch plan").performClick()
+        compose.onNodeWithContentDescription("Open Memory").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(page, fact), opened)
+    }
+
+    @Test
     fun `a Dua AI reply shows its thought card closed and a tap opens it`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {

@@ -134,6 +134,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ExpandMore
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import androidx.compose.runtime.LaunchedEffect
@@ -671,6 +676,8 @@ fun ChatScreen(
     onStartPlan: (String) -> Unit = {},
     onCancelPlan: (String) -> Unit = {},
     onOpenTasks: (() -> Unit)? = null,
+    /** Opens a canvas card under Dua AI's reply: the artifact in Space, or Memory. Null draws the cards without a tap. */
+    onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     onRateFeedback: (SavedMessage, String) -> Unit = { _, _ -> },
     onRegenerateMessage: (SavedMessage) -> Unit = {},
     onSendVoiceNote: (localPath: String, fileName: String, bytes: ByteArray, transcribeFailedMsg: String) -> Unit = { _, _, _, _ -> },
@@ -1396,7 +1403,9 @@ fun ChatScreen(
                     )
                 }
                 if (uiState.spaceSaves.isNotEmpty()) {
-                    item(key = "space_saves") { SpaceSavedChips(saves = uiState.spaceSaves) }
+                    item(key = "space_saves") {
+                        SpaceSavedCards(saves = uiState.spaceSaves, onOpen = onOpenSpaceSave)
+                    }
                 }
                 val suggestion = uiState.agentSuggestion
                 if (suggestion != null && !agentTyping) {
@@ -2987,30 +2996,98 @@ private fun AgentSuggestionCard(
 }
 
 /**
- * "Saved to Artifacts" / "Saved to Memory" under Dua AI's reply: what it already
- * saved to Space in this turn (`space_artifact_saved` / `space_memory_saved`).
- * Static [DuaChip] tags, nothing to tap; Space refreshes its own list.
+ * What Dua AI saved to Space in this turn (`space_artifact_saved` /
+ * `space_memory_saved`), as canvas cards under its reply (Duet touch guide 7,
+ * the artifact link): an icon tile, the title and "Saved to Canvases" or
+ * "Saved to Memory". A tap opens it, [onOpen] decides where.
  */
 @Composable
-private fun SpaceSavedChips(saves: List<SpaceSavedEvent>, modifier: Modifier = Modifier) {
+private fun SpaceSavedCards(
+    saves: List<SpaceSavedEvent>,
+    onOpen: ((SpaceSavedEvent) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val spacing = LocalDuaGenAISpacing.current
-    FlowRow(
+    Column(
         modifier = modifier
             .widthIn(max = 320.dp)
+            .fillMaxWidth()
             .testTag("chat_space_saved"),
-        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        saves.forEach { saved ->
-            val artifact = saved.target == SpaceSavedEvent.Target.Artifact
-            val label = when {
-                saved.title.isBlank() && artifact -> stringResource(R.string.chat_space_saved_artifact)
-                saved.title.isBlank() -> stringResource(R.string.chat_space_saved_memory)
-                artifact -> stringResource(R.string.chat_space_saved_artifact_titled, saved.title)
-                else -> stringResource(R.string.chat_space_saved_memory_titled, saved.title)
+        saves.forEach { saved -> SpaceSavedCard(saved = saved, onOpen = onOpen) }
+    }
+}
+
+@Composable
+private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) -> Unit)?) {
+    val scheme = MaterialTheme.colorScheme
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val artifact = saved.target == SpaceSavedEvent.Target.Artifact
+    val title = saved.title.ifBlank {
+        stringResource(if (artifact) R.string.chat_space_card_artifact else R.string.chat_space_card_memory)
+    }
+    val subtitle = stringResource(
+        if (artifact) R.string.chat_space_saved_artifact else R.string.chat_space_saved_memory,
+    )
+    val openCd = stringResource(R.string.chat_space_card_open_cd, title)
+    val icon = when {
+        !artifact -> Icons.Outlined.Psychology
+        saved.kind == "code" -> Icons.Outlined.Code
+        saved.kind == "website" || saved.kind == "html" -> Icons.Outlined.Language
+        saved.kind == "slides" -> Icons.Outlined.Slideshow
+        else -> Icons.Outlined.Description
+    }
+    Surface(
+        onClick = { onOpen?.invoke(saved) },
+        enabled = onOpen != null,
+        shape = TeamilyShapes.card,
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("chat_space_card_${saved.id}")
+            .semantics(mergeDescendants = true) { contentDescription = openCd },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(TeamilyShapes.card)
+                    .background(palette.accentSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(22.dp))
             }
-            // The chip's own Text is what TalkBack reads, so no extra description.
-            DuaChip(label = label, icon = Icons.Outlined.CheckCircle)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            if (onOpen != null) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.OpenInNew,
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
