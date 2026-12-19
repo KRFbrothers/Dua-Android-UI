@@ -1041,6 +1041,15 @@ class DuaGenAINavHostTest {
     }
 
 
+    /** Agents opens from the Dua home top bar's robot button (Duet touch guide 3), not the dock. */
+    private fun openAgentsFromTopBar() {
+        if (compose.onAllNodesWithTag("dua_home_top_agents").fetchSemanticsNodes().isEmpty()) {
+            switchTo(HomeMode.Dua)
+        }
+        compose.onAllNodesWithTag("dua_home_top_agents").onLast().performClick()
+        compose.waitForIdle()
+    }
+
     private fun switchTo(mode: HomeMode) {
         // The dock's Dua and Chats tabs set the mode (Chats = Agent mode).
         val tab = if (mode == HomeMode.Dua) HomeTab.Dua else HomeTab.Chats
@@ -1297,9 +1306,9 @@ class DuaGenAINavHostTest {
         // The old heavy agent list is gone.
         assertNotVisible("AGENTS \u00b7 3")
 
-        // The Agents dock tab is named "Agents", as in the reference dock.
-        assertTrue(visibleDescCount(HomeTab.Managed.label) >= 1)
-        assertTrue(visibleDescCount("Agents") >= 1)
+        // The dock circle is "Agents chats", as in the Duet touch guide.
+        assertTrue(visibleDescCount(HomeTab.Chats.label) >= 1)
+        assertTrue(visibleDescCount("Agents chats") >= 1)
         assertNotVisible("Managed")
 
         // Agent's HOME has no composer: the Dua pill belongs to a conversation,
@@ -1443,13 +1452,15 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.DEFAULT, AgentSilhouette.fromKey(null))
     }
 
-    /** Dua home's top bar: sidebar menu and profile (Settings), the Dua-Duet centre and the dock. */
+    /** Dua home's top bar (Duet touch guide): menu, Dua AI pill, Agents and profile (Settings), the centre and the dock. */
     @Test
     fun duaHomeHasTheNewTopBarTheCentreAndTheDock() {
         launch()
         switchTo(HomeMode.Dua)
 
         assertVisibleDescCount("Open menu", 1)
+        assertVisibleDescCount("Open Dua AI", 1)
+        assertVisibleDescCount(HomeTab.Managed.label, 1)
         assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         // The Dua | Work pill is absent.
         assertVisibleDescCount("Dua mode", 0)
@@ -1480,7 +1491,7 @@ class DuaGenAINavHostTest {
         // real pinned chats.
         assertNotVisible(PINNED_HEADER)
         assertVisible(CHATS_HEADER)
-        for (tab in HomeTab.entries) assertTrue(visibleDescCount(tab.label) >= 1)
+        for (tab in HomeTab.entries - HomeTab.Managed) assertTrue(visibleDescCount(tab.label) >= 1)
         // Option D: no Dua | Agent pill on Agent home.
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
@@ -1560,8 +1571,7 @@ class DuaGenAINavHostTest {
         assertEquals("agent home ships no demo sample", 0, demoCount())
 
         // Agents is empty and honest.
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
-        compose.waitForIdle()
+        openAgentsFromTopBar()
         assertVisible("No agents yet")
         assertEquals("agents screen ships no demo roster", 0, demoCount())
         compose.activity.onBackPressedDispatcher.onBackPressed()
@@ -1592,8 +1602,7 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
-        compose.waitForIdle()
+        openAgentsFromTopBar()
 
         assertEquals(
             "the Agents tab must open the agents screen",
@@ -1611,15 +1620,15 @@ class DuaGenAINavHostTest {
         // as active, now supplied by the host instead of hardcoded in HomeScreen.
         assertTabSelected(HomeTab.Chats.label)
 
-        // Tapping Agents moves the selection AND navigates. The bottom nav is
-        // drawn by HomeScreen only, so the indicator is asserted after coming
-        // back: if the selection were still a constant inside HomeScreen, Home
-        // would re-render with Chats active and this would fail.
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
+        // Tapping Canvases moves the selection AND navigates. The indicator is
+        // asserted after coming back: if the selection were still a constant
+        // inside HomeScreen, Home would re-render with Chats active and this
+        // would fail.
+        compose.onAllNodesWithTag(homeDockTag(HomeTab.Space)).onLast().performClick()
         compose.waitForIdle()
-        assertEquals(DuaNavKey.Agents, currentKey())
-        // The Agents screen carries the same dock, with Agents lit.
-        assertTabSelected(HomeTab.Managed.label)
+        assertEquals(DuaNavKey.Artifacts, currentKey())
+        // The Canvases screen carries the same dock, with Canvases lit.
+        assertTabSelected(HomeTab.Space.label)
 
         // Back returns Home and the highlight follows the route (it used to
         // stay stuck on the tab).
@@ -1629,14 +1638,14 @@ class DuaGenAINavHostTest {
         assertTabSelected(HomeTab.Chats.label)
     }
 
-    /** Tab screens share the dock and never stack; Me is a pushed page (no dock); Back returns Home. */
+    /** Tab screens (Tasks, Canvases) share the dock and never stack; Me is a pushed page (no dock); Back returns Home. */
     @Test
     fun tabScreensShareTheDockAndNeverStack() {
         launch()
         switchTo(HomeMode.Agent)
 
         for ((tab, key) in listOf(
-            HomeTab.Managed to DuaNavKey.Agents,
+            HomeTab.Tasks to DuaNavKey.Tasks,
             HomeTab.Space to DuaNavKey.Artifacts,
         )) {
             compose.onAllNodesWithTag(homeDockTag(tab)).onLast().performClick()
@@ -1665,8 +1674,8 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
 
-        // Chats from a tab screen pops back to Home too.
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
+        // Agents chats from a tab screen pops back to Home too.
+        compose.onAllNodesWithTag(homeDockTag(HomeTab.Space)).onLast().performClick()
         compose.waitForIdle()
         compose.onAllNodesWithTag(homeDockTag(HomeTab.Chats)).onLast().performClick()
         compose.waitForIdle()
@@ -1676,8 +1685,8 @@ class DuaGenAINavHostTest {
 
     /**
      * No real unread source yet: by default the Space tab draws no dot and
-     * announces just "Space". With hasUnreadSpace = true the
-     * "Space, New updates" label comes back.
+     * announces just "Canvases". With hasUnreadSpace = true the
+     * "Canvases, New updates" label comes back.
      */
     @Test
     fun spaceTabHasNoUnreadDotUntilARealSourceSaysSo() {
@@ -1692,23 +1701,23 @@ class DuaGenAINavHostTest {
             }
         }
         compose.waitForIdle()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Space")).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Canvases")).fetchSemanticsNodes().size)
         assertEquals(
             0,
-            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Canvases, New updates")).fetchSemanticsNodes().size,
         )
-        val bounds = compose.onNode(hasContentDescription("Space")).fetchSemanticsNode().boundsInRoot
+        val bounds = compose.onNode(hasContentDescription("Canvases")).fetchSemanticsNode().boundsInRoot
 
         compose.runOnIdle { unread.value = true }
         compose.waitForIdle()
         assertEquals(
             1,
-            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Canvases, New updates")).fetchSemanticsNodes().size,
         )
         // Same tab size with or without the dot: the dock layout does not move.
         assertEquals(
             bounds,
-            compose.onNode(hasContentDescription("Space, New updates")).fetchSemanticsNode().boundsInRoot,
+            compose.onNode(hasContentDescription("Canvases, New updates")).fetchSemanticsNode().boundsInRoot,
         )
     }
 
@@ -2006,6 +2015,7 @@ class DuaGenAINavHostTest {
     fun homeTabForMapsTheTabRoutesOnly() {
         assertEquals(HomeTab.Chats, homeTabFor(DuaNavKey.Home))
         assertEquals(HomeTab.Managed, homeTabFor(DuaNavKey.Agents))
+        assertEquals(HomeTab.Tasks, homeTabFor(DuaNavKey.Tasks))
         assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Artifacts))
         // Me is opened from the avatar and the sidebar, not from a tab.
         assertEquals(null, homeTabFor(DuaNavKey.Me))
@@ -2013,19 +2023,20 @@ class DuaGenAINavHostTest {
         // The Space dock tab stays selected across its Artifact and Memory destinations.
         assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Memory))
         assertEquals(null, homeTabFor(DuaNavKey.Settings))
-        assertEquals(4, HomeTab.entries.size)
+        assertEquals(5, HomeTab.entries.size)
     }
 
     /**
-     * The dock is four tabs, in the reference's order.
+     * The home destinations, in the Duet touch guide's order: the dock's
+     * Chats, Tasks, Canvases and Agents chats, then Agents (top bar).
      *
      * Pinned as a list, not a count: a rename or a reorder is exactly the kind
      * of change that would otherwise slip through a size assertion.
      */
     @Test
-    fun theDockIsDuaChatsAgentsSpace() {
+    fun theDockIsChatsTasksCanvasesAgentsChats() {
         assertEquals(
-            listOf("Dua", "Chats", "Agents", "Space"),
+            listOf("Chats", "Tasks", "Canvases", "Agents chats", "Agents"),
             HomeTab.entries.map { it.label },
         )
     }
@@ -2049,7 +2060,7 @@ class DuaGenAINavHostTest {
             SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
         ).fetchSemanticsNodes()
         assertEquals(4, tabs.size)
-        for (label in listOf("Dua", "Chats", "Agents", "Space")) {
+        for (label in listOf("Chats", "Tasks", "Canvases", "Agents chats")) {
             assertEquals(1, compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().size)
         }
     }
@@ -3832,8 +3843,7 @@ class DuaGenAINavHostTest {
         assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
         assertNotVisible("Ask Dua")
 
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
-        compose.waitForIdle()
+        openAgentsFromTopBar()
         assertEquals(0, compose.onAllNodesWithTag("tab_orb_fab").fetchSemanticsNodes().size)
         assertNotVisible("Ask Dua")
     }
@@ -5185,7 +5195,7 @@ class DuaGenAINavHostTest {
         // so the dot cannot be asserted on the first frame: wait for the load to
         // land, which is exactly when the flag becomes true.
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Space, New updates"))
+            compose.onAllNodes(hasContentDescription("Canvases, New updates"))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
 
@@ -5198,7 +5208,7 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Space, New updates"))
+            compose.onAllNodes(hasContentDescription("Canvases, New updates"))
                 .fetchSemanticsNodes().count { isOnScreen(it) } == 0
         }
     }
@@ -5693,8 +5703,7 @@ class DuaGenAINavHostTest {
     fun anAgentsCardOpensThatAgentsThread() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
-        compose.waitForIdle()
+        openAgentsFromTopBar()
 
         assertVisible("No agents yet")
         assertNotVisible("Slides Assistant")
@@ -5707,8 +5716,7 @@ class DuaGenAINavHostTest {
         DuaFeatures.setAgentsInlineSearchForTests(false)
         launch()
         switchTo(HomeMode.Agent)
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
-        compose.waitForIdle()
+        openAgentsFromTopBar()
         assertEquals(DuaNavKey.Agents, currentKey())
 
         compose.onNodeWithTag("agents_open_search").performClick()
@@ -5967,8 +5975,7 @@ class DuaGenAINavHostTest {
     fun agentsScreenShowsASpinnerWhileAgentsLoadAndNotTheEmptyCta() {
         launch(agentsRepositoryOverride = AgentsRepository(HangingAgentsDataSource()))
         switchTo(HomeMode.Agent)
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
-        compose.waitForIdle()
+        openAgentsFromTopBar()
         compose.onNodeWithTag("agents_loading").assertExists()
         compose.onNodeWithContentDescription("Loading agents").assertExists()
         assertNotVisible("No agents yet")
@@ -5984,8 +5991,7 @@ class DuaGenAINavHostTest {
         )
         launch(agentsRepositoryOverride = repo)
         switchTo(HomeMode.Agent)
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Managed)).onLast().performClick()
-        compose.waitForIdle()
+        openAgentsFromTopBar()
         compose.onNodeWithTag("agents_error").assertExists()
         assertVisible("Agents load nahi ho paye.")
         assertVisible("Retry")

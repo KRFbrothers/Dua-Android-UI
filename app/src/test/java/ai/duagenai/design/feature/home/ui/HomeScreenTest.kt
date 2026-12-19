@@ -254,7 +254,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `tapping Chats tab on Dua home triggers onSelectTab with Chats`() {
+    fun `tapping the Agents chats circle on Dua home triggers onSelectTab with Chats`() {
         val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
@@ -277,10 +277,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home top bar opens drawer, Search, Space and Settings`() {
+    fun `Dua home top bar opens drawer, Dua AI, Agents and Settings`() {
         var drawerOpened = false
         var settingsOpened = false
-        var searchOpened = false
+        var duaOpened = false
         val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
@@ -290,25 +290,26 @@ class HomeScreenTest {
                     userName = "Fareed",
                     onOpenDrawer = { drawerOpened = true },
                     onOpenSettings = { settingsOpened = true },
-                    onOpenSearch = { searchOpened = true },
+                    onOpenDuaAiChat = { duaOpened = true },
                     onSelectTab = { selected += it },
                 )
             }
         }
         compose.waitForIdle()
 
-        // Dua-Duet leaves the top bar's centre orb out on home: the Smart Pill is the one orb.
-        assertEquals(1, compose.onAllNodesWithTag("home_smart_pill_orb").fetchSemanticsNodes().size)
-
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_search_cd))
+        // Duet touch guide: the centre pill (2) opens Dua AI.
+        compose.onNodeWithTag("dua_home_top_pill")
+            .assertContentDescriptionEquals(compose.activity.getString(R.string.dua_home_pill_cd))
             .assertIsDisplayed()
             .performClick()
-        assertTrue(searchOpened)
+        assertTrue(duaOpened)
 
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_space_cd))
+        // Agents (3) sits in the right capsule, no longer in the dock.
+        compose.onNodeWithTag("dua_home_top_agents")
+            .assertContentDescriptionEquals(compose.activity.getString(R.string.home_tab_agents))
             .assertIsDisplayed()
             .performClick()
-        assertEquals(listOf(HomeTab.Space), selected)
+        assertEquals(listOf(HomeTab.Managed), selected)
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))
             .assertIsDisplayed()
