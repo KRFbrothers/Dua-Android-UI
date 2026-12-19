@@ -1342,14 +1342,6 @@
     <string name="chat_space_card_artifact">Canvas</string>
     <string name="chat_space_card_memory">Memory</string>
     <string name="chat_space_card_open_cd">Open %1$s</string>
-    <string name="chat_context_header">%1$s: %2$s · %3$s</string>
-    <string name="chat_context_kind_document">Document</string>
-    <string name="chat_context_kind_code">Code</string>
-    <string name="chat_context_kind_website">Website</string>
-    <string name="chat_context_kind_slides">Slides</string>
-    <string name="chat_context_status_working">Working</string>
-    <string name="chat_context_status_needs_input">Needs input</string>
-    <string name="chat_context_status_ready">Ready</string>
     <!-- Phase 2C: Studio edit/restore/preview -->
     <string name="artifacts_edit_action">Edit</string>
     <string name="artifacts_edit_save">Save edit</string>

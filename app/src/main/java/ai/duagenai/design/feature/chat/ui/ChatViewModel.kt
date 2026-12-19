@@ -467,8 +467,6 @@ class ChatViewModel(
      * fact is dropped, so one save never asks twice.
      */
     private fun addSpaceSave(saved: SpaceSavedEvent) {
-        // The newest canvas becomes the chat's context header.
-        if (saved.target == SpaceSavedEvent.Target.Artifact) _uiState.update { it.copy(contextCanvas = saved) }
         _uiState.update { state ->
             if (state.spaceSaves.any { it.target == saved.target && it.id == saved.id }) {
                 state
