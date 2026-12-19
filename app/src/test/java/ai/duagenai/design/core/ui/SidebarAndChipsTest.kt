@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -158,7 +159,9 @@ class SidebarAndChipsTest {
     fun `the New channel row ends the channel tree`() {
         var asked = 0
         drawer(channels = channels, onNewChannel = { asked++ })
-        compose.onNodeWithTag("drawer_new_channel_button").assertTextEquals("New channel").performClick()
+        // The row sits below the small test window; its own click action is what a tap runs.
+        compose.onNodeWithTag("drawer_new_channel_button").assertTextEquals("New channel")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, asked)
     }
