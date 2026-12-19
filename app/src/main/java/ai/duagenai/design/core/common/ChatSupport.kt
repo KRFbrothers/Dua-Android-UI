@@ -44,10 +44,14 @@ internal fun nowLabel(): String =
  * With [onOpenLink], `[label](https://…)` and bare `https://…` become tappable
  * links. Only https urls do ([UrlOpener.isWebUrl]); any other scheme stays the
  * literal text the server sent.
+ *
+ * `[title](dua://canvas/<id>)` (Duet inline link, Dua-Backend `canvasLinks`) becomes a link that
+ * calls [onOpenCanvas] with the id; without [onOpenCanvas] only the title shows.
  */
 internal fun formatChatMarkdown(
     raw: String,
     linkColor: Color = Color.Unspecified,
+    onOpenCanvas: ((String) -> Unit)? = null,
     onOpenLink: ((String) -> Unit)? = null,
 ): AnnotatedString {
     val normalized = raw.lineSequence().joinToString("\n") { line ->
@@ -59,16 +63,17 @@ internal fun formatChatMarkdown(
             else -> line
         }
     }
-    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink) }
+    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink, onOpenCanvas) }
 }
 
 private fun AnnotatedString.Builder.appendChatInline(
     text: String,
     linkColor: Color,
     onOpenLink: ((String) -> Unit)?,
+    onOpenCanvas: ((String) -> Unit)? = null,
 ) {
+    val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
     fun link(label: String, url: String) {
-        val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
         withLink(LinkAnnotation.Clickable(url, styles) { onOpenLink?.invoke(url) }) { append(label) }
     }
     var index = 0
@@ -77,7 +82,7 @@ private fun AnnotatedString.Builder.appendChatInline(
             val end = text.indexOf("**", startIndex = index + 2)
             if (end != -1) {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink)
+                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink, onOpenCanvas)
                 }
                 index = end + 2
                 continue
@@ -90,6 +95,20 @@ private fun AnnotatedString.Builder.appendChatInline(
                     append(text.substring(index + 1, end))
                 }
                 index = end + 1
+                continue
+            }
+        }
+        if (text[index] == '[') {
+            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
+            val canvasId = match?.groupValues?.get(2)?.let(::canvasIdOf)
+            if (match != null && canvasId != null) {
+                val label = match.groupValues[1]
+                if (onOpenCanvas != null) {
+                    withLink(LinkAnnotation.Clickable(match.groupValues[2], styles) { onOpenCanvas(canvasId) }) { append(label) }
+                } else {
+                    append(label)
+                }
+                index = match.range.last + 1
                 continue
             }
         }
@@ -119,6 +138,13 @@ private fun AnnotatedString.Builder.appendChatInline(
         index++
     }
 }
+
+/** The id in `dua://canvas/<id>`, or null for any other url or a malformed id. */
+internal fun canvasIdOf(url: String): String? =
+    url.removePrefix(CANVAS_LINK_PREFIX).takeIf { url.startsWith(CANVAS_LINK_PREFIX) && CANVAS_ID.matches(it) }
+
+internal const val CANVAS_LINK_PREFIX = "dua://canvas/"
+private val CANVAS_ID = Regex("[A-Za-z0-9_-]{1,80}")
 
 internal val MARKDOWN_LINK = Regex("""\[([^\[\]\n]+)]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)""")
 internal val MARKDOWN_HEADING = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")

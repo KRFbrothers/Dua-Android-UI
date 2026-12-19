@@ -544,6 +544,8 @@ class ChatTranscriptStoreTest {
         }
         assertTrue(JSONObject(bodies[0]!!).getBoolean("replySuggestions"))
         assertFalse(JSONObject(bodies[1]!!).has("replySuggestions"))
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("canvasLinks"))
+        assertFalse(JSONObject(bodies[1]!!).has("canvasLinks"))
         assertEquals(listOf(listOf("Haan")), seen)
     }
 

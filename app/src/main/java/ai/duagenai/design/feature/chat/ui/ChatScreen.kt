@@ -91,7 +91,9 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import ai.duagenai.design.feature.voice.ui.AudioNotePlayer
 import ai.duagenai.design.feature.voice.ui.AudioNoteRecorder
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -392,6 +394,9 @@ internal fun parseChatBlocks(raw: String): List<ChatBlock> {
     return blocks
 }
 
+/** Opens a canvas by id for a `dua://canvas/<id>` link in a reply; null where nothing can open it. */
+internal val LocalOpenCanvas = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
 /** An agent reply drawn block by block; code and tables scroll sideways on their own. */
 @Composable
 internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener: UrlOpener = rememberUrlOpener()) {
@@ -400,17 +405,18 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val ink = MaterialTheme.colorScheme.onSurface
     val body = DuaGenAITextStyles.chatBody
     val blocks = remember(raw) { parseChatBlocks(raw) }
-    fun inline(text: String) = formatChatMarkdown(text, linkColor) { urlOpener.open(it) }
+    val openCanvas = LocalOpenCanvas.current
+    fun inline(text: String) = formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas) { urlOpener.open(it) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
         blocks.forEach { block ->
             when (block) {
                 is ChatBlock.Text -> Text(
-                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    text = remember(block, linkColor, urlOpener, openCanvas) { inline(block.raw) },
                     style = body,
                     color = ink,
                 )
                 is ChatBlock.Heading -> Text(
-                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    text = remember(block, linkColor, urlOpener, openCanvas) { inline(block.raw) },
                     style = if (block.level <= 2) {
                         MaterialTheme.typography.titleMedium
                     } else {
@@ -1036,6 +1042,11 @@ fun ChatScreen(
     val palette = teamilyPalette()
     val canvas = MaterialTheme.colorScheme.background
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Duet inline canvas links (`dua://canvas/<id>` in a Dua AI reply) open through onOpenSpaceSave.
+    val openCanvas: ((String) -> Unit)? = remember(onOpenSpaceSave) {
+        onOpenSpaceSave?.let { open -> { id: String -> open(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id, "", "")) } }
+    }
+    CompositionLocalProvider(LocalOpenCanvas provides openCanvas) {
     Scaffold(
         modifier = modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -1466,6 +1477,7 @@ fun ChatScreen(
                 )
             }
         }
+    }
     }
 
     // The composer's sheets. `+` opens Quick Actions, which hands off to the
