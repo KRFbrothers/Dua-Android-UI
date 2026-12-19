@@ -15,7 +15,7 @@ import androidx.annotation.VisibleForTesting
  *  instead (owner, 19 Dec 2026, Dua-Duet audit group A), so they have no flag.
  *
  *  Each flag is `false` in the app, except [websiteTile], [slidesTile],
- *  [agentTeamsTab] and [agentsInlineSearch], which are on. Unit tests that still exercise a hidden
+ *  and [agentTeamsTab], which are on. Unit tests that still exercise a hidden
  *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
@@ -82,18 +82,11 @@ object DuaFeatures {
         private set
 
     /**
-     * The Agent Teams sub-tab on the Agents screen and the catalog's Teams chip. On since the
-     * team templates were seeded (15 Dec 2026). Off hides both again;
+     * The Agent Teams sub-tab on the Agents screen. On since the team templates were seeded
+     * (15 Dec 2026). Off hides it again;
      * [ai.duagenai.design.feature.agents.ui.AgentsTab.Teams] and the Teams pane stay.
      */
     var agentTeamsTab: Boolean = true
-        private set
-
-    /**
-     * The "Search agents" field under the Agents sub-tabs, with the sort toggle on its right.
-     * While it shows, the Agents top bar has no search circle. Off brings the old top bar back.
-     */
-    var agentsInlineSearch: Boolean = true
         private set
 
     /** The Personal / Team badge next to the name on an Agents card. Hidden so the name gets the full width. */
@@ -117,8 +110,8 @@ object DuaFeatures {
     }
 
     /**
-     * Back to the app's defaults. Hidden flags go off. The Website and Slides tiles, the Agent
-     * Teams tab, the inline Agents search and the inline ready-made agents stay on.
+     * Back to the app's defaults. Hidden flags go off. The Website and Slides tiles and the
+     * Agent Teams tab stay on.
      */
     @VisibleForTesting
     fun resetForTests() {
@@ -126,19 +119,12 @@ object DuaFeatures {
         websiteTile = true
         slidesTile = true
         agentTeamsTab = true
-        agentsInlineSearch = true
     }
 
-    /** Hides or shows only the Agent Teams tab and the catalog Teams chip. [resetForTests] turns it back on. */
+    /** Hides or shows only the Agent Teams tab. [resetForTests] turns it back on. */
     @VisibleForTesting
     fun setAgentTeamsTabForTests(shown: Boolean) {
         agentTeamsTab = shown
-    }
-
-    /** Turns only the inline Agents search on or off. [resetForTests] turns it back on. */
-    @VisibleForTesting
-    fun setAgentsInlineSearchForTests(shown: Boolean) {
-        agentsInlineSearch = shown
     }
 
     /** Shows or hides only the Personal / Team badge on Agents cards. [resetForTests] hides it. */
@@ -175,7 +161,6 @@ object DuaFeatures {
         agentConnectorsRow = shown
         createGroup = shown
         agentTeamsTab = shown
-        agentsInlineSearch = shown
         agentKindBadge = shown
     }
 }
