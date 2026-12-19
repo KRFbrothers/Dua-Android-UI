@@ -801,6 +801,7 @@ class DuaGenAINavHostTest {
         conversationsRepositoryOverride: ConversationsRepository? = null,
         agentsRepositoryOverride: AgentsRepository? = null,
         skillsRepositoryOverride: SkillsRepository? = null,
+        chatChannelsRepositoryOverride: ai.duagenai.design.core.data.ChatChannelsRepository? = null,
     ) {
         compose.setContent {
             backStack = rememberNavBackStack(DuaNavKey.Home)
@@ -816,6 +817,7 @@ class DuaGenAINavHostTest {
                     conversationsRepositoryOverride = conversationsRepositoryOverride,
                     agentsRepositoryOverride = agentsRepositoryOverride,
                     skillsRepositoryOverride = skillsRepositoryOverride,
+                    chatChannelsRepositoryOverride = chatChannelsRepositoryOverride,
                 )
             }
         }
@@ -3468,6 +3470,30 @@ class DuaGenAINavHostTest {
         assertNotVisible("Friend groups")
         assertVisible(DUA_GREETING)
         assertEquals(DuaNavKey.Home, currentKey())
+    }
+
+    /** A channel in the Sidebar opens its Dua AI conversation (`dua-<uuid>`) with the channel's title. */
+    @Test
+    fun aSidebarChannelOpensItsChat() {
+        val email = ai.duagenai.design.core.data.ChatChannel(
+            id = "11111111-2222-4333-8444-555555555555", title = "Email checker", icon = "mail",
+        )
+        launch(
+            chatChannelsRepositoryOverride = ai.duagenai.design.core.data.ChatChannelsRepository(
+                ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                    listOf(
+                        ai.duagenai.design.core.data.ChatChannel(id = "e", title = "Everything", everything = true),
+                        email,
+                    ),
+                ),
+            ),
+        )
+        openDrawer()
+        compose.onNodeWithTag("drawer_channel_${email.id}").performClick()
+        compose.waitForIdle()
+        val key = currentKey() as DuaNavKey.Chat
+        assertEquals("dua-${email.id}", key.chatId)
+        assertEquals("Email checker", key.title)
     }
 
     /** Tasks / Make rows and the footer Me avatar open their screens; Back returns Home. */
