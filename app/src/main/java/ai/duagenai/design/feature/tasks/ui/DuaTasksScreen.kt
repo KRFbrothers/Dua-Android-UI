@@ -145,6 +145,8 @@ fun DuaTasksScreen(
                 selectedIndex = filter.ordinal,
                 onSelect = { onFilterChange(TasksFilter.entries[it]) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                // A filter, not a tab row: the dock under it holds the tabs.
+                role = Role.RadioButton,
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (load) {
