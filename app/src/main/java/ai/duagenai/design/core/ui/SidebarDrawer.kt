@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FlightTakeoff
@@ -95,7 +96,7 @@ import androidx.compose.ui.unit.dp
  *    Dua mark · "Dua AI"
  *    channels (Dua-Duet `ChannelsDrawerSheet`): the Everything card, then the
  *      other channels on a branch line, ungrouped first, then each group
- *    Tasks, Make
+ *    Tasks, Make, Computers (Computers is back, owner decision 18 Dec 2026)
  *    footer: Me avatar · settings circle · Clay "Chat" pill (new chat)
  *
  *  No chat history and no search here (owner decision, 10 Dec 2026): chats
@@ -108,7 +109,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Every destination the drawer offers. The hidden Code row and the "Soon"
  * rows (Library, Images, Videos, Meetings) were deleted (owner, 19 Dec 2026,
- * Dua-Duet audit group A).
+ * Dua-Duet audit group A). Computers came back (owner, 18 Dec 2026).
  *
  * [NewChat] and [Me] are not rows: they are the footer's new-chat circle and
  * avatar, which fire the same `onSelect`.
@@ -118,6 +119,7 @@ enum class DrawerDestination(@StringRes val labelRes: Int) {
     Me(R.string.drawer_dest_me),
     Tasks(R.string.dua_bar_tasks),
     Make(R.string.dua_bar_make),
+    Computer(R.string.drawer_dest_computer),
 }
 
 /** The rows of the list, top to bottom (canvas order). */
@@ -326,6 +328,7 @@ private fun DrawerNavItem(
         val icon = when (destination) {
             DrawerDestination.Tasks -> Icons.Outlined.Checklist
             DrawerDestination.Make -> Icons.Outlined.EditNote
+            DrawerDestination.Computer -> Icons.Outlined.Computer
             // Not rows: the footer's avatar and new-chat circle.
             DrawerDestination.Me, DrawerDestination.NewChat -> Icons.Outlined.EditNote
         }

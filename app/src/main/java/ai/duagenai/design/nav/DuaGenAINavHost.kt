@@ -97,6 +97,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
 import ai.duagenai.design.feature.tasks.navigation.tasksEntries
+import ai.duagenai.design.feature.computers.navigation.computersEntries
+import ai.duagenai.design.feature.computers.ui.ComputersViewModel
 import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
 import ai.duagenai.design.feature.search.navigation.searchEntries
 import ai.duagenai.design.feature.skills.navigation.skillsEntries
@@ -190,6 +192,7 @@ fun DuaGenAINavHost(
         extras = tabExtras,
     )
     val settingsViewModel: SettingsViewModel = viewModel(factory = tabFactory ?: SettingsViewModel.Factory)
+    val computersViewModel: ComputersViewModel = viewModel(factory = tabFactory ?: ComputersViewModel.Factory)
     val transcriptStore: ChatTranscriptStore = viewModel()
 
     LaunchedEffect(settings, accountDataSource) {
@@ -361,6 +364,8 @@ fun DuaGenAINavHost(
                                     navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                                 DrawerDestination.Make ->
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
+                                DrawerDestination.Computer ->
+                                    navigator.navigate(DuaNavKey.Computers, singleTop = true)
                                 DrawerDestination.Me ->
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
                             }
@@ -492,6 +497,10 @@ fun DuaGenAINavHost(
                             tasksEntries(
                                 navigator = navigator,
                                 tabDock = tabDock,
+                            )
+                            computersEntries(
+                                viewModel = computersViewModel,
+                                navigator = navigator,
                             )
                             agentEntries(
                                 navigator = navigator,

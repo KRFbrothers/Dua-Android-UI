@@ -246,8 +246,10 @@
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_me">Me</string>
     <string name="drawer_me_cd">Open Me</string>
+    <string name="drawer_dest_computer">Computers</string>
     <string name="dua_bar_tasks">Tasks</string>
     <string name="dua_bar_make">Make</string>
+    <string name="dua_bar_computers">Computers</string>
     <string name="drawer_soon_tag">Soon</string>
     <string name="drawer_settings_signed_in_cd">Settings, Signed in</string>
     <string name="drawer_settings_signed_out_cd">Settings, Not signed in</string>
@@ -1090,6 +1092,33 @@
     <string name="make_template_trip_title">Trip itinerary</string>
     <string name="make_template_trip_body">Days, bookings and travel times in one place.</string>
     <string name="make_template_trip_prompt">Help me make a trip itinerary with days, bookings and travel times.</string>
+    <!-- Computers screen: PCs linked with the Dua helper (owner decision 18 Dec 2026). -->
+    <string name="computers_yours">Your computers</string>
+    <string name="computers_empty">No computer linked yet.</string>
+    <string name="computers_on">On · %1$s</string>
+    <string name="computers_off">Off · %1$s</string>
+    <string name="computers_checked">Checked at %1$s · </string>
+    <string name="computers_check_again">Check again</string>
+    <string name="computers_add">Add a computer</string>
+    <string name="computers_privacy">Dua sees only the names of folders you share from the Dua helper, not the files inside them.</string>
+    <string name="computers_signed_out">Sign in to see your computers.</string>
+    <string name="computers_load_error">Couldn\'t load your computers.</string>
+    <string name="computers_retry">Try again</string>
+    <string name="computers_action_error">That didn\'t work. Try again.</string>
+    <string name="computers_pair_title">Link a computer</string>
+    <string name="computers_pair_step">On your computer, open the Dua helper folder and run:</string>
+    <string name="computers_pair_expires">This code works once, for 10 minutes.</string>
+    <string name="computers_pair_copy">Copy</string>
+    <string name="computers_pair_done">Done</string>
+    <string name="computers_remove_title">Remove %1$s?</string>
+    <string name="computers_remove_body">Dua stops seeing this computer. To link it again, add it with a new code.</string>
+    <string name="computers_shared_folders">Shared folders: %1$s</string>
+    <string name="computers_remove">Remove</string>
+    <string name="computers_removed">Computer removed.</string>
+    <plurals name="computers_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
     <!-- Code screen. No saved sessions yet. -->
     <!-- Schedule screen. Signed out shows no fake rows. -->
     <string name="schedule_title">Schedule</string>

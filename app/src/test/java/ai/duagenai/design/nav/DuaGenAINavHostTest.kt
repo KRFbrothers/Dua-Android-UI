@@ -3537,9 +3537,9 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("new_channel_dialog").assertDoesNotExist()
     }
 
-    /** Tasks / Make rows and the footer Me avatar open their screens; Back returns Home. */
+    /** Tasks / Make / Computers rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
-    fun drawerMeTasksAndMakeRowsOpenTheirScreens() {
+    fun drawerMeTasksMakeAndComputersRowsOpenTheirScreens() {
         launch()
         openDrawer()
         compose.onNodeWithTag("drawer_me").performClick()
@@ -3551,11 +3551,16 @@ class DuaGenAINavHostTest {
         listOf(
             "Tasks" to DuaNavKey.Tasks,
             "Make" to DuaNavKey.Make,
+            "Computers" to DuaNavKey.Computers,
         ).forEach { (label, key) ->
             openDrawerIfClosed()
             compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
             compose.waitForIdle()
             assertEquals(key, currentKey())
+            if (key == DuaNavKey.Computers) {
+                // Signed out in this test: no call, just the sign-in note.
+                assertVisible("Sign in to see your computers.")
+            }
             compose.activity.onBackPressedDispatcher.onBackPressed()
             compose.waitForIdle()
             assertEquals(DuaNavKey.Home, currentKey())

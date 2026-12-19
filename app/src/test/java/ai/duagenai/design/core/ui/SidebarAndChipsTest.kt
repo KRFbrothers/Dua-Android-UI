@@ -89,7 +89,7 @@ class SidebarAndChipsTest {
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua AI")
-        listOf("Tasks", "Make").forEach { label ->
+        listOf("Tasks", "Make", "Computers").forEach { label ->
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
             compose.onNodeWithText(label).assertExists()
         }

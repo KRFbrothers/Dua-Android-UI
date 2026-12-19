@@ -62,11 +62,14 @@ class DuaFeaturesTest {
         assertTrue(DuaFeatures.websiteTile)
     }
 
-    /** The Code and "Soon" rows were deleted (Dua-Duet audit group A): the Sidebar has only Tasks and Make. */
+    /** The Code and "Soon" rows were deleted (Dua-Duet audit group A); Computers came back (18 Dec 2026). */
     @Test
-    fun sidebarHasOnlyTasksAndMakeRows() {
+    fun sidebarHasTasksMakeAndComputersRows() {
         assertEquals(
-            listOf(DrawerDestination.NewChat, DrawerDestination.Me, DrawerDestination.Tasks, DrawerDestination.Make),
+            listOf(
+                DrawerDestination.NewChat, DrawerDestination.Me, DrawerDestination.Tasks,
+                DrawerDestination.Make, DrawerDestination.Computer,
+            ),
             DrawerDestination.entries,
         )
     }
