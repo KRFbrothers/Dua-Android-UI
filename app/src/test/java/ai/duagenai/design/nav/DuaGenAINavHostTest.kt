@@ -5753,10 +5753,9 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Agents, currentKey())
     }
 
-    /** Canvas `Agents`, inline search off: the top bar's search circle opens Global search, not an in-tab field. */
+    /** Dua-Duet `AgentsScreen`: the top bar's search circle opens Global search. */
     @Test
     fun theAgentsSearchCircleOpensGlobalSearch() {
-        DuaFeatures.setAgentsInlineSearchForTests(false)
         launch()
         switchTo(HomeMode.Agent)
         openAgentsFromTopBar()

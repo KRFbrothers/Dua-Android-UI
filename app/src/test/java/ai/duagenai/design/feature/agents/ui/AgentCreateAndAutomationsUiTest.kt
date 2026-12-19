@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.agents.ui
 
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
@@ -352,14 +355,15 @@ class AgentCreateAndAutomationsUiTest {
     private val reviewer = AgentItem(id = "r1", name = "Beta Reviewer", description = "Reviews code")
 
     @Test
-    fun `the inline search field filters the agents and replaces the top bar search circle`() {
+    fun `the inline search field filters the agents under the Dua-Duet top bar`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentsScreen(agents = listOf(writer, reviewer))
             }
         }
         compose.onNodeWithTag("agents_inline_search").assertExists()
-        compose.onNodeWithTag("agents_open_search").assertDoesNotExist()
+        // Dua-Duet AgentsScreen keeps the search circle (Global search) beside the inline field.
+        compose.onNodeWithTag("agents_open_search").assertExists()
         // The sort toggle moved next to the field: one filter button, the inline one.
         assertEquals(1, compose.onAllNodes(hasContentDescription("Filter and sort agents")).fetchSemanticsNodes().size)
         compose.onNodeWithTag("agents_inline_filter").assertExists()
@@ -439,17 +443,18 @@ class AgentCreateAndAutomationsUiTest {
     }
 
     @Test
-    fun `with the inline search flag off the top bar search circle and filter come back`() {
-        DuaFeatures.setAgentsInlineSearchForTests(false)
+    fun `the large title follows the selected underline tab`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentsScreen(agents = listOf(writer))
             }
         }
-        compose.onNodeWithTag("agents_open_search").assertExists()
-        compose.onNodeWithTag("agents_inline_search").assertDoesNotExist()
-        compose.onNodeWithTag("agents_inline_filter").assertDoesNotExist()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Filter and sort agents")).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("agents_title").assertTextEquals("Agents")
+        compose.onNodeWithTag("agents_tab_automations").assertIsNotSelected().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("agents_title").assertTextEquals("Automations")
+        compose.onNodeWithTag("agents_tab_automations").assertIsSelected()
+        compose.onNodeWithTag("agents_tab_agents").assertIsNotSelected()
     }
 
     @Test
