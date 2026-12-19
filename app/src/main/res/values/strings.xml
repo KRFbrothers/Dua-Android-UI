@@ -703,6 +703,7 @@
     <string name="drawer_channel_untitled">Untitled channel</string>
     <string name="drawer_new_channel">New channel</string>
     <string name="channel_info_rules">Saved rules</string>
+    <string name="chat_rule_saved">Rule saved: %1$s</string>
     <string name="channel_info_rules_empty">No rules yet. In this chat, tell Dua to save one, for example: \"Save this rule: only important mails.\"</string>
     <string name="channel_info_rules_failed">The rules could not be loaded.</string>
     <string name="channel_info_retry">Retry</string>

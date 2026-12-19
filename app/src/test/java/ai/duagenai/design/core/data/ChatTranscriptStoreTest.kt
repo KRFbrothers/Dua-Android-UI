@@ -623,6 +623,32 @@ class ChatTranscriptStoreTest {
         assertEquals(listOf("Manali"), sent)
     }
 
+    /** Chat channels: a Dua AI engine turn asks for the rule event and channel links; the rule reaches the sink. */
+    @Test
+    fun `channel flags go only on the engine body and a saved rule reaches the sink`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"Saved.\"}\n\n" +
+                "event: channel_rule_saved\ndata: {\"type\":\"channel_rule_saved\",\"id\":\"r1\"," +
+                "\"rule\":\" Only important mails \",\"channelId\":\"c1\"}\n\n" +
+                "data: {\"type\":\"channel_rule_saved\",\"id\":\"\",\"rule\":\"No id\"}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        val rules = mutableListOf<String>()
+        runBlocking {
+            withContext(ChannelRuleSink { rules += it }) {
+                source.streamMessage(AGENT_CHAT_ID, "save it", emptySet(), emptyList(), conversationId = null)
+            }
+            source.streamMessage("chat_1", "hi", emptySet(), emptyList(), conversationId = null)
+        }
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("channelRules"))
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("channelLinks"))
+        assertFalse(JSONObject(bodies[1]!!).has("channelRules"))
+        assertFalse(JSONObject(bodies[1]!!).has("channelLinks"))
+        assertEquals(listOf("Only important mails"), rules)
+    }
+
     @Test
     fun `space save events reach onSpaceSaved and add no text`() {
         val saves = mutableListOf<SpaceSavedEvent>()
