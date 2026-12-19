@@ -1142,9 +1142,6 @@
     <string name="make_template_trip_body">Days, bookings and travel times in one place.</string>
     <string name="make_template_trip_prompt">Help me make a trip itinerary with days, bookings and travel times.</string>
     <!-- Code screen. No saved sessions yet. -->
-    <string name="code_recent">Recent sessions</string>
-    <string name="code_new_session">New session</string>
-    <string name="code_demo_notice">No code sessions yet. Nothing is saved.</string>
     <!-- Schedule screen. Signed out shows no fake rows. -->
     <string name="schedule_title">Schedule</string>
     <string name="schedule_upcoming">Upcoming</string>
