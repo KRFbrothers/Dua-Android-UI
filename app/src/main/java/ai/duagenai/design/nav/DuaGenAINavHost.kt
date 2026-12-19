@@ -328,14 +328,8 @@ fun DuaGenAINavHost(
                                     navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                                 DrawerDestination.Make ->
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
-                                DrawerDestination.Code ->
-                                    navigator.navigate(DuaNavKey.Code, singleTop = true)
                                 DrawerDestination.Me ->
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
-                                DrawerDestination.Library,
-                                DrawerDestination.Images,
-                                DrawerDestination.Videos,
-                                DrawerDestination.Meetings -> Unit
                             }
                         },
                         onOpenProfile = {

@@ -42,16 +42,13 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.TrackChanges
-import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -456,21 +453,16 @@ fun QuickActionSheetContent(
 
                 // 4-column icon-above-label grid (48.dp+ hit area per tile). Website makes
                 // one private page (DuaFeatures.websiteTile, on by default) and Slides makes
-                // one private deck (DuaFeatures.slidesTile, on by default). Spreadsheet,
-                // music and 3D model have no real maker yet, so they stay hidden
-                // (DuaFeatures.demoCreateTiles, owner decision 14 Dec 2026).
-                val demo = DuaFeatures.demoCreateTiles
+                // one private deck (DuaFeatures.slidesTile, on by default). The demo
+                // Spreadsheet, Music and 3D model tiles were deleted (owner, 19 Dec 2026).
                 val website = DuaFeatures.websiteTile
                 val slides = DuaFeatures.slidesTile
                 val createTiles = listOfNotNull(
                     CreateTileSpec(Icons.Outlined.Public, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { website },
                     CreateTileSpec(Icons.Outlined.Description, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
                     CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { slides },
-                    CreateTileSpec(Icons.Outlined.TableChart, R.string.quick_actions_spreadsheet, TeamilyMarks.tileSheet, "spreadsheet").takeIf { demo },
                     CreateTileSpec(Icons.Outlined.Image, R.string.quick_actions_image, TeamilyMarks.tileImage, "image"),
                     CreateTileSpec(Icons.Outlined.PhotoCamera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video", isPro = true),
-                    CreateTileSpec(Icons.Outlined.MusicNote, R.string.quick_actions_music, TeamilyMarks.tileMusic, "music").takeIf { demo },
-                    CreateTileSpec(Icons.Outlined.ViewInAr, R.string.quick_actions_3d_model, TeamilyMarks.tileModel, "model").takeIf { demo },
                     CreateTileSpec(Icons.Outlined.Code, R.string.quick_actions_build, TeamilyMarks.tileSheet, "build"),
                 )
                 createTiles.chunked(4).forEachIndexed { rowIndex, rowTiles ->

@@ -1027,6 +1027,26 @@ claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Expl
   };
 });
 
+claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Code goes straight back", () => {
+  const codeEntries = read("app/src/main/java/ai/duagenai/design/feature/code/navigation/CodeEntries.kt");
+  const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
+  const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const agents = read("AGENTS.md");
+  const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/code/ui/DuaCodeScreen.kt");
+  const ok = gone
+    && codeEntries.includes("navigator.popBack()") && !codeEntries.includes("DuaCodeRoute")
+    && !/\b(Code|Library|Images|Videos|Meetings)\(R\.string/.test(drawer)
+    && !/var (code|soonRows|demoCreateTiles)\b/.test(features)
+    && !sheets.includes("quick_actions_spreadsheet") && !sheets.includes("quick_actions_music") && !sheets.includes("quick_actions_3d_model")
+    && agents.includes("the hidden Code screen, the Sidebar \"Soon\" rows (Library, Images, Videos, Meetings) and the demo Spreadsheet, Music and 3D model create tiles are deleted");
+  return {
+    ok,
+    expected: "DuaCodeScreen.kt gone, CodeEntries pops back, no Code/Soon drawer rows, no code/soonRows/demoCreateTiles flags, no demo tiles",
+    actual: ok ? "holds" : "a deleted part is still in the code or AGENTS.md drifted",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
@@ -1037,7 +1057,7 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
   const agents = read("AGENTS.md");
   const ok = features.includes("var websiteTile: Boolean = true")
-    && body.includes("demoCreateTiles = shown")
+    && body.includes("agentMailApiSites = shown")
     && !body.includes("websiteTile")
     && sheets.includes("DuaFeatures.websiteTile")
     && agents.includes("`DuaFeatures.websiteTile` defaults to `true`")
