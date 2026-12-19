@@ -54,6 +54,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -142,6 +143,7 @@ val DRAWER_MAX_WIDTH = 300.dp
  * @param channels the owner's chat channels (Everything first, server order);
  *   empty signed out, and then no channel section is drawn.
  * @param onOpenChannel opens a channel's chat.
+ * @param onNewChannel the "New channel" row at the end of the channel tree.
  */
 @Composable
 fun SidebarDrawer(
@@ -153,6 +155,7 @@ fun SidebarDrawer(
     userPhotoPath: String? = null,
     channels: List<ChatChannel> = emptyList(),
     onOpenChannel: (ChatChannel) -> Unit = {},
+    onNewChannel: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -211,7 +214,7 @@ fun SidebarDrawer(
                 ) {
                     if (channels.isNotEmpty()) {
                         item(key = "drawer_channels") {
-                            ChannelsTree(channels = channels, onOpenChannel = onOpenChannel)
+                            ChannelsTree(channels = channels, onOpenChannel = onOpenChannel, onNewChannel = onNewChannel)
                         }
                         item(key = "drawer_channels_divider") {
                             HorizontalDivider(
@@ -354,6 +357,7 @@ private val ChannelBranchWidth = 22.dp
 private fun ChannelsTree(
     channels: List<ChatChannel>,
     onOpenChannel: (ChatChannel) -> Unit,
+    onNewChannel: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -440,16 +444,16 @@ private fun ChannelsTree(
             Column(Modifier.fillMaxWidth().padding(top = if (everything != null) spacing.smd else 0.dp)) {
                 val ungrouped = others.filter { it.group.isNullOrBlank() }
                 val groups = others.filter { !it.group.isNullOrBlank() }.groupBy { it.group.orEmpty() }
-                val lastChannel = others.lastOrNull()
                 ungrouped.forEach { channel ->
-                    ChannelRow(channel, isLast = channel === lastChannel, onOpen = { onOpenChannel(channel) })
+                    ChannelRow(channel, isLast = false, onOpen = { onOpenChannel(channel) })
                 }
                 groups.forEach { (group, members) ->
                     ChannelGroupLabel(group)
                     members.forEach { channel ->
-                        ChannelRow(channel, isLast = channel === lastChannel, onOpen = { onOpenChannel(channel) })
+                        ChannelRow(channel, isLast = false, onOpen = { onOpenChannel(channel) })
                     }
                 }
+                NewChannelRow(onClick = onNewChannel)
             }
         }
     }
@@ -533,6 +537,78 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
     }
 }
 
+/** Dua-Duet `drawer_new_channel_button`: the last branch, a Clay "+" and "New channel". */
+@Composable
+private fun NewChannelRow(onClick: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val palette = teamilyPalette()
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        ChannelBranchConnector(lineColor = palette.border, tick = true, isLast = true)
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .testTag("drawer_new_channel_button")
+                .sizeIn(minHeight = LocalDuaGenAISizes.current.touchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = spacing.s12, vertical = spacing.s12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Icon(
+                Icons.Rounded.Add,
+                contentDescription = null,
+                tint = palette.accentText,
+                modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
+            )
+            Text(
+                text = stringResource(R.string.drawer_new_channel),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+/** The icon keys the New channel picker offers, in its order (each has a [channelIcon] and a label). */
+val CHANNEL_ICON_KEYS: List<String> = listOf(
+    "chat", "mail", "code", "design", "plan", "task", "work", "travel", "money", "learn", "health", "home", "music", "bolt",
+)
+
+/** Dua-Backend `CHANNEL_COLORS`, in the picker's order. */
+val CHANNEL_COLOR_KEYS: List<String> = listOf("clay", "ember", "blue", "green", "violet", "pink", "gray")
+
+/** The spoken name of an icon key in [CHANNEL_ICON_KEYS]. */
+@StringRes
+internal fun channelIconLabel(key: String): Int = when (key) {
+    "mail" -> R.string.channel_icon_mail
+    "code" -> R.string.channel_icon_code
+    "design" -> R.string.channel_icon_design
+    "plan" -> R.string.channel_icon_plan
+    "task" -> R.string.channel_icon_task
+    "work" -> R.string.channel_icon_work
+    "travel" -> R.string.channel_icon_travel
+    "money" -> R.string.channel_icon_money
+    "learn" -> R.string.channel_icon_learn
+    "health" -> R.string.channel_icon_health
+    "home" -> R.string.channel_icon_home
+    "music" -> R.string.channel_icon_music
+    "bolt" -> R.string.channel_icon_bolt
+    else -> R.string.channel_icon_chat
+}
+
+/** The spoken name of a colour key in [CHANNEL_COLOR_KEYS]. */
+@StringRes
+internal fun channelColorLabel(key: String): Int = when (key) {
+    "ember" -> R.string.channel_color_ember
+    "blue" -> R.string.channel_color_blue
+    "green" -> R.string.channel_color_green
+    "violet" -> R.string.channel_color_violet
+    "pink" -> R.string.channel_color_pink
+    "gray" -> R.string.channel_color_gray
+    else -> R.string.channel_color_clay
+}
+
 /** The app's icon for a channel's `icon` key (`dua_chat_channels.icon`); an unknown key is a `#` tag. */
 internal fun channelIcon(key: String): ImageVector = when (key) {
     "everything" -> Icons.Outlined.Layers
@@ -555,7 +631,7 @@ internal fun channelIcon(key: String): ImageVector = when (key) {
 
 /** The token tint for a channel's `color` key (Dua-Backend `CHANNEL_COLORS`); an unknown key is muted ink. */
 @Composable
-private fun channelTint(key: String): Color {
+internal fun channelTint(key: String): Color {
     val palette = teamilyPalette()
     return when (key) {
         "clay" -> palette.accentText
