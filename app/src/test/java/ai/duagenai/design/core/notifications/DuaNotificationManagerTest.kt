@@ -35,6 +35,17 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class DuaNotificationManagerTest {
 
+    @Test
+    fun aScheduleResultInAChannelOpensThatChat() {
+        val conversation = "11111111-2222-3333-4444-555555555555"
+        val channelRun = NotificationItem(id = "n1", title = "Dua AI finished", body = "3 important mails", conversationId = conversation, agentId = "dua-ai")
+        assertEquals("chat:dua-$conversation", notificationNavTarget(channelRun))
+        // No conversation, another agent's conversation, or a bad id: the inbox, as before.
+        assertEquals(DuaNotificationManager.NAV_TARGET_NOTIFICATIONS, notificationNavTarget(channelRun.copy(conversationId = null)))
+        assertEquals(DuaNotificationManager.NAV_TARGET_NOTIFICATIONS, notificationNavTarget(channelRun.copy(agentId = "a1")))
+        assertEquals(DuaNotificationManager.NAV_TARGET_NOTIFICATIONS, notificationNavTarget(channelRun.copy(conversationId = "../x")))
+    }
+
     private lateinit var app: Application
     private lateinit var nm: NotificationManager
     private lateinit var manager: DuaNotificationManager
