@@ -315,6 +315,8 @@ private const val DICTATE_LABEL = "Dictate"
 /** Dua home (`Main.dc.html`) markers. */
 /** Dua home's marker: the Dua-Duet tagline under the greeting. */
 private const val DUA_GREETING = "Ask Dua anything or start a new chat."
+/** Dua home's quick composer hint (Dua-Duet `HomeScreen`). */
+private const val DUA_HOME_COMPOSER_HINT = "Message Dua"
 private const val DUA_HOME_SETTINGS_CD = "Open settings and profile"
 
 /** The MCP sheet's built-in tool chips. */
@@ -323,7 +325,7 @@ private val BUILT_IN_TOOLS = listOf(
     "remember", "recall", "search_documents",
 )
 
-/** Chat composer hint (in-thread only; Dua home has no composer). */
+/** Chat composer hint (in-thread; Dua home has its own "Message Dua" composer). */
 private const val DUA_ASK_HINT = "Ask Dua..."
 
 /** res/values/strings.xml composer_coming_soon. */
@@ -1152,11 +1154,12 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Dua)
 
-        // The Dua-Duet centre (Smart Pill orb, greeting, tagline) is there, with no composer…
+        // The Dua-Duet centre (Smart Pill orb, greeting, tagline) is there, with
+        // the quick composer above the dock…
         assertVisible(DUA_GREETING)
         compose.onNodeWithTag("home_smart_pill_orb").assertExists()
         compose.onNodeWithTag("home_greeting_title").assertExists()
-        assertNoComposer()
+        assertComposer(DUA_HOME_COMPOSER_HINT)
 
         // …and nothing agent-list-related is. No section header, no search row,
         // no chat row. (The five-tab dock is on Dua home, so its tab labels
@@ -1190,6 +1193,31 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("New chat", 0)
         assertVisibleDescCount(SKILLS_LABEL, 0)
         assertVisibleDescCount(MCP_LABEL, 0)
+    }
+
+    /**
+     * Dua home's quick composer (Dua-Duet `HomeScreen`): Send opens a NEW Dua
+     * thread carrying the typed prompt, and Back returns to an empty composer.
+     */
+    @Test
+    fun duaHomeComposerSendOpensNewDuaThread() {
+        TokenStore.token = null
+        launch()
+        switchTo(HomeMode.Dua)
+
+        compose.onNode(hasSetTextAction()).performTextInput("Plan my week")
+        compose.onNodeWithContentDescription(SEND_LABEL).performClick()
+        compose.waitForIdle()
+
+        val chat = currentKey() as DuaNavKey.Chat
+        assertTrue("a fresh Dua chat id", chat.chatId.startsWith("dua-"))
+        assertEquals("Plan my week", chat.initialMessage)
+        assertVisibleSubstring("Plan my week")
+
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
+        assertComposer(DUA_HOME_COMPOSER_HINT)
     }
 
     /** Dua home's Smart Pill orb opens the official Dua AI thread. */
@@ -1228,7 +1256,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         assertTabSelected(HomeTab.Dua.label)
         assertVisible(DUA_GREETING)
-        assertNoComposer()
+        assertComposer(DUA_HOME_COMPOSER_HINT)
         // Dua home has no Agent chat list, brand title, or + button.
         assertNotVisible(PINNED_HEADER)
         assertNotVisible(CHATS_HEADER)
@@ -1427,7 +1455,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
         assertVisible(DUA_GREETING)
-        assertNoComposer()
+        assertComposer(DUA_HOME_COMPOSER_HINT)
         assertTabSelected(HomeTab.Dua.label)
     }
 
