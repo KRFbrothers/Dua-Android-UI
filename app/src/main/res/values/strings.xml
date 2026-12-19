@@ -283,6 +283,7 @@
     <string name="agents_sort_name">Name A to Z</string>
     <string name="agents_chat_action">Chat</string>
     <string name="agents_chat_cd">Chat with %1$s</string>
+    <string name="agents_manage_cd">Manage %1$s</string>
     <string name="agents_empty_action">Create an agent</string>
     <string name="agents_no_results_title">No agents match</string>
     <string name="agents_no_results_body">Try another name, or clear the search.</string>

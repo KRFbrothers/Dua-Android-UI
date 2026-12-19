@@ -1036,6 +1036,8 @@ claim("1", "the Agents screen has the Dua-Duet header, underline tabs and inline
   const ok = screen.includes("private fun AgentsTopBar(")
     && screen.includes("private fun AgentsUnderlineTabs(")
     && screen.includes("DuaSearchField(")
+    && screen.includes("onManage = { onManageAgent(agent.id, agent.name) }")
+    && agents.includes("Each agent is a Dua-Duet `AgentCard`")
     && !screen.includes("DuaCollapsingTopBar")
     && !screen.includes("agentsInlineSearch")
     && agents.includes("follows the Dua-Duet `AgentsScreen` header (owner decision 19 Dec 2026)");

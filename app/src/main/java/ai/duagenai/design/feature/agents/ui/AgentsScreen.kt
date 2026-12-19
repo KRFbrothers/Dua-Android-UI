@@ -5,6 +5,10 @@
 
 package ai.duagenai.design.feature.agents.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.height
@@ -19,7 +23,6 @@ import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.data.AgentsUiState
 import ai.duagenai.design.core.common.DuaFeatures
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
@@ -68,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import ai.duagenai.design.R
 import androidx.compose.ui.res.stringResource
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -82,13 +84,10 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
-import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.AgentKindBadge
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
@@ -117,6 +116,8 @@ fun AgentsScreen(
     bottomBar: @Composable () -> Unit = {},
     /** Opens the agent's thread on the shared `chat/{chatId}?title=` route. */
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    /** A card's Manage circle: opens that agent's workspace (edit, delete, artifacts). */
+    onManageAgent: (agentId: String, name: String) -> Unit = { _, _ -> },
     /**
      * Hoisted sub-tab / search / sort. Null keeps the local `rememberSaveable`
      * copies, so previews and existing callers stay unchanged. The "Search agents"
@@ -348,6 +349,7 @@ fun AgentsScreen(
                                             AgentCard(
                                                 agent = agent,
                                                 onChat = { onOpenChat(agent.id, agent.name) },
+                                                onManage = { onManageAgent(agent.id, agent.name) },
                                             )
                                         }
                                     }
@@ -629,80 +631,108 @@ private fun AgentsSortChips(
 }
 
 /**
- * One agent card: `listCard` with a 1dp `listCardEdge`,
- * a 48dp pastel avatar, the name and a two-line description, and an outlined
- * "Chat" pill (40dp inside a 48dp target).
+ * One agent on the Agents tab (Dua-Duet `AgentCard`): a muted 22dp card with a hairline, the
+ * avatar, the name and two lines of description, a Manage circle that opens the agent's
+ * workspace, and a Chat pill that opens its thread. Both are 48dp tall.
  */
 @Composable
 private fun AgentCard(
     agent: AgentItem,
     onChat: () -> Unit,
+    onManage: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Tonal for the user's own agents; the ready-made section uses Outline. */
-    chatVariant: DuaButtonVariant = DuaButtonVariant.Tonal,
-    /** True while Chat installs the agent: a spinner in the button and no second tap. */
-    busy: Boolean = false,
-    /** False leaves out the Personal / Team badge (a catalog agent has no kind yet). */
-    showKind: Boolean = true,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
+    val hairline = BorderStroke(sizes.strokeThin, teamilyPalette().border)
     val chatCd = stringResource(R.string.agents_chat_cd, agent.name)
-    DuaCard(
-        modifier = modifier.fillMaxWidth(),
+    val manageCd = stringResource(R.string.agents_manage_cd, agent.name)
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = scheme.surfaceVariant,
+        border = hairline,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("agent_card_${agent.id}"),
     ) {
         Row(
-            modifier = Modifier.padding(start = spacing.s14, end = spacing.smd, top = spacing.lg, bottom = spacing.lg),
+            modifier = Modifier.padding(spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
             DuaAvatar(
                 seed = agent.id,
                 avatar = agent.avatarOrDefault,
-                size = sizes.avatarCard,
+                size = MinTouchTarget,
                 modifier = Modifier.semantics { contentDescription = agent.name },
             )
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = spacing.s12),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = agent.name,
-                        style = DuaGenAITextStyles.cardTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     // Personal or Team, from the backend's `kind`; the official agent has neither.
                     // Hidden behind DuaFeatures.agentKindBadge so a long name is not cut.
-                    if (DuaFeatures.agentKindBadge && showKind && !agent.isOfficial) {
+                    if (DuaFeatures.agentKindBadge && !agent.isOfficial) {
                         AgentKindBadge(team = agent.isTeam, modifier = Modifier.padding(start = spacing.smd))
                     }
                 }
                 Text(
                     text = agent.description.ifBlank { stringResource(R.string.agents_mode_label, agent.mode) },
-                    style = DuaGenAITextStyles.cardBody,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            DuaButton(
-                onClick = onChat,
-                modifier = Modifier.semantics { contentDescription = chatCd },
-                variant = chatVariant,
-                enabled = !busy,
+            Surface(
+                onClick = onManage,
+                shape = CircleShape,
+                color = scheme.surface,
+                border = hairline,
+                modifier = Modifier
+                    .size(MinTouchTarget)
+                    .semantics { contentDescription = manageCd }
+                    .testTag("agent_manage_${agent.id}"),
             ) {
-                if (busy) {
-                    CircularProgressIndicator(
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = null,
+                        tint = scheme.onSurface,
                         modifier = Modifier.size(sizes.iconBase),
-                        strokeWidth = sizes.strokeThin * 2,
                     )
-                } else {
-                    Text(stringResource(R.string.agents_chat_action), maxLines = 1)
+                }
+            }
+            Surface(
+                onClick = onChat,
+                shape = CircleShape,
+                color = scheme.surface,
+                border = hairline,
+                modifier = Modifier
+                    .height(MinTouchTarget)
+                    .semantics { contentDescription = chatCd }
+                    .testTag("agent_chat_${agent.id}"),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = spacing.lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.agents_chat_action),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                    )
                 }
             }
         }

@@ -19,6 +19,8 @@ fun AgentsRoute(
     onOpenSearch: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    /** A card's Manage circle: opens that agent's workspace. */
+    onManageAgent: (agentId: String, name: String) -> Unit = { _, _ -> },
     onSignIn: () -> Unit = {},
     /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
@@ -38,6 +40,7 @@ fun AgentsRoute(
         onOpenSearch = onOpenSearch,
         bottomBar = bottomBar,
         onOpenChat = onOpenChat,
+        onManageAgent = onManageAgent,
         selectedTab = uiState.selectedTab,
         onSelectTab = viewModel::selectTab,
         query = uiState.searchQuery,
