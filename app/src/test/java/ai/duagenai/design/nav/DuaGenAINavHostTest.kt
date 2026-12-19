@@ -3424,11 +3424,15 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Dua home's Schedule tile opens Schedule. Signed out shows no fake rows. Back returns Home. */
+    /**
+     * The Schedule screen signed out shows no fake rows, and Back returns Home.
+     * Dua home no longer has a Schedule tile (Dua-Duet home), so the screen is
+     * opened on the back stack directly, as Agents > Automations does.
+     */
     @Test
-    fun duaHomeSchedulePillOpensTheScheduleScreen() {
+    fun scheduleScreenSignedOutShowsNoFakeRowsAndBackReturnsHome() {
         launch()
-        compose.onAllNodesWithText("Schedule").onLast().performScrollTo().performClick()
+        compose.runOnUiThread { backStack.add(DuaNavKey.Schedule) }
         compose.waitForIdle()
         assertEquals(DuaNavKey.Schedule, currentKey())
         assertVisible("Upcoming")
