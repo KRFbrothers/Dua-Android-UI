@@ -1,28 +1,20 @@
 package ai.duagenai.design.feature.avatar.navigation
 
-import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
-/** Registers the Avatar editor entry (moved unchanged from `nav/SettingsEntries.kt`). */
+/**
+ * The profile Avatar editor was removed (owner, 19 Dec 2026, Dua-Duet audit): a profile picture
+ * comes from Camera or Gallery. [ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen] stays for
+ * agent avatars. The key and entry stay so a saved back stack still resolves; it goes straight back.
+ */
 internal fun EntryProviderScope<NavKey>.avatarEntries(
     navigator: DuaNavigator,
-    settingsViewModel: SettingsViewModel,
 ) {
     entry<DuaNavKey.AvatarPicker> {
-        val state by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        AvatarEditorScreen(
-            initial = state.profileLook,
-            onSave = { value ->
-                settingsViewModel.saveProfileLook(value)
-                navigator.popBack()
-            },
-            onCancel = navigator::popBack,
-        )
+        LaunchedEffect(Unit) { navigator.popBack() }
     }
 }

@@ -76,7 +76,6 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
             onOpenChats = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.CHATS)) },
             onOpenAgents = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.AGENTS)) },
             onOpenArtifacts = { navigator.navigate(DuaNavKey.ProfileList(ProfileListKinds.ARTIFACTS)) },
-            onOpenAvatarPicker = { navigator.navigate(DuaNavKey.AvatarPicker) },
         )
     }
 }

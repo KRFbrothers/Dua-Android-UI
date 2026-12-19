@@ -537,10 +537,7 @@ fun DuaGenAINavHost(
                                 accountDataSource = accountDataSource,
                                 navigator = navigator,
                             )
-                            avatarEntries(
-                                navigator = navigator,
-                                settingsViewModel = settingsViewModel,
-                            )
+                            avatarEntries(navigator = navigator)
                         },
                     )
                 }
