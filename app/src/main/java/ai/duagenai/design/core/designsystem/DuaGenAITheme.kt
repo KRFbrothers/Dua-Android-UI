@@ -286,7 +286,7 @@ val LocalDuaGenAISizes = staticCompositionLocalOf { DuaGenAISizes() }
 /**
  * The kit's type scale.
  *
- * Sizes and weights are the `--nv-type-*` steps from [teamilyTypography], read
+ * Sizes and weights are the `--nv-type-*` steps from [TeamilyTypography], read
  * back through `MaterialTheme.typography` so a screen picks a ROLE (title, body,
  * caption) rather than a font size. The named styles below are the product's
  * own roles: a screen label, a list row, a bubble, and so on.
