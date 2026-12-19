@@ -256,10 +256,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     textPrimary = DuagenAIInkDark,
     textSecondary = DuagenAIInk2Dark,
     border = DuagenAISurfaceDarkHighest,
-    borderStrong = DuagenAISurfaceDarkHighest,
+    borderStrong = DuagenAILineStrongDark,
     // Filter circle / round icon button fill.
     chromeFill = DuagenAISurfaceDarkHighest,
-    // Header add button: Ember fill and Brand Ink glyph.
+    // Header add button: Brand Clay fill and Brand Ink glyph.
     plusFill = DuagenAIGreenDark,
     plusIcon = DuagenAIGreenDarkOn,
     // Selected state uses Brand Soft Dark and Ember text.
@@ -283,7 +283,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
     sendButton = DuagenAIGreenDark,
-    sendButtonIcon = DuagenAIGreenOn,
+    sendButtonIcon = DuagenAIGreenDarkOn,
     // Dark --nv-error-600 / -50 / -700.
     danger = DuagenAIErrorDark,
     dangerSoft = DuagenAIErrorDarkSoft,
@@ -312,7 +312,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     avatarOnlineRing = DuagenAILayerBaseDark,
     restingShadowAmbient = Color(0x55000000),
     restingShadowSpot = Color(0x88000000),
-    // Subtle Ember ambient glow under primary actions.
+    // Subtle Brand Clay ambient glow under primary actions.
     primaryGlowAmbient = DuagenAIGreenDark.copy(alpha = 0.2f),
     primaryGlowSpot = DuagenAIGreenDark.copy(alpha = 0.4f),
 )
@@ -653,15 +653,15 @@ val DuaOrbLightPalette = DuaOrbPalette(
 val DuaOrbDarkPalette = DuaOrbPalette(
     deepCore = Color(0xFF9A4224),
     primaryGlass = Color(0xFFE57E48),
-    luminousHighlight = DuagenAIGreenDark,
+    luminousHighlight = DuagenAIMint,
     caustic = DuagenAICanvas,
     dotFront = Color(0xFFFFFCF7),
     dotBack = Color(0xFFFFCEAE),
-    approvalAccent = DuagenAIGreenDark,
-    ringColor = DuagenAIGreenDark,
+    approvalAccent = DuagenAIMint,
+    ringColor = DuagenAIMint,
     pillSepRing = DuagenAIActionBlack,
     badgeBorder = DuagenAIActionBlack,
-    pillEdge = Color(0xFF696964),
+    pillEdge = DuagenAILineStrongDark,
     ambientBaseAlpha = 0.30f,
 )
 
