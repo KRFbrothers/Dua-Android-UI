@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.designsystem
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 // ===========================================================================
@@ -8,13 +9,22 @@ import androidx.compose.ui.unit.dp
 //  ---------------------------------------------------------------------------
 //  Sirf woh shapes jo M3 ke 5 slots me fit nahi hote (chat bubble tail).
 //
-//  M3 ka `Shapes` object yahan nahi hai: `DuaGenAITheme` `MaterialTheme.shapes`
-//  ko `TeamilyShapes` se override karta hai (DuaGenAITheme.kt:285), isliye ek
-//  doosra `Shapes` object sirf confusion tha, koi component use nahi karta tha.
-//  Wahi baat baaki custom tokens par bhi lagu thi (card, composer, fab, avatar,
-//  sheetTop, pill, thumbnail, imagePreview): sab ke sab zero call sites the.
-//  Jo do actually use hote hain, wahi yahan bache hain.
+//  M3 ke 5 slots `DuagenAIMaterialShapes` mein hain (Dua-Duet `DuaShapes`),
+//  aur `DuaGenAITheme` unhe `MaterialTheme.shapes` banata hai. Baaki custom
+//  shapes `TeamilyShapes` (TeamilyTokens.kt) mein hain.
 // ===========================================================================
+
+/**
+ * M3 ke 5 shape slots, Dua-Duet `DuaShapes` (ui/theme/Theme.kt) jaise:
+ * 4 / 6 / 10 / 16 / 22dp. `DuaGenAITheme` inhe `MaterialTheme.shapes` banata hai.
+ */
+val DuagenAIMaterialShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(22.dp),
+)
 
 /**
  * DuagenAI ke custom shape tokens — M3 slots se bahar wale cases.
