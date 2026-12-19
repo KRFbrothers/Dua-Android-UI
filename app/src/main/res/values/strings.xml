@@ -23,52 +23,18 @@
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
     <!-- Dua home (Main.dc.html): greeting, Morning brief, Jump back in, Today, Dua AI suggests. -->
-    <string name="dua_home_settings_cd">Dua AI home settings</string>
+    <string name="dua_home_tagline">Ask Dua anything or start a new chat.</string>
+    <string name="dua_home_composer_hint">Message Dua</string>
+    <string name="dua_home_settings_cd">Open settings and profile</string>
+    <string name="dua_home_pill_cd">Open Dua AI</string>
+    <string name="dua_home_avatar_fallback">D</string>
     <string name="dua_home_greeting_morning">Good morning</string>
     <string name="dua_home_greeting_morning_named">Good morning, %1$s</string>
     <string name="dua_home_greeting_afternoon">Good afternoon</string>
     <string name="dua_home_greeting_afternoon_named">Good afternoon, %1$s</string>
     <string name="dua_home_greeting_evening">Good evening</string>
     <string name="dua_home_greeting_evening_named">Good evening, %1$s</string>
-    <string name="dua_home_brief_title">Morning brief</string>
-    <string name="dua_home_brief_subtitle_at">From Dua AI · %1$s</string>
-    <string name="dua_home_brief_subtitle_made_at">From Dua AI · Made at %1$s</string>
-    <string name="dua_home_brief_subtitle_none">From Dua AI · Not scheduled yet</string>
-    <string name="dua_home_brief_subtitle_unknown">From Dua AI</string>
-    <string name="dua_home_brief_summary">Loading your brief\u2026</string>
-    <string name="dua_home_brief_signed_out">Sign in to see your Morning brief</string>
-    <string name="dua_home_brief_none_yet">No brief yet. Dua AI makes it at your scheduled time.</string>
-    <string name="dua_home_brief_failed">Today\'s brief couldn\'t be made. Tap Reply to Dua to ask again.</string>
-    <string name="dua_home_brief_item_tasks">Review today\u2019s open tasks</string>
-    <string name="dua_home_brief_item_schedule">Check your next scheduled item</string>
-    <string name="dua_home_brief_item_code">Inspect recent code sessions</string>
-    <string name="dua_home_start_day">Start my day</string>
-    <string name="dua_home_start_day_prompt">Start my day with a morning brief</string>
-    <string name="dua_home_reply_dua">Reply to Dua</string>
-    <string name="dua_home_jump_back_in">Jump back in</string>
-    <string name="dua_home_tile_tasks_sub">Open tasks</string>
-    <string name="dua_home_tile_tasks_none">No open tasks</string>
-    <plurals name="dua_home_tile_tasks_open">
-        <item quantity="one">%d open task</item>
-        <item quantity="other">%d open tasks</item>
-    </plurals>
-    <string name="dua_home_tile_schedule_sub">Upcoming</string>
-    <string name="dua_home_tile_schedule_none">Nothing today</string>
-    <plurals name="dua_home_tile_schedule_today">
-        <item quantity="one">%d today</item>
-        <item quantity="other">%d today</item>
-    </plurals>
-    <string name="dua_home_tile_make_sub">Create something</string>
-    <string name="dua_home_tile_code_sub">Recent sessions</string>
-    <string name="dua_home_today_title">Today</string>
-    <string name="dua_home_see_schedule">See schedule</string>
 
-    <string name="dua_home_today_none">Nothing scheduled for today</string>
-    <string name="dua_home_today_loading">Loading today\'s schedule</string>
-    <string name="dua_home_today_failed">Couldn\'t load today\'s schedule</string>
-    <string name="dua_home_suggests_title">Dua AI suggests</string>
-    <string name="dua_home_suggests_body">Turn your recent notes into a clean brief, sheet, or web page.</string>
-    <string name="dua_home_try_it">Try it</string>
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
@@ -91,12 +57,6 @@
     <string name="profile_picture_delete">Delete profile picture</string>
     <string name="profile_picture_camera">Camera</string>
     <string name="profile_picture_gallery">Gallery</string>
-    <string name="profile_picture_avatar">Avatar</string>
-    <string name="avatar_done">Done</string>
-    <string name="avatar_tab_shapes">Shapes</string>
-    <string name="avatar_tab_bot">Dua Bot</string>
-    <string name="avatar_reset">Reset to default</string>
-    <string name="avatar_preview_cd">Avatar preview: %1$s, %2$s</string>
     <string name="profile_save">Save</string>
     <string name="profile_cancel">Cancel</string>
     <string name="back">Back</string>
@@ -128,7 +88,6 @@
     <string name="chat_thinking_level_low_summary">Fast responses, light reasoning</string>
     <string name="chat_thinking_level_medium_summary">Balanced speed and depth</string>
     <string name="chat_thinking_level_high_summary">Deep reasoning for complex tasks</string>
-    <string name="chat_emoji_cd">Emoji</string>
     <string name="chat_send_cd">Send message</string>
     <string name="chat_stop_cd">Stop</string>
     <string name="chat_remove_chip_cd">Remove %1$s</string>
@@ -261,11 +220,8 @@
     <string name="quick_actions_website">Website</string>
     <string name="quick_actions_document">Document</string>
     <string name="quick_actions_slides">Slides</string>
-    <string name="quick_actions_spreadsheet">Spreadsheet</string>
     <string name="quick_actions_image">Image</string>
     <string name="quick_actions_video">Video</string>
-    <string name="quick_actions_music">Music</string>
-    <string name="quick_actions_3d_model">3D model</string>
     <string name="quick_actions_build">Build</string>
     <string name="quick_actions_automate">Automate</string>
     <string name="quick_actions_all_automations">All automations</string>
@@ -290,12 +246,7 @@
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_me">Me</string>
     <string name="drawer_me_cd">Open Me</string>
-    <string name="drawer_dest_library">Library</string>
-    <string name="drawer_dest_images">Images</string>
     <string name="drawer_dest_computer">Computers</string>
-    <string name="drawer_dest_code">Code</string>
-    <string name="drawer_dest_meetings">Meetings</string>
-    <string name="drawer_dest_videos">Videos</string>
     <string name="dua_bar_tasks">Tasks</string>
     <string name="dua_bar_make">Make</string>
     <string name="dua_bar_computers">Computers</string>
@@ -314,7 +265,6 @@
     <string name="home_no_match_hint">Try a different search or clear the filter.</string>
     <string name="home_empty_chats_body">Chats you start will appear here.</string>
     <string name="home_empty_chats_action">Start a chat</string>
-    <string name="agents_screen_title">Agents</string>
     <string name="agents_empty_body">Agents you add will show up here.</string>
     <string name="agents_mode_label">Mode: %1$s</string>
     <!-- Agents tab redesign: switcher, search, cards, empty states -->
@@ -325,14 +275,11 @@
     <string name="agents_search_cd">Search everything</string>
     <string name="agents_filter_cd">Filter and sort agents</string>
     <string name="agents_inline_search_hint">Search agents</string>
-    <string name="agents_ready_made_title">Ready-made agents</string>
-    <string name="agents_ready_made_see_all">See all</string>
-    <string name="agents_ready_made_see_all_cd">See all ready-made agents in the catalog</string>
-    <string name="agents_ready_made_empty">No ready-made agents to show.</string>
     <string name="agents_sort_newest">Newest first</string>
     <string name="agents_sort_name">Name A to Z</string>
     <string name="agents_chat_action">Chat</string>
     <string name="agents_chat_cd">Chat with %1$s</string>
+    <string name="agents_manage_cd">Manage %1$s</string>
     <string name="agents_empty_action">Create an agent</string>
     <string name="agents_no_results_title">No agents match</string>
     <string name="agents_no_results_body">Try another name, or clear the search.</string>
@@ -730,17 +677,74 @@
     <string name="undo">Undo</string>
     <string name="filter">Filter</string>
     <!-- Home dock tabs and TalkBack labels -->
-    <string name="home_tab_dua">Dua</string>
-    <string name="home_tab_chats">Chats</string>
+    <string name="home_tab_dua">Chats</string>
+    <string name="home_tab_chats">Agents chats</string>
+    <string name="home_tab_tasks">Tasks</string>
     <string name="home_tab_agents">Agents</string>
-    <string name="home_tab_space">Space</string>
+    <string name="home_tab_space">Canvases</string>
     <string name="home_tab_space_updates">%1$s, New updates</string>
+    <string name="home_tab_tasks_attention">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="home_new_chat_cd">New chat</string>
     <string name="home_hero_cd">%1$s, %2$s</string>
     <string name="home_verified_cd">Verified</string>
     <!-- Sidebar TalkBack -->
     <string name="drawer_new_chat_cd">Start a new chat</string>
+    <string name="drawer_chat_pill">Chat</string>
+    <string name="drawer_everything_title">Everything</string>
+    <string name="drawer_everything_subtitle">Your main channel</string>
+    <string name="drawer_everything_expanded_cd">%1$s, channels shown. Tap to hide them</string>
+    <string name="drawer_everything_collapsed_cd">%1$s, channels hidden. Tap to show them</string>
+    <string name="drawer_open_channel_cd">Open %1$s chat</string>
+    <string name="drawer_channel_untitled">Untitled channel</string>
+    <string name="drawer_new_channel">New channel</string>
+    <string name="channel_info_rules">Saved rules</string>
+    <string name="chat_rule_saved">Rule saved: %1$s</string>
+    <string name="channel_info_rules_empty">No rules yet. In this chat, tell Dua to save one, for example: \"Save this rule: only important mails.\"</string>
+    <string name="channel_info_rules_failed">The rules could not be loaded.</string>
+    <string name="channel_info_retry">Retry</string>
+    <string name="channel_info_delete_rule_cd">Delete rule: %1$s</string>
+    <string name="channel_info_delete_failed">The rule could not be deleted. Try again.</string>
+    <string name="channel_info_everything_note">Everything takes any request. Dua answers here and follows the matching channel\'s rules.</string>
+    <string name="new_channel_title">New channel</string>
+    <string name="new_channel_change_icon">Change icon</string>
+    <string name="new_channel_preview_cd">%1$s icon, %2$s. Tap to change the icon</string>
+    <string name="new_channel_name">Name</string>
+    <string name="new_channel_name_hint">Q4 planning</string>
+    <string name="new_channel_group">Group (optional)</string>
+    <string name="new_channel_group_hint">Work</string>
+    <string name="new_channel_purpose">Purpose</string>
+    <string name="new_channel_purpose_hint">What is this channel for?</string>
+    <string name="new_channel_cancel">Cancel</string>
+    <string name="new_channel_create">Create</string>
+    <string name="new_channel_failed">The channel could not be created. Try again.</string>
+    <string name="new_channel_icon_cd">%1$s icon</string>
+    <string name="new_channel_color_cd">%1$s channel colour</string>
+    <string name="channel_icon_chat">Chat</string>
+    <string name="channel_icon_mail">Mail</string>
+    <string name="channel_icon_code">Code</string>
+    <string name="channel_icon_design">Design</string>
+    <string name="channel_icon_plan">Calendar</string>
+    <string name="channel_icon_task">Tasks</string>
+    <string name="channel_icon_work">Work</string>
+    <string name="channel_icon_travel">Travel</string>
+    <string name="channel_icon_money">Money</string>
+    <string name="channel_icon_learn">Learning</string>
+    <string name="channel_icon_health">Health</string>
+    <string name="channel_icon_home">Home</string>
+    <string name="channel_icon_music">Music</string>
+    <string name="channel_icon_bolt">Automation</string>
+    <string name="channel_color_clay">Clay</string>
+    <string name="channel_color_ember">Ember</string>
+    <string name="channel_color_blue">Blue</string>
+    <string name="channel_color_green">Green</string>
+    <string name="channel_color_violet">Violet</string>
+    <string name="channel_color_pink">Pink</string>
+    <string name="channel_color_gray">Gray</string>
+    <plurals name="drawer_channels_hidden">
+        <item quantity="one">%d channel hidden</item>
+        <item quantity="other">%d channels hidden</item>
+    </plurals>
     <!-- Memory TalkBack -->
     <string name="memory_filter_cd">Filter: %1$s</string>
     <string name="memory_open_source_cd">Open source in browser</string>
@@ -791,9 +795,7 @@
     <string name="memory_overview_hint">Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati.</string>
     <!-- Create Agent TalkBack -->
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
-    <string name="create_agent_avatar_cd">Choose avatar</string>
-    <string name="create_agent_shape_cd">Shape: %1$s</string>
-    <string name="create_agent_color_cd">Color: %1$s</string>
+    <string name="create_agent_avatar_cd">Agent avatar</string>
     <!-- Connectors, add-connector catalog, and skills search (LiveFlows) -->
     <string name="connectors_title">App Connectors</string>
     <string name="connectors_intro">Third-party accounts your agents can use. A connected account lets an agent read and act in that service.</string>
@@ -908,85 +910,18 @@
         <item quantity="one">%1$d total</item>
         <item quantity="other">%1$d total</item>
     </plurals>
-    <string name="quick_skills_browse_all">Browse all &gt;</string>
     <string name="skill_library_search_hint">Search skills…</string>
     <string name="skill_library_add">Add</string>
     <string name="skill_library_added">✓ Added</string>
     <string name="skill_library_add_skill">+ Add Skill</string>
-    <string name="skill_library_details">Details</string>
     <string name="skill_library_add_cd">Add %1$s</string>
     <string name="skill_library_remove_cd">Turn off %1$s</string>
-    <string name="skill_library_details_cd">Details for %1$s</string>
-    <string name="skill_library_title">Skill Library</string>
-    <string name="skill_library_subtitle">Browse, upload, or create skills to enhance Dua AI.</string>
-    <string name="skill_library_back_cd">Back</string>
-    <string name="skill_library_read_only_banner">This agent is view-only. Its skills can\'t be changed here.</string>
-    <string name="skill_library_tab_browse">Browse</string>
-    <string name="skill_library_tab_upload">Upload</string>
-    <string name="skill_library_tab_create">Create</string>
-    <string name="skill_library_tab_installed">Installed (%1$d)</string>
-    <string name="skill_category_all">All</string>
-    <string name="skill_category_productivity">Productivity</string>
-    <string name="skill_category_development">Development</string>
-    <string name="skill_category_creative">Creative</string>
-    <string name="skill_category_business">Business</string>
-    <string name="skill_category_document">Document</string>
-    <string name="skill_category_communication">Communication</string>
-    <string name="skill_category_research">Research</string>
-    <string name="skill_library_footer">%1$s · %2$s</string>
-    <plurals name="skill_library_available">
-        <item quantity="one">%1$d skill available</item>
-        <item quantity="other">%1$d skills available</item>
-    </plurals>
-    <plurals name="skill_library_installed_count">
-        <item quantity="one">%1$d installed</item>
-        <item quantity="other">%1$d installed</item>
-    </plurals>
-    <string name="skill_library_done">Done</string>
     <string name="skill_library_empty">No skills found.</string>
     <string name="skill_library_retry">Retry</string>
     <string name="skill_library_load_failed">Skills load nahi ho paye.</string>
-    <string name="skill_library_upload_pick">Choose SKILL.md file</string>
-    <string name="skill_library_upload_hint">Pick a SKILL.md or .md file. Its name and description come from the frontmatter.</string>
-    <string name="skill_library_upload_read_failed">File read nahi ho payi.</string>
-    <string name="skill_library_upload_invalid">File mein skill name nahi mila. Frontmatter mein name: add karo.</string>
-    <string name="skill_library_preview_title">Preview</string>
-    <string name="skill_library_save">Save skill</string>
-    <string name="skill_library_saved">Skill save ho gaya.</string>
-    <string name="skill_library_create_hint">Describe what the skill should do…</string>
-    <string name="skill_library_create_title_hint">Title (optional)</string>
-    <string name="skill_library_generate">Generate Skill</string>
-    <string name="skill_library_generating">Generating…</string>
-    <string name="skill_library_generate_failed">Skill generate nahi ho paya.</string>
-    <string name="skill_library_installed_empty">No skills installed yet.</string>
-    <string name="skill_library_delete_cd">Delete %1$s</string>
-    <string name="skill_library_toggle_cd">%1$s enabled</string>
-    <string name="skill_library_starter">Starter</string>
-    <string name="skill_details_close_cd">Close</string>
-    <string name="skill_details_version">v%1$s</string>
-    <string name="skill_details_load_failed">Details load nahi ho paye.</string>
     <!-- Agent catalog (GET /api/agents/catalog) -->
-    <string name="agent_catalog_title">Agent catalog</string>
-    <string name="agent_catalog_subtitle">Ready-made agents. Tap Chat to start talking to one.</string>
-    <string name="agent_catalog_back_cd">Back</string>
-    <string name="agent_catalog_search_hint">Search agents</string>
-    <string name="agent_catalog_chat">Chat</string>
-    <string name="agent_catalog_chat_cd">Chat with %1$s</string>
-    <string name="agent_catalog_details_cd">Details for %1$s</string>
-    <string name="agent_catalog_load_more">Load more</string>
     <string name="agent_catalog_retry">Retry</string>
-    <string name="agent_catalog_empty">No agents found. Try another search or category.</string>
-    <string name="agent_catalog_load_failed">Agent catalog load nahi ho paya.</string>
-    <string name="agent_catalog_details_failed">Agent details load nahi ho paye.</string>
-    <string name="agent_catalog_prompt_heading">What this agent is told</string>
-    <string name="agent_catalog_close_cd">Close</string>
-    <string name="agent_catalog_version">v%1$s</string>
-    <string name="agent_catalog_browse_title">Browse ready-made agents</string>
-    <string name="agent_catalog_browse_body">Pick an agent from the catalog and start a chat in one tap.</string>
-    <string name="agent_catalog_browse_cd">Open the agent catalog</string>
     <!-- Agent teams (Teams view of the agent catalog) -->
-    <string name="agent_catalog_view_agents">Agents</string>
-    <string name="agent_catalog_view_teams">Teams</string>
     <string name="team_templates_empty">No team templates yet.</string>
     <string name="team_templates_load_failed">Team templates load nahi ho paye.</string>
     <string name="team_create">Create</string>
@@ -1088,44 +1023,13 @@
     <string name="next_actions_add_prompt">Help me add a new task to my next actions.</string>
     <!-- Agent look builder (Customize sheet) -->
     <string name="look_cancel">Cancel</string>
-    <string name="look_remix">Remix</string>
-    <string name="look_clear">Clear</string>
     <string name="look_customize">Customize look</string>
     <string name="agent_settings_title">Agent settings</string>
     <string name="agent_settings_save">Save</string>
     <string name="agent_settings_save_failed">Could not save. Try again.</string>
-    <string name="agent_settings_change_photo">Change photo</string>
     <string name="agent_settings_basic_info">Basic info</string>
     <string name="agent_settings_nickname">Nickname</string>
     <string name="agent_settings_description">Description</string>
-    <string name="look_tab_presets">Presets</string>
-    <string name="look_tab_mood">Mood</string>
-    <string name="look_tab_background">Background</string>
-    <string name="look_tab_headwear">Headwear</string>
-    <string name="look_tab_eyewear">Eyewear</string>
-    <string name="look_tab_item">Handheld items</string>
-    <string name="look_none">None</string>
-    <string name="look_preset_designer">Designer</string>
-    <string name="look_preset_developer">Developer</string>
-    <string name="look_preset_product">Product</string>
-    <string name="look_preset_leader">Leader</string>
-    <string name="look_mood_smile">Smile</string>
-    <string name="look_mood_calm">Calm</string>
-    <string name="look_mood_wow">Wow</string>
-    <string name="look_bg_mint">Mint</string>
-    <string name="look_bg_pink">Pink</string>
-    <string name="look_bg_cyan">Cyan</string>
-    <string name="look_bg_cream">Cream</string>
-    <string name="look_bg_lilac">Lilac</string>
-    <string name="look_bg_sky">Sky</string>
-    <string name="look_head_beret">Beret</string>
-    <string name="look_head_headset">Headset</string>
-    <string name="look_head_crown">Crown</string>
-    <string name="look_eye_round">Round glasses</string>
-    <string name="look_eye_shades">Sunglasses</string>
-    <string name="look_item_coffee">Coffee</string>
-    <string name="look_item_chart">Chart</string>
-    <string name="look_item_laptop">Laptop</string>
     <!-- Android OS notification channels, Live Updates & test action -->
     <string name="notif_channel_replies_name">Agent &amp; chat replies</string>
     <string name="notif_channel_replies_desc">Replies from Dua AI and your agents</string>
@@ -1212,9 +1116,6 @@
         <item quantity="other">%d folders</item>
     </plurals>
     <!-- Code screen. No saved sessions yet. -->
-    <string name="code_recent">Recent sessions</string>
-    <string name="code_new_session">New session</string>
-    <string name="code_demo_notice">No code sessions yet. Nothing is saved.</string>
     <!-- Schedule screen. Signed out shows no fake rows. -->
     <string name="schedule_title">Schedule</string>
     <string name="schedule_upcoming">Upcoming</string>
@@ -1244,6 +1145,9 @@
     <!-- Phase 1: Pin conversation, Message feedback & search, Task actions, Memory create/export, Delete account, Replay onboarding, Video & Download -->
     <string name="home_chat_pin">Pin</string>
     <string name="home_chat_unpin">Unpin</string>
+    <string name="home_chat_share">Share</string>
+    <string name="home_chat_share_chooser">Share chat</string>
+    <string name="home_chat_rename">Rename</string>
     <string name="home_chat_delete">Delete chat</string>
     <string name="home_chat_delete_title">Delete conversation?</string>
     <string name="home_chat_delete_body">\u201c%1$s\u201d and its messages will be deleted permanently.</string>
@@ -1396,10 +1300,19 @@
     <string name="memory_sign_in">Sign in</string>
     <string name="artifacts_bookmark_add_cd">Bookmark %1$s</string>
     <string name="artifacts_bookmark_remove_cd">Remove bookmark from %1$s</string>
-    <string name="chat_space_saved_artifact">Saved to Artifacts</string>
+    <string name="chat_space_saved_artifact">Saved to Canvases</string>
     <string name="chat_space_saved_memory">Saved to Memory</string>
-    <string name="chat_space_saved_artifact_titled">Saved to Artifacts · %1$s</string>
-    <string name="chat_space_saved_memory_titled">Saved to Memory · %1$s</string>
+    <string name="chat_space_card_artifact">Canvas</string>
+    <string name="chat_space_card_memory">Memory</string>
+    <string name="chat_space_card_open_cd">Open %1$s</string>
+    <string name="chat_context_header">%1$s: %2$s · %3$s</string>
+    <string name="chat_context_kind_document">Document</string>
+    <string name="chat_context_kind_code">Code</string>
+    <string name="chat_context_kind_website">Website</string>
+    <string name="chat_context_kind_slides">Slides</string>
+    <string name="chat_context_status_working">Working</string>
+    <string name="chat_context_status_needs_input">Needs input</string>
+    <string name="chat_context_status_ready">Ready</string>
     <!-- Phase 2C: Studio edit/restore/preview -->
     <string name="artifacts_edit_action">Edit</string>
     <string name="artifacts_edit_save">Save edit</string>
@@ -1429,4 +1342,14 @@
     <string name="chat_attach_memory_search">Search memories\u2026</string>
     <string name="chat_forward_mode_combine">Combine</string>
     <string name="chat_forward_mode_one_by_one">One by one</string>
+    <!-- Dua Smart Pill (Dua home, above the dock): tap opens Dua AI, hold opens Voice Live. -->
+    <string name="smart_pill_ask">Ask Dua</string>
+    <string name="smart_pill_thinking">Thinking\u2026</string>
+    <string name="smart_pill_listening">Listening\u2026</string>
+    <plurals name="smart_pill_approvals">
+        <item quantity="one">%d Approval</item>
+        <item quantity="other">%d Approvals</item>
+    </plurals>
+    <string name="smart_pill_cd">%1$s. Tap to open, hold to speak</string>
+    <string name="smart_pill_action_voice">Speak to Dua</string>
 </resources>

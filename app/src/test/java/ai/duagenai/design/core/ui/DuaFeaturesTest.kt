@@ -20,9 +20,6 @@ class DuaFeaturesTest {
 
     @Test
     fun everyPartIsHiddenByDefault() {
-        assertFalse(DuaFeatures.code)
-        assertFalse(DuaFeatures.soonRows)
-        assertFalse(DuaFeatures.demoCreateTiles)
         assertFalse(DuaFeatures.agentMailApiSites)
         assertFalse(DuaFeatures.demoConnectors)
         assertFalse(DuaFeatures.channels)
@@ -35,8 +32,6 @@ class DuaFeaturesTest {
         assertFalse(DuaFeatures.skillConfigMcp)
         assertFalse(DuaFeatures.mcpToggle)
         assertFalse(DuaFeatures.mentionPickerEverywhere)
-        assertFalse(DuaFeatures.briefRows)
-        assertFalse(DuaFeatures.homeSuggests)
         assertFalse(DuaFeatures.agentConnectorsRow)
         assertFalse(DuaFeatures.createGroup)
         assertTrue(DuaFeatures.websiteTile)
@@ -46,7 +41,6 @@ class DuaFeaturesTest {
     @Test
     fun slidesTileIsOnByDefaultAndResetsBack() {
         assertTrue(DuaFeatures.slidesTile)
-        assertFalse(DuaFeatures.demoCreateTiles)
         DuaFeatures.setSlidesTileForTests(false)
         assertFalse(DuaFeatures.slidesTile)
         assertTrue(DuaFeatures.websiteTile)
@@ -55,52 +49,46 @@ class DuaFeaturesTest {
         DuaFeatures.setSlidesTileForTests(false)
         DuaFeatures.resetForTests()
         assertTrue(DuaFeatures.slidesTile)
-        assertFalse(DuaFeatures.demoCreateTiles)
     }
 
     @Test
-    fun websiteTileStaysOnWhileDemoTilesStayHidden() {
+    fun websiteTileIsOnByDefaultAndResetsBack() {
         assertTrue(DuaFeatures.websiteTile)
-        assertFalse(DuaFeatures.demoCreateTiles)
         DuaFeatures.setWebsiteTileForTests(false)
         assertFalse(DuaFeatures.websiteTile)
         DuaFeatures.showAllForTests()
         assertTrue(DuaFeatures.websiteTile)
-        assertTrue(DuaFeatures.demoCreateTiles)
         DuaFeatures.resetForTests()
         assertTrue(DuaFeatures.websiteTile)
-        assertFalse(DuaFeatures.demoCreateTiles)
     }
 
+    /** The Code and "Soon" rows were deleted (Dua-Duet audit group A); Computers came back (18 Dec 2026). */
     @Test
-    fun sidebarShowsTasksMakeAndComputersByDefault() {
-        val rows = DrawerDestination.entries
-            .filter { it != DrawerDestination.NewChat && it != DrawerDestination.Me }
-            .filter(::isDrawerRowShown)
-        assertEquals(listOf(DrawerDestination.Tasks, DrawerDestination.Make, DrawerDestination.Computer), rows)
+    fun sidebarHasTasksMakeAndComputersRows() {
+        assertEquals(
+            listOf(
+                DrawerDestination.NewChat, DrawerDestination.Me, DrawerDestination.Tasks,
+                DrawerDestination.Make, DrawerDestination.Computer,
+            ),
+            DrawerDestination.entries,
+        )
     }
 
     @Test
     fun showAllForTestsBringsEveryPartBack() {
         DuaFeatures.showAllForTests()
-        assertTrue(DrawerDestination.entries.all(::isDrawerRowShown))
-        assertTrue(DuaFeatures.briefRows)
-        assertTrue(DuaFeatures.homeSuggests)
         assertTrue(DuaFeatures.profilePlanPill)
         assertTrue(DuaFeatures.runtimeSandbox)
         assertTrue(DuaFeatures.engineToolSwitches)
         assertTrue(DuaFeatures.skillConfigMcp)
         assertTrue(DuaFeatures.mentionPickerEverywhere)
         DuaFeatures.resetForTests()
-        assertFalse(DuaFeatures.briefRows)
-        assertFalse(DuaFeatures.homeSuggests)
         assertFalse(DuaFeatures.profilePlanPill)
         assertFalse(DuaFeatures.runtimeSandbox)
         assertFalse(DuaFeatures.engineToolSwitches)
         assertFalse(DuaFeatures.skillConfigMcp)
         assertFalse(DuaFeatures.mentionPickerEverywhere)
         assertTrue(DuaFeatures.websiteTile)
-        assertFalse(DuaFeatures.demoCreateTiles)
     }
 
     @Test
@@ -134,26 +122,16 @@ class DuaFeaturesTest {
 
     @Test
     fun `the Teamily Agents layout flags have their defaults, can be flipped, and reset back`() {
-        assertTrue(DuaFeatures.agentsInlineSearch)
-        assertTrue(DuaFeatures.agentsCatalogInline)
         assertFalse(DuaFeatures.agentKindBadge)
 
-        DuaFeatures.setAgentsInlineSearchForTests(false)
-        DuaFeatures.setAgentsCatalogInlineForTests(false)
         DuaFeatures.setAgentKindBadgeForTests(true)
-        assertFalse(DuaFeatures.agentsInlineSearch)
-        assertFalse(DuaFeatures.agentsCatalogInline)
         assertTrue(DuaFeatures.agentKindBadge)
 
         DuaFeatures.resetForTests()
-        assertTrue(DuaFeatures.agentsInlineSearch)
-        assertTrue(DuaFeatures.agentsCatalogInline)
         assertFalse(DuaFeatures.agentKindBadge)
 
         DuaFeatures.showAllForTests()
         assertTrue(DuaFeatures.agentTeamsTab)
-        assertTrue(DuaFeatures.agentsInlineSearch)
-        assertTrue(DuaFeatures.agentsCatalogInline)
         assertTrue(DuaFeatures.agentKindBadge)
 
         DuaFeatures.resetForTests()

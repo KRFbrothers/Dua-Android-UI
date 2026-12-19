@@ -8,15 +8,17 @@ import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.feature.tasks.ui.DuaTasksRoute
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.compose.runtime.getValue
 
-/** Registers the tasks entries (moved unchanged from MainTabEntries.kt). */
+/** Registers the Tasks entry: a dock tab, so it draws the shared [tabDock]. */
 internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
+    tabDock: @Composable () -> Unit = {},
 ) {
     entry<DuaNavKey.Tasks> {
         // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: no call, the list starts empty.
@@ -25,6 +27,7 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
         val urlOpener = rememberUrlOpener()
         DuaTasksRoute(
             onBack = navigator::popBack,
+            bottomBar = tabDock,
             load = if (sessionToken != null) tasksSource::fetchAll else null,
             onCreateTask = if (sessionToken != null) { prompt ->
                 createTaskWithoutStarting(tasksSource, prompt)

@@ -232,7 +232,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     listDivider = DuagenAISurfaceDarkHigh,
     listCard = DuagenAISurfaceDarkCard,
     listCardEdge = DuagenAISurfaceDarkHighest,
-    searchFill = DuagenAISurfaceDarkHigh,
+    // Dua-Duet DuaSearchField: DarkSurfaceMuted at 78%.
+    searchFill = DuagenAISurfaceDarkMuted.copy(alpha = 0.78f),
     pillFill = DuagenAISurfaceDarkCard,
     tabIndicator = DuagenAIGreenDarkInk,
     stackMore = DuagenAISurfaceDarkHighest,
@@ -256,10 +257,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     textPrimary = DuagenAIInkDark,
     textSecondary = DuagenAIInk2Dark,
     border = DuagenAISurfaceDarkHighest,
-    borderStrong = DuagenAISurfaceDarkHighest,
+    borderStrong = DuagenAILineStrongDark,
     // Filter circle / round icon button fill.
     chromeFill = DuagenAISurfaceDarkHighest,
-    // Header add button: Ember fill and Brand Ink glyph.
+    // Header add button: Brand Clay fill and Brand Ink glyph.
     plusFill = DuagenAIGreenDark,
     plusIcon = DuagenAIGreenDarkOn,
     // Selected state uses Brand Soft Dark and Ember text.
@@ -283,7 +284,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     gradientEnd = DuagenAIMint,
     brandGradient = DuagenAIPrimaryGradient,
     sendButton = DuagenAIGreenDark,
-    sendButtonIcon = DuagenAIGreenOn,
+    sendButtonIcon = DuagenAIGreenDarkOn,
     // Dark --nv-error-600 / -50 / -700.
     danger = DuagenAIErrorDark,
     dangerSoft = DuagenAIErrorDarkSoft,
@@ -312,7 +313,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     avatarOnlineRing = DuagenAILayerBaseDark,
     restingShadowAmbient = Color(0x55000000),
     restingShadowSpot = Color(0x88000000),
-    // Subtle Ember ambient glow under primary actions.
+    // Subtle Brand Clay ambient glow under primary actions.
     primaryGlowAmbient = DuagenAIGreenDark.copy(alpha = 0.2f),
     primaryGlowSpot = DuagenAIGreenDark.copy(alpha = 0.4f),
 )
@@ -365,7 +366,8 @@ val TeamilyLightPalette = TeamilyPalette(
     listDivider = DuagenAILine,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
-    searchFill = DuagenAISurfaceLow,
+    // Dua-Duet DuaSearchField: LightSurfaceMuted (#ECEAE7) at 78%.
+    searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
     pillFill = DuagenAISurface,
     tabIndicator = DuagenAIGreen,
     stackMore = DuagenAIInk2,
@@ -591,8 +593,6 @@ object TeamilyMarks {
     val tileSheet = Color(0xFF0F9D58)
     val tileImage = Color(0xFFAB47BC)
     val tileVideo = Color(0xFFEC407A)
-    val tileMusic = Color(0xFF7986CB)
-    val tileModel = Color(0xFF4DD0E1)
 
     val gmail = Color(0xFFEA4335)
     val gmailFold = Color(0xFFC5221F)
@@ -611,6 +611,66 @@ object TeamilyMarks {
     /** "Pro" chip on a create tile. */
     val proBadge = Color(0xFF2E7D32)
 }
+
+/**
+ * Colours of the Dua wave-fold orb and its Smart Pill (ported from the Dua-Duet
+ * prototype). The orb is a lit glass sphere, so it needs more Clay steps than
+ * [TeamilyPalette] carries; they live here so `core/ui` never inlines a hex.
+ *
+ * [pillEdge] is the expanded pill's 1dp border: 3.02:1 on the light canvas
+ * (#9A8F7F) and 3.34:1 on the dark one (#696964), the WCAG 1.4.11 UI floor.
+ */
+data class DuaOrbPalette(
+    val deepCore: Color,
+    val primaryGlass: Color,
+    val luminousHighlight: Color,
+    val caustic: Color,
+    val dotFront: Color,
+    val dotBack: Color,
+    val approvalAccent: Color,
+    val ringColor: Color,
+    val pillSepRing: Color,
+    val badgeBorder: Color,
+    val pillEdge: Color,
+    val ambientBaseAlpha: Float,
+)
+
+val DuaOrbLightPalette = DuaOrbPalette(
+    deepCore = Color(0xFFB84E2C),
+    primaryGlass = DuagenAIGreen,
+    luminousHighlight = Color(0xFFF3A27B),
+    caustic = DuagenAICanvas,
+    dotFront = Color(0xFFFFFCF7),
+    dotBack = Color(0xFFFFCEAE),
+    approvalAccent = Color(0xFFA8472A),
+    ringColor = Color(0xFFA8472A),
+    pillSepRing = DuagenAICanvas,
+    badgeBorder = DuagenAICanvas,
+    pillEdge = DuagenAILineStrong,
+    ambientBaseAlpha = 0.18f,
+)
+
+val DuaOrbDarkPalette = DuaOrbPalette(
+    deepCore = Color(0xFF9A4224),
+    primaryGlass = Color(0xFFE57E48),
+    luminousHighlight = DuagenAIMint,
+    caustic = DuagenAICanvas,
+    dotFront = Color(0xFFFFFCF7),
+    dotBack = Color(0xFFFFCEAE),
+    approvalAccent = DuagenAIMint,
+    ringColor = DuagenAIMint,
+    pillSepRing = DuagenAIActionBlack,
+    badgeBorder = DuagenAIActionBlack,
+    pillEdge = DuagenAILineStrongDark,
+    ambientBaseAlpha = 0.30f,
+)
+
+/** The orb palette for the theme in effect, chosen the same way as [teamilyPalette]. */
+@Composable
+@ReadOnlyComposable
+fun duaOrbPalette(): DuaOrbPalette =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DuaOrbDarkPalette
+    else DuaOrbLightPalette
 
 /**
  * Max width for home, list, settings, and sheet bodies on large screens.

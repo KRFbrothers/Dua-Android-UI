@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentItem
@@ -23,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,11 +78,11 @@ fun ChatRoute(
     initialMessage: String? = null,
     seed: List<SavedMessage> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
-    /** With [onOpenSkillLibrary], shows the ChatBar skills icon and its Quick Skills sheet. */
+    /** Shows the ChatBar skills icon and its Quick Skills sheet in agent threads. */
     skillsRepository: SkillsRepository? = null,
-    onOpenSkillLibrary: (() -> Unit)? = null,
     highlightText: String? = null,
     onOpenTasks: (() -> Unit)? = null,
+    onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
 ) {
     val strings = ChatStrings(
         timeout = stringResource(R.string.chat_request_timeout),
@@ -215,12 +217,17 @@ fun ChatRoute(
     // One-time events. Each snackbar replaces the one showing, as before.
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is ChatUiEvent.ShowSnackbar -> scope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(event.message)
+                }
+                is ChatUiEvent.RuleSaved -> scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(resources.getString(R.string.chat_rule_saved, event.rule))
                 }
             }
         }
@@ -263,13 +270,14 @@ fun ChatRoute(
         onOpenWorkspace = onOpenWorkspace,
         dynamicSkills = dynamicSkills,
         skillsRepository = skillsRepository,
-        onOpenSkillLibrary = onOpenSkillLibrary,
         highlightText = highlightText,
         onLoadTaskHistory = viewModel::loadTaskHistory,
         onStartNewTask = viewModel::createTaskPlan,
         onStartPlan = viewModel::startTask,
         onCancelPlan = viewModel::cancelPlan,
         onOpenTasks = onOpenTasks,
+        onOpenSpaceSave = onOpenSpaceSave,
+        onQuickReply = { reply -> viewModel.send(reply, skills) },
         onRateFeedback = viewModel::submitFeedback,
         onRegenerateMessage = { msg -> viewModel.regenerateReply(msg, skills) },
         onSendVoiceNote = { localPath, fileName, bytes, transcribeFailedMsg ->

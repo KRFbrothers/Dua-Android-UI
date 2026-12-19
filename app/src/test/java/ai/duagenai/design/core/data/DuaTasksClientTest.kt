@@ -1,6 +1,9 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -11,9 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.model.MorningBriefStatus
 import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.HttpStatusException
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
@@ -22,6 +23,24 @@ import ai.duagenai.design.core.auth.TokenStore
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaTasksClientTest {
+
+    /** The Tasks dock dot: only a task the owner has to start or retry lights it. */
+    @Test
+    fun `task attention lights for queued failed and timed out tasks only`() {
+        fun task(state: DuaTaskState) = DuaTask(id = state.name, title = state.name, state = state, createdAtMs = 0L)
+        val needs = DuaTaskState.entries.filter { taskNeedsOwner(task(it)) }
+        assertEquals(listOf(DuaTaskState.Queued, DuaTaskState.Failed, DuaTaskState.TimedOut), needs)
+        try {
+            TaskAttention.update(listOf(task(DuaTaskState.Completed), task(DuaTaskState.Running)))
+            assertFalse(TaskAttention.needsOwner.value)
+            TaskAttention.update(listOf(task(DuaTaskState.Completed), task(DuaTaskState.Failed)))
+            assertTrue(TaskAttention.needsOwner.value)
+            TaskAttention.clear()
+            assertFalse(TaskAttention.needsOwner.value)
+        } finally {
+            TaskAttention.clear()
+        }
+    }
 
     private data class Call(val method: String, val url: String, val body: String?)
 
@@ -183,37 +202,4 @@ class DuaTasksClientTest {
         assertEquals(1, JSONObject(server.calls[2].body!!).getInt("expectedAttempt"))
     }
 
-    @Test
-    fun `RemoteBriefDataSource reads latest brief and treats 404 or empty object as null`() = runBlocking {
-        var mode = "ok"
-        val server = FakeServer { call ->
-            assertEquals("GET", call.method)
-            assertEquals("https://api.example/api/brief/latest", call.url)
-            when (mode) {
-                "ok" -> """{"text":"Today schedule: 09:00 Check backups\nShip PR task is waiting.","status":"ok","createdAt":"2026-12-14T05:30:05Z"}"""
-                "empty" -> """{"text":"Aaj kuch pending nahi hai. Aaj ka din clear hai.","status":"empty","createdAt":"2026-12-14T05:30:05Z"}"""
-                "failed" -> """{"text":"brief failed","status":"failed","createdAt":"2026-12-14T05:30:05Z"}"""
-                "missing" -> throw HttpStatusException(404, """{"error":"No morning brief yet."}""")
-                else -> "{}"
-            }
-        }
-        val briefs = RemoteBriefDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
-
-        val ok = briefs.fetchLatest()
-        assertEquals(MorningBriefStatus.Ok, ok?.status)
-        assertEquals("Today schedule: 09:00 Check backups\nShip PR task is waiting.", ok?.text)
-        assertEquals("2026-12-14T05:30:05Z", ok?.createdAt)
-
-        mode = "empty"
-        assertEquals(MorningBriefStatus.Empty, briefs.fetchLatest()?.status)
-
-        mode = "failed"
-        assertEquals(MorningBriefStatus.Failed, briefs.fetchLatest()?.status)
-
-        mode = "missing"
-        assertNull(briefs.fetchLatest())
-
-        mode = "empty_obj"
-        assertNull(briefs.fetchLatest())
-    }
 }

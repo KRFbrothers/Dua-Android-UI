@@ -44,10 +44,16 @@ internal fun nowLabel(): String =
  * With [onOpenLink], `[label](https://…)` and bare `https://…` become tappable
  * links. Only https urls do ([UrlOpener.isWebUrl]); any other scheme stays the
  * literal text the server sent.
+ *
+ * `[title](dua://canvas/<id>)` (Duet inline link, Dua-Backend `canvasLinks`) becomes a link that
+ * calls [onOpenCanvas] with the id; without [onOpenCanvas] only the title shows.
+ * `[Open in <channel>](dua://channel/<id>)` (Dua-Backend `channelLinks`) does the same through [onOpenChannel].
  */
 internal fun formatChatMarkdown(
     raw: String,
     linkColor: Color = Color.Unspecified,
+    onOpenCanvas: ((String) -> Unit)? = null,
+    onOpenChannel: ((String) -> Unit)? = null,
     onOpenLink: ((String) -> Unit)? = null,
 ): AnnotatedString {
     val normalized = raw.lineSequence().joinToString("\n") { line ->
@@ -59,16 +65,18 @@ internal fun formatChatMarkdown(
             else -> line
         }
     }
-    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink) }
+    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink, onOpenCanvas, onOpenChannel) }
 }
 
 private fun AnnotatedString.Builder.appendChatInline(
     text: String,
     linkColor: Color,
     onOpenLink: ((String) -> Unit)?,
+    onOpenCanvas: ((String) -> Unit)? = null,
+    onOpenChannel: ((String) -> Unit)? = null,
 ) {
+    val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
     fun link(label: String, url: String) {
-        val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
         withLink(LinkAnnotation.Clickable(url, styles) { onOpenLink?.invoke(url) }) { append(label) }
     }
     var index = 0
@@ -77,7 +85,7 @@ private fun AnnotatedString.Builder.appendChatInline(
             val end = text.indexOf("**", startIndex = index + 2)
             if (end != -1) {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink)
+                    appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink, onOpenCanvas, onOpenChannel)
                 }
                 index = end + 2
                 continue
@@ -90,6 +98,25 @@ private fun AnnotatedString.Builder.appendChatInline(
                     append(text.substring(index + 1, end))
                 }
                 index = end + 1
+                continue
+            }
+        }
+        if (text[index] == '[') {
+            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
+            val canvasId = match?.groupValues?.get(2)?.let(::canvasIdOf)
+            val channelId = match?.groupValues?.get(2)?.let(::channelIdOf)
+            if (match != null && (canvasId != null || channelId != null)) {
+                val label = match.groupValues[1]
+                val open: (() -> Unit)? = when {
+                    canvasId != null -> onOpenCanvas?.let { { it(canvasId) } }
+                    else -> onOpenChannel?.let { { it(channelId!!) } }
+                }
+                if (open != null) {
+                    withLink(LinkAnnotation.Clickable(match.groupValues[2], styles) { open() }) { append(label) }
+                } else {
+                    append(label)
+                }
+                index = match.range.last + 1
                 continue
             }
         }
@@ -119,6 +146,20 @@ private fun AnnotatedString.Builder.appendChatInline(
         index++
     }
 }
+
+/** The id in `dua://canvas/<id>`, or null for any other url or a malformed id. */
+internal fun canvasIdOf(url: String): String? =
+    url.removePrefix(CANVAS_LINK_PREFIX).takeIf { url.startsWith(CANVAS_LINK_PREFIX) && CANVAS_ID.matches(it) }
+
+internal const val CANVAS_LINK_PREFIX = "dua://canvas/"
+
+/** The conversation id in `dua://channel/<id>` (Dua-Backend `channelLinks`), or null for any other url. */
+internal fun channelIdOf(url: String): String? =
+    url.removePrefix(CHANNEL_LINK_PREFIX).takeIf { url.startsWith(CHANNEL_LINK_PREFIX) && CHANNEL_ID.matches(it) }
+
+internal const val CHANNEL_LINK_PREFIX = "dua://channel/"
+private val CHANNEL_ID = Regex("[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
+private val CANVAS_ID = Regex("[A-Za-z0-9_-]{1,80}")
 
 internal val MARKDOWN_LINK = Regex("""\[([^\[\]\n]+)]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)""")
 internal val MARKDOWN_HEADING = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")

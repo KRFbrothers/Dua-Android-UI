@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
+import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -58,7 +61,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -138,7 +140,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -150,7 +151,6 @@ import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
-import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.ui.SpaceListSkeleton
@@ -390,6 +390,8 @@ fun ArtifactsScreen(
     onNew: () -> Unit = {},
     /** Opens the notifications inbox from the header bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
+    /** The header's search circle: opens Global search. Null hides it. */
+    onOpenSearch: (() -> Unit)? = null,
     /** The Agent / User source filter. */
     onSourceFilterChange: (ArtifactSourceFilter) -> Unit = {},
     /** Appends the next page (the Load more button and the bottom-of-list trigger). */
@@ -552,6 +554,7 @@ fun ArtifactsScreen(
             onSelectPane = onSelectPane,
             onNew = onNew,
             onOpenNotifications = onOpenNotifications,
+            onOpenSearch = onOpenSearch,
             onUploadClick = if (onUploadFile != null && !uiState.isUploading) {
                 { uploadLauncher.launch(arrayOf("*/*")) }
             } else null,
@@ -648,8 +651,8 @@ fun ArtifactsScreen(
                                         top = spacing.smd,
                                         bottom = spacing.lg,
                                     ),
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                                    verticalArrangement = Arrangement.spacedBy(spacing.s12),
                                 ) {
                                     items(visible, key = { it.id }) { artifact ->
                                         SwipeToDeleteArtifactCard(
@@ -711,7 +714,7 @@ fun ArtifactsScreen(
                                         top = spacing.smd,
                                         bottom = spacing.lg,
                                     ),
-                                    verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                                    verticalArrangement = Arrangement.Top,
                                 ) {
                                     items(visible, key = { it.id }) { artifact ->
                                         SwipeToDeleteArtifactRow(
@@ -1059,8 +1062,8 @@ private fun ScrollableCentered(content: @Composable () -> Unit) {
 /**
  * One artifact as a ROW — the reference's list anatomy.
  *
- * A [DuaCard]: the 44dp type tile, the title, the
- * "Agent · type · Created …" meta line, then the bookmark button. The whole row
+ * A plain row with a hairline under it (Dua-Duet `ArtifactListRow`): the 44dp type tile, the
+ * title, the "Agent · type · Created …" meta line, then the bookmark button. The whole row
  * is the tap target (well above 48dp) and a long-press opens the context menu,
  * so the row is not an inert surface that swallows taps.
  */
@@ -1080,7 +1083,13 @@ private fun ArtifactRow(
     val rowCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
     val web = artifact.type == ArtifactFilter.Webpage.label
 
-    DuaCard(modifier = modifier.fillMaxWidth()) {
+    // Dua-Duet `ArtifactListRow` (owner, 19 Dec 2026): a plain row on the canvas with a hairline
+    // under it, the 44dp type tile, the title, the meta line and the bookmark circle.
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(palette.bgCanvas),
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1088,43 +1097,46 @@ private fun ArtifactRow(
             .semantics {
                 contentDescription = rowCd
             }
-            .padding(start = spacing.s12, top = spacing.s12, bottom = spacing.s12, end = spacing.xs),
+            .padding(vertical = spacing.s12),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
-        // The type tile: web pages on primaryContainer,
-        // everything else on secondaryContainer.
+        // The type tile: web pages on the soft Clay container, everything else muted.
         Box(
             modifier = Modifier
                 .size(sizes.spaceTile)
                 .clip(TeamilyShapes.md)
                 .background(
-                    if (web) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                    if (web) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 ),
             contentAlignment = Alignment.Center,
         ) {
             ArtifactTypeGlyph(
                 type = artifact.type,
-                tint = if (web) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(sizes.iconXl),
+                tint = if (web) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(sizes.iconBase),
             )
             // A stored or linked image covers the glyph once it has loaded.
             ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
         }
-        Spacer(Modifier.width(spacing.s12))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
             Text(
                 text = artifact.title,
-                style = DuaGenAITextStyles.rowTitle,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(spacing.xs))
-            // The meta line: "Agent · type · Created when". Every
-            // artifact in this build was produced by an agent.
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The meta line: the source chip, then "type · Created when".
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
                 ArtifactSourceChip(artifact = artifact)
-                Spacer(Modifier.width(spacing.xs))
+                // The type and the created time stay separate texts, so each one is findable.
                 listOf(
                     artifact.type,
                     stringResource(R.string.artifacts_created, artifact.timestamp),
@@ -1132,13 +1144,13 @@ private fun ArtifactRow(
                     if (index > 0) {
                         Text(
                             text = stringResource(R.string.meta_separator),
-                            style = DuaGenAITextStyles.meta,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Text(
                         text = label,
-                        style = DuaGenAITextStyles.meta,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1147,7 +1159,6 @@ private fun ArtifactRow(
                 }
             }
         }
-        Spacer(Modifier.width(spacing.xs))
         val addBookmarkCd = stringResource(R.string.artifacts_bookmark_add_cd, artifact.title)
         val removeBookmarkCd = stringResource(R.string.artifacts_bookmark_remove_cd, artifact.title)
         IconButton(
@@ -1166,31 +1177,13 @@ private fun ArtifactRow(
                 imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                 contentDescription = null,
                 tint = if (bookmarked) palette.bookmarkOn else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(sizes.iconLg),
+                modifier = Modifier.size(sizes.iconBase),
             )
         }
     }
+    HorizontalDivider(color = palette.border)
     }
 }
-
-/**
- * The type tile's fill.
- *
- * One colour per artifact kind, taken from the palette's tile scale so light and
- * dark both work. An unknown type falls back to the recessed surface rather than
- * to an arbitrary colour — a type the app does not know should look neutral, not
- * like it belongs to a category it does not have.
- */
-private fun artifactTileColor(type: String, palette: TeamilyPalette): Color =
-    when (type) {
-        "Document" -> palette.tileBlue
-        "Webpage" -> palette.tileViolet
-        "Image" -> palette.tileMint
-        "Video" -> palette.tilePink
-        "Link" -> palette.tileCyan
-        "Code" -> palette.tileYellow
-        else -> palette.surfaceRecessed
-    }
 
 /**
  * One artifact row, wrapped in a swipe-to-delete gesture.
@@ -1297,101 +1290,101 @@ private fun ArtifactCard(
     onLongPress: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val colors = DuaGenAITheme.colors
+    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
     val cardCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
+    val hairline = BorderStroke(sizes.strokeThin, palette.border)
 
+    // Dua-Duet `ArtifactGridCard` (owner, 19 Dec 2026): a muted 22dp card, a 120dp top with the
+    // type tile (or the thumbnail) and the bookmark circle, then the title and "type · preview".
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TeamilyShapes.card)
+            .clip(MaterialTheme.shapes.extraLarge)
             .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
             .semantics {
                 contentDescription = cardCd
             },
-        shape = TeamilyShapes.card,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, palette.borderGradient),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = scheme.surfaceVariant,
     ) {
-        Column(Modifier.padding(spacing.sm)) {
-            // Thumbnail area: a square tile in the type's own colour.
+        Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(DuaGenAITheme.shapes.card)
-                    .background(artifactTileColor(artifact.type, palette)),
+                    .height(ArtifactGridTopHeight),
                 contentAlignment = Alignment.Center,
             ) {
-                if (artifact.preview.isNotBlank() && artifact.thumbnailUrl == null) {
-                    // A page or document: its first lines stand in for a picture.
-                    Text(
-                        text = artifact.preview,
-                        style = DuaGenAITextStyles.meta,
-                        color = palette.tileInk,
-                        maxLines = 6,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxSize().padding(spacing.sm),
-                    )
-                } else {
-                    ArtifactTypeGlyph(
-                        type = artifact.type,
-                        tint = palette.tileInk,
-                        modifier = Modifier.size(28.dp),
-                    )
+                Surface(
+                    shape = TeamilyShapes.lg,
+                    color = scheme.surface,
+                    border = hairline,
+                    modifier = Modifier.size(ArtifactGridTileSize),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ArtifactTypeGlyph(
+                            type = artifact.type,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(sizes.iconXxl),
+                        )
+                    }
                 }
+                // A stored or linked image covers the tile once it has loaded.
                 ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
-            }
-            Spacer(Modifier.height(spacing.sm))
-            Text(
-                text = artifact.title,
-                style = DuaGenAITextStyles.rowTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(spacing.xxs))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DuaChip(label = artifact.type)
-                Spacer(Modifier.width(spacing.sm))
-                Text(
-                    text = artifact.timestamp,
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
                 val addBookmarkCd = stringResource(R.string.artifacts_bookmark_add_cd, artifact.title)
                 val removeBookmarkCd = stringResource(R.string.artifacts_bookmark_remove_cd, artifact.title)
-                IconButton(
+                Surface(
                     onClick = onToggleBookmark,
+                    shape = CircleShape,
+                    color = scheme.surface,
+                    border = hairline,
                     modifier = Modifier
-                        .minTouchTarget()
+                        .align(Alignment.TopEnd)
+                        .padding(spacing.md)
+                        .size(MinTouchTarget)
                         .semantics {
-                            contentDescription = if (bookmarked) {
-                                removeBookmarkCd
-                            } else {
-                                addBookmarkCd
-                            }
+                            contentDescription = if (bookmarked) removeBookmarkCd else addBookmarkCd
                         },
                 ) {
-                    Icon(
-                        imageVector = if (bookmarked) {
-                            Icons.Filled.Bookmark
-                        } else {
-                            Icons.Filled.BookmarkBorder
-                        },
-                        contentDescription = null,
-                        tint = if (bookmarked) colors.onBrandSoft
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                            contentDescription = null,
+                            tint = if (bookmarked) palette.bookmarkOn else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    }
                 }
+            }
+            Column(
+                modifier = Modifier.padding(spacing.s14),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                Text(
+                    text = artifact.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = listOf(artifact.type, artifact.preview.ifBlank { artifact.timestamp })
+                        .filter { it.isNotBlank() }
+                        .joinToString(stringResource(R.string.meta_separator)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
+
+/** Dua-Duet grid card: a 120dp top holding a 64dp type tile. */
+private val ArtifactGridTopHeight = 120.dp
+private val ArtifactGridTileSize = 64.dp
 
 /** One artifact card, wrapped in the same swipe-to-delete gesture as the row. */
 @OptIn(ExperimentalMaterial3Api::class)

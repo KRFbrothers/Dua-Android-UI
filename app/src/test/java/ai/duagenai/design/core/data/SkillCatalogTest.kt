@@ -73,8 +73,6 @@ class SkillCatalogTest {
         assertEquals("1.2.0", first.version)
         assertTrue(first.installed)
         assertFalse(page.skills[1].installed)
-        // The list never carries bodyMd.
-        assertNull(first.bodyMd)
     }
 
     @Test
@@ -110,11 +108,9 @@ class SkillCatalogTest {
     }
 
     @Test
-    fun `remote source calls the catalog, details and install endpoints`() = runBlocking {
+    fun `remote source calls the catalog and install endpoints`() = runBlocking {
         val server = FakeServer { call ->
             when {
-                call.method == "GET" && call.url.contains("/api/skills/catalog/pdf-summarizer") ->
-                    """{"skill":{"slug":"pdf-summarizer","title":"PDF Summarizer","version":"1.2.0","installed":false,"bodyMd":"# PDF\n**Use** it","sourceUrl":null}}"""
                 call.method == "GET" -> pageJson
                 call.method == "POST" && call.url.endsWith("/api/skills/install") ->
                     """{"installed":true,"version":"1.2.0","skill":{"id":"pdf-summarizer","title":"PDF Summarizer","enabled":true,"isStarter":false}}"""
@@ -129,10 +125,6 @@ class SkillCatalogTest {
             "https://api.example/api/skills/catalog?q=pdf&category=document&limit=25&offset=25",
             server.calls.last().url,
         )
-
-        val details = source.fetchCatalogSkill("pdf-summarizer")
-        assertEquals("# PDF\n**Use** it", details.bodyMd)
-        assertEquals("1.2.0", details.version)
 
         val installed = source.installSkill("pdf-summarizer")
         assertEquals("pdf-summarizer", installed.id)
@@ -162,55 +154,5 @@ class SkillCatalogTest {
         assertTrue(put.url.endsWith("/api/skills/brainstorming"))
         assertFalse(JSONObject(put.body!!).getBoolean("enabled"))
         assertFalse((repo.state.value as SkillsUiState.Loaded).skills.first().enabled)
-    }
-
-    @Test
-    fun `frontmatter parser reads name, description and body`() {
-        val md = """
-            ---
-            name: pdf-summarizer
-            description: "Summarize long PDFs: key points first"
-            license: MIT
-            ---
-            # PDF Summarizer
-
-            Read the file, then **summarize**.
-        """.trimIndent()
-        val parsed = parseSkillMarkdown(md)
-        assertEquals("pdf-summarizer", parsed.name)
-        assertEquals("Summarize long PDFs: key points first", parsed.description)
-        assertEquals("# PDF Summarizer\n\nRead the file, then **summarize**.", parsed.body)
-    }
-
-    @Test
-    fun `frontmatter parser is safe with CRLF, BOM, no frontmatter and an unclosed block`() {
-        val crlf = parseSkillMarkdown("﻿---\r\nname: 'quoted'\r\ndescription: x\r\n---\r\nBody line\r\n")
-        assertEquals("quoted", crlf.name)
-        assertEquals("x", crlf.description)
-        assertEquals("Body line", crlf.body)
-
-        val none = parseSkillMarkdown("# Heading Name\n\nJust text")
-        assertEquals("Heading Name", none.name)
-        assertEquals("", none.description)
-        assertEquals("# Heading Name\n\nJust text", none.body)
-
-        // No closing ---: everything is body, nothing is swallowed.
-        val unclosed = parseSkillMarkdown("---\nname: x\nstill body")
-        assertEquals("---\nname: x\nstill body", unclosed.body)
-        assertEquals("", unclosed.name)
-
-        val empty = parseSkillMarkdown("")
-        assertEquals("", empty.name)
-        assertEquals("", empty.body)
-    }
-
-    @Test
-    fun `skill slug is backend-valid`() {
-        assertEquals("pdf-summarizer", skillSlugOf("PDF Summarizer"))
-        assertEquals("a-b", skillSlugOf("  --A__b!!  "))
-        assertEquals("", skillSlugOf("!!!"))
-        val long = skillSlugOf("x".repeat(80))
-        assertEquals(64, long.length)
-        assertTrue(Regex("^[a-z0-9][a-z0-9-]{0,63}$").matches(skillSlugOf("Hello World 2")))
     }
 }

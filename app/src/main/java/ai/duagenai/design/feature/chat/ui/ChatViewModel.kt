@@ -31,6 +31,8 @@ import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SpaceSaveSink
+import ai.duagenai.design.core.data.ChannelRuleSink
+import ai.duagenai.design.core.data.ReplySuggestionSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.chatHistoryBefore
@@ -466,6 +468,8 @@ class ChatViewModel(
      * fact is dropped, so one save never asks twice.
      */
     private fun addSpaceSave(saved: SpaceSavedEvent) {
+        // The newest canvas becomes the chat's context header.
+        if (saved.target == SpaceSavedEvent.Target.Artifact) _uiState.update { it.copy(contextCanvas = saved) }
         _uiState.update { state ->
             if (state.spaceSaves.any { it.target == saved.target && it.id == saved.id }) {
                 state
@@ -878,7 +882,9 @@ class ChatViewModel(
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
         val viaApi = official && mentionsOtherAgent(text, mentionAgents)
-        _uiState.update { it.copy(agentSuggestion = null, liveThinking = "", liveSteps = emptyList(), spaceSaves = emptyList()) }
+        _uiState.update {
+            it.copy(agentSuggestion = null, liveThinking = "", liveSteps = emptyList(), spaceSaves = emptyList(), replySuggestions = emptyList())
+        }
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
         val history = chatHistoryBefore(
@@ -927,8 +933,13 @@ class ChatViewModel(
             val actualSource = source ?: remoteChat()
             var streamedAny = false
             try {
-                // Space saves of THIS reply come back through the sink as chips.
-                withContext(ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) }) {
+                // Space saves and quick replies of THIS reply come back through their sinks.
+                val replySink = ReplySuggestionSink { replies ->
+                    if (official) _uiState.update { it.copy(replySuggestions = replies) }
+                }
+                // A rule Dua saved for this channel (`channel_rule_saved`) shows as "Rule saved".
+                val ruleSink = ChannelRuleSink { rule -> if (official) _events.trySend(ChatUiEvent.RuleSaved(rule)) }
+                withContext(ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink) {
                     actualSource.streamMessage(
                         // Every Dua AI thread goes to the engine, whose route id
                         // is the home thread's; the transcript stays under chatId.

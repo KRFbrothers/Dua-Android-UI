@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
 import kotlinx.coroutines.CancellationException
+import ai.duagenai.design.core.data.TaskAttention
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
@@ -111,6 +112,8 @@ fun DuaTasksScreen(
     busyTaskIds: Set<String> = emptySet(),
     onTaskAction: ((DuaTask, DuaTaskAction) -> Unit)? = null,
     onOpenStudio: ((DuaTask) -> Unit)? = null,
+    /** The home dock under the quick-add bar when Tasks is opened as a dock tab. */
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
@@ -143,6 +146,8 @@ fun DuaTasksScreen(
                 selectedIndex = filter.ordinal,
                 onSelect = { onFilterChange(TasksFilter.entries[it]) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                // A filter, not a tab row: the dock under it holds the tabs.
+                role = Role.RadioButton,
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (load) {
@@ -186,7 +191,10 @@ fun DuaTasksScreen(
                 }
             }
             Surface(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = CircleShape,
                 color = scheme.surface,
                 border = BorderStroke(1.dp, scheme.outline),
@@ -225,6 +233,7 @@ fun DuaTasksScreen(
                     }
                 }
             }
+            bottomBar?.invoke()
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
     }
@@ -352,6 +361,7 @@ fun DuaTasksRoute(
     onCreateTask: (suspend (String) -> DuaTask)? = null,
     onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
     onOpenStudio: ((DuaTask) -> Unit)? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
     var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
@@ -376,6 +386,11 @@ fun DuaTasksRoute(
             }
         }
     }
+    // Every load and action keeps the Tasks dock dot in step (signed in only).
+    if (load != null) {
+        val loaded = (remote as? TasksLoad.Loaded)?.tasks
+        LaunchedEffect(loaded) { loaded?.let(TaskAttention::update) }
+    }
     val shown = when (val current = remote) {
         is TasksLoad.Loaded -> TasksLoad.Loaded(localTasks + current.tasks)
         else -> current
@@ -390,6 +405,7 @@ fun DuaTasksRoute(
         snackbar = snackbar,
         busyTaskIds = busyIds,
         onOpenStudio = onOpenStudio,
+        bottomBar = bottomBar,
         onTaskAction = if (onAction != null) { task, action ->
             scope.launch {
                 busyIds = busyIds + task.id

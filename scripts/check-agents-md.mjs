@@ -1010,20 +1010,140 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // Claims that cannot be checked mechanically, listed so they are not forgotten
 // ---------------------------------------------------------------------------
 
-claim("6.19", "the dock is four tabs and chat Explore more opens the agent catalog", () => {
+claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Explore more opens the Agents tab", () => {
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = read("AGENTS.md");
-  const ok = tabs.join(",") === "Dua,Chats,Managed,Space"
-    && chat.includes("onOpenAgentCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) }")
-    && agents.includes("`HomeTab` has four tabs: Dua, Chats, Agents and Space.");
+  const ok = tabs.join(",") === "Dua,Tasks,Space,Chats,Managed"
+    && /onOpenAgentCatalog = \{\s*agentsViewModel\.selectTab\(AgentsTab\.Agents\)\s*navigator\.navigateToTab\(HomeTab\.Managed\)/.test(chat)
+    && !read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt").includes("fun AgentCatalogScreen(")
+    && read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/navigation/AgentCatalogEntries.kt").includes("navigator.popBack()")
+    && agents.includes("the ready-made agent catalog screen and the Agents tab's ready-made section are deleted")
+    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Tasks, Canvases and Agents chats, and Agents in the Dua home top bar");
   return {
     ok,
-    expected: "HomeTab is Dua, Chats, Managed, Space and Explore more opens DuaNavKey.AgentCatalog",
+    expected: "HomeTab is Dua, Tasks, Space, Chats, Managed, Explore more opens the Agents tab, and the catalog screen is gone",
     actual: ok ? "holds" : "HomeTab is " + (tabs.join(", ") || "not found") + " or Explore more routing drifted",
+  };
+});
+
+claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDrawerSheet", () => {
+  const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
+  const host = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const agents = read("AGENTS.md");
+  const ok = drawer.includes("Dua-Duet `ChannelsDrawerSheet`")
+    && drawer.includes("drawer_channel_everything")
+    && drawer.includes("drawer_chat_pill")
+    && read("app/src/main/java/ai/duagenai/design/core/data/ChatChannelsRepository.kt").includes('CHAT_CHANNELS_PATH = "/api/chat-channels"')
+    && host.includes('openChat(chatId = "dua-${channel.id}"')
+    && drawer.includes("drawer_new_channel_button")
+    && read("app/src/main/java/ai/duagenai/design/core/ui/NewChannelDialog.kt").includes("Dua-Duet `NewChannelDialog`")
+    && agents.includes("The tree ends with \"New channel\", which opens `NewChannelDialog`")
+    && read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt").includes("ChannelInfoSheet(")
+    && read("app/src/main/java/ai/duagenai/design/core/data/ChatChannelsRepository.kt").includes("suspend fun deleteRule(")
+    && agents.includes("In a channel's chat the name pill opens `ChannelInfoSheet`")
+    && read("app/src/main/java/ai/duagenai/design/core/data/ChatTranscriptStore.kt").includes('payload.put("channelLinks", true)')
+    && read("app/src/main/java/ai/duagenai/design/core/common/ChatSupport.kt").includes("fun channelIdOf(")
+    && agents.includes("Every Dua AI engine turn sends `channelRules: true` and `channelLinks: true`")
+    && agents.includes("The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026)");
+  return {
+    ok,
+    expected: "SidebarDrawer draws the Everything card and channels from /api/chat-channels; a channel opens dua-<id>",
+    actual: ok ? "holds" : "the Sidebar channels drifted from AGENTS.md",
+  };
+});
+
+claim("1", "the Space shell has the Dua-Duet header with the search circle", () => {
+  const shell = read("app/src/main/java/ai/duagenai/design/core/ui/SpaceShared.kt");
+  const agents = read("AGENTS.md");
+  const ok = shell.includes("space_global_search_button")
+    && !shell.includes("DuaCollapsingTopBar")
+    && !shell.includes("DuaCollapsingLargeTitle")
+    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt").includes("Dua-Duet `ArtifactGridCard`")
+    && agents.includes("Artifact rows and grid cards follow Dua-Duet `ArtifactListRow`")
+    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt").includes("Dua-Duet `MemorySpaceItemCard`")
+    && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
+    && agents.includes("whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026)");
+  return {
+    ok,
+    expected: "SpaceShell draws the Duet header with space_global_search_button and no collapsing title",
+    actual: ok ? "holds" : "the Space header drifted from AGENTS.md",
+  };
+});
+
+claim("1", "the Agents screen has the Dua-Duet header, underline tabs and inline search", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = screen.includes("private fun AgentsTopBar(")
+    && screen.includes("private fun AgentsUnderlineTabs(")
+    && screen.includes("DuaSearchField(")
+    && screen.includes("onManage = { onManageAgent(agent.id, agent.name) }")
+    && agents.includes("Each agent is a Dua-Duet `AgentCard`")
+    && !screen.includes("DuaCollapsingTopBar")
+    && !screen.includes("agentsInlineSearch")
+    && agents.includes("follows the Dua-Duet `AgentsScreen` header (owner decision 19 Dec 2026)");
+  return {
+    ok,
+    expected: "AgentsTopBar, AgentsUnderlineTabs and DuaSearchField, no collapsing top bar, no agentsInlineSearch flag",
+    actual: ok ? "holds" : "the Agents header drifted from AGENTS.md",
+  };
+});
+
+claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Code goes straight back", () => {
+  const codeEntries = read("app/src/main/java/ai/duagenai/design/feature/code/navigation/CodeEntries.kt");
+  const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
+  const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const agents = read("AGENTS.md");
+  const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/code/ui/DuaCodeScreen.kt");
+  const ok = gone
+    && codeEntries.includes("navigator.popBack()") && !codeEntries.includes("DuaCodeRoute")
+    && !/\b(Code|Library|Images|Videos|Meetings)\(R\.string/.test(drawer)
+    && !/var (code|soonRows|demoCreateTiles)\b/.test(features)
+    && !sheets.includes("quick_actions_spreadsheet") && !sheets.includes("quick_actions_music") && !sheets.includes("quick_actions_3d_model")
+    && agents.includes("the hidden Code screen, the Sidebar \"Soon\" rows (Library, Images, Videos, Meetings) and the demo Spreadsheet, Music and 3D model create tiles are deleted");
+  return {
+    ok,
+    expected: "DuaCodeScreen.kt gone, CodeEntries pops back, no Code/Soon drawer rows, no code/soonRows/demoCreateTiles flags, no demo tiles",
+    actual: ok ? "holds" : "a deleted part is still in the code or AGENTS.md drifted",
+  };
+});
+
+claim("6.19", "the Skill library screen is deleted and SkillLibrary goes straight back", () => {
+  const entries = read("app/src/main/java/ai/duagenai/design/feature/skills/navigation/SkillsEntries.kt");
+  const sheet = read("app/src/main/java/ai/duagenai/design/core/ui/QuickSkillsSheet.kt");
+  const agents = read("AGENTS.md");
+  const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/skills/ui/SkillLibraryScreen.kt");
+  const ok = gone
+    && entries.includes("navigator.popBack()") && !entries.includes("SkillLibraryScreen")
+    && !sheet.includes("onBrowseAll") && !sheet.includes("quick_skills_browse_all")
+    && agents.includes("the Skill library screen is deleted, with its Browse all link");
+  return {
+    ok,
+    expected: "SkillLibraryScreen.kt gone, SkillsEntries pops back, no Browse all in QuickSkillsSheet",
+    actual: ok ? "holds" : "the Skill library is still in the code or AGENTS.md drifted",
+  };
+});
+
+claim("6.19", "the Avatar editor is deleted and AvatarPicker goes straight back", () => {
+  const entries = read("app/src/main/java/ai/duagenai/design/feature/avatar/navigation/AvatarEntries.kt");
+  const create = read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt");
+  const settings = read("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/DuaWorkScreens.kt");
+  const agents = read("AGENTS.md");
+  const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/avatar/ui/AvatarEditorScreen.kt")
+    && !existsSync("app/src/main/java/ai/duagenai/design/core/ui/AgentLookSheet.kt");
+  const ok = gone
+    && entries.includes("navigator.popBack()")
+    && !create.includes("AvatarEditorScreen") && !settings.includes("AvatarEditorScreen")
+    && !settings.includes("agent_settings_change_photo")
+    && agents.includes("the Avatar editor is deleted for agents too");
+  return {
+    ok,
+    expected: "AvatarEditorScreen.kt and AgentLookSheet.kt gone, no editor in Create Agent or agent settings, AvatarEntries pops back",
+    actual: ok ? "holds" : "the Avatar editor is still in the code or AGENTS.md drifted",
   };
 });
 
@@ -1037,7 +1157,7 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
   const agents = read("AGENTS.md");
   const ok = features.includes("var websiteTile: Boolean = true")
-    && body.includes("demoCreateTiles = shown")
+    && body.includes("agentMailApiSites = shown")
     && !body.includes("websiteTile")
     && sheets.includes("DuaFeatures.websiteTile")
     && agents.includes("`DuaFeatures.websiteTile` defaults to `true`")

@@ -9,6 +9,11 @@ import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.chat.ui.ChatUiState
+import ai.duagenai.design.feature.chat.ui.ChatContextStatus
+import ai.duagenai.design.feature.chat.ui.PlanCardPhase
+import ai.duagenai.design.feature.chat.ui.PlanCardUi
+import ai.duagenai.design.feature.chat.ui.chatContextStatus
+import androidx.compose.ui.test.assertHasClickAction
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -31,6 +36,7 @@ import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -503,6 +509,144 @@ class ChatTranscriptStoreTest {
         assertEquals("[\"remember\",\"recall\"]", JSONObject(bodies[0]!!).getJSONArray("contextActions").toString())
         assertFalse(JSONObject(bodies[1]!!).has("contextActions"))
         assertFalse(JSONObject(bodies[2]!!).has("contextActions"))
+    }
+
+    @Test
+    fun `reply suggestions reach their sink cleaned and add no text`() {
+        val got = mutableListOf<List<String>>()
+        val parser = ChatStreamParser(onReplySuggestions = { got += it })
+        listOf(
+            """data: {"type":"text","delta":"Goa ya Manali?"}""",
+            "",
+            "event: reply_suggestions",
+            """data: {"type":"reply_suggestions","replies":["  Goa\n chalo ","goa chalo",7,"","${"x".repeat(41)}","Manali","Dono","Fourth"]}""",
+            "",
+            """data: {"type":"reply_suggestions","replies":[]}""",
+            "",
+            """data: {"type":"done"}""",
+            "",
+        ).forEach(parser::accept)
+        assertEquals("Goa ya Manali?", parser.finish())
+        assertEquals(listOf(listOf("Goa chalo", "Manali", "Dono")), got)
+    }
+
+    /** Duet quick replies: only a Dua AI engine turn asks for them. */
+    @Test
+    fun `replySuggestions goes only on the engine body and reaches the sink`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n" +
+                "event: reply_suggestions\ndata: {\"type\":\"reply_suggestions\",\"replies\":[\"Haan\"]}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        val seen = mutableListOf<List<String>>()
+        runBlocking {
+            withContext(ReplySuggestionSink { seen += it }) {
+                source.streamMessage(AGENT_CHAT_ID, "hi", emptySet(), emptyList(), conversationId = null)
+            }
+            source.streamMessage("chat_1", "hi", emptySet(), emptyList(), conversationId = null)
+        }
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("replySuggestions"))
+        assertFalse(JSONObject(bodies[1]!!).has("replySuggestions"))
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("canvasLinks"))
+        assertFalse(JSONObject(bodies[1]!!).has("canvasLinks"))
+        assertEquals(listOf(listOf("Haan")), seen)
+    }
+
+    @Test
+    fun `the context status follows what the chat is doing`() {
+        val base = ChatUiState(chatId = AGENT_CHAT_ID, chatTitle = "Dua AI", isOfficialAgent = true)
+        assertEquals(ChatContextStatus.Ready, chatContextStatus(base))
+        assertEquals(ChatContextStatus.Working, chatContextStatus(base.copy(isStreaming = true)))
+        val waiting = PendingAgentApproval(id = "a1", tool = "send_email", title = "Send it?")
+        assertEquals(ChatContextStatus.NeedsInput, chatContextStatus(base.copy(pendingApprovals = listOf(waiting))))
+        assertEquals(
+            ChatContextStatus.Ready,
+            chatContextStatus(base.copy(pendingApprovals = listOf(waiting.copy(resolutionStatus = "approved")))),
+        )
+        val plan = PlanCardUi(key = "t1", taskId = "t1", title = "Plan", steps = emptyList(), phase = PlanCardPhase.Ready)
+        assertEquals(ChatContextStatus.NeedsInput, chatContextStatus(base.copy(planCards = listOf(plan))))
+    }
+
+    @Test
+    fun `the context header names the last canvas and opens it on tap`() {
+        val opened = mutableListOf<SpaceSavedEvent>()
+        val canvas = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Trip plan", "document")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua AI",
+                        isOfficialAgent = true,
+                        contextCanvas = canvas,
+                        pendingApprovals = listOf(PendingAgentApproval(id = "a1", tool = "send_email", title = "Send it?")),
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onOpenSpaceSave = { opened += it },
+                )
+            }
+        }
+        compose.onNodeWithText("Document: Trip plan · Needs input", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("chat_context_header").assertHasClickAction().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(canvas), opened)
+    }
+
+    @Test
+    fun `a tap on a quick reply sends that text`() {
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.USER, "Trip plan karo", "10:00"),
+                            SavedMessage(SavedMessage.AGENT, "Goa ya Manali?", "10:00"),
+                        ),
+                        isOfficialAgent = true,
+                        replySuggestions = listOf("Goa chalo", "Manali"),
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onQuickReply = { sent += it },
+                )
+            }
+        }
+        compose.onNodeWithTag("chat_quick_replies").assertExists()
+        compose.onNodeWithText("Manali").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Manali"), sent)
+    }
+
+    /** Chat channels: a Dua AI engine turn asks for the rule event and channel links; the rule reaches the sink. */
+    @Test
+    fun `channel flags go only on the engine body and a saved rule reaches the sink`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"Saved.\"}\n\n" +
+                "event: channel_rule_saved\ndata: {\"type\":\"channel_rule_saved\",\"id\":\"r1\"," +
+                "\"rule\":\" Only important mails \",\"channelId\":\"c1\"}\n\n" +
+                "data: {\"type\":\"channel_rule_saved\",\"id\":\"\",\"rule\":\"No id\"}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        val rules = mutableListOf<String>()
+        runBlocking {
+            withContext(ChannelRuleSink { rules += it }) {
+                source.streamMessage(AGENT_CHAT_ID, "save it", emptySet(), emptyList(), conversationId = null)
+            }
+            source.streamMessage("chat_1", "hi", emptySet(), emptyList(), conversationId = null)
+        }
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("channelRules"))
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("channelLinks"))
+        assertFalse(JSONObject(bodies[1]!!).has("channelRules"))
+        assertFalse(JSONObject(bodies[1]!!).has("channelLinks"))
+        assertEquals(listOf("Only important mails"), rules)
     }
 
     @Test
@@ -1659,6 +1803,40 @@ class ChatTranscriptStoreTest {
         } finally {
             parcel.recycle()
         }
+    }
+
+    @Test
+    fun `what Dua AI saved shows as canvas cards that open on tap`() {
+        val opened = mutableListOf<SpaceSavedEvent>()
+        val page = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id = "art_1", title = "Launch plan", kind = "document")
+        val fact = SpaceSavedEvent(SpaceSavedEvent.Target.Memory, id = "mem_1")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.USER, "Write a launch plan", "10:00"),
+                            SavedMessage(SavedMessage.AGENT, "Done, it is in Space.", "10:00"),
+                        ),
+                        isOfficialAgent = true,
+                        spaceSaves = listOf(page, fact),
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onOpenSpaceSave = { opened += it },
+                )
+            }
+        }
+        compose.onNodeWithText("Launch plan").assertIsDisplayed()
+        compose.onNodeWithText("Saved to Canvases").assertIsDisplayed()
+        // A memory with no title falls back to "Memory".
+        compose.onNodeWithText("Saved to Memory").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open Launch plan").performClick()
+        compose.onNodeWithContentDescription("Open Memory").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(page, fact), opened)
     }
 
     @Test

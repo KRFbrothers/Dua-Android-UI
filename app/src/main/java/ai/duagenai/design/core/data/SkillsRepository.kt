@@ -7,7 +7,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
-import ai.duagenai.design.core.model.ParsedSkillMarkdown
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -26,11 +25,9 @@ sealed interface SkillsUiState {
 interface SkillsDataSource : RemoteDataSource<SkillItem> {
     suspend fun fetch(agentId: String? = null): List<SkillItem>
     suspend fun update(item: SkillItem): SkillItem
-    suspend fun generateSkill(description: String, title: String = ""): SkillItem
 
     /**
-     * One page of the shared skill catalog (`GET /api/skills/catalog`). The list
-     * never carries `bodyMd`; [fetchCatalogSkill] loads it for Details.
+     * One page of the shared skill catalog (`GET /api/skills/catalog`).
      * The default is an empty catalog, so a source without one stays honest.
      */
     suspend fun fetchCatalog(
@@ -40,16 +37,12 @@ interface SkillsDataSource : RemoteDataSource<SkillItem> {
         offset: Int = 0,
     ): CatalogPage = CatalogPage(skills = emptyList(), total = 0, limit = limit, offset = offset)
 
-    /** One catalog entry with its full `bodyMd` (`GET /api/skills/catalog/:slug`). */
-    suspend fun fetchCatalogSkill(slug: String): CatalogSkill =
-        throw ApiError(status = 404, retryable = false, userMessage = "Skill nahi mila.")
-
     /** Copies a catalog entry into the caller's own skills (`POST /api/skills/install`). */
     suspend fun installSkill(slug: String): SkillItem =
         throw ApiError(status = 503, retryable = true, userMessage = "Skill catalog abhi available nahi hai.")
 }
 
-/** The catalog page size the Skill Library asks for. The server caps `limit` at 50. */
+/** The catalog page size the Quick Skills sheet asks for. The server caps `limit` at 50. */
 const val CATALOG_PAGE_SIZE = 25
 
 /**
@@ -88,7 +81,6 @@ private fun parseCatalogItem(obj: JSONObject): CatalogSkill? {
         category = obj.textOrEmpty("category"),
         version = obj.textOrEmpty("version"),
         installed = obj.optBoolean("installed", false),
-        bodyMd = obj.textOrEmpty("bodyMd").takeIf { obj.has("bodyMd") },
     )
 }
 
@@ -123,62 +115,6 @@ fun parseCatalogPage(body: String): CatalogPage {
     )
 }
 
-/** Parses `{ "skill": catalogItem + bodyMd }` from the Details endpoint. */
-fun parseCatalogDetail(body: String): CatalogSkill? = runCatching {
-    val root = JSONObject(body.trim())
-    parseCatalogItem(root.optJSONObject("skill") ?: root)?.let { it.copy(bodyMd = it.bodyMd.orEmpty()) }
-}.getOrNull()
-
-/**
- * Splits a `SKILL.md` file into YAML frontmatter and body.
- *
- * Only the two keys the backend stores are read (`name`, `description`), each a
- * single `key: value` line, with optional quotes. Anything else in the
- * frontmatter is ignored. A file without a closing `---` is treated as all
- * body, so a stray `---` never swallows the content. A missing name falls back
- * to the first `# Heading` of the body.
- */
-fun parseSkillMarkdown(raw: String): ParsedSkillMarkdown {
-    val text = raw.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
-    val lines = text.lines()
-    var name = ""
-    var description = ""
-    var bodyStart = 0
-    if (lines.firstOrNull()?.trim() == "---") {
-        val close = lines.drop(1).indexOfFirst { it.trim() == "---" || it.trim() == "..." }
-        if (close >= 0) {
-            for (line in lines.subList(1, close + 1)) {
-                val idx = line.indexOf(':')
-                if (idx <= 0 || line.startsWith(" ") || line.startsWith("\t")) continue
-                val key = line.substring(0, idx).trim().lowercase()
-                val value = line.substring(idx + 1).trim().let { v ->
-                    if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith('\'') && v.endsWith('\'')))) {
-                        v.substring(1, v.length - 1)
-                    } else v
-                }
-                when (key) {
-                    "name" -> name = value
-                    "description" -> description = value
-                }
-            }
-            bodyStart = close + 2
-        }
-    }
-    val body = lines.drop(bodyStart).joinToString("\n").trim()
-    if (name.isBlank()) {
-        name = body.lineSequence().firstOrNull { it.startsWith("# ") }?.removePrefix("# ")?.trim().orEmpty()
-    }
-    return ParsedSkillMarkdown(name = name.take(100), description = description.take(500), body = body)
-}
-
-/** A backend-valid skill id (`^[a-z0-9][a-z0-9-]{0,63}$`) from a display name, or "" when none fits. */
-fun skillSlugOf(name: String): String =
-    name.lowercase()
-        .replace(Regex("[^a-z0-9]+"), "-")
-        .trim('-')
-        .take(64)
-        .trimEnd('-')
-
 class InMemorySkillsDataSource(
     seed: List<SkillItem> = emptyList(),
 ) : SkillsDataSource {
@@ -203,14 +139,6 @@ class InMemorySkillsDataSource(
     override suspend fun delete(id: String) {
         items.removeAll { it.id == id }
     }
-
-    override suspend fun generateSkill(description: String, title: String): SkillItem =
-        SkillItem(
-            id = if (title.isNotBlank()) title.lowercase().replace(" ", "-") else "custom-skill",
-            title = title.ifBlank { "Custom Skill" },
-            summary = description.take(60),
-            body = "Instructions for $description",
-        )
 }
 
 class RemoteSkillsDataSource(
@@ -264,25 +192,10 @@ class RemoteSkillsDataSource(
             parseCatalogPage(body)
         }
 
-    override suspend fun fetchCatalogSkill(slug: String): CatalogSkill = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "GET",
-            ApiConfig.url("/api/skills/catalog/${encodePathSegment(slug)}"),
-            label = "Skill details",
-        )
-        parseCatalogDetail(body) ?: throw ApiError.forMalformedResponse("Skill details")
-    }
-
     override suspend fun installSkill(slug: String): SkillItem = withContext(Dispatchers.IO) {
         val payload = JSONObject().put("slug", slug).toString()
         val body = client.requestOrThrow("POST", ApiConfig.url("/api/skills/install"), payload, label = "Install skill")
         parseSingleSkill(body)?.takeIf { it.id.isNotBlank() } ?: SkillItem(id = slug, title = slug)
-    }
-
-    override suspend fun generateSkill(description: String, title: String): SkillItem = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("description", description).put("title", title).toString()
-        val body = client.requestOrThrow("POST", ApiConfig.url("/api/skills/generate"), payload, label = "Generate skill")
-        parseSingleSkill(body) ?: SkillItem(id = "custom-skill", title = title.ifBlank { "Custom Skill" }, summary = description)
     }
 }
 
@@ -350,20 +263,14 @@ class SkillsRepository(
         WriteResult.Failure(e.message ?: "Failed to update skill.")
     }
 
-    suspend fun generateSkill(description: String, title: String = ""): SkillItem =
-        skillsSource.generateSkill(description, title)
-
-    /** One catalog page. Throws [ApiError] on failure; the Skill Library shows it with Retry. */
+    /** One catalog page. Throws [ApiError] on failure; the Quick Skills sheet shows it with Retry. */
     suspend fun fetchCatalog(query: String, category: String?, offset: Int, limit: Int = CATALOG_PAGE_SIZE): CatalogPage =
         skillsSource.fetchCatalog(query, category, limit, offset)
 
-    /** One catalog entry with its full Markdown body. */
-    suspend fun fetchCatalogSkill(slug: String): CatalogSkill = skillsSource.fetchCatalogSkill(slug)
-
     /**
      * Installs [slug] from the catalog and puts the returned row into the
-     * Loaded list (replacing an older row with the same id), so the Installed
-     * tab and the composer see it without a reload.
+     * Loaded list (replacing an older row with the same id), so the composer
+     * sees it without a reload.
      */
     suspend fun install(slug: String): WriteResult = try {
         val skill = skillsSource.installSkill(slug)

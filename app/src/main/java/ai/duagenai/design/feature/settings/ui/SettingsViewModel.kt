@@ -271,7 +271,6 @@ class SettingsViewModel(
 
     fun clearProfilePhoto() = launchWrite { it.clearProfilePhoto() }
 
-    fun saveProfileLook(look: String) = launchWrite { it.setProfileLook(look) }
 
     fun setReplyLanguage(language: String?) = launchWrite { it.setReplyLanguage(language) }
 

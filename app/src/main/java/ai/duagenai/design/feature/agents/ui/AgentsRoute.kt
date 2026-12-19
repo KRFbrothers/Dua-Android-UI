@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.core.data.AgentsRepository
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,13 +19,9 @@ fun AgentsRoute(
     onOpenSearch: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
+    /** A card's Manage circle: opens that agent's workspace. */
+    onManageAgent: (agentId: String, name: String) -> Unit = { _, _ -> },
     onSignIn: () -> Unit = {},
-    /** Non-null shows the row that opens the agent catalog. */
-    onBrowseCatalog: (() -> Unit)? = null,
-    /** Non-null lists the ready-made catalog agents inside the Agents list; see `AgentsScreen`. */
-    catalogRepository: AgentsRepository? = null,
-    /** Opens a ready-made agent's chat after Chat installed it. Null uses [onOpenChat]. */
-    onOpenCatalogChat: ((chatId: String, title: String) -> Unit)? = null,
     /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
     /** Opens the Schedule screen after [AgentsViewModel.openSchedule] has set the filter. */
@@ -45,6 +40,7 @@ fun AgentsRoute(
         onOpenSearch = onOpenSearch,
         bottomBar = bottomBar,
         onOpenChat = onOpenChat,
+        onManageAgent = onManageAgent,
         selectedTab = uiState.selectedTab,
         onSelectTab = viewModel::selectTab,
         query = uiState.searchQuery,
@@ -52,9 +48,6 @@ fun AgentsRoute(
         sort = uiState.sort,
         onSortChange = viewModel::setSort,
         visibleAgents = uiState.visibleAgents,
-        onBrowseCatalog = onBrowseCatalog,
-        catalogRepository = catalogRepository,
-        onOpenCatalogChat = onOpenCatalogChat,
         automations = uiState.automationsAgentId?.let { id ->
             uiState.agents.firstOrNull { it.id == id }?.let { agent ->
                 AgentAutomationsUi(

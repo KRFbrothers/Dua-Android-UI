@@ -5,6 +5,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertTextEquals
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.data.ChatChannel
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -62,7 +64,12 @@ class SidebarAndChipsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun drawer(onSelect: (DrawerDestination) -> Unit = {}) {
+    private fun drawer(
+        onSelect: (DrawerDestination) -> Unit = {},
+        channels: List<ChatChannel> = emptyList(),
+        onOpenChannel: (ChatChannel) -> Unit = {},
+        onNewChannel: () -> Unit = {},
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SidebarDrawer(
@@ -70,6 +77,9 @@ class SidebarAndChipsTest {
                     onSelect = onSelect,
                     onOpenProfile = {},
                     userName = "Asha",
+                    channels = channels,
+                    onOpenChannel = onOpenChannel,
+                    onNewChannel = onNewChannel,
                 )
             }
         }
@@ -79,10 +89,7 @@ class SidebarAndChipsTest {
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua AI")
-        listOf(
-            "Code", "Tasks", "Make", "Computers",
-            "Library", "Images", "Videos", "Meetings",
-        ).forEach { label ->
+        listOf("Tasks", "Make", "Computers").forEach { label ->
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
             compose.onNodeWithText(label).assertExists()
         }
@@ -104,16 +111,80 @@ class SidebarAndChipsTest {
         assertEquals(listOf(DrawerDestination.Me, DrawerDestination.NewChat), picked)
     }
 
+    private val channels = listOf(
+        ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
+        ChatChannel(id = "m1", title = "Email checker", icon = "mail", color = "blue", subtitle = "Important mails only"),
+        ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work"),
+        ChatChannel(id = "c1", title = "Coding", icon = "code", group = "Work"),
+    )
+
     @Test
-    fun `Code selects and a Soon row shows the snackbar without selecting`() {
+    fun `the channel tree shows Everything on top, then channels and their group`() {
+        drawer(channels = channels)
+        compose.onNodeWithTag("drawer_channel_everything").assertExists()
+        compose.onNodeWithText("Your main channel").assertExists()
+        compose.onNodeWithText("Email checker").assertExists()
+        compose.onNodeWithText("Important mails only").assertExists()
+        compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("Work")
+        compose.onNodeWithText("Design").assertExists()
+        compose.onNodeWithText("Coding").assertExists()
+        // The rows sit below the channels in the same LazyColumn.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tasks"))
+        compose.onNodeWithText("Tasks").assertExists()
+    }
+
+    @Test
+    fun `a channel row and the Everything chat circle open that channel`() {
+        val opened = mutableListOf<String>()
+        drawer(channels = channels, onOpenChannel = { opened += it.id })
+        compose.onNodeWithTag("drawer_channel_d1").performClick()
+        compose.onNodeWithContentDescription("Open Everything chat").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("d1", "e1"), opened)
+    }
+
+    @Test
+    fun `tapping the Everything card folds the channels away`() {
+        drawer(channels = channels)
+        compose.onNodeWithTag("drawer_channel_everything").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("3 channels hidden").assertExists()
+        compose.onNodeWithText("Email checker").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_channel_everything").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Email checker").assertExists()
+    }
+
+    @Test
+    fun `the New channel row ends the channel tree`() {
+        var asked = 0
+        drawer(channels = channels, onNewChannel = { asked++ })
+        // The row sits below the small test window; its own click action is what a tap runs.
+        compose.onNodeWithTag("drawer_new_channel_button").assertTextEquals("New channel")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun `without channels there is no channel section`() {
+        drawer()
+        compose.onNodeWithTag("drawer_channel_everything").assertDoesNotExist()
+        compose.onNodeWithText("Your main channel").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_new_channel_button").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Tasks and Make select, and the deleted Code and Soon rows are gone`() {
         val picked = mutableListOf<DrawerDestination>()
         drawer(onSelect = { picked += it })
-        compose.onNodeWithText("Code").performClick()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Library"))
-        compose.onNodeWithText("Library").performClick()
+        compose.onNodeWithText("Tasks").performClick()
+        compose.onNodeWithText("Make").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Jaldi aa raha hai", substring = true).assertExists()
-        assertEquals(listOf(DrawerDestination.Code), picked)
+        assertEquals(listOf(DrawerDestination.Tasks, DrawerDestination.Make), picked)
+        listOf("Code", "Library", "Images", "Videos", "Meetings").forEach {
+            compose.onNodeWithText(it).assertDoesNotExist()
+        }
     }
 
     @Test

@@ -5,17 +5,23 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
+import ai.duagenai.design.core.ui.NewChannelDialog
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
+import ai.duagenai.design.core.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.TaskAttention
+import kotlin.coroutines.cancellation.CancellationException
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.RemoteChatChannelsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
@@ -64,8 +70,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -124,6 +133,7 @@ fun DuaGenAINavHost(
     accountDataSourceOverride: RemoteAccountDataSource? = null,
     agentsRepositoryOverride: AgentsRepository? = null,
     skillsRepositoryOverride: SkillsRepository? = null,
+    chatChannelsRepositoryOverride: ChatChannelsRepository? = null,
     pendingNavTarget: DuaNavKey? = null,
     onConsumeNavTarget: () -> Unit = {},
 ) {
@@ -193,6 +203,20 @@ fun DuaGenAINavHost(
             isSignedIn = { TokenStore.isSignedIn },
         )
     }
+    // The Tasks dock dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
+    LaunchedEffect(sessionToken) {
+        if (sessionToken == null) {
+            TaskAttention.clear()
+        } else {
+            try {
+                TaskAttention.update(RemoteTasksDataSource().fetchAll())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No dot is the safe answer when the list cannot be read.
+            }
+        }
+    }
     LaunchedEffect(conversationsRepository) {
         homeViewModel.bind(conversationsRepository)
         conversationsRepository.load()
@@ -249,6 +273,20 @@ fun DuaGenAINavHost(
     }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    // Chat channels for the Sidebar (Dua-Backend `GET /api/chat-channels`): read on sign-in and on every open.
+    val chatChannelsRepository = remember(sessionToken, chatChannelsRepositoryOverride, container) {
+        chatChannelsRepositoryOverride ?: container?.chatChannelsRepository ?: ChatChannelsRepository(
+            dataSource = if (sessionToken != null) RemoteChatChannelsDataSource() else null,
+        )
+    }
+    val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
+    // New channel (Dua-Duet `NewChannelDialog`): open, saving, and whether the last Create failed.
+    var newChannelOpen by rememberSaveable { mutableStateOf(false) }
+    var newChannelSaving by remember { mutableStateOf(false) }
+    var newChannelFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(chatChannelsRepository, drawerState.isOpen) {
+        if (drawerState.isOpen || chatChannels.isEmpty()) chatChannelsRepository.load()
+    }
     val enabledSkillsState = rememberPersistedString("enabled_skills", "")
     val mcpEnabledState = rememberPersistedString("mcp_enabled", "1")
     val connectorState = rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
@@ -269,11 +307,13 @@ fun DuaGenAINavHost(
 
     val tabDock: @Composable () -> Unit = {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             HomeBottomNav(
                 selected = navigator.selectedTab(mode),
                 onSelect = selectTab,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
+                hasTasksAttention = tasksAttention,
             )
         }
     }
@@ -301,6 +341,18 @@ fun DuaGenAINavHost(
                         signedIn = sessionToken != null,
                         userName = settingsState.profileName,
                         userPhotoPath = settingsState.profilePhotoPath,
+                        channels = chatChannels,
+                        onOpenChannel = { channel ->
+                            scope.launch { drawerState.close() }
+                            // A channel is a Dua AI conversation: `dua-<uuid>` opens it as a Dua thread with
+                            // its saved history (isNewDuaChatId, serverConversationId).
+                            navigator.resetToHome()
+                            navigator.openChat(chatId = "dua-${channel.id}", title = channel.title)
+                        },
+                        onNewChannel = {
+                            newChannelFailed = false
+                            newChannelOpen = true
+                        },
                         onSelect = { destination ->
                             scope.launch { drawerState.close() }
                             when (destination) {
@@ -312,16 +364,10 @@ fun DuaGenAINavHost(
                                     navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                                 DrawerDestination.Make ->
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
-                                DrawerDestination.Code ->
-                                    navigator.navigate(DuaNavKey.Code, singleTop = true)
                                 DrawerDestination.Computer ->
                                     navigator.navigate(DuaNavKey.Computers, singleTop = true)
                                 DrawerDestination.Me ->
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
-                                DrawerDestination.Library,
-                                DrawerDestination.Images,
-                                DrawerDestination.Videos,
-                                DrawerDestination.Meetings -> Unit
                             }
                         },
                         onOpenProfile = {
@@ -329,6 +375,29 @@ fun DuaGenAINavHost(
                             navigator.navigate(DuaNavKey.Settings)
                         },
                     )
+                    if (newChannelOpen) {
+                        NewChannelDialog(
+                            onDismiss = { if (!newChannelSaving) newChannelOpen = false },
+                            saving = newChannelSaving,
+                            failed = newChannelFailed,
+                            onCreate = { draft ->
+                                scope.launch {
+                                    newChannelSaving = true
+                                    newChannelFailed = false
+                                    val made = chatChannelsRepository.create(draft)
+                                    newChannelSaving = false
+                                    if (made == null) {
+                                        newChannelFailed = true
+                                    } else {
+                                        newChannelOpen = false
+                                        drawerState.close()
+                                        navigator.resetToHome()
+                                        navigator.openChat(chatId = "dua-${made.id}", title = made.title)
+                                    }
+                                }
+                            },
+                        )
+                    }
                 },
             ) {
                 val failedChatIds by transcriptStore.failedChats.collectAsState()
@@ -427,6 +496,7 @@ fun DuaGenAINavHost(
                             )
                             tasksEntries(
                                 navigator = navigator,
+                                tabDock = tabDock,
                             )
                             computersEntries(
                                 viewModel = computersViewModel,
@@ -456,8 +526,10 @@ fun DuaGenAINavHost(
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
                                 settingsViewModel = settingsViewModel,
+                                artifactsViewModel = artifactsViewModel,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
+                                chatChannelsRepository = chatChannelsRepository,
                             )
                             voiceEntries(
                                 navigator = navigator,
@@ -480,12 +552,8 @@ fun DuaGenAINavHost(
                                 scope = scope,
                                 agentsViewModel = agentsViewModel,
                                 agentsRepository = agentsRepository,
-                                conversationsRepository = conversationsRepository,
                             )
-                            skillsEntries(
-                                navigator = navigator,
-                                skillsRepository = skillsRepository,
-                            )
+                            skillsEntries(navigator = navigator)
                             settingsScreenEntries(
                                 navigator = navigator,
                                 agentsViewModel = agentsViewModel,
@@ -531,10 +599,7 @@ fun DuaGenAINavHost(
                                 accountDataSource = accountDataSource,
                                 navigator = navigator,
                             )
-                            avatarEntries(
-                                navigator = navigator,
-                                settingsViewModel = settingsViewModel,
-                            )
+                            avatarEntries(navigator = navigator)
                         },
                     )
                 }

@@ -76,6 +76,47 @@ class ChatMarkdownTest {
         assertTrue("no links without a handler", formatChatMarkdown("https://a.b").getLinkAnnotations(0, 11).isEmpty())
     }
 
+    /** Duet inline link: `[title](dua://canvas/<id>)` opens that canvas in the app, never the browser. */
+    @Test
+    fun `a canvas link opens the canvas by id`() {
+        val opened = mutableListOf<String>()
+        val web = mutableListOf<String>()
+        val styled = formatChatMarkdown("Saved **[Trip plan](dua://canvas/art_1)** for you.", onOpenCanvas = { opened += it }) { web += it }
+        assertEquals("Saved Trip plan for you.", styled.text)
+        val annotation = styled.getLinkAnnotations(0, styled.length).single()
+        assertEquals("Trip plan", styled.text.substring(annotation.start, annotation.end))
+        (annotation.item as LinkAnnotation.Clickable).linkInteractionListener!!.onClick(annotation.item)
+        assertEquals(listOf("art_1"), opened)
+        assertTrue(web.isEmpty())
+        // No canvas opener: the title alone, not the raw markdown. A bad id stays literal.
+        val plain = formatChatMarkdown("[Trip plan](dua://canvas/art_1)") {}
+        assertEquals("Trip plan", plain.text)
+        assertTrue(plain.getLinkAnnotations(0, plain.length).isEmpty())
+        assertEquals("[x](dua://canvas/a b)", formatChatMarkdown("[x](dua://canvas/a b)", onOpenCanvas = {}) {}.text)
+        assertEquals("[x](dua://other/art_1)", formatChatMarkdown("[x](dua://other/art_1)", onOpenCanvas = {}) {}.text)
+    }
+
+    @Test
+    fun `a channel link opens the channel by id`() {
+        val id = "11111111-2222-4333-8444-555555555555"
+        val opened = mutableListOf<String>()
+        val web = mutableListOf<String>()
+        val styled = formatChatMarkdown(
+            "Done. [Open in Email checker](dua://channel/$id)",
+            onOpenChannel = { opened += it },
+        ) { web += it }
+        assertEquals("Done. Open in Email checker", styled.text)
+        val annotation = styled.getLinkAnnotations(0, styled.length).single()
+        (annotation.item as LinkAnnotation.Clickable).linkInteractionListener!!.onClick(annotation.item)
+        assertEquals(listOf(id), opened)
+        assertTrue(web.isEmpty())
+        // No channel opener: the label alone. A malformed id stays literal.
+        val plain = formatChatMarkdown("[Open in Email checker](dua://channel/$id)") {}
+        assertEquals("Open in Email checker", plain.text)
+        assertTrue(plain.getLinkAnnotations(0, plain.length).isEmpty())
+        assertEquals("[x](dua://channel/abc)", formatChatMarkdown("[x](dua://channel/abc)", onOpenChannel = {}) {}.text)
+    }
+
     @Test
     fun `blocks are drawn and a link reaches the opener`() {
         val opened = mutableListOf<String>()

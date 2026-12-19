@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 object DuaBotArt {
     val ink = Color(0xFF1D2120)
     val head = Color(0xFFFFFFFF)
-    val antenna = Color(0xFF087C45)
+    val antenna = DuagenAIGreen
     val beret = Color(0xFFE8528E)
     val crown = Color(0xFFF7C948)
     val headset = Color(0xFF2EBE6E)

@@ -17,7 +17,3 @@ data class DuaTask(
     /** Step titles from `steps` on the task. Empty when the plan named none. */
     val steps: List<String> = emptyList(),
 )
-
-/** Tasks still waiting or running, the count the home Tasks tile shows. */
-fun countOpenTasks(tasks: List<DuaTask>): Int =
-    tasks.count { it.state == DuaTaskState.Queued || it.state == DuaTaskState.Running }

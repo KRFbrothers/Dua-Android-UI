@@ -1,22 +1,23 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
-import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -33,37 +34,31 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerRounding
-import androidx.compose.foundation.shape.MorphPolygonShape
-import androidx.compose.foundation.shape.PolygonShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -76,7 +71,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,17 +100,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The chat composer, following the approved Chat design (Teamily AI):
- * one floating CircleShape frosted capsule with a 1dp `chromeEdge` rim.
+ * The chat composer, shaped as Dua-Duet `DuaComposerBar` (owner decision
+ * 19 Dec 2026): one 58dp frosted capsule with a hairline and a soft lift,
+ * holding `+` · optional agent-mode chip · the field (growing to 7 lines) ·
+ * optional prompt-enhance wand · Dictate · Voice / Send / Stop. Send is a
+ * Brand Clay circle; Voice and Stop are action-ink circles.
  *
- * - Row 1: the text field, full width, growing to 7 lines.
- * - Row 2: `+` · optional "Auto" agent-mode chip · optional Skills · … ·
- *   optional Emoji · Dictate · Voice / Send / Stop.
- *
- * Every control keeps a 48dp target. The optional extras ([onAgentModeClick],
- * [onEmojiClick]) only show when the row has room for them next to the
- * working controls, so a narrow phone never squeezes a button under 48dp.
- * While a reply streams, a wavy progress line runs along the card's top.
+ * The Skills sparkle sits where Dua-Duet has its Thinking toggle, right after
+ * `+`. Every control keeps a 48dp target; the agent-mode chip only shows when
+ * the field still keeps room, so a narrow phone never squeezes a button. While
+ * a reply streams, a wavy progress line runs along the capsule's top.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -136,23 +129,15 @@ fun ChatBar(
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),
     onDismissChip: (String) -> Unit = {},
-    /** Non-null shows the skills icon next to `+`; it opens the Quick Skills sheet. */
+    /** Non-null shows the Skills sparkle after `+`; it opens the Quick Skills sheet. */
     onSkillsClick: (() -> Unit)? = null,
     /** Non-null shows the agent-mode chip after `+`. */
     onAgentModeClick: (() -> Unit)? = null,
-    /** Non-null shows the emoji button before Dictate. */
-    onEmojiClick: (() -> Unit)? = null,
     /** Non-null shows the prompt-enhance wand when text is present and idle. */
     onEnhanceClick: (() -> Unit)? = null,
     enhancingPrompt: Boolean = false,
     /** The agent-mode chip's text (Auto, Instant, Agentic); null shows "Auto". */
     agentModeLabel: String? = null,
-    /**
-     * Compact composer layout: one 56dp row with `+`, the field, a plain mic,
-     * and a solid action circle. Skills and Emoji are not shown; Skills stay in
-     * the `+` sheet.
-     */
-    warm: Boolean = false,
 ) {
     val palette = teamilyPalette()
     val focusManager = LocalFocusManager.current
@@ -166,7 +151,6 @@ fun ChatBar(
     val skillsCd = stringResource(R.string.skill_library_open_cd)
     val agentModeCd = stringResource(R.string.chat_agent_mode_cd)
     val modeLabel = agentModeLabel ?: stringResource(R.string.chat_agent_mode_auto)
-    val emojiCd = stringResource(R.string.chat_emoji_cd)
     val enhanceCd = stringResource(R.string.chat_enhance_prompt_cd)
     val voiceCd = voiceContentDescription ?: stringResource(R.string.voice_note_cd)
 
@@ -181,35 +165,6 @@ fun ChatBar(
     // newline, Enter adds a line and the Send button sends.
     var lineCount by remember(state) { mutableIntStateOf(1) }
     val isMultiLine = lineCount > 1 || state.text.contains('\n')
-
-    val containerShape = CircleShape
-
-    val circlePolygon = remember { PolygonShape.circle() }
-    val starPolygon = remember {
-        PolygonShape.star(
-            numPoints = 8,
-            innerRadiusRatio = 0.82f,
-            outerRounding = CornerRounding.fraction(0.5f),
-        )
-    }
-    val reduceMotion = rememberReduceMotion()
-    val morphProgress by if (reduceMotion) {
-        remember { mutableFloatStateOf(0f) }
-    } else {
-        val infiniteTransition = rememberInfiniteTransition(label = "StopMorphTransition")
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1200, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "StopMorphProgress",
-        )
-    }
-    val morphShape = remember(circlePolygon, starPolygon) {
-        MorphPolygonShape(circlePolygon, starPolygon) { morphProgress }
-    }
 
     val scrollState = rememberScrollState()
     var isFocused by remember { mutableStateOf(false) }
@@ -373,14 +328,14 @@ fun ChatBar(
                         ) {
                             val (fill, ink, glyph) = when (target) {
                                 TrailingAction.Stop -> Triple(
-                                    MaterialTheme.colorScheme.errorContainer,
-                                    MaterialTheme.colorScheme.onErrorContainer,
-                                    Icons.Filled.Stop,
-                                )
-                                TrailingAction.Send -> Triple(
                                     palette.actionBlack,
                                     palette.onAction,
-                                    Icons.Rounded.ArrowUpward,
+                                    Icons.Rounded.Stop,
+                                )
+                                TrailingAction.Send -> Triple(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.onPrimary,
+                                    Icons.AutoMirrored.Rounded.Send,
                                 )
                                 TrailingAction.Voice -> Triple(
                                     palette.actionBlack,
@@ -390,8 +345,8 @@ fun ChatBar(
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(if (warm) 40.dp else 44.dp)
-                                    .clip(if (target == TrailingAction.Stop) morphShape else CircleShape)
+                                    .size(42.dp)
+                                    .clip(CircleShape)
                                     .background(fill)
                                     .indication(actionSource, LocalIndication.current),
                                 contentAlignment = Alignment.Center,
@@ -400,7 +355,7 @@ fun ChatBar(
                                     imageVector = glyph,
                                     contentDescription = null,
                                     tint = ink,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -426,9 +381,10 @@ fun ChatBar(
             .imePadding()
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
-        shape = containerShape,
+        shape = CircleShape,
         color = palette.bgGlass,
-        border = BorderStroke(1.dp, palette.chromeEdge),
+        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
+        shadowElevation = LocalDuaGenAISizes.current.chromeShadow,
     ) {
         Column(
             modifier = Modifier
@@ -503,125 +459,61 @@ fun ChatBar(
                 }
             }
 
-            if (!warm) {
-                fieldContent(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 188.dp)
-                        .padding(start = 16.dp, end = 16.dp, top = 4.dp),
-                )
-            }
-
-            // Compact composer: one 56dp row, `+` · field · mic · action circle.
-            if (warm) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .padding(start = 4.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ComposerIconButton(
-                        icon = Icons.Outlined.Add,
-                        contentDescription = attachCd,
-                        enabled = enabled,
-                        onClick = {
-                            haptics.virtualKey()
-                            onAttachClick()
-                        },
-                    )
-                    if (onAgentModeClick != null) modeChip()
-                    fieldContent(
-                        Modifier
-                            .weight(1f)
-                            .heightIn(max = 188.dp)
-                            .padding(horizontal = 4.dp),
-                    )
-                    enhanceButton()
-                    if (!sending) {
-                        ComposerIconButton(
-                            icon = Icons.Outlined.Mic,
-                            contentDescription = dictateCd,
-                            enabled = enabled,
-                            onClick = {
-                                haptics.virtualKey()
-                                onDictateClick()
-                            },
-                        )
-                    }
-                    trailingControl()
-                }
-            }
-
-            if (!warm) {
-            BoxWithConstraints(
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(4.dp)) {
+            val touch = 48.dp
+            val buttons = 2 + // `+` and the trailing action
+                (if (onSkillsClick != null) 1 else 0) +
+                (if (!sending) 1 else 0) +
+                (if (!sending && onEnhanceClick != null && hasText) 1 else 0)
+            // The chip (~100dp) joins only while the field keeps 96dp.
+            val showAgentMode = onAgentModeClick != null &&
+                touch * buttons + 100.dp + 96.dp <= maxWidth
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+                    .heightIn(min = 50.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                val touch = 48.dp
-                val divider = 9.dp
-                val chipWidth = 100.dp
-                // The working controls always fit; the optional extras join
-                // only when the row still has room for them.
-                val enhanceWidth = if (!sending && onEnhanceClick != null && hasText) touch else 0.dp
-                val base = touch * (if (onSkillsClick != null) 4 else 3) + enhanceWidth
-                val showAgentMode = onAgentModeClick != null && base + chipWidth + divider <= maxWidth
-                val afterChip = base + if (showAgentMode) chipWidth + divider else 0.dp
-                val showEmoji = onEmojiClick != null && afterChip + touch + divider <= maxWidth
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                ComposerIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = attachCd,
+                    enabled = enabled,
+                    onClick = {
+                        haptics.virtualKey()
+                        onAttachClick()
+                    },
+                    iconSize = 21.dp,
+                )
+                if (onSkillsClick != null) {
                     ComposerIconButton(
-                        icon = Icons.Outlined.Add,
-                        contentDescription = attachCd,
+                        icon = Icons.Outlined.AutoAwesome,
+                        contentDescription = skillsCd,
+                        enabled = enabled,
+                        onClick = onSkillsClick,
+                        iconSize = 18.dp,
+                    )
+                }
+                if (showAgentMode) modeChip()
+                fieldContent(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(max = 188.dp)
+                        .padding(horizontal = 4.dp),
+                )
+                enhanceButton()
+                if (!sending) {
+                    ComposerIconButton(
+                        icon = Icons.Outlined.Mic,
+                        contentDescription = dictateCd,
                         enabled = enabled,
                         onClick = {
                             haptics.virtualKey()
-                            onAttachClick()
+                            onDictateClick()
                         },
+                        iconSize = 20.dp,
                     )
-                    if (showAgentMode && onAgentModeClick != null) {
-                        modeChip()
-                        ComposerDivider()
-                    }
-                    if (onSkillsClick != null) {
-                        ComposerIconButton(
-                            icon = Icons.Outlined.AutoAwesome,
-                            contentDescription = skillsCd,
-                            enabled = enabled,
-                            onClick = onSkillsClick,
-                            iconSize = 22.dp,
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    if (showEmoji && onEmojiClick != null) {
-                        // Without Skills this would box in an empty slot.
-                        if (onSkillsClick != null) ComposerDivider()
-                        ComposerIconButton(
-                            icon = Icons.Outlined.EmojiEmotions,
-                            contentDescription = emojiCd,
-                            enabled = enabled,
-                            onClick = onEmojiClick,
-                        )
-                    }
-                    enhanceButton()
-                    if (!sending) {
-                        ComposerIconButton(
-                            icon = Icons.Outlined.Mic,
-                            contentDescription = dictateCd,
-                            enabled = enabled,
-                            onClick = {
-                                haptics.virtualKey()
-                                onDictateClick()
-                            },
-                        )
-                    }
-
-                    trailingControl()
                 }
+                trailingControl()
             }
             }
         }
@@ -654,18 +546,6 @@ private fun ComposerIconButton(
     }
 }
 
-/** The thin 1 × 18dp separator between toolbar groups. */
-@Composable
-private fun ComposerDivider() {
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 4.dp)
-            .width(1.dp)
-            .height(18.dp)
-            .background(teamilyPalette().border),
-    )
-}
-
 /**
  * String-controlled overload for callers holding external string state and previews.
  */
@@ -688,7 +568,6 @@ fun ChatBar(
     onDismissChip: (String) -> Unit = {},
     onSkillsClick: (() -> Unit)? = null,
     onAgentModeClick: (() -> Unit)? = null,
-    onEmojiClick: (() -> Unit)? = null,
 ) {
     val state = rememberTextFieldState(initialText = value)
     val currentValue by rememberUpdatedState(value)
@@ -727,8 +606,46 @@ fun ChatBar(
         onDismissChip = onDismissChip,
         onSkillsClick = onSkillsClick,
         onAgentModeClick = onAgentModeClick,
-        onEmojiClick = onEmojiClick,
     )
+}
+
+/**
+ * Speech-to-text for a composer's Dictate button, shared by the chat thread and
+ * Dua home. Returns the action to run on tap: it opens the system recognizer,
+ * hands the first result to [onSpoken], and calls [onUnavailable] when the phone
+ * has no recognizer.
+ */
+@Composable
+fun rememberDictation(
+    onSpoken: (String) -> Unit,
+    onUnavailable: () -> Unit,
+): () -> Unit {
+    val prompt = stringResource(R.string.voice_dictate_prompt)
+    val currentOnSpoken by rememberUpdatedState(onSpoken)
+    val currentOnUnavailable by rememberUpdatedState(onUnavailable)
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) currentOnSpoken(spoken)
+        }
+    }
+    return remember(launcher, prompt) {
+        {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+            }
+            try {
+                launcher.launch(intent)
+            } catch (_: ActivityNotFoundException) {
+                currentOnUnavailable()
+            } catch (_: Exception) {
+                currentOnUnavailable()
+            }
+        }
+    }
 }
 
 /** The chat bar's single trailing control. */

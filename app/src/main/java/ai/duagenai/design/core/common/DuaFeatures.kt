@@ -10,25 +10,15 @@ import androidx.annotation.VisibleForTesting
  *  numbers that are not real. The owner chose to HIDE them, not delete them:
  *  every flag below only removes the way IN (a Sidebar row, a tile, a button,
  *  a Settings row). The screens, their nav entries and the backend stay, so a
- *  part comes back by flipping its flag to `true`.
+ *  part comes back by flipping its flag to `true`. The Code screen, the Sidebar
+ *  "Soon" rows and the demo Spreadsheet / Music / 3D model tiles were deleted
+ *  instead (owner, 19 Dec 2026, Dua-Duet audit group A), so they have no flag.
  *
  *  Each flag is `false` in the app, except [websiteTile], [slidesTile],
- *  [agentTeamsTab], [agentsInlineSearch] and [agentsCatalogInline], which are on. Unit tests that still exercise a hidden
+ *  and [agentTeamsTab], which are on. Unit tests that still exercise a hidden
  *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
-    /** The Code screen: Sidebar row, Jump back in tile, Morning brief row. */
-    var code: Boolean = false
-        private set
-
-    /** Sidebar Library, Images, Videos and Meetings rows (each only said "Soon"). */
-    var soonRows: Boolean = false
-        private set
-
-    /** Create tiles that never generate anything: slides, spreadsheet, music, 3D model. */
-    var demoCreateTiles: Boolean = false
-        private set
-
     /** Agent workspace Mail, API and Live Sites (coming soon or empty), and Settings "Agent API". */
     var agentMailApiSites: Boolean = false
         private set
@@ -77,14 +67,6 @@ object DuaFeatures {
     var mentionPickerEverywhere: Boolean = false
         private set
 
-    /** Morning brief quick-action rows inside the card (Tasks, Schedule, Code). */
-    var briefRows: Boolean = false
-        private set
-
-    /** The "Dua AI suggests" section and card on Dua home (fixed copy for now). */
-    var homeSuggests: Boolean = false
-        private set
-
     /**
      * The Connectors row on the agent profile. Hidden: it showed a fixed "2 apps connected" and
      * GitHub/Agent switches that changed nothing.
@@ -100,25 +82,11 @@ object DuaFeatures {
         private set
 
     /**
-     * The Agent Teams sub-tab on the Agents screen and the catalog's Teams chip. On since the
-     * team templates were seeded (15 Dec 2026). Off hides both again;
+     * The Agent Teams sub-tab on the Agents screen. On since the team templates were seeded
+     * (15 Dec 2026). Off hides it again;
      * [ai.duagenai.design.feature.agents.ui.AgentsTab.Teams] and the Teams pane stay.
      */
     var agentTeamsTab: Boolean = true
-        private set
-
-    /**
-     * The "Search agents" field under the Agents sub-tabs, with the sort toggle on its right.
-     * While it shows, the Agents top bar has no search circle. Off brings the old top bar back.
-     */
-    var agentsInlineSearch: Boolean = true
-        private set
-
-    /**
-     * The "Ready-made agents" section (catalog agents not installed yet) under the user's own
-     * agents. While it shows, the old "Browse ready-made agents" box is hidden. Off brings the box back.
-     */
-    var agentsCatalogInline: Boolean = true
         private set
 
     /** The Personal / Team badge next to the name on an Agents card. Hidden so the name gets the full width. */
@@ -142,8 +110,8 @@ object DuaFeatures {
     }
 
     /**
-     * Back to the app's defaults. Hidden flags go off. The Website and Slides tiles, the Agent
-     * Teams tab, the inline Agents search and the inline ready-made agents stay on.
+     * Back to the app's defaults. Hidden flags go off. The Website and Slides tiles and the
+     * Agent Teams tab stay on.
      */
     @VisibleForTesting
     fun resetForTests() {
@@ -151,26 +119,12 @@ object DuaFeatures {
         websiteTile = true
         slidesTile = true
         agentTeamsTab = true
-        agentsInlineSearch = true
-        agentsCatalogInline = true
     }
 
-    /** Hides or shows only the Agent Teams tab and the catalog Teams chip. [resetForTests] turns it back on. */
+    /** Hides or shows only the Agent Teams tab. [resetForTests] turns it back on. */
     @VisibleForTesting
     fun setAgentTeamsTabForTests(shown: Boolean) {
         agentTeamsTab = shown
-    }
-
-    /** Turns only the inline Agents search on or off. [resetForTests] turns it back on. */
-    @VisibleForTesting
-    fun setAgentsInlineSearchForTests(shown: Boolean) {
-        agentsInlineSearch = shown
-    }
-
-    /** Turns only the inline ready-made agents section on or off. [resetForTests] turns it back on. */
-    @VisibleForTesting
-    fun setAgentsCatalogInlineForTests(shown: Boolean) {
-        agentsCatalogInline = shown
     }
 
     /** Shows or hides only the Personal / Team badge on Agents cards. [resetForTests] hides it. */
@@ -192,9 +146,6 @@ object DuaFeatures {
     }
 
     private fun setAll(shown: Boolean) {
-        code = shown
-        soonRows = shown
-        demoCreateTiles = shown
         agentMailApiSites = shown
         demoConnectors = shown
         channels = shown
@@ -207,13 +158,9 @@ object DuaFeatures {
         skillConfigMcp = shown
         mcpToggle = shown
         mentionPickerEverywhere = shown
-        briefRows = shown
-        homeSuggests = shown
         agentConnectorsRow = shown
         createGroup = shown
         agentTeamsTab = shown
-        agentsInlineSearch = shown
-        agentsCatalogInline = shown
         agentKindBadge = shown
     }
 }

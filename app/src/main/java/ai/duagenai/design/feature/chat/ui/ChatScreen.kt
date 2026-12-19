@@ -24,11 +24,9 @@ import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -38,7 +36,6 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.util.Base64
 import java.io.ByteArrayOutputStream
-import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,6 +64,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -94,7 +92,9 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import ai.duagenai.design.feature.voice.ui.AudioNotePlayer
 import ai.duagenai.design.feature.voice.ui.AudioNoteRecorder
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -137,6 +137,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ExpandMore
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import androidx.compose.runtime.LaunchedEffect
@@ -178,6 +183,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -197,6 +203,7 @@ import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.rememberDictation
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSkillsSheet
 import ai.duagenai.design.core.ui.ComposerMcpSheet
@@ -389,6 +396,12 @@ internal fun parseChatBlocks(raw: String): List<ChatBlock> {
     return blocks
 }
 
+/** Opens a canvas by id for a `dua://canvas/<id>` link in a reply; null where nothing can open it. */
+internal val LocalOpenCanvas = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/** Opens one of the owner's channels for a `dua://channel/<id>` link in a reply; null where nothing can. */
+internal val LocalOpenChannel = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
 /** An agent reply drawn block by block; code and tables scroll sideways on their own. */
 @Composable
 internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener: UrlOpener = rememberUrlOpener()) {
@@ -397,17 +410,20 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val ink = MaterialTheme.colorScheme.onSurface
     val body = DuaGenAITextStyles.chatBody
     val blocks = remember(raw) { parseChatBlocks(raw) }
-    fun inline(text: String) = formatChatMarkdown(text, linkColor) { urlOpener.open(it) }
+    val openCanvas = LocalOpenCanvas.current
+    val openChannel = LocalOpenChannel.current
+    fun inline(text: String) =
+        formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas, onOpenChannel = openChannel) { urlOpener.open(it) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
         blocks.forEach { block ->
             when (block) {
                 is ChatBlock.Text -> Text(
-                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    text = remember(block, linkColor, urlOpener, openCanvas) { inline(block.raw) },
                     style = body,
                     color = ink,
                 )
                 is ChatBlock.Heading -> Text(
-                    text = remember(block, linkColor, urlOpener) { inline(block.raw) },
+                    text = remember(block, linkColor, urlOpener, openCanvas) { inline(block.raw) },
                     style = if (block.level <= 2) {
                         MaterialTheme.typography.titleMedium
                     } else {
@@ -666,13 +682,16 @@ fun ChatScreen(
     onOpenWorkspace: () -> Unit = {},
     dynamicSkills: List<SkillItem>? = null,
     skillsRepository: SkillsRepository? = null,
-    onOpenSkillLibrary: (() -> Unit)? = null,
     highlightText: String? = null,
     onLoadTaskHistory: () -> Unit = {},
     onStartNewTask: (String) -> Unit = {},
     onStartPlan: (String) -> Unit = {},
     onCancelPlan: (String) -> Unit = {},
     onOpenTasks: (() -> Unit)? = null,
+    /** Opens a canvas card under Dua AI's reply: the artifact in Space, or Memory. Null draws the cards without a tap. */
+    onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
+    /** Sends one of Dua AI's quick replies (Duet touch guide 8-9) as the user's next message. */
+    onQuickReply: (String) -> Unit = {},
     onRateFeedback: (SavedMessage, String) -> Unit = { _, _ -> },
     onRegenerateMessage: (SavedMessage) -> Unit = {},
     onSendVoiceNote: (localPath: String, fileName: String, bytes: ByteArray, transcribeFailedMsg: String) -> Unit = { _, _, _, _ -> },
@@ -968,39 +987,22 @@ fun ChatScreen(
         }
     }
 
-    val dictatePrompt = stringResource(R.string.voice_dictate_prompt)
     val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
-    val dictateLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) {
-                val existing = draftState.text.toString()
-                val merged = if (existing.isBlank()) spoken else "$existing $spoken"
-                draftState.edit { replace(0, length, merged) }
-            }
-        }
-    }
-    val handleDictate: () -> Unit = {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, dictatePrompt)
-        }
-        try {
-            dictateLauncher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            onShowSnackbar(dictateUnavailable)
-        } catch (_: Exception) {
-            onShowSnackbar(dictateUnavailable)
-        }
-    }
+    val handleDictate = rememberDictation(
+        onSpoken = { spoken ->
+            val existing = draftState.text.toString()
+            val merged = if (existing.isBlank()) spoken else "$existing $spoken"
+            draftState.edit { replace(0, length, merged) }
+        },
+        onUnavailable = { onShowSnackbar(dictateUnavailable) },
+    )
 
     // The list is the conversation plus pending approvals, error, and active typing/progress row.
     val rows = messages.size +
         pendingApprovals.size +
         uiState.pendingMemoryFacts.size +
         (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
+        (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
         (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
         (if (showError) 1 else 0) +
         (if (agentTyping) 1 else 0)
@@ -1046,6 +1048,11 @@ fun ChatScreen(
     val palette = teamilyPalette()
     val canvas = MaterialTheme.colorScheme.background
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Duet inline canvas links (`dua://canvas/<id>` in a Dua AI reply) open through onOpenSpaceSave.
+    val openCanvas: ((String) -> Unit)? = remember(onOpenSpaceSave) {
+        onOpenSpaceSave?.let { open -> { id: String -> open(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id, "", "")) } }
+    }
+    CompositionLocalProvider(LocalOpenCanvas provides openCanvas) {
     Scaffold(
         modifier = modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -1100,6 +1107,14 @@ fun ChatScreen(
                             }
                         } else null,
                     )
+                    val canvas = uiState.contextCanvas
+                    if (isOfficialAgent && canvas != null) {
+                        ChatContextHeader(
+                            canvas = canvas,
+                            status = chatContextStatus(uiState),
+                            onOpen = onOpenSpaceSave,
+                        )
+                    }
                 }
                 if (searchOpen) {
                     InChatSearchBar(
@@ -1223,7 +1238,7 @@ fun ChatScreen(
                     onDismissChip = onRemoveContextChip,
                     // Skills belong to agent threads (Dua AI or a made agent).
                     onSkillsClick = if (
-                        skillsRepository != null && onOpenSkillLibrary != null &&
+                        skillsRepository != null &&
                         (isOfficialAgent || onOpenAgentProfile != null)
                     ) {
                         { sheet = ComposerSheet.QuickSkills }
@@ -1231,8 +1246,8 @@ fun ChatScreen(
                         null
                     },
                     // Dua AI picks Auto / Instant / Agentic (sent as
-                    // `agentMode`); other threads and Emoji have no feature
-                    // behind them yet and say so on tap (owner's choice).
+                    // `agentMode`); other threads have no feature behind it
+                    // yet and say so on tap (owner's choice).
                     onAgentModeClick = if (isOfficialAgent) {
                         { sheet = ComposerSheet.AgentMode }
                     } else {
@@ -1240,7 +1255,6 @@ fun ChatScreen(
                     },
                     agentModeLabel = agentModeOptions
                         .firstOrNull { it.id == uiState.selectedMode }?.label,
-                    onEmojiClick = showComingSoon,
                     onEnhanceClick = if (isOfficialAgent) {
                         {
                             onEnhancePrompt(
@@ -1254,8 +1268,6 @@ fun ChatScreen(
                         }
                     } else null,
                     enhancingPrompt = uiState.enhancingPrompt,
-                    // Dua Warm composer is for Dua AI only.
-                    warm = isOfficialAgent,
                     modifier = Modifier.padding(
                         top = spacing.xs,
                         bottom = spacing.smd,
@@ -1419,7 +1431,14 @@ fun ChatScreen(
                     )
                 }
                 if (uiState.spaceSaves.isNotEmpty()) {
-                    item(key = "space_saves") { SpaceSavedChips(saves = uiState.spaceSaves) }
+                    item(key = "space_saves") {
+                        SpaceSavedCards(saves = uiState.spaceSaves, onOpen = onOpenSpaceSave)
+                    }
+                }
+                if (uiState.replySuggestions.isNotEmpty() && !agentTyping) {
+                    item(key = "quick_replies") {
+                        QuickReplyChips(replies = uiState.replySuggestions, onReply = onQuickReply)
+                    }
                 }
                 val suggestion = uiState.agentSuggestion
                 if (suggestion != null && !agentTyping) {
@@ -1472,6 +1491,7 @@ fun ChatScreen(
                 )
             }
         }
+    }
     }
 
     // The composer's sheets. `+` opens Quick Actions, which hands off to the
@@ -1558,10 +1578,6 @@ fun ChatScreen(
         ComposerSheet.QuickSkills -> if (skillsRepository != null) {
             QuickSkillsSheet(
                 repository = skillsRepository,
-                onBrowseAll = {
-                    sheet = ComposerSheet.None
-                    onOpenSkillLibrary?.invoke()
-                },
                 onDismiss = { sheet = ComposerSheet.None },
             )
         }
@@ -3010,30 +3026,194 @@ private fun AgentSuggestionCard(
 }
 
 /**
- * "Saved to Artifacts" / "Saved to Memory" under Dua AI's reply: what it already
- * saved to Space in this turn (`space_artifact_saved` / `space_memory_saved`).
- * Static [DuaChip] tags, nothing to tap; Space refreshes its own list.
+ * What Dua AI saved to Space in this turn (`space_artifact_saved` /
+ * `space_memory_saved`), as canvas cards under its reply (Duet touch guide 7,
+ * the artifact link): an icon tile, the title and "Saved to Canvases" or
+ * "Saved to Memory". A tap opens it, [onOpen] decides where.
  */
 @Composable
-private fun SpaceSavedChips(saves: List<SpaceSavedEvent>, modifier: Modifier = Modifier) {
+private fun SpaceSavedCards(
+    saves: List<SpaceSavedEvent>,
+    onOpen: ((SpaceSavedEvent) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier = modifier
+            .widthIn(max = 320.dp)
+            .fillMaxWidth()
+            .testTag("chat_space_saved"),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        saves.forEach { saved -> SpaceSavedCard(saved = saved, onOpen = onOpen) }
+    }
+}
+
+/**
+ * The chat's context header (Duet touch guide 5): "Document: Trip plan · Needs input"
+ * under the top bar, for the last canvas Dua AI saved here. A tap opens that canvas.
+ */
+@Composable
+private fun ChatContextHeader(
+    canvas: SpaceSavedEvent,
+    status: ChatContextStatus,
+    onOpen: ((SpaceSavedEvent) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val kind = stringResource(
+        when (canvas.kind) {
+            "code" -> R.string.chat_context_kind_code
+            "website", "html" -> R.string.chat_context_kind_website
+            "slides" -> R.string.chat_context_kind_slides
+            "document" -> R.string.chat_context_kind_document
+            else -> R.string.chat_space_card_artifact
+        },
+    )
+    val title = canvas.title.ifBlank { stringResource(R.string.chat_space_card_artifact) }
+    val statusLabel = stringResource(
+        when (status) {
+            ChatContextStatus.Working -> R.string.chat_context_status_working
+            ChatContextStatus.NeedsInput -> R.string.chat_context_status_needs_input
+            ChatContextStatus.Ready -> R.string.chat_context_status_ready
+        },
+    )
+    val line = stringResource(R.string.chat_context_header, kind, title, statusLabel)
+    val openCd = stringResource(R.string.chat_space_card_open_cd, line)
+    Surface(
+        shape = CircleShape,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
+        modifier = modifier
+            .padding(horizontal = spacing.homeGutter, vertical = spacing.xs)
+            .fillMaxWidth()
+            .minTouchTarget()
+            .clip(CircleShape)
+            .then(if (onOpen != null) Modifier.clickable(role = Role.Button) { onOpen(canvas) } else Modifier)
+            .semantics(mergeDescendants = true) { contentDescription = openCd }
+            .testTag("chat_context_header"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(spacing.sm)
+                    .clip(CircleShape)
+                    .background(if (status == ChatContextStatus.NeedsInput) palette.notificationDot else scheme.primary),
+            )
+            Text(
+                text = line,
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                contentDescription = null,
+                tint = palette.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) -> Unit)?) {
+    val scheme = MaterialTheme.colorScheme
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val artifact = saved.target == SpaceSavedEvent.Target.Artifact
+    val title = saved.title.ifBlank {
+        stringResource(if (artifact) R.string.chat_space_card_artifact else R.string.chat_space_card_memory)
+    }
+    val subtitle = stringResource(
+        if (artifact) R.string.chat_space_saved_artifact else R.string.chat_space_saved_memory,
+    )
+    val openCd = stringResource(R.string.chat_space_card_open_cd, title)
+    val icon = when {
+        !artifact -> Icons.Outlined.Psychology
+        saved.kind == "code" -> Icons.Outlined.Code
+        saved.kind == "website" || saved.kind == "html" -> Icons.Outlined.Language
+        saved.kind == "slides" -> Icons.Outlined.Slideshow
+        else -> Icons.Outlined.Description
+    }
+    Surface(
+        onClick = { onOpen?.invoke(saved) },
+        enabled = onOpen != null,
+        shape = TeamilyShapes.card,
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("chat_space_card_${saved.id}")
+            .semantics(mergeDescendants = true) { contentDescription = openCd },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(TeamilyShapes.card)
+                    .background(palette.accentSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            if (onOpen != null) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.OpenInNew,
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Dua AI's quick replies under its answer (Duet touch guide 8-9, engine
+ * `reply_suggestions`): one capsule chip per reply, each at least 48dp tall.
+ * A tap sends that text as the user's next message.
+ */
+@Composable
+private fun QuickReplyChips(replies: List<String>, onReply: (String) -> Unit, modifier: Modifier = Modifier) {
     val spacing = LocalDuaGenAISpacing.current
     FlowRow(
         modifier = modifier
             .widthIn(max = 320.dp)
-            .testTag("chat_space_saved"),
-        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+            .testTag("chat_quick_replies"),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        saves.forEach { saved ->
-            val artifact = saved.target == SpaceSavedEvent.Target.Artifact
-            val label = when {
-                saved.title.isBlank() && artifact -> stringResource(R.string.chat_space_saved_artifact)
-                saved.title.isBlank() -> stringResource(R.string.chat_space_saved_memory)
-                artifact -> stringResource(R.string.chat_space_saved_artifact_titled, saved.title)
-                else -> stringResource(R.string.chat_space_saved_memory_titled, saved.title)
-            }
-            // The chip's own Text is what TalkBack reads, so no extra description.
-            DuaChip(label = label, icon = Icons.Outlined.CheckCircle)
+        replies.forEach { reply ->
+            DuaChip(label = reply, onClick = { onReply(reply) }, role = Role.Button)
         }
     }
 }

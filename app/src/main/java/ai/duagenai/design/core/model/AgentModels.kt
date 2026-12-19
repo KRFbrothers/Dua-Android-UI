@@ -31,14 +31,6 @@ data class AgentLook(
         val EYEWEAR = listOf("none", "round", "shades")
         val ITEMS = listOf("none", "coffee", "chart", "laptop")
 
-        /** The ready-made looks of the builder's Presets tab: key to look. */
-        val PRESETS: List<Pair<String, AgentLook>> = listOf(
-            "designer" to AgentLook("smile", "pink", "beret", "none", "coffee"),
-            "developer" to AgentLook("calm", "cyan", "headset", "none", "laptop"),
-            "product" to AgentLook("wow", "mint", "none", "round", "chart"),
-            "leader" to AgentLook("smile", "cream", "crown", "none", "none"),
-        )
-
         /** The look in [raw], or null when [raw] is not a `look:` value (empty, a picture or anything else). */
         fun parse(raw: String?): AgentLook? {
             if (raw == null || !raw.startsWith(LOOK_PREFIX)) return null

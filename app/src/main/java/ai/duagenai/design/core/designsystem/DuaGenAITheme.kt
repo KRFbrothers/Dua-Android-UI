@@ -169,10 +169,14 @@ data class DuaGenAISpacing(
     val s3: Dp = 3.dp,
     /** 5dp — the unread dot's vertical offset. */
     val s5: Dp = 5.dp,
+    /** 9dp — gap between the Smart Pill's orb and its label (Dua-Duet `DuaSmartPillFab`). */
+    val s9: Dp = 9.dp,
     /** 12dp — the Agents list's row gap and the header's vertical padding. */
     val s12: Dp = 12.dp,
     /** 14dp — an inner inset that happens to equal the gutter but is not one. */
     val s14: Dp = 14.dp,
+    /** 15dp — the expanded Smart Pill's end padding (Dua-Duet `DuaSmartPillFab`). */
+    val s15: Dp = 15.dp,
     /** 20dp — the Agents tab switcher's gap and a chat row's side padding. */
     val s20: Dp = 20.dp,
     /** 108dp — the Agents list's bottom inset, clearing the floating dock. */
@@ -204,6 +208,8 @@ data class DuaGenAISizes(
     val iconSection: Dp = 13.dp,
     /** 20dp — a top-bar or search-field icon. */
     val iconBase: Dp = 20.dp,
+    /** Dua-Duet `DuaSearchField`: 18dp search and clear glyphs. */
+    val searchIcon: Dp = 18.dp,
     /** 22dp — a dock tab glyph and a header button's icon. */
     val iconLg: Dp = 22.dp,
     /** 24dp — the Agents filter icon. */
@@ -238,8 +244,23 @@ data class DuaGenAISizes(
     val touchTarget: Dp = 48.dp,
     /** 64dp — a list card's minimum height. */
     val listCardMin: Dp = 64.dp,
-    /** 72dp — one dock tab. */
-    val dockTab: Dp = 72.dp,
+    /** Dua-Duet `DuaBottomNavigation`: 58dp dock capsule and Agents circle. */
+    val dockHeight: Dp = 58.dp,
+    /** 66dp — the Smart Pill's collapsed orb (Dua home, above the dock). */
+    val orbFab: Dp = 66.dp,
+    /** 38dp — the orb inside the expanded Smart Pill, next to its label. */
+    val orbPill: Dp = 38.dp,
+    /** 4dp — the soft lift under floating glass chrome (dock, composer, expanded Smart Pill). */
+    val chromeShadow: Dp = 4.dp,
+    /** 6dp light / 10dp dark — the expanded Smart Pill's lift (Dua-Duet `DuaSmartPillFab`). */
+    val pillShadow: Dp = 6.dp,
+    val pillShadowDark: Dp = 10.dp,
+    /** Dua-Duet `DuaFloatingTopBar`: 3dp lift under the menu circle. */
+    val topBarMenuShadow: Dp = 3.dp,
+    /** Dua-Duet `DuaFloatingTopBar`: 34dp live orb in the centre circle. */
+    val topBarOrb: Dp = 34.dp,
+    /** Dua-Duet `DuaFloatingTopBar`: 38dp profile initial in the right capsule. */
+    val topBarAvatar: Dp = 38.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
@@ -280,7 +301,7 @@ val LocalDuaGenAISizes = staticCompositionLocalOf { DuaGenAISizes() }
 /**
  * The kit's type scale.
  *
- * Sizes and weights are the `--nv-type-*` steps from [teamilyTypography], read
+ * Sizes and weights are the `--nv-type-*` steps from [TeamilyTypography], read
  * back through `MaterialTheme.typography` so a screen picks a ROLE (title, body,
  * caption) rather than a font size. The named styles below are the product's
  * own roles: a screen label, a list row, a bubble, and so on.
@@ -351,6 +372,13 @@ object DuaGenAITextStyles {
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
+        )
+
+    /** The Smart Pill's label: labelLarge at 13.5sp SemiBold (Dua-Duet `DuaSmartPillFab`). */
+    val smartPill: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelLarge.copy(
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.5.sp,
         )
 
     /** The dock's tab label. */
@@ -587,11 +615,7 @@ object DuaGenAITheme {
             colorScheme = if (darkTheme) darkScheme(palette) else lightScheme(palette),
             motionScheme = MotionScheme.expressive(),
             typography = TeamilyTypography,
-            shapes = MaterialTheme.shapes.copy(
-                small = TeamilyShapes.md,
-                medium = TeamilyShapes.lg,
-                large = TeamilyShapes.card,
-            ),
+            shapes = DuagenAIMaterialShapes,
         ) {
             val view = LocalView.current
             if (!view.isInEditMode) {
@@ -621,26 +645,28 @@ object DuaGenAITheme {
         onPrimary = p.accentContrast,
         primaryContainer = p.accentSoft,
         onPrimaryContainer = p.textPrimary,
-        secondary = DuagenAISecondary,
-        onSecondary = DuagenAISecondaryOn,
-        secondaryContainer = p.searchFill,
+        // Secondary, tertiary, surfaceVariant and error follow Dua-Duet
+        // `buildLightColorScheme` (ui/theme/Theme.kt).
+        secondary = DuagenAIActionBlack,
+        onSecondary = DuagenAISurface,
+        secondaryContainer = DuagenAILine,
         onSecondaryContainer = p.textPrimary,
-        tertiary = DuagenAITeal,
-        onTertiary = DuagenAITealOn,
-        tertiaryContainer = DuagenAITealSoft,
-        onTertiaryContainer = DuagenAITealInk,
+        tertiary = DuagenAIInfo,
+        onTertiary = DuagenAISurface,
+        tertiaryContainer = DuagenAIInfoSoft,
+        onTertiaryContainer = DuagenAIInfo,
         background = p.bgCanvas,
         onBackground = p.textPrimary,
         surface = p.bgSurface,
         onSurface = p.textPrimary,
-        surfaceVariant = p.surfaceRecessed,
+        surfaceVariant = DuagenAIHeroCard,
         onSurfaceVariant = p.textSecondary,
         outline = p.borderStrong ?: p.border,
         outlineVariant = p.border,
         error = p.danger,
         onError = DuagenAIErrorOn,
         errorContainer = p.dangerSoft,
-        onErrorContainer = p.dangerInk,
+        onErrorContainer = p.danger,
         inverseSurface = p.textPrimary,
         inverseOnSurface = p.bgCanvas,
         // M3 surface roles (dialogs, menus, sheets, nav bars read these).
@@ -662,25 +688,27 @@ object DuaGenAITheme {
         primary = p.accent,
         onPrimary = p.accentContrast,
         primaryContainer = p.accentSoft,
-        onPrimaryContainer = p.accentText,
-        secondary = DuagenAISecondaryDark,
-        onSecondary = DuagenAIInk,
-        secondaryContainer = p.listCard,
+        onPrimaryContainer = p.textPrimary,
+        // Secondary, tertiary, surfaceVariant and error follow Dua-Duet
+        // `buildDarkColorScheme` (ui/theme/Theme.kt).
+        secondary = DuagenAIActionBlackDark,
+        onSecondary = DuagenAIActionBlack,
+        secondaryContainer = DuagenAIChromeActiveDark,
         onSecondaryContainer = p.textPrimary,
-        tertiary = DuagenAITealDark,
-        onTertiary = DuagenAITealDarkOn,
-        tertiaryContainer = DuagenAITealDarkSoft,
-        onTertiaryContainer = DuagenAITealDarkInk,
+        tertiary = DuagenAIInfoDark,
+        onTertiary = p.bgCanvas,
+        tertiaryContainer = DuagenAIInfoDarkSoft,
+        onTertiaryContainer = DuagenAIInfoDark,
         background = p.bgCanvas,
         onBackground = p.textPrimary,
         surface = p.bgSurface,
         onSurface = p.textPrimary,
-        surfaceVariant = p.bgElevated,
+        surfaceVariant = DuagenAISurfaceDarkMuted,
         onSurfaceVariant = p.textSecondary,
         outline = p.borderStrong ?: p.border,
         outlineVariant = p.border,
         error = DuagenAIErrorDark,
-        onError = DuagenAIErrorDarkOn,
+        onError = p.bgCanvas,
         errorContainer = DuagenAIErrorDarkSoft,
         onErrorContainer = DuagenAIErrorDarkInk,
         inverseSurface = p.textPrimary,
