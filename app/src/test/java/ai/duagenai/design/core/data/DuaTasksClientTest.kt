@@ -1,6 +1,9 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -20,6 +23,24 @@ import ai.duagenai.design.core.auth.TokenStore
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaTasksClientTest {
+
+    /** The Tasks dock dot: only a task the owner has to start or retry lights it. */
+    @Test
+    fun `task attention lights for queued failed and timed out tasks only`() {
+        fun task(state: DuaTaskState) = DuaTask(id = state.name, title = state.name, state = state, createdAtMs = 0L)
+        val needs = DuaTaskState.entries.filter { taskNeedsOwner(task(it)) }
+        assertEquals(listOf(DuaTaskState.Queued, DuaTaskState.Failed, DuaTaskState.TimedOut), needs)
+        try {
+            TaskAttention.update(listOf(task(DuaTaskState.Completed), task(DuaTaskState.Running)))
+            assertFalse(TaskAttention.needsOwner.value)
+            TaskAttention.update(listOf(task(DuaTaskState.Completed), task(DuaTaskState.Failed)))
+            assertTrue(TaskAttention.needsOwner.value)
+            TaskAttention.clear()
+            assertFalse(TaskAttention.needsOwner.value)
+        } finally {
+            TaskAttention.clear()
+        }
+    }
 
     private data class Call(val method: String, val url: String, val body: String?)
 

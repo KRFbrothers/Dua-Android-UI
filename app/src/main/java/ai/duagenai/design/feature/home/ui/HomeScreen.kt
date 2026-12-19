@@ -315,6 +315,8 @@ fun HomeScreen(
      * it defaults to false: no dot, and TalkBack says just "Space".
      */
     hasUnreadSpace: Boolean = false,
+    /** Whether a task waits for the owner ([ai.duagenai.design.core.data.TaskAttention]): a dot on Tasks. */
+    hasTasksAttention: Boolean = false,
     @Suppress("UNUSED_PARAMETER")
     userPhotoPath: String? = null,
     /** The profile name; its first word fills the Dua home greeting when present. */
@@ -453,6 +455,7 @@ fun HomeScreen(
                                 selected = HomeTab.Dua,
                                 onSelect = onSelectTab,
                                 hasUnreadSpace = hasUnreadSpace,
+                                hasTasksAttention = hasTasksAttention,
                             )
                         }
                     }
@@ -519,6 +522,7 @@ fun HomeScreen(
                         selected = HomeTab.Chats,
                         onSelect = onSelectTab,
                         hasUnreadSpace = hasUnreadSpace,
+                        hasTasksAttention = hasTasksAttention,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
@@ -1708,6 +1712,11 @@ internal fun HomeBottomNav(
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
     hasUnreadSpace: Boolean = false,
+    /**
+     * Whether a task waits for the owner (Queued, Failed or Timed out): the same
+     * dot on Tasks, and TalkBack says "Tasks, Needs you".
+     */
+    hasTasksAttention: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -1746,10 +1755,11 @@ internal fun HomeBottomNav(
                 for (tab in listOf(HomeTab.Dua, HomeTab.Tasks, HomeTab.Space)) {
                     val active = tab == selected
                     val tabLabel = stringResource(tab.labelRes)
-                    val cd = if (tab == HomeTab.Space && hasUnreadSpace) {
-                        stringResource(R.string.home_tab_space_updates, tabLabel)
-                    } else {
-                        tabLabel
+                    val showDot = (tab == HomeTab.Space && hasUnreadSpace) || (tab == HomeTab.Tasks && hasTasksAttention)
+                    val cd = when {
+                        tab == HomeTab.Space && hasUnreadSpace -> stringResource(R.string.home_tab_space_updates, tabLabel)
+                        tab == HomeTab.Tasks && hasTasksAttention -> stringResource(R.string.home_tab_tasks_attention, tabLabel)
+                        else -> tabLabel
                     }
                     val interaction = remember { MutableInteractionSource() }
                     Box(
@@ -1777,11 +1787,12 @@ internal fun HomeBottomNav(
                                 active = active,
                                 tint = if (active) palette.textPrimary else palette.textSecondary,
                             )
-                            if (tab == HomeTab.Space && hasUnreadSpace) {
-                                // Ember unread dot with a theme-surface outline.
+                            if (showDot) {
+                                // Ember dot with a theme-surface outline.
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
+                                        .testTag(homeDockTag(tab) + "_dot")
                                         .offset(x = spacing.xs, y = -spacing.xs)
                                         .size(sizes.iconSection)
                                         .clip(CircleShape)

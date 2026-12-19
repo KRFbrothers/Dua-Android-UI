@@ -15,6 +15,9 @@ import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
+import ai.duagenai.design.core.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.TaskAttention
+import kotlin.coroutines.cancellation.CancellationException
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
@@ -190,6 +193,20 @@ fun DuaGenAINavHost(
             isSignedIn = { TokenStore.isSignedIn },
         )
     }
+    // The Tasks dock dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
+    LaunchedEffect(sessionToken) {
+        if (sessionToken == null) {
+            TaskAttention.clear()
+        } else {
+            try {
+                TaskAttention.update(RemoteTasksDataSource().fetchAll())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No dot is the safe answer when the list cannot be read.
+            }
+        }
+    }
     LaunchedEffect(conversationsRepository) {
         homeViewModel.bind(conversationsRepository)
         conversationsRepository.load()
@@ -266,11 +283,13 @@ fun DuaGenAINavHost(
 
     val tabDock: @Composable () -> Unit = {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             HomeBottomNav(
                 selected = navigator.selectedTab(mode),
                 onSelect = selectTab,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
+                hasTasksAttention = tasksAttention,
             )
         }
     }

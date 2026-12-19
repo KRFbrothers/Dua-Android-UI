@@ -699,6 +699,7 @@
     <string name="home_tab_agents">Agents</string>
     <string name="home_tab_space">Canvases</string>
     <string name="home_tab_space_updates">%1$s, New updates</string>
+    <string name="home_tab_tasks_attention">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="home_new_chat_cd">New chat</string>
     <string name="home_hero_cd">%1$s, %2$s</string>
