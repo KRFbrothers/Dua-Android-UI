@@ -269,7 +269,6 @@
     <string name="home_no_match_hint">Try a different search or clear the filter.</string>
     <string name="home_empty_chats_body">Chats you start will appear here.</string>
     <string name="home_empty_chats_action">Start a chat</string>
-    <string name="agents_screen_title">Agents</string>
     <string name="agents_empty_body">Agents you add will show up here.</string>
     <string name="agents_mode_label">Mode: %1$s</string>
     <!-- Agents tab redesign: switcher, search, cards, empty states -->
