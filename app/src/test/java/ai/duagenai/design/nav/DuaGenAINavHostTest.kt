@@ -5753,6 +5753,22 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Agents, currentKey())
     }
 
+    /** Dua-Duet `SpaceScreen`: the Space header's search circle opens Global search, on both panes. */
+    @Test
+    fun theSpaceSearchCircleOpensGlobalSearch() {
+        launch()
+        for (pane in listOf(DuaNavKey.Artifacts, DuaNavKey.Memory)) {
+            compose.runOnUiThread { backStack.add(pane) }
+            compose.waitForIdle()
+            assertEquals(pane, currentKey())
+            compose.onNodeWithTag("space_global_search_button").performClick()
+            compose.waitForIdle()
+            assertEquals(DuaNavKey.Search, currentKey())
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+            compose.waitForIdle()
+        }
+    }
+
     /** Dua-Duet `AgentsScreen`: the top bar's search circle opens Global search. */
     @Test
     fun theAgentsSearchCircleOpensGlobalSearch() {
