@@ -242,8 +242,8 @@ data class DuaGenAISizes(
     val touchTarget: Dp = 48.dp,
     /** 64dp — a list card's minimum height. */
     val listCardMin: Dp = 64.dp,
-    /** 72dp — one dock tab. */
-    val dockTab: Dp = 72.dp,
+    /** Dua-Duet `DuaBottomNavigation`: 58dp dock capsule and Agents circle. */
+    val dockHeight: Dp = 58.dp,
     /** 66dp — the Smart Pill's collapsed orb (Dua home, above the dock). */
     val orbFab: Dp = 66.dp,
     /** 38dp — the orb inside the expanded Smart Pill, next to its label. */
