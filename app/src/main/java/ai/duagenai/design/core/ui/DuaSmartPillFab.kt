@@ -286,14 +286,26 @@ fun DuaSmartPillFab(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.width(spacing.s9))
-                    // Thinking is plain text until DuaTextShimmer is ported.
-                    Text(
-                        text = pillLabel,
-                        style = DuaGenAITextStyles.smartPill,
-                        color = inkColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // As in Dua-Duet: Thinking sweeps Clay text over the muted ink.
+                    if (state == DuaSmartOrbState.THINKING) {
+                        DuaTextShimmer(
+                            text = pillLabel,
+                            style = DuaShimmerStyle.WarmClaySweep,
+                            pace = DuaShimmerPace.BALANCED,
+                            textStyle = DuaGenAITextStyles.smartPill,
+                            baseColor = palette.textSecondary,
+                            highlightColor = palette.accentText,
+                            maxLines = 1,
+                        )
+                    } else {
+                        Text(
+                            text = pillLabel,
+                            style = DuaGenAITextStyles.smartPill,
+                            color = inkColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
