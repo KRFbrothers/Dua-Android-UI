@@ -32,8 +32,11 @@ internal fun EntryProviderScope<NavKey>.scheduleEntries(
         }
         val all = agentsState.allTriggers
         val filterId = agentsState.scheduleAgentId
+        val channel = agentsState.scheduleChannel
         val shown = when {
             all == null -> null
+            // Opened from Channel info: only that channel's schedules.
+            channel != null -> all.filter { it.conversationId == channel.id }
             filterId == null -> all
             else -> all.filter { it.agentId == filterId }
         }
@@ -41,7 +44,7 @@ internal fun EntryProviderScope<NavKey>.scheduleEntries(
             AutomationsNotice.Saved -> stringResource(R.string.automation_notice_saved)
             AutomationsNotice.Deleted -> stringResource(R.string.automation_notice_deleted)
             AutomationsNotice.Ran -> stringResource(R.string.automation_notice_ran)
-            null -> null
+            null -> channel?.let { stringResource(R.string.schedule_channel_banner, it.title) }
         }
         DuaScheduleRoute(
             onBack = navigator::popBack,

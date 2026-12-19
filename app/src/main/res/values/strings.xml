@@ -698,6 +698,10 @@
     <string name="drawer_new_channel">New channel</string>
     <string name="channel_info_rules">Saved rules</string>
     <string name="chat_rule_saved">Rule saved: %1$s</string>
+    <string name="schedule_channel_banner">Schedules of %1$s. A new one runs as Dua AI and posts its result in this channel.</string>
+    <string name="channel_info_schedules">Schedules</string>
+    <string name="channel_info_schedules_empty">No schedules yet. Dua can run a task here on a timetable and notify you when it is done.</string>
+    <string name="channel_info_manage_schedules">Add or manage schedules</string>
     <string name="channel_info_rules_empty">No rules yet. In this chat, tell Dua to save one, for example: \"Save this rule: only important mails.\"</string>
     <string name="channel_info_rules_failed">The rules could not be loaded.</string>
     <string name="channel_info_retry">Retry</string>

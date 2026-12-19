@@ -178,7 +178,18 @@ class AgentsViewModel(
      * A non-null [draftPrompt] (a starter template) opens the new-schedule form with it.
      */
     fun openSchedule(agentId: String?, draftPrompt: String? = null) {
-        _uiState.update { it.copy(scheduleAgentId = agentId, scheduleDraft = draftPrompt) }
+        _uiState.update { it.copy(scheduleAgentId = agentId, scheduleDraft = draftPrompt, scheduleChannel = null) }
+        ensureSchedulesLoaded()
+    }
+
+    /**
+     * Opens the Schedule screen for one chat channel (from Channel info): only its schedules show, and a
+     * new schedule is Dua AI's with the channel's conversation, so the run posts its result in that chat.
+     */
+    fun openScheduleForChannel(channelId: String, title: String) {
+        _uiState.update {
+            it.copy(scheduleAgentId = OFFICIAL_AGENT_ID, scheduleDraft = null, scheduleChannel = ScheduleChannel(channelId, title))
+        }
         ensureSchedulesLoaded()
     }
 
@@ -325,13 +336,16 @@ class AgentsViewModel(
 
     /** Adds a schedule ([existing] null) or saves [existing] with the new [cron], [prompt] and [enabled]. */
     fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean) {
+        // A channel's schedule is Dua AI's and carries the channel's conversation.
+        val channelId = _uiState.value.scheduleChannel?.id
         val agentId = existing?.agentId
+            ?: (if (channelId != null) OFFICIAL_AGENT_ID else null)
             ?: _uiState.value.automationsAgentId
             ?: _uiState.value.scheduleAgentId
             ?: OFFICIAL_AGENT_ID
         triggerOp(agentId, AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, id, list ->
             if (existing == null) {
-                list + repo.addTrigger(id, "schedule", cron, prompt, null, enabled)
+                list + repo.addTrigger(id, "schedule", cron, prompt, channelId, enabled)
             } else {
                 list.map {
                     if (it.id == existing.id) {

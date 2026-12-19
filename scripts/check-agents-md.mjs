@@ -1147,6 +1147,23 @@ claim("6.19", "the Avatar editor is deleted and AvatarPicker goes straight back"
   };
 });
 
+claim("6.19", "a channel's schedules are made on the Schedule screen with its conversation", () => {
+  const vm = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsViewModel.kt");
+  const sheet = read("app/src/main/java/ai/duagenai/design/core/ui/ChannelInfoSheet.kt");
+  const worker = read("app/src/main/java/ai/duagenai/design/core/notifications/NotificationSyncWorker.kt");
+  const agents = read("AGENTS.md");
+  const ok = vm.includes("fun openScheduleForChannel(")
+    && vm.includes('repo.addTrigger(id, "schedule", cron, prompt, channelId, enabled)')
+    && sheet.includes("onManageSchedules")
+    && worker.includes("internal fun notificationNavTarget(")
+    && agents.includes("its \"Add or manage schedules\" opens the Schedule screen for that channel");
+  return {
+    ok,
+    expected: "Channel info opens the Schedule screen for the channel, a new schedule carries its conversationId, its notification opens the chat",
+    actual: ok ? "holds" : "channel schedules drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
