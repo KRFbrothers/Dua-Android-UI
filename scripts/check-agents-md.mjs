@@ -1030,6 +1030,22 @@ claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Expl
   };
 });
 
+claim("1", "the Agents screen has the Dua-Duet header, underline tabs and inline search", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = screen.includes("private fun AgentsTopBar(")
+    && screen.includes("private fun AgentsUnderlineTabs(")
+    && screen.includes("DuaSearchField(")
+    && !screen.includes("DuaCollapsingTopBar")
+    && !screen.includes("agentsInlineSearch")
+    && agents.includes("follows the Dua-Duet `AgentsScreen` header (owner decision 19 Dec 2026)");
+  return {
+    ok,
+    expected: "AgentsTopBar, AgentsUnderlineTabs and DuaSearchField, no collapsing top bar, no agentsInlineSearch flag",
+    actual: ok ? "holds" : "the Agents header drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Code goes straight back", () => {
   const codeEntries = read("app/src/main/java/ai/duagenai/design/feature/code/navigation/CodeEntries.kt");
   const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");

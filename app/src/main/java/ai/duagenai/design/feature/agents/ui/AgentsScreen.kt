@@ -5,15 +5,22 @@
 
 package ai.duagenai.design.feature.agents.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.data.AgentsUiState
 import ai.duagenai.design.core.common.DuaFeatures
-import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
@@ -43,7 +50,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +57,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -67,7 +72,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.layout.widthIn
 import ai.duagenai.design.core.designsystem.MaxContentWidth
@@ -85,13 +89,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaCollapsingHeaderState
-import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
-import ai.duagenai.design.core.ui.DuaCollapsingTopBar
-import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
 import ai.duagenai.design.core.ui.AgentKindBadge
-import ai.duagenai.design.core.ui.FilterBarsGlyph
-import ai.duagenai.design.core.ui.FilterTabs
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 
@@ -121,10 +119,9 @@ fun AgentsScreen(
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     /**
      * Hoisted sub-tab / search / sort. Null keeps the local `rememberSaveable`
-     * copies, so previews and existing callers stay unchanged. With
-     * [DuaFeatures.agentsInlineSearch] on, the "Search agents" field under the
-     * sub-tabs edits [query] through [onQueryChange]; with it off the top bar's
-     * search circle opens Global search instead.
+     * copies, so previews and existing callers stay unchanged. The "Search agents"
+     * field under the tabs edits [query] through [onQueryChange]; the top bar's
+     * search circle opens Global search.
      */
     selectedTab: AgentsTab? = null,
     onSelectTab: ((AgentsTab) -> Unit)? = null,
@@ -188,7 +185,6 @@ fun AgentsScreen(
     var localQuery by rememberSaveable { mutableStateOf("") }
     val queryState = query ?: localQuery
     val changeQuery: (String) -> Unit = onQueryChange ?: { localQuery = it }
-    val inlineSearch = DuaFeatures.agentsInlineSearch
     val sortState = sort ?: localSort
     val changeSort: (AgentsSort) -> Unit = onSortChange ?: { localSort = it }
 
@@ -211,15 +207,16 @@ fun AgentsScreen(
     val listPadding = PaddingValues(
         start = spacing.lg,
         end = spacing.lg,
-        top = spacing.lg,
+        top = spacing.xs,
         bottom = spacing.s108,
     )
 
-    // Layered look (canvas `Agents`, approved 10 Dec 2026): the top bar sits on
-    // the darker base layer, the tabs and the list in a rounded sheet.
+    // Dua-Duet `AgentsScreen` header (owner, 19 Dec 2026): the tab's large title with the search
+    // circle and the Clay "+" on one row, the underline tabs and a hairline, then the
+    // "Search agents" field with the filter circle. Flat canvas, no layered sheet.
     Scaffold(
         modifier = modifier,
-        containerColor = palette.bgLayerBase,
+        containerColor = palette.bgCanvas,
         bottomBar = bottomBar,
         // The header applies its own `statusBarsPadding()`, so the Scaffold must
         // not add the system-bar inset a second time. IME (and the nav bar when
@@ -244,31 +241,34 @@ fun AgentsScreen(
                     top = inner.calculateTopPadding(),
                     bottom = bottomPadding,
                 ),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Base layer: filter, search and the green + in one row; the
-            // large "Agents" title sits below it at rest and collapses into
-            // the top bar as the sheet scrolls up.
-            val headerState = rememberDuaCollapsingHeaderState()
-            LaunchedEffect(selectedTabState) { headerState.reset() }
             Column(
-                modifier = Modifier
+                Modifier
+                    .widthIn(max = MaxContentWidth)
                     .fillMaxWidth()
                     .statusBarsPadding(),
-                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                    AgentsTopBar(
-                        headerState = headerState,
-                        // With the inline search on, the filter sits beside the field and the
-                        // search circle is hidden (the field replaces it on this screen).
-                        showFilter = !inlineSearch && selectedTabState == AgentsTab.Agents,
-                        showSearch = !inlineSearch,
-                        filterOpen = filterOpen,
-                        onToggleFilter = { filterOpen = !filterOpen },
-                        onOpenSearch = onOpenSearch,
-                        onCreateAgent = onCreateAgent,
-                    )
-                    if (!inlineSearch && filterOpen && selectedTabState == AgentsTab.Agents) {
+                AgentsTopBar(
+                    title = stringResource(agentsTabLabelRes(selectedTabState)),
+                    onOpenSearch = onOpenSearch,
+                    onCreateAgent = onCreateAgent,
+                )
+                AgentsUnderlineTabs(
+                    tabs = agentsTabs,
+                    selected = selectedTabState,
+                    onSelect = selectTab,
+                )
+                HorizontalDivider(color = palette.border)
+                AgentsInlineSearchRow(
+                    query = queryState,
+                    onQueryChange = changeQuery,
+                    showFilter = selectedTabState == AgentsTab.Agents,
+                    filterOpen = filterOpen,
+                    onToggleFilter = { filterOpen = !filterOpen },
+                )
+                if (filterOpen && selectedTabState == AgentsTab.Agents) {
+                    Box(Modifier.padding(bottom = spacing.smd)) {
                         AgentsSortChips(
                             selected = sortState,
                             onSelect = {
@@ -289,129 +289,102 @@ fun AgentsScreen(
                     .testTag("agents_pull_to_refresh"),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                Column(Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        DuaCollapsingLargeTitle(
-                            title = stringResource(R.string.agents_screen_title),
-                            state = headerState,
-                            modifier = Modifier.widthIn(max = MaxContentWidth),
-                        )
-                    }
-
-                    // The sheet: the three sub-tabs on its top edge, the list below.
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .background(palette.bgCanvas, TeamilyShapes.sheetTop)
-                            .nestedScroll(headerState.nestedScrollConnection),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Column(
-                            Modifier
-                                .widthIn(max = MaxContentWidth)
-                                .fillMaxWidth()
-                                .padding(top = spacing.s12),
-                        ) {
-                            FilterTabs(
-                                labels = agentsTabs.map { tab ->
-                                    stringResource(
-                                        when (tab) {
-                                            AgentsTab.Agents -> R.string.agents_tab_agents
-                                            AgentsTab.Teams -> R.string.agents_tab_teams
-                                            AgentsTab.Automations -> R.string.agents_tab_automations
-                                        },
-                                    )
-                                },
-                                selectedIndex = agentsTabs.indexOf(selectedTabState),
-                                onSelect = { selectTab(agentsTabs[it]) },
-                            )
-                            if (inlineSearch) {
-                                AgentsInlineSearchRow(
-                                    query = queryState,
-                                    onQueryChange = changeQuery,
-                                    showFilter = selectedTabState == AgentsTab.Agents,
-                                    filterOpen = filterOpen,
-                                    onToggleFilter = { filterOpen = !filterOpen },
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(Modifier.widthIn(max = MaxContentWidth).weight(1f).fillMaxWidth()) {
+                        // Team templates do not depend on the agent roster, so the
+                        // Agent Teams sub-tab shows them whatever the roster's state.
+                        if (selectedTabState == AgentsTab.Teams && teamsPane != null) {
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                teamsPane(queryState, listPadding)
+                            }
+                        } else when (val load = effectiveAgentsState) {
+                            is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
+                                ListLoadingState(
+                                    contentDescription = stringResource(R.string.agents_loading_cd),
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    testTag = "agents_loading",
                                 )
-                                if (filterOpen && selectedTabState == AgentsTab.Agents) {
-                                    Box(Modifier.padding(top = spacing.smd)) {
-                                        AgentsSortChips(
-                                            selected = sortState,
-                                            onSelect = {
-                                                changeSort(it)
-                                                filterOpen = false
-                                            },
+                            } else {
+                                AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                            }
+                            is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
+                                ListErrorState(
+                                    message = load.message,
+                                    onRetry = onRetry,
+                                    retryable = load.retryable,
+                                    onSignIn = onSignIn,
+                                    retryContentDescription = stringResource(R.string.agents_retry_cd),
+                                    signInContentDescription = stringResource(R.string.agents_sign_in_cd),
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    testTag = "agents_error",
+                                )
+                            } else {
+                                AgentsSecondaryTab(selectedTabState, onCreateAgent)
+                            }
+                            is AgentsUiState.Loaded -> when (selectedTabState) {
+                                AgentsTab.Agents -> if (visible.isEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .verticalScroll(rememberScrollState()),
+                                    ) {
+                                        AgentsEmptyState(
+                                            noAgents = agents.isEmpty(),
+                                            onCreateAgent = onCreateAgent,
                                         )
                                     }
-                                }
-                            }
-                        }
-
-                        Column(Modifier.widthIn(max = MaxContentWidth).weight(1f).fillMaxWidth()) {
-                            // Team templates do not depend on the agent roster, so the
-                            // Agent Teams sub-tab shows them whatever the roster's state.
-                            if (selectedTabState == AgentsTab.Teams && teamsPane != null) {
-                                Box(Modifier.weight(1f).fillMaxWidth()) {
-                                    teamsPane(queryState, listPadding)
-                                }
-                            } else when (val load = effectiveAgentsState) {
-                                is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
-                                    ListLoadingState(
-                                        contentDescription = stringResource(R.string.agents_loading_cd),
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        testTag = "agents_loading",
-                                    )
                                 } else {
-                                    AgentsSecondaryTab(selectedTabState, onCreateAgent)
-                                }
-                                is AgentsUiState.Error -> if (selectedTabState == AgentsTab.Agents) {
-                                    ListErrorState(
-                                        message = load.message,
-                                        onRetry = onRetry,
-                                        retryable = load.retryable,
-                                        onSignIn = onSignIn,
-                                        retryContentDescription = stringResource(R.string.agents_retry_cd),
-                                        signInContentDescription = stringResource(R.string.agents_sign_in_cd),
+                                    LazyColumn(
                                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        testTag = "agents_error",
-                                    )
-                                } else {
-                                    AgentsSecondaryTab(selectedTabState, onCreateAgent)
-                                }
-                                is AgentsUiState.Loaded -> when (selectedTabState) {
-                                    AgentsTab.Agents -> if (visible.isEmpty()) {
-                                        Column(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth()
-                                                .verticalScroll(rememberScrollState()),
-                                        ) {
-                                            AgentsEmptyState(
-                                                noAgents = agents.isEmpty(),
-                                                onCreateAgent = onCreateAgent,
+                                        verticalArrangement = Arrangement.spacedBy(spacing.s14),
+                                        contentPadding = listPadding,
+                                    ) {
+                                        items(visible.size, key = { visible[it].id }) { idx ->
+                                            val agent = visible[idx]
+                                            AgentCard(
+                                                agent = agent,
+                                                onChat = { onOpenChat(agent.id, agent.name) },
                                             )
                                         }
-                                    } else {
-                                        LazyColumn(
-                                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(spacing.s14),
-                                            contentPadding = listPadding,
-                                        ) {
-                                            items(visible.size, key = { visible[it].id }) { idx ->
-                                                val agent = visible[idx]
-                                                AgentCard(
-                                                    agent = agent,
-                                                    onChat = { onOpenChat(agent.id, agent.name) },
-                                                )
-                                            }
-                                        }
                                     }
+                                }
 
-                                    AgentsTab.Teams -> Box(
+                                AgentsTab.Teams -> Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState()),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    DuaEmptyState(
+                                        title = stringResource(R.string.agents_teams_empty_title),
+                                        body = stringResource(R.string.agents_teams_empty_body),
+                                        actionLabel = stringResource(R.string.agents_teams_action),
+                                        onAction = onCreateAgent,
+                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+                                    )
+                                }
+
+                                AgentsTab.Automations -> if (onOpenSchedule != null && myAutomations != null) {
+                                    AutomationsTabContent(
+                                        agents = agents,
+                                        state = myAutomations,
+                                        query = queryState,
+                                        contentPadding = listPadding,
+                                        onLoad = onLoadMyAutomations,
+                                        onOpenSchedule = onOpenSchedule,
+                                        onStartTemplate = onStartTemplate,
+                                        onLoadWorkflowRuns = onLoadWorkflowRuns,
+                                        onCancelWorkflowRun = onCancelWorkflowRun,
+                                        onRetryWorkflowRun = onRetryWorkflowRun,
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    )
+                                } else {
+                                    Box(
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxWidth()
@@ -419,44 +392,12 @@ fun AgentsScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         DuaEmptyState(
-                                            title = stringResource(R.string.agents_teams_empty_title),
-                                            body = stringResource(R.string.agents_teams_empty_body),
-                                            actionLabel = stringResource(R.string.agents_teams_action),
+                                            title = stringResource(R.string.agents_automations_empty_title),
+                                            body = stringResource(R.string.agents_automations_empty_body),
+                                            actionLabel = stringResource(R.string.agents_automations_action),
                                             onAction = onCreateAgent,
                                             icon = { DuaEmptyIcon(Icons.Rounded.Person) },
                                         )
-                                    }
-
-                                    AgentsTab.Automations -> if (onOpenSchedule != null && myAutomations != null) {
-                                        AutomationsTabContent(
-                                            agents = agents,
-                                            state = myAutomations,
-                                            query = queryState,
-                                            contentPadding = listPadding,
-                                            onLoad = onLoadMyAutomations,
-                                            onOpenSchedule = onOpenSchedule,
-                                            onStartTemplate = onStartTemplate,
-                                            onLoadWorkflowRuns = onLoadWorkflowRuns,
-                                            onCancelWorkflowRun = onCancelWorkflowRun,
-                                            onRetryWorkflowRun = onRetryWorkflowRun,
-                                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        )
-                                    } else {
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth()
-                                                .verticalScroll(rememberScrollState()),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            DuaEmptyState(
-                                                title = stringResource(R.string.agents_automations_empty_title),
-                                                body = stringResource(R.string.agents_automations_empty_body),
-                                                actionLabel = stringResource(R.string.agents_automations_action),
-                                                onAction = onCreateAgent,
-                                                icon = { DuaEmptyIcon(Icons.Rounded.Person) },
-                                            )
-                                        }
                                     }
                                 }
                             }
@@ -468,40 +409,43 @@ fun AgentsScreen(
     }
 }
 
+/** The large title for [tab]: Agents, Agent Teams or Automations (Dua-Duet `AgentsScreen`). */
+private fun agentsTabLabelRes(tab: AgentsTab): Int = when (tab) {
+    AgentsTab.Agents -> R.string.agents_tab_agents
+    AgentsTab.Teams -> R.string.agents_tab_teams
+    AgentsTab.Automations -> R.string.agents_tab_automations
+}
+
 /**
- * The Agents top bar on the base layer (canvas `Agents`): the filter circle
- * (Agents sub-tab only; it reveals the sort chips), the search circle that
- * opens Global search, and the green "+" that creates an agent. The "Agents"
- * title sits below this bar at rest and moves into the bar on scroll.
+ * The Agents top bar (Dua-Duet `AgentsScreen`): the selected tab's large title, the search
+ * circle that opens Global search, and the Clay "+" that creates an agent.
  */
 @Composable
 private fun AgentsTopBar(
-    headerState: DuaCollapsingHeaderState,
-    showFilter: Boolean,
-    filterOpen: Boolean,
-    onToggleFilter: () -> Unit,
+    title: String,
     onOpenSearch: () -> Unit,
     onCreateAgent: () -> Unit,
-    /** False hides the search circle while the inline "Search agents" field shows. */
-    showSearch: Boolean = true,
 ) {
+    val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    DuaCollapsingTopBar(
-        title = stringResource(R.string.agents_screen_title),
-        state = headerState,
-        leftActions = if (showFilter) {
-            {
-                DuaIconButton(
-                    onClick = onToggleFilter,
-                    contentDescription = stringResource(R.string.agents_filter_cd),
-                    selected = filterOpen,
-                ) {
-                    FilterBarsGlyph()
-                }
-            }
-        } else null,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.s12),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showSearch) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() }
+                .testTag("agents_title"),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
             DuaIconButton(
                 onClick = onOpenSearch,
                 contentDescription = stringResource(R.string.agents_search_cd),
@@ -509,21 +453,76 @@ private fun AgentsTopBar(
             ) {
                 Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
-        }
-        DuaIconButton(
-            onClick = onCreateAgent,
-            contentDescription = stringResource(R.string.agents_new_cd),
-            primary = true,
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+            DuaIconButton(
+                onClick = onCreateAgent,
+                contentDescription = stringResource(R.string.agents_new_cd),
+                primary = true,
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+            }
         }
     }
 }
 
 /**
- * The inline search under the Agents sub-tabs (Teamily layout): a "Search agents" pill that
- * filters Agents, Agent Teams, Automations and the ready-made agents, and on the Agents
- * sub-tab the filter circle that reveals the sort chips, on its right.
+ * The Dua-Duet underline tabs: each label is a 48dp tab, the selected one in ink with a short
+ * Clay underline, the others muted.
+ */
+@Composable
+private fun AgentsUnderlineTabs(
+    tabs: List<AgentsTab>,
+    selected: AgentsTab,
+    onSelect: (AgentsTab) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            // The row scrolls sideways on a narrow screen, so a label is never cut.
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = spacing.lg, vertical = spacing.xs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xxl),
+    ) {
+        tabs.forEach { tab ->
+            val active = tab == selected
+            val label = stringResource(agentsTabLabelRes(tab))
+            Column(
+                modifier = Modifier
+                    .heightIn(min = MinTouchTarget)
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
+                    .semantics { contentDescription = label }
+                    .padding(vertical = spacing.smd)
+                    .testTag("agents_tab_${tab.name.lowercase()}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(spacing.sm))
+                Box(
+                    Modifier
+                        .height(AgentsTabUnderlineHeight)
+                        .width(if (active) AgentsTabUnderlineWidth else 0.dp)
+                        .background(scheme.primary, CircleShape),
+                )
+            }
+        }
+    }
+}
+
+/** Dua-Duet tab underline: 2.5dp tall, 44dp wide under the selected tab. */
+private val AgentsTabUnderlineHeight = 2.5.dp
+private val AgentsTabUnderlineWidth = 44.dp
+
+/**
+ * The search row under the tabs (Dua-Duet `AgentsScreen`): the shared "Search agents" field
+ * that filters Agents, Agent Teams and Automations, and on the Agents tab the filter circle
+ * that reveals the sort chips.
  */
 @Composable
 private fun AgentsInlineSearchRow(
@@ -538,33 +537,25 @@ private fun AgentsInlineSearchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.lg, end = spacing.lg, top = spacing.smd),
+            .padding(horizontal = spacing.lg, vertical = spacing.s12),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        DuaTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = MinTouchTarget)
-                .testTag("agents_inline_search"),
-            singleLine = true,
-            shape = TeamilyShapes.capsule,
-            placeholder = { Text(stringResource(R.string.agents_inline_search_hint)) },
-            leadingIcon = {
-                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        DuaSearchField(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = stringResource(R.string.agents_inline_search_hint),
+            inputTestTag = "agents_inline_search",
+            modifier = Modifier.weight(1f),
         )
         if (showFilter) {
-            Spacer(Modifier.width(spacing.smd))
             DuaIconButton(
                 onClick = onToggleFilter,
                 contentDescription = stringResource(R.string.agents_filter_cd),
                 selected = filterOpen,
                 modifier = Modifier.testTag("agents_inline_filter"),
             ) {
-                FilterBarsGlyph()
+                Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
         }
     }

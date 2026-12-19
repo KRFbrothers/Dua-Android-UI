@@ -119,21 +119,16 @@ class DuaFeaturesTest {
 
     @Test
     fun `the Teamily Agents layout flags have their defaults, can be flipped, and reset back`() {
-        assertTrue(DuaFeatures.agentsInlineSearch)
         assertFalse(DuaFeatures.agentKindBadge)
 
-        DuaFeatures.setAgentsInlineSearchForTests(false)
         DuaFeatures.setAgentKindBadgeForTests(true)
-        assertFalse(DuaFeatures.agentsInlineSearch)
         assertTrue(DuaFeatures.agentKindBadge)
 
         DuaFeatures.resetForTests()
-        assertTrue(DuaFeatures.agentsInlineSearch)
         assertFalse(DuaFeatures.agentKindBadge)
 
         DuaFeatures.showAllForTests()
         assertTrue(DuaFeatures.agentTeamsTab)
-        assertTrue(DuaFeatures.agentsInlineSearch)
         assertTrue(DuaFeatures.agentKindBadge)
 
         DuaFeatures.resetForTests()
