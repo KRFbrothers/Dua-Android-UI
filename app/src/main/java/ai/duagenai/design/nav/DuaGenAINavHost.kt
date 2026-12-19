@@ -544,10 +544,7 @@ fun DuaGenAINavHost(
                                 agentsViewModel = agentsViewModel,
                                 agentsRepository = agentsRepository,
                             )
-                            skillsEntries(
-                                navigator = navigator,
-                                skillsRepository = skillsRepository,
-                            )
+                            skillsEntries(navigator = navigator)
                             settingsScreenEntries(
                                 navigator = navigator,
                                 agentsViewModel = agentsViewModel,

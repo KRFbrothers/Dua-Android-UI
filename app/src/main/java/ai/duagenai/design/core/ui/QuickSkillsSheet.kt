@@ -247,7 +247,6 @@ fun rememberSkillCatalogState(repository: SkillsRepository): SkillCatalogState {
 @Composable
 fun QuickSkillsSheet(
     repository: SkillsRepository,
-    onBrowseAll: () -> Unit,
     onDismiss: () -> Unit,
     isReadOnly: Boolean = false,
 ) {
@@ -286,14 +285,6 @@ fun QuickSkillsSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                TextButton(
-                    onClick = onBrowseAll,
-                    modifier = Modifier
-                        .heightIn(min = MinTouchTarget)
-                        .testTag("quick_skills_browse_all"),
-                ) {
-                    Text(stringResource(R.string.quick_skills_browse_all))
                 }
             }
             Spacer(Modifier.size(spacing.sm))

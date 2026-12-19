@@ -145,7 +145,6 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
             },
             mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
             skillsRepository = skillsRepository,
-            onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
             highlightText = key.highlightText,
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
             onOpenSpaceSave = { saved ->

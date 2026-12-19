@@ -1112,6 +1112,22 @@ claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Cod
   };
 });
 
+claim("6.19", "the Skill library screen is deleted and SkillLibrary goes straight back", () => {
+  const entries = read("app/src/main/java/ai/duagenai/design/feature/skills/navigation/SkillsEntries.kt");
+  const sheet = read("app/src/main/java/ai/duagenai/design/core/ui/QuickSkillsSheet.kt");
+  const agents = read("AGENTS.md");
+  const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/skills/ui/SkillLibraryScreen.kt");
+  const ok = gone
+    && entries.includes("navigator.popBack()") && !entries.includes("SkillLibraryScreen")
+    && !sheet.includes("onBrowseAll") && !sheet.includes("quick_skills_browse_all")
+    && agents.includes("the Skill library screen is deleted, with its Browse all link");
+  return {
+    ok,
+    expected: "SkillLibraryScreen.kt gone, SkillsEntries pops back, no Browse all in QuickSkillsSheet",
+    actual: ok ? "holds" : "the Skill library is still in the code or AGENTS.md drifted",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
