@@ -3692,17 +3692,27 @@ class DuaGenAINavHostTest {
     // ------------------------------------------- Profile picture sheet
 
     @Test
-    fun theProfilePictureSheetHasOnlyCameraGalleryAndAvatar() {
+    fun theProfilePictureSheetHasOnlyCameraAndGallery() {
         launch()
         openProfileFromDrawer()
         openProfilePictureSheet()
         assertVisible("Camera")
         assertVisible("Gallery")
-        assertVisible("Avatar")
+        // The profile Avatar editor was removed (owner, 19 Dec 2026, Dua-Duet audit).
+        assertNotVisible("Avatar")
         assertNotVisible("Choose cube")
         assertNotVisible("Import from Instagram")
         assertNotVisible("Import from Facebook")
         assertNotVisible("AI images")
+    }
+
+    /** A saved back stack that still holds the removed Avatar editor goes straight back. */
+    @Test
+    fun theRemovedAvatarPickerGoesStraightBack() {
+        launch()
+        compose.runOnUiThread { backStack.add(DuaNavKey.AvatarPicker) }
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     // ------------------------------------------- Profile -> settings rows
