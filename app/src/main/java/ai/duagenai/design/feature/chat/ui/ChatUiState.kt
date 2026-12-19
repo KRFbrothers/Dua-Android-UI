@@ -83,6 +83,12 @@ data class ChatUiState(
      * chips until the next send; a tap sends that text. Dua AI threads only.
      */
     val replySuggestions: List<String> = emptyList(),
+    /**
+     * The last canvas Dua AI saved in this chat, for the context header under the
+     * top bar (Duet touch guide 5). Unlike [spaceSaves] it stays across sends;
+     * it is not stored, so a reopened chat shows it again after the next save.
+     */
+    val contextCanvas: SpaceSavedEvent? = null,
     /** MCP server names the engine has configured; null until the MCP sheet first asks. */
     val connectors: List<String>? = null,
     /** The chat info drawer's reply language (one of [ChatReplyLanguages.all]); null = follow the user's language. */
@@ -131,6 +137,17 @@ data class PlanCardUi(
     val steps: List<String>,
     val phase: PlanCardPhase,
 )
+
+/** What the chat is doing, for the context header: answering, waiting for the owner, or done. */
+enum class ChatContextStatus { Working, NeedsInput, Ready }
+
+/** Working while a reply streams; Needs input while an approval or a ready plan waits; Ready otherwise. */
+fun chatContextStatus(state: ChatUiState): ChatContextStatus = when {
+    state.isStreaming -> ChatContextStatus.Working
+    state.pendingApprovals.any { it.resolutionStatus == null } ||
+        state.planCards.any { it.phase == PlanCardPhase.Ready } -> ChatContextStatus.NeedsInput
+    else -> ChatContextStatus.Ready
+}
 
 /** At most [PLAN_CARD_STEP_LIMIT] step titles, in order. */
 fun visiblePlanSteps(steps: List<String>): List<String> = steps.take(PLAN_CARD_STEP_LIMIT)
