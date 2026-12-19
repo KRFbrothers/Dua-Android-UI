@@ -200,7 +200,8 @@ class HomeScreenTest {
                             ConversationItem(
                                 id = "c1",
                                 title = "Trip plan",
-                                agentId = "dua-ai",
+                                // Dua AI chats never show in the Chats list, so use another agent.
+                                agentId = "writer-agent",
                                 lastMessagePreview = "Book the train",
                             ),
                         ),
