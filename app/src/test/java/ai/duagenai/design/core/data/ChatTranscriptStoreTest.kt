@@ -9,6 +9,11 @@ import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.chat.ui.ChatUiState
+import ai.duagenai.design.feature.chat.ui.ChatContextStatus
+import ai.duagenai.design.feature.chat.ui.PlanCardPhase
+import ai.duagenai.design.feature.chat.ui.PlanCardUi
+import ai.duagenai.design.feature.chat.ui.chatContextStatus
+import androidx.compose.ui.test.assertHasClickAction
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -545,6 +550,47 @@ class ChatTranscriptStoreTest {
         assertTrue(JSONObject(bodies[0]!!).getBoolean("replySuggestions"))
         assertFalse(JSONObject(bodies[1]!!).has("replySuggestions"))
         assertEquals(listOf(listOf("Haan")), seen)
+    }
+
+    @Test
+    fun `the context status follows what the chat is doing`() {
+        val base = ChatUiState(chatId = AGENT_CHAT_ID, chatTitle = "Dua AI", isOfficialAgent = true)
+        assertEquals(ChatContextStatus.Ready, chatContextStatus(base))
+        assertEquals(ChatContextStatus.Working, chatContextStatus(base.copy(isStreaming = true)))
+        val waiting = PendingAgentApproval(id = "a1", tool = "send_email", title = "Send it?")
+        assertEquals(ChatContextStatus.NeedsInput, chatContextStatus(base.copy(pendingApprovals = listOf(waiting))))
+        assertEquals(
+            ChatContextStatus.Ready,
+            chatContextStatus(base.copy(pendingApprovals = listOf(waiting.copy(resolutionStatus = "approved")))),
+        )
+        val plan = PlanCardUi(key = "t1", taskId = "t1", title = "Plan", steps = emptyList(), phase = PlanCardPhase.Ready)
+        assertEquals(ChatContextStatus.NeedsInput, chatContextStatus(base.copy(planCards = listOf(plan))))
+    }
+
+    @Test
+    fun `the context header names the last canvas and opens it on tap`() {
+        val opened = mutableListOf<SpaceSavedEvent>()
+        val canvas = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Trip plan", "document")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua AI",
+                        isOfficialAgent = true,
+                        contextCanvas = canvas,
+                        pendingApprovals = listOf(PendingAgentApproval(id = "a1", tool = "send_email", title = "Send it?")),
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onOpenSpaceSave = { opened += it },
+                )
+            }
+        }
+        compose.onNodeWithText("Document: Trip plan · Needs input", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("chat_context_header").assertHasClickAction().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(canvas), opened)
     }
 
     @Test
