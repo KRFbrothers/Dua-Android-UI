@@ -1,22 +1,20 @@
 package ai.duagenai.design.feature.skills.navigation
 
-import ai.duagenai.design.core.data.SkillsRepository
-import ai.duagenai.design.feature.skills.ui.SkillLibraryScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
-/** Registers the skills entries (moved unchanged from AgentEntries.kt). */
+/**
+ * The Skill library screen was deleted (owner, 19 Dec 2026, Dua-Duet audit group B). The key and entry
+ * stay so a saved back stack that holds it still resolves; it just goes straight back. Skills stay in
+ * the composer's Quick Skills sheet and Settings > Skills.
+ */
 internal fun EntryProviderScope<NavKey>.skillsEntries(
     navigator: DuaNavigator,
-    skillsRepository: SkillsRepository,
 ) {
-    entry<DuaNavKey.SkillLibrary> { key ->
-        SkillLibraryScreen(
-            repository = skillsRepository,
-            isReadOnly = key.readOnly,
-            onBack = navigator::popBack,
-        )
+    entry<DuaNavKey.SkillLibrary> {
+        LaunchedEffect(Unit) { navigator.popBack() }
     }
 }

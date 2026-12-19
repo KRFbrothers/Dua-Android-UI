@@ -78,9 +78,8 @@ fun ChatRoute(
     initialMessage: String? = null,
     seed: List<SavedMessage> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
-    /** With [onOpenSkillLibrary], shows the ChatBar skills icon and its Quick Skills sheet. */
+    /** Shows the ChatBar skills icon and its Quick Skills sheet in agent threads. */
     skillsRepository: SkillsRepository? = null,
-    onOpenSkillLibrary: (() -> Unit)? = null,
     highlightText: String? = null,
     onOpenTasks: (() -> Unit)? = null,
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
@@ -271,7 +270,6 @@ fun ChatRoute(
         onOpenWorkspace = onOpenWorkspace,
         dynamicSkills = dynamicSkills,
         skillsRepository = skillsRepository,
-        onOpenSkillLibrary = onOpenSkillLibrary,
         highlightText = highlightText,
         onLoadTaskHistory = viewModel::loadTaskHistory,
         onStartNewTask = viewModel::createTaskPlan,

@@ -682,7 +682,6 @@ fun ChatScreen(
     onOpenWorkspace: () -> Unit = {},
     dynamicSkills: List<SkillItem>? = null,
     skillsRepository: SkillsRepository? = null,
-    onOpenSkillLibrary: (() -> Unit)? = null,
     highlightText: String? = null,
     onLoadTaskHistory: () -> Unit = {},
     onStartNewTask: (String) -> Unit = {},
@@ -1239,7 +1238,7 @@ fun ChatScreen(
                     onDismissChip = onRemoveContextChip,
                     // Skills belong to agent threads (Dua AI or a made agent).
                     onSkillsClick = if (
-                        skillsRepository != null && onOpenSkillLibrary != null &&
+                        skillsRepository != null &&
                         (isOfficialAgent || onOpenAgentProfile != null)
                     ) {
                         { sheet = ComposerSheet.QuickSkills }
@@ -1579,10 +1578,6 @@ fun ChatScreen(
         ComposerSheet.QuickSkills -> if (skillsRepository != null) {
             QuickSkillsSheet(
                 repository = skillsRepository,
-                onBrowseAll = {
-                    sheet = ComposerSheet.None
-                    onOpenSkillLibrary?.invoke()
-                },
                 onDismiss = { sheet = ComposerSheet.None },
             )
         }

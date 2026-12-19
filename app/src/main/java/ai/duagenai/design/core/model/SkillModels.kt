@@ -19,7 +19,7 @@ data class SkillItem(
     val description: String get() = summary
 }
 
-/** One shared catalog entry. [bodyMd] is null in a list page and filled by Details. */
+/** One shared catalog entry. */
 data class CatalogSkill(
     val slug: String,
     val title: String = slug,
@@ -27,7 +27,6 @@ data class CatalogSkill(
     val category: String = "",
     val version: String = "",
     val installed: Boolean = false,
-    val bodyMd: String? = null,
 )
 
 /** One page of `GET /api/skills/catalog`. */
@@ -39,9 +38,3 @@ data class CatalogPage(
     val categories: List<String> = emptyList(),
 )
 
-/** What a `SKILL.md` upload holds: frontmatter `name` / `description` plus the Markdown body. */
-data class ParsedSkillMarkdown(
-    val name: String,
-    val description: String,
-    val body: String,
-)
