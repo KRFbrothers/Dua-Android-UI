@@ -64,6 +64,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -182,6 +183,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -1101,6 +1103,14 @@ fun ChatScreen(
                             }
                         } else null,
                     )
+                    val canvas = uiState.contextCanvas
+                    if (isOfficialAgent && canvas != null) {
+                        ChatContextHeader(
+                            canvas = canvas,
+                            status = chatContextStatus(uiState),
+                            onOpen = onOpenSpaceSave,
+                        )
+                    }
                 }
                 if (searchOpen) {
                     InChatSearchBar(
@@ -3036,6 +3046,81 @@ private fun SpaceSavedCards(
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         saves.forEach { saved -> SpaceSavedCard(saved = saved, onOpen = onOpen) }
+    }
+}
+
+/**
+ * The chat's context header (Duet touch guide 5): "Document: Trip plan · Needs input"
+ * under the top bar, for the last canvas Dua AI saved here. A tap opens that canvas.
+ */
+@Composable
+private fun ChatContextHeader(
+    canvas: SpaceSavedEvent,
+    status: ChatContextStatus,
+    onOpen: ((SpaceSavedEvent) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val kind = stringResource(
+        when (canvas.kind) {
+            "code" -> R.string.chat_context_kind_code
+            "website", "html" -> R.string.chat_context_kind_website
+            "slides" -> R.string.chat_context_kind_slides
+            "document" -> R.string.chat_context_kind_document
+            else -> R.string.chat_space_card_artifact
+        },
+    )
+    val title = canvas.title.ifBlank { stringResource(R.string.chat_space_card_artifact) }
+    val statusLabel = stringResource(
+        when (status) {
+            ChatContextStatus.Working -> R.string.chat_context_status_working
+            ChatContextStatus.NeedsInput -> R.string.chat_context_status_needs_input
+            ChatContextStatus.Ready -> R.string.chat_context_status_ready
+        },
+    )
+    val line = stringResource(R.string.chat_context_header, kind, title, statusLabel)
+    val openCd = stringResource(R.string.chat_space_card_open_cd, line)
+    Surface(
+        shape = CircleShape,
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
+        modifier = modifier
+            .padding(horizontal = spacing.homeGutter, vertical = spacing.xs)
+            .fillMaxWidth()
+            .minTouchTarget()
+            .clip(CircleShape)
+            .then(if (onOpen != null) Modifier.clickable(role = Role.Button) { onOpen(canvas) } else Modifier)
+            .semantics(mergeDescendants = true) { contentDescription = openCd }
+            .testTag("chat_context_header"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(spacing.sm)
+                    .clip(CircleShape)
+                    .background(if (status == ChatContextStatus.NeedsInput) palette.notificationDot else scheme.primary),
+            )
+            Text(
+                text = line,
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                contentDescription = null,
+                tint = palette.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
