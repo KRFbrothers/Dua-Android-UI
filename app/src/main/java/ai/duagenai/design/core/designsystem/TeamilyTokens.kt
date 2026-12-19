@@ -232,7 +232,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     listDivider = DuagenAISurfaceDarkHigh,
     listCard = DuagenAISurfaceDarkCard,
     listCardEdge = DuagenAISurfaceDarkHighest,
-    searchFill = DuagenAISurfaceDarkHigh,
+    // Dua-Duet DuaSearchField: DarkSurfaceMuted at 78%.
+    searchFill = DuagenAISurfaceDarkMuted.copy(alpha = 0.78f),
     pillFill = DuagenAISurfaceDarkCard,
     tabIndicator = DuagenAIGreenDarkInk,
     stackMore = DuagenAISurfaceDarkHighest,
@@ -365,7 +366,8 @@ val TeamilyLightPalette = TeamilyPalette(
     listDivider = DuagenAILine,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
-    searchFill = DuagenAISurfaceLow,
+    // Dua-Duet DuaSearchField: LightSurfaceMuted (#ECEAE7) at 78%.
+    searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
     pillFill = DuagenAISurface,
     tabIndicator = DuagenAIGreen,
     stackMore = DuagenAIInk2,

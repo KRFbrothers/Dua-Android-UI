@@ -54,4 +54,11 @@ class DuaDuetSchemeTest {
         assertEquals(RoundedCornerShape(16.dp), DuagenAIMaterialShapes.large)
         assertEquals(RoundedCornerShape(22.dp), DuagenAIMaterialShapes.extraLarge)
     }
+
+    @Test
+    fun searchFill_matchesDuaDuetSearchField() {
+        // Dua-Duet DuaSearchField: surfaceMuted at 78% (#ECEAE7 light, #21201E dark).
+        assertEquals(Color(0xFFECEAE7).copy(alpha = 0.78f), TeamilyLightPalette.searchFill)
+        assertEquals(Color(0xFF21201E).copy(alpha = 0.78f), TeamilyDarkPalette.searchFill)
+    }
 }
