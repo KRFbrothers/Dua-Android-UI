@@ -79,10 +79,7 @@ class SidebarAndChipsTest {
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua AI")
-        listOf(
-            "Code", "Tasks", "Make",
-            "Library", "Images", "Videos", "Meetings",
-        ).forEach { label ->
+        listOf("Tasks", "Make").forEach { label ->
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
             compose.onNodeWithText(label).assertExists()
         }
@@ -105,15 +102,16 @@ class SidebarAndChipsTest {
     }
 
     @Test
-    fun `Code selects and a Soon row shows the snackbar without selecting`() {
+    fun `Tasks and Make select, and the deleted Code and Soon rows are gone`() {
         val picked = mutableListOf<DrawerDestination>()
         drawer(onSelect = { picked += it })
-        compose.onNodeWithText("Code").performClick()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Library"))
-        compose.onNodeWithText("Library").performClick()
+        compose.onNodeWithText("Tasks").performClick()
+        compose.onNodeWithText("Make").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Jaldi aa raha hai", substring = true).assertExists()
-        assertEquals(listOf(DrawerDestination.Code), picked)
+        assertEquals(listOf(DrawerDestination.Tasks, DrawerDestination.Make), picked)
+        listOf("Code", "Library", "Images", "Videos", "Meetings").forEach {
+            compose.onNodeWithText(it).assertDoesNotExist()
+        }
     }
 
     @Test

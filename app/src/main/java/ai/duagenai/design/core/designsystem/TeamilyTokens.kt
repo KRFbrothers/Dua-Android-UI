@@ -593,8 +593,6 @@ object TeamilyMarks {
     val tileSheet = Color(0xFF0F9D58)
     val tileImage = Color(0xFFAB47BC)
     val tileVideo = Color(0xFFEC407A)
-    val tileMusic = Color(0xFF7986CB)
-    val tileModel = Color(0xFF4DD0E1)
 
     val gmail = Color(0xFFEA4335)
     val gmailFold = Color(0xFFC5221F)

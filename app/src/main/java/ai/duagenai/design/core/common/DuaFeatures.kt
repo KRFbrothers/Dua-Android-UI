@@ -10,25 +10,15 @@ import androidx.annotation.VisibleForTesting
  *  numbers that are not real. The owner chose to HIDE them, not delete them:
  *  every flag below only removes the way IN (a Sidebar row, a tile, a button,
  *  a Settings row). The screens, their nav entries and the backend stay, so a
- *  part comes back by flipping its flag to `true`.
+ *  part comes back by flipping its flag to `true`. The Code screen, the Sidebar
+ *  "Soon" rows and the demo Spreadsheet / Music / 3D model tiles were deleted
+ *  instead (owner, 19 Dec 2026, Dua-Duet audit group A), so they have no flag.
  *
  *  Each flag is `false` in the app, except [websiteTile], [slidesTile],
  *  [agentTeamsTab], [agentsInlineSearch] and [agentsCatalogInline], which are on. Unit tests that still exercise a hidden
  *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
-    /** The Code screen: Sidebar row, Jump back in tile, Morning brief row. */
-    var code: Boolean = false
-        private set
-
-    /** Sidebar Library, Images, Videos and Meetings rows (each only said "Soon"). */
-    var soonRows: Boolean = false
-        private set
-
-    /** Create tiles that never generate anything: slides, spreadsheet, music, 3D model. */
-    var demoCreateTiles: Boolean = false
-        private set
-
     /** Agent workspace Mail, API and Live Sites (coming soon or empty), and Settings "Agent API". */
     var agentMailApiSites: Boolean = false
         private set
@@ -184,9 +174,6 @@ object DuaFeatures {
     }
 
     private fun setAll(shown: Boolean) {
-        code = shown
-        soonRows = shown
-        demoCreateTiles = shown
         agentMailApiSites = shown
         demoConnectors = shown
         channels = shown

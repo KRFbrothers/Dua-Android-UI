@@ -226,11 +226,8 @@
     <string name="quick_actions_website">Website</string>
     <string name="quick_actions_document">Document</string>
     <string name="quick_actions_slides">Slides</string>
-    <string name="quick_actions_spreadsheet">Spreadsheet</string>
     <string name="quick_actions_image">Image</string>
     <string name="quick_actions_video">Video</string>
-    <string name="quick_actions_music">Music</string>
-    <string name="quick_actions_3d_model">3D model</string>
     <string name="quick_actions_build">Build</string>
     <string name="quick_actions_automate">Automate</string>
     <string name="quick_actions_all_automations">All automations</string>
@@ -255,11 +252,6 @@
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_me">Me</string>
     <string name="drawer_me_cd">Open Me</string>
-    <string name="drawer_dest_library">Library</string>
-    <string name="drawer_dest_images">Images</string>
-    <string name="drawer_dest_code">Code</string>
-    <string name="drawer_dest_meetings">Meetings</string>
-    <string name="drawer_dest_videos">Videos</string>
     <string name="dua_bar_tasks">Tasks</string>
     <string name="dua_bar_make">Make</string>
     <string name="drawer_soon_tag">Soon</string>
@@ -1150,9 +1142,6 @@
     <string name="make_template_trip_body">Days, bookings and travel times in one place.</string>
     <string name="make_template_trip_prompt">Help me make a trip itinerary with days, bookings and travel times.</string>
     <!-- Code screen. No saved sessions yet. -->
-    <string name="code_recent">Recent sessions</string>
-    <string name="code_new_session">New session</string>
-    <string name="code_demo_notice">No code sessions yet. Nothing is saved.</string>
     <!-- Schedule screen. Signed out shows no fake rows. -->
     <string name="schedule_title">Schedule</string>
     <string name="schedule_upcoming">Upcoming</string>

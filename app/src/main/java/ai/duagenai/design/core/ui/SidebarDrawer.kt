@@ -28,24 +28,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,17 +49,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import ai.duagenai.design.core.common.DuaFeatures
 
 /* ============================================================================
  *  Dua Gen AI — Sidebar drawer (canvas `Sidebar`)
  *
  *    Dua mark · "Dua AI"
- *    Code, Tasks, Make,
- *    then Library / Images / Videos / Meetings with a "Soon" chip
- *    (14 Dec 2026: only Tasks and Make show; the rest are hidden for now,
- *    see DuaFeatures)
+ *    Tasks, Make
  *    footer: Me avatar · settings circle · new-chat circle
  *
  *  No chat history and no search here (owner decision, 10 Dec 2026): chats
@@ -79,39 +65,23 @@ import ai.duagenai.design.core.common.DuaFeatures
  * ==========================================================================*/
 
 /**
- * Every destination the drawer offers.
- *
- * [comingSoon] rows have no screen yet: each carries a "Soon" chip, a tap
- * shows the shared "Jaldi aa raha hai" snackbar, the drawer stays open, and
- * `onSelect` is NOT called.
+ * Every destination the drawer offers. The hidden Code row and the "Soon"
+ * rows (Library, Images, Videos, Meetings) were deleted (owner, 19 Dec 2026,
+ * Dua-Duet audit group A).
  *
  * [NewChat] and [Me] are not rows: they are the footer's new-chat circle and
  * avatar, which fire the same `onSelect`.
  */
-enum class DrawerDestination(@StringRes val labelRes: Int, val comingSoon: Boolean = false) {
+enum class DrawerDestination(@StringRes val labelRes: Int) {
     NewChat(R.string.drawer_dest_new_chat),
     Me(R.string.drawer_dest_me),
-    Code(R.string.drawer_dest_code),
     Tasks(R.string.dua_bar_tasks),
     Make(R.string.dua_bar_make),
-    Library(R.string.drawer_dest_library, comingSoon = true),
-    Images(R.string.drawer_dest_images, comingSoon = true),
-    Videos(R.string.drawer_dest_videos, comingSoon = true),
-    Meetings(R.string.drawer_dest_meetings, comingSoon = true),
 }
 
-/**
- * The rows of the list, top to bottom (canvas order), minus the parts hidden
- * for now in [DuaFeatures] (owner decision, 14 Dec 2026).
- */
+/** The rows of the list, top to bottom (canvas order). */
 private fun drawerRows(): List<DrawerDestination> = DrawerDestination.entries.filter {
-    it != DrawerDestination.NewChat && it != DrawerDestination.Me && isDrawerRowShown(it)
-}
-
-/** False for a row whose screen is hidden for now; see [DuaFeatures]. */
-internal fun isDrawerRowShown(destination: DrawerDestination): Boolean = when (destination) {
-    DrawerDestination.Code -> DuaFeatures.code
-    else -> !destination.comingSoon || DuaFeatures.soonRows
+    it != DrawerDestination.NewChat && it != DrawerDestination.Me
 }
 
 /** The drawer's width cap (approved design: 300dp, home strip visible beside it). */
@@ -142,17 +112,6 @@ fun SidebarDrawer(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    // Coming-soon taps answer inside the drawer itself: a snackbar in the app
-    // Scaffold would sit behind the drawer's scrim and never be seen.
-    val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
-    val comingSoonText = stringResource(R.string.composer_coming_soon)
-    val showComingSoon: () -> Unit = {
-        snackbarScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(comingSoonText)
-        }
-    }
 
     ModalDrawerSheet(
         // Capped first, then filling: on a phone the home screen stays
@@ -203,9 +162,7 @@ fun SidebarDrawer(
                     items(drawerRows()) { destination ->
                         DrawerNavItem(
                             destination = destination,
-                            onClick = {
-                                if (destination.comingSoon) showComingSoon() else onSelect(destination)
-                            },
+                            onClick = { onSelect(destination) },
                         )
                     }
                 }
@@ -266,22 +223,12 @@ fun SidebarDrawer(
                     }
                 }
             }
-
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = DrawerFooterClearance),
-            )
         }
     }
 }
 
 /** Canvas `aside`: square on the left edge, `sheet-radius` on the right. */
 private val DrawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
-
-/** Keeps the coming-soon snackbar above the footer row. */
-private val DrawerFooterClearance = 88.dp
 
 /** One row (canvas `dw-srow`): outline icon, label, and a "Soon" chip on coming-soon rows. */
 @Composable
@@ -302,17 +249,12 @@ private fun DrawerNavItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val icon = when (destination) {
-            DrawerDestination.Code -> Icons.Outlined.Code
             DrawerDestination.Tasks -> Icons.Outlined.Checklist
             DrawerDestination.Make -> Icons.Outlined.EditNote
-            DrawerDestination.Library -> Icons.Outlined.Book
-            DrawerDestination.Images -> Icons.Outlined.Image
-            DrawerDestination.Videos -> Icons.Outlined.SmartDisplay
-            DrawerDestination.Meetings -> Icons.Outlined.GraphicEq
             // Not rows: the footer's avatar and new-chat circle.
             DrawerDestination.Me, DrawerDestination.NewChat -> Icons.Outlined.EditNote
         }
-        val ink = if (destination.comingSoon) scheme.onSurfaceVariant else scheme.onSurface
+        val ink = scheme.onSurface
         Icon(icon, contentDescription = null, modifier = Modifier.size(sizes.iconLg), tint = ink)
         Spacer(Modifier.width(spacing.s12))
         Text(
@@ -324,16 +266,6 @@ private fun DrawerNavItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (destination.comingSoon) {
-            Surface(shape = CircleShape, color = teamilyPalette().navTabFill) {
-                Text(
-                    text = stringResource(R.string.drawer_soon_tag),
-                    style = DuaGenAITextStyles.meta,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xxs),
-                )
-            }
-        }
     }
 }
 

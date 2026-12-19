@@ -90,13 +90,6 @@ internal val CREATE_TILES = listOf(
         TeamilyMarks.tileSlides,
     ),
     CreateTile(
-        "spreadsheet", "Spreadsheet", "Spreadsheet banao",
-        "Tables, budget, tracker — formulas ke saath.",
-        "Kaunse columns chahiye? Data ka source bata do…",
-        listOf("Columns aur rows define karo", "Formulas add karo", "Excel file download hogi"),
-        TeamilyMarks.tileSheet,
-    ),
-    CreateTile(
         "build", "Build", "Code badlo",
         "Apni GitHub repo me change likhwao. PR tum approve karoge.",
         "Repo me kya badalna hai? File ya feature bata do…",
@@ -117,20 +110,6 @@ internal val CREATE_TILES = listOf(
         listOf("Prompt ya reference image do", "Duration aur ratio chuno", "Clip render hoke milega"),
         TeamilyMarks.tileVideo,
         pro = true,
-    ),
-    CreateTile(
-        "music", "Music", "Music banao",
-        "Songs ya instrumental — genre aur mood se.",
-        "Genre, mood aur tempo bata do. Lyrics chahiye?…",
-        listOf("Genre aur mood likho", "Instrumental ya vocals?", "Audio file milegi"),
-        TeamilyMarks.tileMusic,
-    ),
-    CreateTile(
-        "model", "3D model", "3D model banao",
-        "Props aur characters — text ya image se.",
-        "Kya banana hai? Style aur detail level bata do…",
-        listOf("Object aur style likho", "Polygon budget chuno", "GLB / FBX milega"),
-        TeamilyMarks.tileModel,
     ),
 )
 

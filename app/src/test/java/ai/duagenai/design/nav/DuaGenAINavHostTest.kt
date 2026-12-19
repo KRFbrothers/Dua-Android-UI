@@ -3459,9 +3459,9 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
-    /** Tasks / Make / Code rows and the footer Me avatar open their screens; Back returns Home. */
+    /** Tasks / Make rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
-    fun drawerMeTasksMakeAndCodeRowsOpenTheirScreens() {
+    fun drawerMeTasksAndMakeRowsOpenTheirScreens() {
         launch()
         openDrawer()
         compose.onNodeWithTag("drawer_me").performClick()
@@ -3473,18 +3473,11 @@ class DuaGenAINavHostTest {
         listOf(
             "Tasks" to DuaNavKey.Tasks,
             "Make" to DuaNavKey.Make,
-            "Code" to DuaNavKey.Code,
         ).forEach { (label, key) ->
             openDrawerIfClosed()
             compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
             compose.waitForIdle()
             assertEquals(key, currentKey())
-            if (key == DuaNavKey.Code) {
-                assertVisible("Recent sessions")
-                assertNotVisible("Fix login crash")
-                assertVisible("New session")
-                assertVisible("No code sessions yet. Nothing is saved.")
-            }
             compose.activity.onBackPressedDispatcher.onBackPressed()
             compose.waitForIdle()
             assertEquals(DuaNavKey.Home, currentKey())
@@ -3513,19 +3506,20 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
-    /** Library / Images / Videos / Meetings: snackbar inside the open drawer. */
+    /**
+     * The Code screen and the "Soon" rows were deleted (Dua-Duet audit group A). A saved back
+     * stack that still holds Code goes straight back, like Computers.
+     */
     @Test
-    fun comingSoonDrawerRowsShowTheSnackbarAndKeepTheDrawerOpen() {
+    fun theDeletedCodeScreenGoesStraightBack() {
         launch()
-        listOf("Library", "Images", "Videos", "Meetings").forEach { label ->
-            openDrawerIfClosed()
-            compose.onNode(hasText(label) and hasClickAction()).performClick()
-            compose.waitForIdle()
-            assertVisible("Jaldi aa raha hai")
-            // The drawer stayed open: its close X is still on screen.
-            assertTrue(visibleDescCount(CLOSE_DRAWER) > 0)
-            assertEquals(DuaNavKey.Home, currentKey())
-        }
+        openDrawer()
+        listOf("Code", "Library", "Images", "Videos", "Meetings").forEach { assertNotVisible(it) }
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        compose.runOnUiThread { backStack.add(DuaNavKey.Code) }
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     /** Footer (canvas Sidebar): Me avatar, settings circle and new-chat circle. No Search, no name, no plan. */
