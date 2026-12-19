@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.home.ui
 
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.test.longClick
 import android.content.Intent
@@ -357,7 +358,9 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText(compose.activity.getString(R.string.home_tab_chats))
+        // The dock is icon-only (Dua-Duet), so the tab is found by its tag and name.
+        compose.onNodeWithTag(homeDockTag(HomeTab.Chats))
+            .assertContentDescriptionEquals(compose.activity.getString(R.string.home_tab_chats))
             .assertIsDisplayed()
             .performClick()
 
