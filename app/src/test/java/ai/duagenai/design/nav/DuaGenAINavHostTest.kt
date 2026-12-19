@@ -3618,6 +3618,15 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
+    /** The Skill library screen was deleted (Dua-Duet audit group B); a saved back stack that holds it goes straight back. */
+    @Test
+    fun theDeletedSkillLibraryGoesStraightBack() {
+        launch()
+        compose.runOnUiThread { backStack.add(DuaNavKey.SkillLibrary()) }
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
+    }
+
     /** Footer (canvas Sidebar): Me avatar, settings circle and new-chat circle. No Search, no name, no plan. */
     @Test
     fun theDrawerFooterIsMeSettingsAndNewChat() {
