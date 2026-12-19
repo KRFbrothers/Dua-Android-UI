@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -245,6 +246,26 @@ class ChatBarTest {
         assertTrue(recorded.first().text.contains("[Attached file: notes.md"))
         assertTrue(recorded.first().text.contains("# Release checklist"))
         assertTrue(recorded.first().text.endsWith("Summarize this file"))
+    }
+
+    /** Dua-Duet composer: one row with `+`, the Skills sparkle, Dictate and Voice; no Emoji. */
+    @Test
+    fun duetRow_showsSkillsSparkleAndNoEmoji() {
+        var skillsOpened = 0
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(state = state, onSkillsClick = { skillsOpened++ })
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Attach").assertExists()
+        compose.onNodeWithContentDescription("Dictate").assertExists()
+        compose.onNodeWithContentDescription("Voice message").assertExists()
+        compose.onNodeWithContentDescription("Open skills").performClick()
+        assertEquals(1, skillsOpened)
+        assertEquals(0, compose.onAllNodesWithContentDescription("Emoji").fetchSemanticsNodes().size)
     }
 
     @Test

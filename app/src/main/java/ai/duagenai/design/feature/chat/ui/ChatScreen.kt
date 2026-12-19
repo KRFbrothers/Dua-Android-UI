@@ -1231,8 +1231,8 @@ fun ChatScreen(
                         null
                     },
                     // Dua AI picks Auto / Instant / Agentic (sent as
-                    // `agentMode`); other threads and Emoji have no feature
-                    // behind them yet and say so on tap (owner's choice).
+                    // `agentMode`); other threads have no feature behind it
+                    // yet and say so on tap (owner's choice).
                     onAgentModeClick = if (isOfficialAgent) {
                         { sheet = ComposerSheet.AgentMode }
                     } else {
@@ -1240,7 +1240,6 @@ fun ChatScreen(
                     },
                     agentModeLabel = agentModeOptions
                         .firstOrNull { it.id == uiState.selectedMode }?.label,
-                    onEmojiClick = showComingSoon,
                     onEnhanceClick = if (isOfficialAgent) {
                         {
                             onEnhancePrompt(
@@ -1254,8 +1253,6 @@ fun ChatScreen(
                         }
                     } else null,
                     enhancingPrompt = uiState.enhancingPrompt,
-                    // Dua Warm composer is for Dua AI only.
-                    warm = isOfficialAgent,
                     modifier = Modifier.padding(
                         top = spacing.xs,
                         bottom = spacing.smd,

@@ -132,7 +132,6 @@
     <string name="chat_thinking_level_low_summary">Fast responses, light reasoning</string>
     <string name="chat_thinking_level_medium_summary">Balanced speed and depth</string>
     <string name="chat_thinking_level_high_summary">Deep reasoning for complex tasks</string>
-    <string name="chat_emoji_cd">Emoji</string>
     <string name="chat_send_cd">Send message</string>
     <string name="chat_stop_cd">Stop</string>
     <string name="chat_remove_chip_cd">Remove %1$s</string>
