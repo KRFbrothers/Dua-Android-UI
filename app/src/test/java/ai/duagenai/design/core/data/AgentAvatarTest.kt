@@ -56,9 +56,12 @@ class AgentAvatarTest {
     }
 
     @Test
-    fun `every preset encodes to a value the backend accepts`() {
+    fun `every default look encodes to a value the backend accepts`() {
         val backend = Regex("^look:[a-z0-9_-]{1,24}(\\.[a-z0-9_-]{1,24}){0,7}$")
-        for ((_, look) in AgentLook.PRESETS) assertTrue(look.encode(), backend.matches(look.encode()))
+        for (seed in listOf("research", "new-agent", "Dua AI", "x", "agent_42")) {
+            val look = AgentLook.fromSeed(seed)
+            assertTrue(look.encode(), backend.matches(look.encode()))
+        }
     }
 
     @Test

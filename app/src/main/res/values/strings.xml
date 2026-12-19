@@ -57,12 +57,6 @@
     <string name="profile_picture_delete">Delete profile picture</string>
     <string name="profile_picture_camera">Camera</string>
     <string name="profile_picture_gallery">Gallery</string>
-    <string name="profile_picture_avatar">Avatar</string>
-    <string name="avatar_done">Done</string>
-    <string name="avatar_tab_shapes">Shapes</string>
-    <string name="avatar_tab_bot">Dua Bot</string>
-    <string name="avatar_reset">Reset to default</string>
-    <string name="avatar_preview_cd">Avatar preview: %1$s, %2$s</string>
     <string name="profile_save">Save</string>
     <string name="profile_cancel">Cancel</string>
     <string name="back">Back</string>
@@ -799,9 +793,7 @@
     <string name="memory_overview_hint">Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati.</string>
     <!-- Create Agent TalkBack -->
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
-    <string name="create_agent_avatar_cd">Choose avatar</string>
-    <string name="create_agent_shape_cd">Shape: %1$s</string>
-    <string name="create_agent_color_cd">Color: %1$s</string>
+    <string name="create_agent_avatar_cd">Agent avatar</string>
     <!-- Connectors, add-connector catalog, and skills search (LiveFlows) -->
     <string name="connectors_title">App Connectors</string>
     <string name="connectors_intro">Third-party accounts your agents can use. A connected account lets an agent read and act in that service.</string>
@@ -1029,44 +1021,13 @@
     <string name="next_actions_add_prompt">Help me add a new task to my next actions.</string>
     <!-- Agent look builder (Customize sheet) -->
     <string name="look_cancel">Cancel</string>
-    <string name="look_remix">Remix</string>
-    <string name="look_clear">Clear</string>
     <string name="look_customize">Customize look</string>
     <string name="agent_settings_title">Agent settings</string>
     <string name="agent_settings_save">Save</string>
     <string name="agent_settings_save_failed">Could not save. Try again.</string>
-    <string name="agent_settings_change_photo">Change photo</string>
     <string name="agent_settings_basic_info">Basic info</string>
     <string name="agent_settings_nickname">Nickname</string>
     <string name="agent_settings_description">Description</string>
-    <string name="look_tab_presets">Presets</string>
-    <string name="look_tab_mood">Mood</string>
-    <string name="look_tab_background">Background</string>
-    <string name="look_tab_headwear">Headwear</string>
-    <string name="look_tab_eyewear">Eyewear</string>
-    <string name="look_tab_item">Handheld items</string>
-    <string name="look_none">None</string>
-    <string name="look_preset_designer">Designer</string>
-    <string name="look_preset_developer">Developer</string>
-    <string name="look_preset_product">Product</string>
-    <string name="look_preset_leader">Leader</string>
-    <string name="look_mood_smile">Smile</string>
-    <string name="look_mood_calm">Calm</string>
-    <string name="look_mood_wow">Wow</string>
-    <string name="look_bg_mint">Mint</string>
-    <string name="look_bg_pink">Pink</string>
-    <string name="look_bg_cyan">Cyan</string>
-    <string name="look_bg_cream">Cream</string>
-    <string name="look_bg_lilac">Lilac</string>
-    <string name="look_bg_sky">Sky</string>
-    <string name="look_head_beret">Beret</string>
-    <string name="look_head_headset">Headset</string>
-    <string name="look_head_crown">Crown</string>
-    <string name="look_eye_round">Round glasses</string>
-    <string name="look_eye_shades">Sunglasses</string>
-    <string name="look_item_coffee">Coffee</string>
-    <string name="look_item_chart">Chart</string>
-    <string name="look_item_laptop">Laptop</string>
     <!-- Android OS notification channels, Live Updates & test action -->
     <string name="notif_channel_replies_name">Agent &amp; chat replies</string>
     <string name="notif_channel_replies_desc">Replies from Dua AI and your agents</string>

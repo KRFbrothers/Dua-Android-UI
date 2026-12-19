@@ -1128,6 +1128,25 @@ claim("6.19", "the Skill library screen is deleted and SkillLibrary goes straigh
   };
 });
 
+claim("6.19", "the Avatar editor is deleted and AvatarPicker goes straight back", () => {
+  const entries = read("app/src/main/java/ai/duagenai/design/feature/avatar/navigation/AvatarEntries.kt");
+  const create = read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt");
+  const settings = read("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/DuaWorkScreens.kt");
+  const agents = read("AGENTS.md");
+  const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/avatar/ui/AvatarEditorScreen.kt")
+    && !existsSync("app/src/main/java/ai/duagenai/design/core/ui/AgentLookSheet.kt");
+  const ok = gone
+    && entries.includes("navigator.popBack()")
+    && !create.includes("AvatarEditorScreen") && !settings.includes("AvatarEditorScreen")
+    && !settings.includes("agent_settings_change_photo")
+    && agents.includes("the Avatar editor is deleted for agents too");
+  return {
+    ok,
+    expected: "AvatarEditorScreen.kt and AgentLookSheet.kt gone, no editor in Create Agent or agent settings, AvatarEntries pops back",
+    actual: ok ? "holds" : "the Avatar editor is still in the code or AGENTS.md drifted",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

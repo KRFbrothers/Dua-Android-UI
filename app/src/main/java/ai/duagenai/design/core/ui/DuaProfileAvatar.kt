@@ -92,16 +92,8 @@ fun DuaProfileCard(
 /** The saved shape and colour avatar (`Silhouette.Swatch`), or null for none. */
 val LocalProfileLook = compositionLocalOf<String?> { null }
 
-/** Stored form of a chosen avatar. */
-fun profileLookKey(silhouette: AgentSilhouette, swatch: AgentSwatch): String =
-    "${silhouette.name}.${swatch.name}"
-
 /** Prefix of a shape and colour avatar on an agent (`shape:Pebble.Mint`); the backend stores it as is. */
 const val AGENT_SHAPE_PREFIX = "shape:"
-
-/** What an agent stores for the editor's [picked] value: a `look:` Dua Bot as is, a shape and colour key with [AGENT_SHAPE_PREFIX]. */
-fun toAgentAvatar(picked: String): String =
-    if (picked.startsWith("look:")) picked else AGENT_SHAPE_PREFIX + picked
 
 /** The shape and colour key inside a stored agent avatar, or null when it is not a shape avatar. */
 fun agentShapeKey(avatar: String?): String? =
