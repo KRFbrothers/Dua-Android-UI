@@ -1,6 +1,12 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -601,6 +607,45 @@ fun ChatBar(
         onSkillsClick = onSkillsClick,
         onAgentModeClick = onAgentModeClick,
     )
+}
+
+/**
+ * Speech-to-text for a composer's Dictate button, shared by the chat thread and
+ * Dua home. Returns the action to run on tap: it opens the system recognizer,
+ * hands the first result to [onSpoken], and calls [onUnavailable] when the phone
+ * has no recognizer.
+ */
+@Composable
+fun rememberDictation(
+    onSpoken: (String) -> Unit,
+    onUnavailable: () -> Unit,
+): () -> Unit {
+    val prompt = stringResource(R.string.voice_dictate_prompt)
+    val currentOnSpoken by rememberUpdatedState(onSpoken)
+    val currentOnUnavailable by rememberUpdatedState(onUnavailable)
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) currentOnSpoken(spoken)
+        }
+    }
+    return remember(launcher, prompt) {
+        {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+            }
+            try {
+                launcher.launch(intent)
+            } catch (_: ActivityNotFoundException) {
+                currentOnUnavailable()
+            } catch (_: Exception) {
+                currentOnUnavailable()
+            }
+        }
+    }
 }
 
 /** The chat bar's single trailing control. */

@@ -24,11 +24,9 @@ import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -38,7 +36,6 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.util.Base64
 import java.io.ByteArrayOutputStream
-import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -197,6 +194,7 @@ import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.rememberDictation
 import ai.duagenai.design.core.ui.ComposerPlusSheet
 import ai.duagenai.design.core.ui.ComposerSkillsSheet
 import ai.duagenai.design.core.ui.ComposerMcpSheet
@@ -968,33 +966,15 @@ fun ChatScreen(
         }
     }
 
-    val dictatePrompt = stringResource(R.string.voice_dictate_prompt)
     val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
-    val dictateLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) {
-                val existing = draftState.text.toString()
-                val merged = if (existing.isBlank()) spoken else "$existing $spoken"
-                draftState.edit { replace(0, length, merged) }
-            }
-        }
-    }
-    val handleDictate: () -> Unit = {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, dictatePrompt)
-        }
-        try {
-            dictateLauncher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            onShowSnackbar(dictateUnavailable)
-        } catch (_: Exception) {
-            onShowSnackbar(dictateUnavailable)
-        }
-    }
+    val handleDictate = rememberDictation(
+        onSpoken = { spoken ->
+            val existing = draftState.text.toString()
+            val merged = if (existing.isBlank()) spoken else "$existing $spoken"
+            draftState.edit { replace(0, length, merged) }
+        },
+        onUnavailable = { onShowSnackbar(dictateUnavailable) },
+    )
 
     // The list is the conversation plus pending approvals, error, and active typing/progress row.
     val rows = messages.size +
