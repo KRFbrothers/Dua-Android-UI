@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.feature.memory.ui
 
+import androidx.compose.material3.HorizontalDivider
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 
 import android.content.Intent
@@ -604,6 +604,7 @@ fun MemoryScreen(
                                     top = spacing.lg,
                                     bottom = spacing.lg,
                                 ),
+                                verticalArrangement = Arrangement.spacedBy(spacing.smd),
                             ) {
                                 // The four shortcut cards sit above the list only while
                                 // nothing is filtered, so a search result is never pushed down.
@@ -1480,10 +1481,10 @@ private fun MemoryOverviewPage(heading: String, page: MemoryItem, onOpenPage: (M
 }
 
 /**
- * One memory row (approved Space Memory board): the page glyph, the title with a
- * New / Updated mark, the summary, and a meta line with the time and the tags.
- * Opaque on `memoryCanvas` so the swipe's delete panel only shows where the row
- * moved away.
+ * One memory card (Dua-Duet `MemorySpaceItemCard`): the kind tile, the New / Updated
+ * mark and the title, the summary, how Dua knows it, a meta line with the time and
+ * the tags, and Forget. Opaque, so the swipe's delete panel only shows where the
+ * card moved away.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -1506,48 +1507,54 @@ private fun MemoryCard(
         memoryProvenanceSummary(memory, chatLabel = chatSourceLabel, taskLabel = taskSourceLabel)
     }
 
-    Row(
+    // Dua-Duet `MemorySpaceItemCard` (owner, 19 Dec 2026): a 20dp card with a hairline, the
+    // 40dp kind tile beside the mark and the title, then the summary, how Dua knows it, the
+    // meta line, a hairline and the Forget action. Pin, Copy and Use in chat are not here:
+    // the app has no backend for them yet.
+    Surface(
+        shape = DuaGenAITheme.shapes.card,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(sizes.strokeThin, palette.border),
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.memoryCanvas)
+            .clip(DuaGenAITheme.shapes.card)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
             )
-            // A stable handle for the swipe gesture: the row's own text is
+            // A stable handle for the swipe gesture: the card's own text is
             // several nodes, so a test (and a screen reader) needs one node that
-            // IS the row.
-            .semantics { contentDescription = cardCd }
-            .padding(vertical = spacing.smd),
-        verticalAlignment = Alignment.Top,
+            // IS the card.
+            .semantics { contentDescription = cardCd },
     ) {
-        Box(
-            modifier = Modifier
-                .size(sizes.avatarList)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.secondaryContainer),
-            contentAlignment = Alignment.Center,
+    Column(
+        modifier = Modifier.padding(spacing.s14),
+        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Description,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(sizes.iconLg),
-            )
-        }
-        Spacer(Modifier.width(spacing.s12))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = displayTitle,
-                    style = DuaGenAITextStyles.rowTitle.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+            Box(
+                modifier = Modifier
+                    .size(MemoryKindTileSize)
+                    .clip(TeamilyShapes.md)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Description,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(sizes.iconBase),
                 )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+            ) {
                 if (badge != null) {
-                    Spacer(Modifier.width(spacing.sm))
                     Text(
                         text = stringResource(
                             when (badge) {
@@ -1557,56 +1564,61 @@ private fun MemoryCard(
                             },
                         ),
                         style = DuaGenAITextStyles.eyebrow,
-                        color = teamilyPalette().accentText,
+                        color = palette.accentText,
                     )
                 }
-            }
-            if (memory.summary.isNotBlank() && memory.summary != displayTitle) {
-                Spacer(Modifier.height(spacing.xxs))
                 Text(
-                    text = memory.summary,
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    text = displayTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (provenanceSummary != null) {
-                Spacer(Modifier.height(spacing.xxs))
-                Text(
-                    text = stringResource(R.string.memory_how_dua_knows, provenanceSummary),
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("memory_provenance_${memory.id}"),
-                )
-            }
-            Spacer(Modifier.height(spacing.xs))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(sizes.iconSection),
-                )
-                Spacer(Modifier.width(spacing.xs))
-                // Time, category and tags as separate labels on one line.
-                listOf(memoryRelativeTime(memory), memory.category)
-                    .plus(memory.tags.map { "#$it" })
-                    .filter { it.isNotBlank() }
-                    .forEachIndexed { index, label ->
-                        if (index > 0) Spacer(Modifier.width(spacing.sm))
-                        Text(
-                            text = label,
-                            style = DuaGenAITextStyles.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
             }
         }
+        if (memory.summary.isNotBlank() && memory.summary != displayTitle) {
+            Text(
+                text = memory.summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (provenanceSummary != null) {
+            Text(
+                text = stringResource(R.string.memory_how_dua_knows, provenanceSummary),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("memory_provenance_${memory.id}"),
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.Schedule,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(sizes.iconSection),
+            )
+            Spacer(Modifier.width(spacing.xs))
+            // Time, category and tags as separate labels on one line.
+            listOf(memoryRelativeTime(memory), memory.category)
+                .plus(memory.tags.map { "#$it" })
+                .filter { it.isNotBlank() }
+                .forEachIndexed { index, label ->
+                    if (index > 0) Spacer(Modifier.width(spacing.sm))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+        }
+        HorizontalDivider(color = palette.border)
         TextButton(
             onClick = onForget,
             modifier = Modifier
@@ -1621,7 +1633,11 @@ private fun MemoryCard(
             )
         }
     }
+    }
 }
+
+/** Dua-Duet memory card: a 40dp kind tile. */
+private val MemoryKindTileSize = 40.dp
 
 /**
  * The three Memory shortcut cards (approved Space Memory board): My Profile and
