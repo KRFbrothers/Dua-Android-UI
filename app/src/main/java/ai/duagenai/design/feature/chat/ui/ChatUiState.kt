@@ -74,10 +74,15 @@ data class ChatUiState(
     val savingMemoryFacts: Set<String> = emptySet(),
     /**
      * What Dua AI saved to Space in its last reply (`space_artifact_saved` /
-     * `space_memory_saved`), each shown as a "Saved to Artifacts/Memory" chip
+     * `space_memory_saved`), each shown as a canvas card
      * until the next send. Dua AI threads only.
      */
     val spaceSaves: List<SpaceSavedEvent> = emptyList(),
+    /**
+     * Dua AI's quick replies under its last answer (engine `reply_suggestions`), shown as
+     * chips until the next send; a tap sends that text. Dua AI threads only.
+     */
+    val replySuggestions: List<String> = emptyList(),
     /** MCP server names the engine has configured; null until the MCP sheet first asks. */
     val connectors: List<String>? = null,
     /** The chat info drawer's reply language (one of [ChatReplyLanguages.all]); null = follow the user's language. */
