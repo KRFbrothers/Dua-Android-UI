@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentItem
@@ -81,6 +82,7 @@ fun ChatRoute(
     onOpenSkillLibrary: (() -> Unit)? = null,
     highlightText: String? = null,
     onOpenTasks: (() -> Unit)? = null,
+    onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
 ) {
     val strings = ChatStrings(
         timeout = stringResource(R.string.chat_request_timeout),
@@ -270,6 +272,7 @@ fun ChatRoute(
         onStartPlan = viewModel::startTask,
         onCancelPlan = viewModel::cancelPlan,
         onOpenTasks = onOpenTasks,
+        onOpenSpaceSave = onOpenSpaceSave,
         onRateFeedback = viewModel::submitFeedback,
         onRegenerateMessage = { msg -> viewModel.regenerateReply(msg, skills) },
         onSendVoiceNote = { localPath, fileName, bytes, transcribeFailedMsg ->

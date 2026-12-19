@@ -10,7 +10,9 @@ import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.feature.agentprofile.ui.isAgentChatId
 import ai.duagenai.design.feature.agentprofile.ui.isGroupChatId
 import ai.duagenai.design.feature.agents.ui.AgentsTab
+import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ui.ChatRoute
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
@@ -38,6 +40,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     settingsViewModel: SettingsViewModel,
+    artifactsViewModel: ArtifactsViewModel,
     conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
 ) {
@@ -99,6 +102,14 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
             onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
             highlightText = key.highlightText,
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
+            onOpenSpaceSave = { saved ->
+                if (saved.target == SpaceSavedEvent.Target.Artifact) {
+                    artifactsViewModel.requestOpenArtifact(saved.id)
+                    navigator.openArtifacts()
+                } else {
+                    navigator.navigate(DuaNavKey.Memory, singleTop = true)
+                }
+            },
         )
     }
 }

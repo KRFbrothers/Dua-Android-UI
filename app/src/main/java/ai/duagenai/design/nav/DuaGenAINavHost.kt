@@ -448,6 +448,7 @@ fun DuaGenAINavHost(
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
                                 settingsViewModel = settingsViewModel,
+                                artifactsViewModel = artifactsViewModel,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
                             )
