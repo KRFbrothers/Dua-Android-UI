@@ -1,9 +1,5 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.ViewCompat
-import androidx.core.graphics.Insets
-import android.view.ViewGroup
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.AgentCatalogItem
@@ -11,11 +7,8 @@ import ai.duagenai.design.core.model.AgentCatalogPage
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.AgentsDataSource
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.network.ApiError
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.performTextReplacement
-import kotlinx.coroutines.awaitCancellation
 import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.data.InMemoryAgentsDataSource
 import ai.duagenai.design.core.model.TeamCreateRequest
@@ -23,10 +16,7 @@ import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.TeamTemplateAgent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,9 +31,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.feature.agents.ui.AgentsScreen
 
-/** The agent catalog screen against an in-memory catalog: list, filter, preview and Chat. */
+/**
+ * Agent Teams templates against an in-memory source. The ready-made agent catalog screen was
+ * removed (owner, 19 Dec 2026, Dua-Duet audit), so its tests went with it.
+ */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentCatalogUiTest {
@@ -126,87 +118,18 @@ class AgentCatalogUiTest {
     }
 
     @Test
-    fun `lists catalog agents and Chat installs then opens the thread`() {
+    fun `Teams pane creates a team and opens it`() {
         val source = FakeCatalogSource()
         val opened = mutableListOf<Pair<String, String>>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                AgentCatalogScreen(
+                AgentTeamsPane(
                     repository = AgentsRepository(source),
-                    onBack = {},
+                    query = "",
                     onOpenChat = { id, title -> opened += id to title },
                 )
             }
         }
-        compose.onNodeWithText("Agent catalog").assertExists()
-        waitForTag("agent_catalog_card_budget-coach")
-        compose.onNodeWithText("Code Reviewer").assertExists()
-
-        compose.onNodeWithContentDescription("Chat with Budget Coach").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { opened.isNotEmpty() }
-        assertEquals(listOf("budget-coach"), source.installs)
-        assertEquals("budget-coach" to "Budget Coach", opened.single())
-    }
-
-    @Test
-    fun `an installed agent opens without installing again`() {
-        val source = FakeCatalogSource(installedSlugs = setOf("code-reviewer"))
-        val opened = mutableListOf<String>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = true) {
-                AgentCatalogScreen(
-                    repository = AgentsRepository(source),
-                    onBack = {},
-                    onOpenChat = { id, _ -> opened += id },
-                )
-            }
-        }
-        waitForTag("agent_catalog_card_code-reviewer")
-        compose.onNodeWithContentDescription("Chat with Code Reviewer").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("code-reviewer"), opened)
-        assertTrue(source.installs.isEmpty())
-    }
-
-    @Test
-    fun `category chip filters and the details sheet shows the prompt`() {
-        val source = FakeCatalogSource()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentCatalogScreen(repository = AgentsRepository(source), onBack = {}, onOpenChat = { _, _ -> })
-            }
-        }
-        waitForTag("agent_catalog_card_budget-coach")
-        compose.onNodeWithTag("agent_category_engineering").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("agent_catalog_card_budget-coach")).fetchSemanticsNodes().isEmpty()
-        }
-        assertEquals("engineering", source.categories.last())
-        compose.onNodeWithTag("agent_catalog_card_code-reviewer").assertExists()
-
-        compose.onNodeWithContentDescription("Details for Code Reviewer").performClick()
-        waitForTag("agent_catalog_details_prompt")
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("You are code-reviewer. Be precise.")).fetchSemanticsNodes().isNotEmpty()
-        }
-        // The card and the sheet both offer Chat.
-        compose.onAllNodesWithContentDescription("Chat with Code Reviewer").onFirst().assertExists()
-    }
-
-    @Test
-    fun `Teams view creates a team and opens it`() {
-        val source = FakeCatalogSource()
-        val opened = mutableListOf<Pair<String, String>>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentCatalogScreen(
-                    repository = AgentsRepository(source),
-                    onBack = {},
-                    onOpenChat = { id, title -> opened += id to title },
-                )
-            }
-        }
-        compose.onNodeWithTag("agent_catalog_view_teams").performClick()
         waitForTag("team_template_card_launch-crew")
         // The approved Penpot card shows the agents as an avatar stack; their
         // names are in the stack's TalkBack description, not as visible text.
@@ -239,52 +162,6 @@ class AgentCatalogUiTest {
     }
 
     @Test
-    fun `with the Teams flag off the Teams chip hides and the Agents list stays`() {
-        DuaFeatures.resetForTests()
-        DuaFeatures.setAgentTeamsTabForTests(false)
-        val source = FakeCatalogSource()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentCatalogScreen(repository = AgentsRepository(source), onBack = {}, onOpenChat = { _, _ -> })
-            }
-        }
-        waitForTag("agent_catalog_card_budget-coach")
-        compose.onNodeWithTag("agent_catalog_view_agents").assertExists()
-        assertTrue(compose.onAllNodes(hasTestTag("agent_catalog_view_teams")).fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithTag("agent_catalog_card_code-reviewer").assertExists()
-    }
-
-    @Test
-    fun `the catalog header sits below the status bar`() {
-        val source = FakeCatalogSource()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentCatalogScreen(repository = AgentsRepository(source), onBack = {}, onOpenChat = { _, _ -> })
-            }
-        }
-        val statusBarPx = 96
-        val content = compose.activity.findViewById<ViewGroup>(android.R.id.content)
-        val insets = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBarPx, 0, 0))
-            .build()
-        compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(content.getChildAt(0), insets) }
-        compose.waitForIdle()
-        val backTop = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot.top
-        assertTrue("the back button (top $backTop px) must sit below the $statusBarPx px status bar", backTop >= statusBarPx)
-    }
-
-    /** A catalog that never answers ([hang]) or always fails. */
-    private class BrokenCatalogSource(
-        private val hang: Boolean,
-        private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource(),
-    ) : AgentsDataSource by inner {
-        override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): AgentCatalogPage {
-            if (hang) awaitCancellation()
-            throw ApiError(status = 500, retryable = true, userMessage = "Catalog down")
-        }
-    }
-
-    @Test
     fun `a team template card shows its category in small capitals above the name`() {
         val source = FakeCatalogSource()
         compose.setContent {
@@ -301,113 +178,4 @@ class AgentCatalogUiTest {
         assertTrue(compose.onAllNodes(hasTestTag("team_template_category_broken-team"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 
-    @Test
-    fun `ready-made agents list the catalog agents not installed, under the user's own agents`() {
-        DuaFeatures.setAgentKindBadgeForTests(true)
-        val source = FakeCatalogSource(installedSlugs = setOf("budget-coach"))
-        var seeAll = 0
-        val opened = mutableListOf<Pair<String, String>>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentsScreen(
-                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
-                    onBrowseCatalog = { seeAll++ },
-                    catalogRepository = AgentsRepository(source),
-                    onOpenChat = { id, title -> opened += id to title },
-                )
-            }
-        }
-        waitForTag("agents_ready_made_code-reviewer")
-        compose.onNodeWithText("Ready-made agents").assertExists()
-        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made_budget-coach")).fetchSemanticsNodes().isEmpty())
-        // The section replaces the old box, and a catalog agent has no Personal badge.
-        assertTrue(compose.onAllNodes(hasTestTag("agents_browse_catalog")).fetchSemanticsNodes().isEmpty())
-        // Only "My Writer" carries a badge here (showAllForTests turns the badge flag on).
-        assertEquals(1, compose.onAllNodes(hasTestTag("agent_kind_personal")).fetchSemanticsNodes().size)
-        assertTrue(
-            compose.onNodeWithText("My Writer").getBoundsInRoot().top <
-                compose.onNodeWithTag("agents_ready_made").getBoundsInRoot().top,
-        )
-
-        compose.onNodeWithTag("agents_ready_made_see_all").performClick()
-        assertEquals(1, seeAll)
-
-        compose.onNodeWithContentDescription("Chat with Code Reviewer").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { opened.isNotEmpty() }
-        assertEquals(listOf("code-reviewer" to "Code Reviewer"), opened)
-        assertEquals(listOf("code-reviewer"), source.installs)
-        // Installed now, so it leaves the section.
-        waitForTag("agents_ready_made_empty")
-        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made_code-reviewer")).fetchSemanticsNodes().isEmpty())
-    }
-
-    @Test
-    fun `the inline search query filters the ready-made agents`() {
-        val source = FakeCatalogSource()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentsScreen(
-                    agents = emptyList(),
-                    onBrowseCatalog = {},
-                    catalogRepository = AgentsRepository(source),
-                )
-            }
-        }
-        waitForTag("agents_ready_made_budget-coach")
-        waitForTag("agents_ready_made_code-reviewer")
-        compose.onNodeWithTag("agents_inline_search").performTextReplacement("code")
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("agents_ready_made_budget-coach")).fetchSemanticsNodes().isEmpty()
-        }
-        compose.onNodeWithTag("agents_ready_made_code-reviewer").assertExists()
-    }
-
-    @Test
-    fun `the ready-made section shows a loading row while the catalog loads`() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentsScreen(
-                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
-                    onBrowseCatalog = {},
-                    catalogRepository = AgentsRepository(BrokenCatalogSource(hang = true)),
-                )
-            }
-        }
-        waitForTag("agent_catalog_loading")
-        compose.onNodeWithTag("agents_ready_made").assertExists()
-        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made_empty")).fetchSemanticsNodes().isEmpty())
-    }
-
-    @Test
-    fun `the ready-made section shows the error row with Retry when the catalog fails`() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentsScreen(
-                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
-                    onBrowseCatalog = {},
-                    catalogRepository = AgentsRepository(BrokenCatalogSource(hang = false)),
-                )
-            }
-        }
-        waitForTag("agent_catalog_error")
-        compose.onNodeWithText("Catalog down").assertExists()
-        compose.onNodeWithText("My Writer").assertExists()
-    }
-
-    @Test
-    fun `with the inline catalog flag off the Browse ready-made agents box comes back`() {
-        DuaFeatures.setAgentsCatalogInlineForTests(false)
-        val source = FakeCatalogSource()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentsScreen(
-                    agents = listOf(AgentItem(id = "mine", name = "My Writer")),
-                    onBrowseCatalog = {},
-                    catalogRepository = AgentsRepository(source),
-                )
-            }
-        }
-        compose.onNodeWithTag("agents_browse_catalog").assertExists()
-        assertTrue(compose.onAllNodes(hasTestTag("agents_ready_made")).fetchSemanticsNodes().isEmpty())
-    }
 }
