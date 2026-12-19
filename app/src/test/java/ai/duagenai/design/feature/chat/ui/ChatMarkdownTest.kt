@@ -97,6 +97,27 @@ class ChatMarkdownTest {
     }
 
     @Test
+    fun `a channel link opens the channel by id`() {
+        val id = "11111111-2222-4333-8444-555555555555"
+        val opened = mutableListOf<String>()
+        val web = mutableListOf<String>()
+        val styled = formatChatMarkdown(
+            "Done. [Open in Email checker](dua://channel/$id)",
+            onOpenChannel = { opened += it },
+        ) { web += it }
+        assertEquals("Done. Open in Email checker", styled.text)
+        val annotation = styled.getLinkAnnotations(0, styled.length).single()
+        (annotation.item as LinkAnnotation.Clickable).linkInteractionListener!!.onClick(annotation.item)
+        assertEquals(listOf(id), opened)
+        assertTrue(web.isEmpty())
+        // No channel opener: the label alone. A malformed id stays literal.
+        val plain = formatChatMarkdown("[Open in Email checker](dua://channel/$id)") {}
+        assertEquals("Open in Email checker", plain.text)
+        assertTrue(plain.getLinkAnnotations(0, plain.length).isEmpty())
+        assertEquals("[x](dua://channel/abc)", formatChatMarkdown("[x](dua://channel/abc)", onOpenChannel = {}) {}.text)
+    }
+
+    @Test
     fun `blocks are drawn and a link reaches the opener`() {
         val opened = mutableListOf<String>()
         compose.setContent {
