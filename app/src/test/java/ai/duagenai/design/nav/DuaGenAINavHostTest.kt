@@ -1576,6 +1576,9 @@ class DuaGenAINavHostTest {
         assertEquals("agents screen ships no demo roster", 0, demoCount())
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
+        // Agents opened from the Dua home top bar, so Back lands on Dua home:
+        // the hero card lives on the Agents chats list.
+        switchTo(HomeMode.Agent)
 
         // Signed-out send in a thread: the sign-in sentence, not a canned reply.
         compose.onNodeWithTag("home_hero_card").performClick()
