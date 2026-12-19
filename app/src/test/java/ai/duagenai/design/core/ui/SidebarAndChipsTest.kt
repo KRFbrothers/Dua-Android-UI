@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -67,6 +68,7 @@ class SidebarAndChipsTest {
         onSelect: (DrawerDestination) -> Unit = {},
         channels: List<ChatChannel> = emptyList(),
         onOpenChannel: (ChatChannel) -> Unit = {},
+        onNewChannel: () -> Unit = {},
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -77,6 +79,7 @@ class SidebarAndChipsTest {
                     userName = "Asha",
                     channels = channels,
                     onOpenChannel = onOpenChannel,
+                    onNewChannel = onNewChannel,
                 )
             }
         }
@@ -153,10 +156,22 @@ class SidebarAndChipsTest {
     }
 
     @Test
+    fun `the New channel row ends the channel tree`() {
+        var asked = 0
+        drawer(channels = channels, onNewChannel = { asked++ })
+        // The row sits below the small test window; its own click action is what a tap runs.
+        compose.onNodeWithTag("drawer_new_channel_button").assertTextEquals("New channel")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, asked)
+    }
+
+    @Test
     fun `without channels there is no channel section`() {
         drawer()
         compose.onNodeWithTag("drawer_channel_everything").assertDoesNotExist()
         compose.onNodeWithText("Your main channel").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_new_channel_button").assertDoesNotExist()
     }
 
     @Test

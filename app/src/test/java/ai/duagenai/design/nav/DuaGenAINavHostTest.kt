@@ -3496,6 +3496,28 @@ class DuaGenAINavHostTest {
         assertEquals("Email checker", key.title)
     }
 
+    /** New channel in the Sidebar creates the channel and opens its chat. */
+    @Test
+    fun theNewChannelDialogCreatesAndOpensTheChannel() {
+        val repository = ai.duagenai.design.core.data.ChatChannelsRepository(
+            ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                listOf(ai.duagenai.design.core.data.ChatChannel(id = "e", title = "Everything", everything = true)),
+            ),
+        )
+        launch(chatChannelsRepositoryOverride = repository)
+        openDrawer()
+        compose.onNodeWithTag("drawer_new_channel_button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("new_channel_name_input").performTextInput("Design")
+        compose.onNodeWithTag("new_channel_create_button").performClick()
+        compose.waitForIdle()
+        val made = repository.channels.value.single { it.title == "Design" }
+        val key = currentKey() as DuaNavKey.Chat
+        assertEquals("dua-${made.id}", key.chatId)
+        assertEquals("Design", key.title)
+        compose.onNodeWithTag("new_channel_dialog").assertDoesNotExist()
+    }
+
     /** Tasks / Make rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
     fun drawerMeTasksAndMakeRowsOpenTheirScreens() {

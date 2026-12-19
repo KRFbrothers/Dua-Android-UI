@@ -5,6 +5,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
+import ai.duagenai.design.core.ui.NewChannelDialog
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.model.ArtifactItem
@@ -69,8 +70,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -273,6 +277,10 @@ fun DuaGenAINavHost(
         )
     }
     val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
+    // New channel (Dua-Duet `NewChannelDialog`): open, saving, and whether the last Create failed.
+    var newChannelOpen by rememberSaveable { mutableStateOf(false) }
+    var newChannelSaving by remember { mutableStateOf(false) }
+    var newChannelFailed by remember { mutableStateOf(false) }
     LaunchedEffect(chatChannelsRepository, drawerState.isOpen) {
         if (drawerState.isOpen || chatChannels.isEmpty()) chatChannelsRepository.load()
     }
@@ -338,6 +346,10 @@ fun DuaGenAINavHost(
                             navigator.resetToHome()
                             navigator.openChat(chatId = "dua-${channel.id}", title = channel.title)
                         },
+                        onNewChannel = {
+                            newChannelFailed = false
+                            newChannelOpen = true
+                        },
                         onSelect = { destination ->
                             scope.launch { drawerState.close() }
                             when (destination) {
@@ -358,6 +370,29 @@ fun DuaGenAINavHost(
                             navigator.navigate(DuaNavKey.Settings)
                         },
                     )
+                    if (newChannelOpen) {
+                        NewChannelDialog(
+                            onDismiss = { if (!newChannelSaving) newChannelOpen = false },
+                            saving = newChannelSaving,
+                            failed = newChannelFailed,
+                            onCreate = { draft ->
+                                scope.launch {
+                                    newChannelSaving = true
+                                    newChannelFailed = false
+                                    val made = chatChannelsRepository.create(draft)
+                                    newChannelSaving = false
+                                    if (made == null) {
+                                        newChannelFailed = true
+                                    } else {
+                                        newChannelOpen = false
+                                        drawerState.close()
+                                        navigator.resetToHome()
+                                        navigator.openChat(chatId = "dua-${made.id}", title = made.title)
+                                    }
+                                }
+                            },
+                        )
+                    }
                 },
             ) {
                 val failedChatIds by transcriptStore.failedChats.collectAsState()
