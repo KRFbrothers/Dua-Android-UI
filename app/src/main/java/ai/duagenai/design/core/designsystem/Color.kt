@@ -84,7 +84,9 @@ val DuagenAIErrorInk       = Color(0xFF8C1A21)
 //  Dark palette — raw tokens (54/54 WCAG AA verified)
 // ---------------------------------------------------------------------------
 
-val DuagenAIGreenDark      = Color(0xFFFFA359)
+// Dark primary — Brand Clay (#D97757) with Brand Ink (#141413), 5.9:1, as in
+// Dua-Duet `Theme.kt`. Accent text stays Ember (#FFA359, 9.34:1 on #141413).
+val DuagenAIGreenDark      = Color(0xFFD97757)
 val DuagenAIGreenDarkOn    = Color(0xFF141413)
 val DuagenAIGreenDarkSoft  = Color(0xFF362219)
 val DuagenAIGreenDarkInk   = Color(0xFFFFA359)
@@ -104,6 +106,8 @@ val DuagenAILayerBaseDark  = Color(0xFF141413)
 val DuagenAIGlassDark      = Color(0xEB1E1E1C)
 val DuagenAISurfaceDarkHigh = Color(0xFF262624)
 val DuagenAISurfaceDarkHighest = Color(0xFF3A3A37)
+// Dark border-strong (Dua-Duet DarkBorderStrong): 3.34:1 on #141413, 3.03:1 on #1E1E1C.
+val DuagenAILineStrongDark = Color(0xFF696964)
 
 val DuagenAIInkDark        = Color(0xFFFAF9F5)
 // Dark on-surface-variant (8.24:1 on #141413, 7.47:1 on #1E1E1C).

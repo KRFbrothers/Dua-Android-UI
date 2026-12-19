@@ -1110,9 +1110,9 @@ class DuaGenAINavHostTest {
         )
         val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
         val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
-        // Light primary is Brand Clay; dark primary switches to Ember.
+        // Light and dark primary are both Brand Clay (Dua-Duet `Theme.kt`).
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFD97757), light.primary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFFFA359), dark.primary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFD97757), dark.primary)
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF141413), light.onPrimary)
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF141413), dark.onPrimary)
         org.junit.Assert.assertEquals(lp.bgLayerBase, light.surfaceContainerHigh)
