@@ -384,6 +384,15 @@ class SpaceSaveSink(val onSaved: (SpaceSavedEvent) -> Unit) : AbstractCoroutineC
 }
 
 /**
+ * The chat turn's listener for Dua AI's quick replies (engine `type: "reply_suggestions"`,
+ * Dua-Backend `reply_suggest.py`), carried in the coroutine context of the `streamMessage` call
+ * like [SpaceSaveSink]. Only a Dua AI engine turn asks for them (`replySuggestions: true`).
+ */
+class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) : AbstractCoroutineContextElement(ReplySuggestionSink) {
+    companion object Key : CoroutineContext.Key<ReplySuggestionSink>
+}
+
+/**
  * Pending owner confirmation emitted by the agent engine (`type: "approval"`).
  * Kept immutable so Compose renders each card cleanly and transitions it in-place
  * once `POST /api/agent/action` returns.
@@ -783,6 +792,7 @@ class RemoteChatDataSource(
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val spaceSink = coroutineContext[SpaceSaveSink]
+        val replySink = coroutineContext[ReplySuggestionSink]
 
         // The server's own `event: error` (always the LAST event of a failed
         // reply) is kept by the parser and thrown after the stream ends, so the
@@ -799,6 +809,7 @@ class RemoteChatDataSource(
                 SpaceSaveEvents.emit(saved)
                 spaceSink?.onSaved?.invoke(saved)
             },
+            onReplySuggestions = { replies -> replySink?.onReplies?.invoke(replies) },
         )
 
         try {
@@ -925,6 +936,8 @@ class RemoteChatDataSource(
             // Dua-Backend engine `contextActions` (Memory / Recall chips); an older engine ignores it.
             val actions = contextActions.filter { it in CONTEXT_ACTIONS }.distinct()
             if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
+            // Dua-Backend engine `replySuggestions` (Duet quick replies, `reply_suggest.py`); an older engine ignores it.
+            if (stream) payload.put("replySuggestions", true)
         }
         val cleanMemory = memory?.trim()?.take(2800)?.takeIf { it.isNotEmpty() }
         if (cleanMemory != null) payload.put("memory", cleanMemory)
@@ -1149,6 +1162,7 @@ internal class ChatStreamParser(
     private val onMemoryFact: (String) -> Unit = {},
     private val onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
     private val onSpaceSaved: (SpaceSavedEvent) -> Unit = {},
+    private val onReplySuggestions: (List<String>) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -1236,6 +1250,7 @@ internal class ChatStreamParser(
             }
             "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
             "space_artifact_saved", "space_memory_saved" -> parseSpaceSaved(type, obj)?.let(onSpaceSaved)
+            "reply_suggestions" -> parseReplySuggestions(obj).takeIf { it.isNotEmpty() }?.let(onReplySuggestions)
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
                 sawDone = true
@@ -1272,6 +1287,21 @@ internal class ChatStreamParser(
         ?.takeIf { it.isNotEmpty() && it != "null" }
 
     /** A Space save event with a usable id, else null (nothing to confirm). */
+    /** At most three distinct, trimmed, single-line quick replies of at most 40 characters. */
+    private fun parseReplySuggestions(obj: JSONObject): List<String> {
+        val raw = obj.optJSONArray("replies") ?: return emptyList()
+        val replies = mutableListOf<String>()
+        for (i in 0 until raw.length()) {
+            val value = raw.opt(i) as? String ?: continue
+            val text = value.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+            if (text.isEmpty() || text.length > REPLY_SUGGESTION_LENGTH_MAX) continue
+            if (replies.any { it.equals(text, ignoreCase = true) }) continue
+            replies += text
+            if (replies.size == REPLY_SUGGESTIONS_MAX) break
+        }
+        return replies
+    }
+
     private fun parseSpaceSaved(type: String, obj: JSONObject): SpaceSavedEvent? {
         val id = obj.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
         fun text(key: String) = if (obj.isNull(key)) "" else obj.optString(key).trim()
@@ -1352,6 +1382,10 @@ internal class ChatStreamParser(
     private companion object {
         /** A plain JSON reply larger than this is not a chat reply. */
         const val PLAIN_BODY_MAX_CHARS = 1_000_000
+        /** Most quick replies kept, and the longest one; the engine caps them at 3 and 40 too. */
+        const val REPLY_SUGGESTIONS_MAX = 3
+        const val REPLY_SUGGESTION_LENGTH_MAX = 40
+
         /** Longest suggestion reason kept; the engine caps it at 160 too. */
         const val SUGGESTION_REASON_MAX = 160
         /** Longest proposed memory fact kept; the engine's `remember` caps it at 200 too. */

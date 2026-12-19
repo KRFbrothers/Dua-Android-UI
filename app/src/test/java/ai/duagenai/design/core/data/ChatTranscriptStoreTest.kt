@@ -31,6 +31,7 @@ import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -503,6 +504,75 @@ class ChatTranscriptStoreTest {
         assertEquals("[\"remember\",\"recall\"]", JSONObject(bodies[0]!!).getJSONArray("contextActions").toString())
         assertFalse(JSONObject(bodies[1]!!).has("contextActions"))
         assertFalse(JSONObject(bodies[2]!!).has("contextActions"))
+    }
+
+    @Test
+    fun `reply suggestions reach their sink cleaned and add no text`() {
+        val got = mutableListOf<List<String>>()
+        val parser = ChatStreamParser(onReplySuggestions = { got += it })
+        listOf(
+            """data: {"type":"text","delta":"Goa ya Manali?"}""",
+            "",
+            "event: reply_suggestions",
+            """data: {"type":"reply_suggestions","replies":["  Goa\n chalo ","goa chalo",7,"","${"x".repeat(41)}","Manali","Dono","Fourth"]}""",
+            "",
+            """data: {"type":"reply_suggestions","replies":[]}""",
+            "",
+            """data: {"type":"done"}""",
+            "",
+        ).forEach(parser::accept)
+        assertEquals("Goa ya Manali?", parser.finish())
+        assertEquals(listOf(listOf("Goa chalo", "Manali", "Dono")), got)
+    }
+
+    /** Duet quick replies: only a Dua AI engine turn asks for them. */
+    @Test
+    fun `replySuggestions goes only on the engine body and reaches the sink`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n" +
+                "event: reply_suggestions\ndata: {\"type\":\"reply_suggestions\",\"replies\":[\"Haan\"]}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        val seen = mutableListOf<List<String>>()
+        runBlocking {
+            withContext(ReplySuggestionSink { seen += it }) {
+                source.streamMessage(AGENT_CHAT_ID, "hi", emptySet(), emptyList(), conversationId = null)
+            }
+            source.streamMessage("chat_1", "hi", emptySet(), emptyList(), conversationId = null)
+        }
+        assertTrue(JSONObject(bodies[0]!!).getBoolean("replySuggestions"))
+        assertFalse(JSONObject(bodies[1]!!).has("replySuggestions"))
+        assertEquals(listOf(listOf("Haan")), seen)
+    }
+
+    @Test
+    fun `a tap on a quick reply sends that text`() {
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = AGENT_CHAT_ID,
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.USER, "Trip plan karo", "10:00"),
+                            SavedMessage(SavedMessage.AGENT, "Goa ya Manali?", "10:00"),
+                        ),
+                        isOfficialAgent = true,
+                        replySuggestions = listOf("Goa chalo", "Manali"),
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onQuickReply = { sent += it },
+                )
+            }
+        }
+        compose.onNodeWithTag("chat_quick_replies").assertExists()
+        compose.onNodeWithText("Manali").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Manali"), sent)
     }
 
     @Test

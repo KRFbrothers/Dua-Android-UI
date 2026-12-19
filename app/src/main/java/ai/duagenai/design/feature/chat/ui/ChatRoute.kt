@@ -273,6 +273,7 @@ fun ChatRoute(
         onCancelPlan = viewModel::cancelPlan,
         onOpenTasks = onOpenTasks,
         onOpenSpaceSave = onOpenSpaceSave,
+        onQuickReply = { reply -> viewModel.send(reply, skills) },
         onRateFeedback = viewModel::submitFeedback,
         onRegenerateMessage = { msg -> viewModel.regenerateReply(msg, skills) },
         onSendVoiceNote = { localPath, fileName, bytes, transcribeFailedMsg ->

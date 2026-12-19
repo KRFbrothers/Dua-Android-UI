@@ -678,6 +678,8 @@ fun ChatScreen(
     onOpenTasks: (() -> Unit)? = null,
     /** Opens a canvas card under Dua AI's reply: the artifact in Space, or Memory. Null draws the cards without a tap. */
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
+    /** Sends one of Dua AI's quick replies (Duet touch guide 8-9) as the user's next message. */
+    onQuickReply: (String) -> Unit = {},
     onRateFeedback: (SavedMessage, String) -> Unit = { _, _ -> },
     onRegenerateMessage: (SavedMessage) -> Unit = {},
     onSendVoiceNote: (localPath: String, fileName: String, bytes: ByteArray, transcribeFailedMsg: String) -> Unit = { _, _, _, _ -> },
@@ -988,6 +990,7 @@ fun ChatScreen(
         pendingApprovals.size +
         uiState.pendingMemoryFacts.size +
         (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
+        (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
         (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
         (if (showError) 1 else 0) +
         (if (agentTyping) 1 else 0)
@@ -1405,6 +1408,11 @@ fun ChatScreen(
                 if (uiState.spaceSaves.isNotEmpty()) {
                     item(key = "space_saves") {
                         SpaceSavedCards(saves = uiState.spaceSaves, onOpen = onOpenSpaceSave)
+                    }
+                }
+                if (uiState.replySuggestions.isNotEmpty() && !agentTyping) {
+                    item(key = "quick_replies") {
+                        QuickReplyChips(replies = uiState.replySuggestions, onReply = onQuickReply)
                     }
                 }
                 val suggestion = uiState.agentSuggestion
@@ -3088,6 +3096,27 @@ private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) ->
                     modifier = Modifier.size(18.dp),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Dua AI's quick replies under its answer (Duet touch guide 8-9, engine
+ * `reply_suggestions`): one capsule chip per reply, each at least 48dp tall.
+ * A tap sends that text as the user's next message.
+ */
+@Composable
+private fun QuickReplyChips(replies: List<String>, onReply: (String) -> Unit, modifier: Modifier = Modifier) {
+    val spacing = LocalDuaGenAISpacing.current
+    FlowRow(
+        modifier = modifier
+            .widthIn(max = 320.dp)
+            .testTag("chat_quick_replies"),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        replies.forEach { reply ->
+            DuaChip(label = reply, onClick = { onReply(reply) }, role = Role.Button)
         }
     }
 }
