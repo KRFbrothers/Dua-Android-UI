@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
@@ -440,6 +441,26 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithTag("agents_inline_search").performTextReplacement("crew")
         compose.waitForIdle()
         compose.onNodeWithText("pane:crew").assertExists()
+    }
+
+    @Test
+    fun `an agent card has a Manage circle and a Chat pill, each with its own action`() {
+        val managed = mutableListOf<Pair<String, String>>()
+        val chatted = mutableListOf<Pair<String, String>>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = listOf(writer),
+                    onManageAgent = { id, name -> managed += id to name },
+                    onOpenChat = { id, name -> chatted += id to name },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Manage ${writer.name}").performClick()
+        compose.onNodeWithContentDescription("Chat with ${writer.name}").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(writer.id to writer.name), managed)
+        assertEquals(listOf(writer.id to writer.name), chatted)
     }
 
     @Test
