@@ -140,10 +140,11 @@ class HomePulseTest {
     @Test
     fun aCardOpensToShowWhatDuaWrote() {
         home(listOf(task("f", DuaTaskState.Failed, 1, "Draft reply").copy(error = "Mail server timed out", steps = listOf("Read inbox"))))
-        compose.onNodeWithTag("home_pulse_details_f").assertDoesNotExist()
+        // The clickable card merges its children, so the details' own tag is in the unmerged tree.
+        compose.onNodeWithTag("home_pulse_details_f", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("home_pulse_task_card_0").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithTag("home_pulse_details_f").assertExists()
+        compose.onNodeWithTag("home_pulse_details_f", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Mail server timed out").assertExists()
         compose.onNodeWithText("• Read inbox").assertExists()
     }
