@@ -3,6 +3,9 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -93,6 +96,29 @@ interface DuaTasksClient {
     suspend fun start(taskId: String): DuaTask
     suspend fun cancel(taskId: String): DuaTask
 }
+
+/**
+ * Whether the owner has a task to act on, for the red dot on the Tasks dock tab
+ * (Duet touch guide 15, owner decision 19 Dec 2026): one waiting to be started
+ * ([DuaTaskState.Queued]) or one that failed or timed out and wants a Retry.
+ * The nav host fills it on sign-in and the Tasks screen after every load and action.
+ */
+object TaskAttention {
+    private val _needsOwner = MutableStateFlow(false)
+    val needsOwner: StateFlow<Boolean> = _needsOwner.asStateFlow()
+
+    fun update(tasks: List<DuaTask>) {
+        _needsOwner.value = tasks.any(::taskNeedsOwner)
+    }
+
+    fun clear() {
+        _needsOwner.value = false
+    }
+}
+
+/** A task the owner has to start, or retry after a failure or a timeout. */
+fun taskNeedsOwner(task: DuaTask): Boolean =
+    task.state == DuaTaskState.Queued || task.state == DuaTaskState.Failed || task.state == DuaTaskState.TimedOut
 
 /**
  * Creates a waiting task and does not start it.

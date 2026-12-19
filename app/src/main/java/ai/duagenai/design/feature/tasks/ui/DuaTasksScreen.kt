@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
 import kotlinx.coroutines.CancellationException
+import ai.duagenai.design.core.data.TaskAttention
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
@@ -384,6 +385,11 @@ fun DuaTasksRoute(
                 TasksLoad.Failed(e.message?.takeIf { it.isNotBlank() } ?: fallbackError)
             }
         }
+    }
+    // Every load and action keeps the Tasks dock dot in step (signed in only).
+    if (load != null) {
+        val loaded = (remote as? TasksLoad.Loaded)?.tasks
+        LaunchedEffect(loaded) { loaded?.let(TaskAttention::update) }
     }
     val shown = when (val current = remote) {
         is TasksLoad.Loaded -> TasksLoad.Loaded(localTasks + current.tasks)

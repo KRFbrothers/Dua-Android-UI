@@ -12,6 +12,7 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import androidx.compose.runtime.getValue
+import ai.duagenai.design.core.data.TaskAttention
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -30,6 +31,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+        val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
         HomeRoute(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
@@ -45,6 +47,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             userPhotoPath = settingsState.profilePhotoPath,
             userName = settingsState.profileName,
             hasUnreadSpace = artifactsTabState.hasUnreadSpace,
+            hasTasksAttention = tasksAttention,
             onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
             onSignIn = openSignIn,

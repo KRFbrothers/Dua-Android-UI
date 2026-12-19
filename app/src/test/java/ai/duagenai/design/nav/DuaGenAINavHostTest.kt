@@ -1724,6 +1724,31 @@ class DuaGenAINavHostTest {
         )
     }
 
+    /** Duet touch guide 15: a task waiting for the owner puts the dot on Tasks and says "Tasks, Needs you". */
+    @Test
+    fun tasksTabShowsADotWhenATaskNeedsTheOwner() {
+        val attention = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ai.duagenai.design.feature.home.ui.HomeBottomNav(
+                    selected = HomeTab.Dua,
+                    onSelect = {},
+                    hasTasksAttention = attention.value,
+                )
+            }
+        }
+        val dotTag = homeDockTag(HomeTab.Tasks) + "_dot"
+        compose.onNodeWithTag(dotTag, useUnmergedTree = true).assertDoesNotExist()
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Tasks")).fetchSemanticsNodes().size)
+
+        compose.runOnIdle { attention.value = true }
+        compose.waitForIdle()
+        compose.onNodeWithTag(dotTag, useUnmergedTree = true).assertExists()
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Tasks, Needs you")).fetchSemanticsNodes().size)
+        // The Space dot stays off: each dot has its own source.
+        compose.onNodeWithTag(homeDockTag(HomeTab.Space) + "_dot", useUnmergedTree = true).assertDoesNotExist()
+    }
+
     /**
      * Both section headers ("Pinned · 1", "Chats · 0") must be a 48dp-tall,
      * full-width tap target.
