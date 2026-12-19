@@ -92,4 +92,42 @@ class ChatChannelsRepositoryTest {
         assertEquals(null, refusing.create(NewChatChannel(title = "One more")))
         assertEquals(null, ChatChannelsRepository(dataSource = null).create(NewChatChannel(title = "x")))
     }
+
+    @Test
+    fun rulesParseSkipsBrokenRowsAndKeepsOrder() {
+        val rules = parseChannelRules(
+            """{"rules":[{"id":"r1","rule":"Only important mails"},{"id":"","rule":"x"},{"id":"r2","rule":"  "},""" +
+                """{"id":"r3","rule":" Every morning at 8 "}]}""",
+        )
+        assertEquals(listOf(ChannelRule("r1", "Only important mails"), ChannelRule("r3", "Every morning at 8")), rules)
+    }
+
+    @Test
+    fun rulesAreReadAndOneIsDeleted() = runBlocking {
+        val repository = ChatChannelsRepository(
+            InMemoryChatChannelsDataSource(
+                rules = mapOf("c1" to listOf(ChannelRule("r1", "One"), ChannelRule("r2", "Two"))),
+            ),
+        )
+        assertEquals(2, repository.rules("c1")?.size)
+        assertTrue(repository.deleteRule("c1", "r1"))
+        assertEquals(listOf(ChannelRule("r2", "Two")), repository.rules("c1"))
+    }
+
+    @Test
+    fun aFailedRulesCallIsNullOrFalse() = runBlocking {
+        val failing = ChatChannelsRepository(
+            dataSource = object : ChatChannelsDataSource {
+                override suspend fun fetch(): List<ChatChannel> = emptyList()
+                override suspend fun create(channel: NewChatChannel): ChatChannel = error("not used")
+                override suspend fun rules(channelId: String): List<ChannelRule> = error("502")
+                override suspend fun deleteRule(channelId: String, ruleId: String) = error("404")
+            },
+        )
+        assertEquals(null, failing.rules("c1"))
+        assertEquals(false, failing.deleteRule("c1", "r1"))
+        val signedOut = ChatChannelsRepository(dataSource = null)
+        assertEquals(null, signedOut.rules("c1"))
+        assertEquals(false, signedOut.deleteRule("c1", "r1"))
+    }
 }

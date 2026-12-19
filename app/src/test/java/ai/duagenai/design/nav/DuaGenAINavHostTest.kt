@@ -3496,6 +3496,43 @@ class DuaGenAINavHostTest {
         assertEquals("Email checker", key.title)
     }
 
+    /** In a channel chat the name pill opens Channel info with the saved rules, and Delete removes one. */
+    @Test
+    fun aChannelChatNamePillOpensChannelInfoWithItsRules() {
+        val email = ai.duagenai.design.core.data.ChatChannel(
+            id = "11111111-2222-4333-8444-555555555555", title = "Email checker", icon = "mail",
+        )
+        val repository = ai.duagenai.design.core.data.ChatChannelsRepository(
+            ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                seed = listOf(email),
+                rules = mapOf(
+                    email.id to listOf(
+                        ai.duagenai.design.core.data.ChannelRule("r1", "Only important mails"),
+                        ai.duagenai.design.core.data.ChannelRule("r2", "Update me at 8"),
+                    ),
+                ),
+            ),
+        )
+        launch(chatChannelsRepositoryOverride = repository)
+        openDrawer()
+        compose.onNodeWithTag("drawer_channel_${email.id}").performClick()
+        compose.waitForIdle()
+        compose.onNode(
+            SemanticsMatcher("opens Email checker") {
+                it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open Email checker profile"
+            },
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel_info_title").assertTextEquals("Email checker")
+        compose.onNodeWithTag("channel_rule_r1").assertExists()
+        compose.onNodeWithTag("channel_rule_delete_r1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel_rule_r1").assertDoesNotExist()
+        compose.onNodeWithTag("channel_rule_r2").assertExists()
+        val left = kotlinx.coroutines.runBlocking { repository.rules(email.id) }
+        assertEquals(listOf("r2"), left?.map { it.id })
+    }
+
     /** New channel in the Sidebar creates the channel and opens its chat. */
     @Test
     fun theNewChannelDialogCreatesAndOpensTheChannel() {

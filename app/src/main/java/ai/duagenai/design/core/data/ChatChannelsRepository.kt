@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.encodePathSegment
 import ai.duagenai.design.core.network.unwrapList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,9 @@ data class ChatChannel(
     val everything: Boolean = false,
 )
 
+/** One rule Dua saved for a channel (`dua_chat_channel_rules`); the owner can delete it in Channel info. */
+data class ChannelRule(val id: String, val rule: String)
+
 /** A channel the owner is creating (`POST /api/chat-channels`); the server checks every limit again. */
 data class NewChatChannel(
     val title: String,
@@ -44,10 +48,26 @@ interface ChatChannelsDataSource {
 
     /** Creates one channel (a new Dua AI conversation) and returns it. */
     suspend fun create(channel: NewChatChannel): ChatChannel
+
+    /** The channel's saved rules, oldest first (at most 50). */
+    suspend fun rules(channelId: String): List<ChannelRule> = emptyList()
+
+    /** Deletes one saved rule. */
+    suspend fun deleteRule(channelId: String, ruleId: String) {}
 }
 
-class InMemoryChatChannelsDataSource(seed: List<ChatChannel> = emptyList()) : ChatChannelsDataSource {
+class InMemoryChatChannelsDataSource(
+    seed: List<ChatChannel> = emptyList(),
+    rules: Map<String, List<ChannelRule>> = emptyMap(),
+) : ChatChannelsDataSource {
     private val items = seed.toMutableList()
+    private val savedRules = rules.mapValues { it.value.toMutableList() }.toMutableMap()
+
+    override suspend fun rules(channelId: String): List<ChannelRule> = savedRules[channelId].orEmpty().toList()
+
+    override suspend fun deleteRule(channelId: String, ruleId: String) {
+        savedRules[channelId]?.removeAll { it.id == ruleId }
+    }
 
     override suspend fun fetch(): List<ChatChannel> = items.toList()
 
@@ -76,6 +96,34 @@ class RemoteChatChannelsDataSource(
             label = "Create channel",
         )
         JSONObject(body).optJSONObject("channel")?.toChatChannel() ?: error("Create channel: no channel in the reply")
+    }
+
+    override suspend fun rules(channelId: String): List<ChannelRule> = withContext(Dispatchers.IO) {
+        parseChannelRules(
+            client.requestOrThrow("GET", ApiConfig.url(rulesPath(channelId)), label = "Channel rules request"),
+        )
+    }
+
+    override suspend fun deleteRule(channelId: String, ruleId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "DELETE",
+                ApiConfig.url("${rulesPath(channelId)}/${encodePathSegment(ruleId)}"),
+                label = "Delete channel rule",
+            )
+        }
+    }
+}
+
+private fun rulesPath(channelId: String) = "$CHAT_CHANNELS_PATH/${encodePathSegment(channelId)}/rules"
+
+internal fun parseChannelRules(body: String): List<ChannelRule> {
+    val array = unwrapList(body, "rules", "Channel rules")
+    return (0 until array.length()).mapNotNull { index ->
+        val row = array.optJSONObject(index) ?: return@mapNotNull null
+        val id = row.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return@mapNotNull null
+        val rule = row.optString("rule").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return@mapNotNull null
+        ChannelRule(id = id, rule = rule)
     }
 }
 
@@ -136,6 +184,31 @@ class ChatChannelsRepository(private val dataSource: ChatChannelsDataSource?) {
      * Creates [channel] and reloads the list. Returns the new channel, or null when signed out or the server
      * refused it (the caller shows one failure message; nothing is half made on the server).
      */
+    /** The channel's saved rules, or null when signed out or they could not be read. */
+    suspend fun rules(channelId: String): List<ChannelRule>? {
+        val source = dataSource ?: return null
+        return try {
+            source.rules(channelId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Deletes one saved rule; false when signed out or the server refused. */
+    suspend fun deleteRule(channelId: String, ruleId: String): Boolean {
+        val source = dataSource ?: return false
+        return try {
+            source.deleteRule(channelId, ruleId)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun create(channel: NewChatChannel): ChatChannel? {
         val source = dataSource ?: return null
         return try {

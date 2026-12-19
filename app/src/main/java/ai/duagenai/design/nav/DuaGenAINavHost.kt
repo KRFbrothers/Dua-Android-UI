@@ -520,6 +520,7 @@ fun DuaGenAINavHost(
                                 artifactsViewModel = artifactsViewModel,
                                 conversationsRepository = conversationsRepository,
                                 skillsRepository = skillsRepository,
+                                chatChannelsRepository = chatChannelsRepository,
                             )
                             voiceEntries(
                                 navigator = navigator,
