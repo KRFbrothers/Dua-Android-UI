@@ -34,7 +34,6 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onSendDuaMessage = { text ->
                 navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text)
             },

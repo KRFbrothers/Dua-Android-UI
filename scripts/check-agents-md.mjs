@@ -1010,19 +1010,19 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // Claims that cannot be checked mechanically, listed so they are not forgotten
 // ---------------------------------------------------------------------------
 
-claim("6.19", "the dock is four tabs and chat Explore more opens the agent catalog", () => {
+claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Explore more opens the agent catalog", () => {
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = read("AGENTS.md");
-  const ok = tabs.join(",") === "Dua,Chats,Managed,Space"
+  const ok = tabs.join(",") === "Dua,Tasks,Space,Chats,Managed"
     && chat.includes("onOpenAgentCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) }")
-    && agents.includes("`HomeTab` has four tabs: Dua, Chats, Agents and Space.");
+    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Tasks, Canvases and Agents chats, and Agents in the Dua home top bar");
   return {
     ok,
-    expected: "HomeTab is Dua, Chats, Managed, Space and Explore more opens DuaNavKey.AgentCatalog",
+    expected: "HomeTab is Dua, Tasks, Space, Chats, Managed and Explore more opens DuaNavKey.AgentCatalog",
     actual: ok ? "holds" : "HomeTab is " + (tabs.join(", ") || "not found") + " or Explore more routing drifted",
   };
 });

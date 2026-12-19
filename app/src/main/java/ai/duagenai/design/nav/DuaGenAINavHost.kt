@@ -422,6 +422,7 @@ fun DuaGenAINavHost(
                             )
                             tasksEntries(
                                 navigator = navigator,
+                                tabDock = tabDock,
                             )
                             agentEntries(
                                 navigator = navigator,
