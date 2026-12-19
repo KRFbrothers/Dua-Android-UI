@@ -52,7 +52,6 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Label
@@ -920,7 +919,6 @@ fun ProfileScreen(
     onPhotoUriChosen: suspend (Uri) -> Boolean = { true },
     onClearPhoto: () -> Unit = {},
     hasLook: Boolean = false,
-    onOpenAvatarPicker: () -> Unit = {},
     onSaveName: (String) -> Unit = {},
     onSaveAbout: (String) -> Unit = {},
     onSaveUsername: (String) -> Unit = {},
@@ -1166,10 +1164,6 @@ fun ProfileScreen(
         ProfilePictureSheet(
             hasPhoto = photoPath != null || hasLook,
             onDismiss = { showPictureSheet = false },
-            onAvatar = {
-                showPictureSheet = false
-                onOpenAvatarPicker()
-            },
             onCamera = { launchCamera() },
             onGallery = {
                 galleryLauncher.launch(
@@ -1278,7 +1272,6 @@ private fun ProfileFieldDialog(
 internal fun ProfilePictureSheet(
     hasPhoto: Boolean,
     onDismiss: () -> Unit,
-    onAvatar: () -> Unit,
     onCamera: () -> Unit,
     onGallery: () -> Unit,
     onDelete: () -> Unit,
@@ -1342,13 +1335,6 @@ internal fun ProfilePictureSheet(
                     subtitle = " ",
                     icon = Icons.Outlined.Image,
                     onClick = onGallery,
-                    position = SegmentedItemPosition.Middle,
-                )
-                SettingsRow(
-                    title = stringResource(R.string.profile_picture_avatar),
-                    subtitle = " ",
-                    icon = Icons.Outlined.Face,
-                    onClick = onAvatar,
                     position = SegmentedItemPosition.Last,
                 )
             }

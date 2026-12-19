@@ -127,7 +127,6 @@ fun ProfileRoute(
     onOpenChats: () -> Unit = {},
     onOpenAgents: () -> Unit = {},
     onOpenArtifacts: () -> Unit = {},
-    onOpenAvatarPicker: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -164,7 +163,6 @@ fun ProfileRoute(
         onOpenAgents = onOpenAgents,
         onOpenArtifacts = onOpenArtifacts,
         hasLook = uiState.profileLook != null,
-        onOpenAvatarPicker = onOpenAvatarPicker,
         bottomBar = bottomBar,
     )
 }
