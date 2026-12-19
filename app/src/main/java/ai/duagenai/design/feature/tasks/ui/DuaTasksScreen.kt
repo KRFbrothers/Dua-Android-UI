@@ -111,6 +111,8 @@ fun DuaTasksScreen(
     busyTaskIds: Set<String> = emptySet(),
     onTaskAction: ((DuaTask, DuaTaskAction) -> Unit)? = null,
     onOpenStudio: ((DuaTask) -> Unit)? = null,
+    /** The home dock under the quick-add bar when Tasks is opened as a dock tab. */
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
@@ -186,7 +188,10 @@ fun DuaTasksScreen(
                 }
             }
             Surface(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = CircleShape,
                 color = scheme.surface,
                 border = BorderStroke(1.dp, scheme.outline),
@@ -225,6 +230,7 @@ fun DuaTasksScreen(
                     }
                 }
             }
+            bottomBar?.invoke()
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
     }
@@ -352,6 +358,7 @@ fun DuaTasksRoute(
     onCreateTask: (suspend (String) -> DuaTask)? = null,
     onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
     onOpenStudio: ((DuaTask) -> Unit)? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
     var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
@@ -390,6 +397,7 @@ fun DuaTasksRoute(
         snackbar = snackbar,
         busyTaskIds = busyIds,
         onOpenStudio = onOpenStudio,
+        bottomBar = bottomBar,
         onTaskAction = if (onAction != null) { task, action ->
             scope.launch {
                 busyIds = busyIds + task.id

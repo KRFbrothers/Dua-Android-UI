@@ -26,8 +26,7 @@
     <string name="dua_home_tagline">Ask Dua anything or start a new chat.</string>
     <string name="dua_home_composer_hint">Message Dua</string>
     <string name="dua_home_settings_cd">Open settings and profile</string>
-    <string name="dua_home_search_cd">Open search</string>
-    <string name="dua_home_space_cd">Open Space</string>
+    <string name="dua_home_pill_cd">Open Dua AI</string>
     <string name="dua_home_avatar_fallback">D</string>
     <string name="dua_home_greeting_morning">Good morning</string>
     <string name="dua_home_greeting_morning_named">Good morning, %1$s</string>
@@ -694,10 +693,11 @@
     <string name="undo">Undo</string>
     <string name="filter">Filter</string>
     <!-- Home dock tabs and TalkBack labels -->
-    <string name="home_tab_dua">Dua</string>
-    <string name="home_tab_chats">Chats</string>
+    <string name="home_tab_dua">Chats</string>
+    <string name="home_tab_chats">Agents chats</string>
+    <string name="home_tab_tasks">Tasks</string>
     <string name="home_tab_agents">Agents</string>
-    <string name="home_tab_space">Space</string>
+    <string name="home_tab_space">Canvases</string>
     <string name="home_tab_space_updates">%1$s, New updates</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="home_new_chat_cd">New chat</string>

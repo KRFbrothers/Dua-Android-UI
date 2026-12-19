@@ -41,8 +41,8 @@ import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.TaskAlt
 import ai.duagenai.design.core.ui.Monogram
 import ai.duagenai.design.core.designsystem.DuagenAITileMint
 import ai.duagenai.design.core.designsystem.DuagenAIInk
@@ -241,22 +241,25 @@ enum class HomeMode(val label: String) {
  */
 
 /**
- * The bottom navigation destinations, in the reference's order.
- *
- * [Managed] keeps its identifier and its destination (the agents route) but
- * its visible label is "Agents", as in the reference dock.
+ * The home destinations, laid out as the owner's Duet touch guide (mind map,
+ * 19 Dec 2026): the dock capsule holds Chats ([Dua]), [Tasks] and Canvases
+ * ([Space]); the dock circle is Agents chats ([Chats]); [Managed] (Agents) is
+ * the robot button in the Dua home top bar, not a dock tab.
  */
 enum class HomeTab(@param:StringRes val labelRes: Int) {
-    /** The Dua AI home (welcome, composer). Same route as [Chats]; the mode tells them apart. */
+    /** The Dua AI home (greeting, composer), labelled "Chats". Same route as [Chats]; the mode tells them apart. */
     Dua(R.string.home_tab_dua),
-    Chats(R.string.home_tab_chats),
-    Managed(R.string.home_tab_agents),
+    /** The Tasks screen (`DuaNavKey.Tasks`). */
+    Tasks(R.string.home_tab_tasks),
     /**
-     * The artifact library. Named "Space" to match the reference dock; the
-     * screen behind it is still [ArtifactsScreen] and its route is still
-     * `artifacts`, so nothing about the content moved.
+     * The artifact library, labelled "Canvases" in the dock; the screen
+     * behind it is still [ArtifactsScreen] and its route is still `artifacts`.
      */
     Space(R.string.home_tab_space),
+    /** The agent chats list, labelled "Agents chats": the dock's circle. */
+    Chats(R.string.home_tab_chats),
+    /** The Agents screen, opened from the top bar's robot button. */
+    Managed(R.string.home_tab_agents),
 }
 
 @Composable
@@ -266,8 +269,6 @@ fun HomeScreen(
     onOpenDrawer: () -> Unit = {},
     /** Opens Settings from Dua home's top-right settings circle. */
     onOpenSettings: () -> Unit = {},
-    /** Opens global Search from the Dua home top bar. */
-    onOpenSearch: () -> Unit = {},
     /**
      * Current assistant mode. Hoisted so it survives configuration changes.
      * The app launches into Dua home. The dock's Dua and Chats tabs and the
@@ -395,16 +396,15 @@ fun HomeScreen(
         ) {
 
             if (mode == HomeMode.Dua) {
-                /* ================= DUA MODE (Dua-Duet `HomeScreen`) =================
-                 * Top bar (Dua-Duet `DuaFloatingTopBar` on Everything): menu
-                 * circle · [Search | Space | profile → Settings], no centre orb
-                 * because the Smart Pill sits in the middle. Centre: Smart Pill
-                 * orb, greeting and tagline, with the floating dock at the bottom. */
+                /* ================= DUA MODE (Duet touch guide) =================
+                 * Top bar: menu circle (sidebar) · Dua pill (opens Dua AI) ·
+                 * [Agents | profile → Settings]. Centre: Smart Pill orb,
+                 * greeting and tagline, with the composer and dock at the bottom. */
                 DuaHomeTopBar(
                     userName = userName,
                     onOpenDrawer = onOpenDrawer,
-                    onOpenSearch = onOpenSearch,
-                    onOpenSpace = { onSelectTab(HomeTab.Space) },
+                    onOpenDuaAi = onOpenDuaAiChat,
+                    onOpenAgents = { onSelectTab(HomeTab.Managed) },
                     onOpenSettings = onOpenSettings,
                 )
                 Box(
@@ -580,33 +580,28 @@ fun HomeScreen(
 }
 
 /**
- * Dua home's top bar, as Dua-Duet `DuaFloatingTopBar` on Everything: menu
- * circle on the left and a Search / Space / profile capsule on the right.
+ * Dua home's top bar, as the owner's Duet touch guide: the menu circle opens
+ * the sidebar (1), the centre pill with the Dua mark opens Dua AI (2), and the
+ * right capsule holds Agents (3) and the profile, which opens Settings (4).
  */
 @Composable
 private fun DuaHomeTopBar(
     userName: String,
     onOpenDrawer: () -> Unit,
-    onOpenSearch: () -> Unit,
-    onOpenSpace: () -> Unit,
+    onOpenDuaAi: () -> Unit,
+    onOpenAgents: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    // Dua-Duet `DuaFloatingTopBar` on Everything: a menu circle and a
-    // [Search | Space | profile] capsule on frosted glass with a hairline. Its
-    // centre orb is left out, as in Dua-Duet, because the Smart Pill sits in
-    // the middle of Dua home. The profile opens Settings.
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val ink = palette.textPrimary
     val edge = BorderStroke(sizes.strokeThin, palette.border)
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         val menuCd = stringResource(R.string.home_open_menu_cd)
         Surface(
@@ -616,6 +611,7 @@ private fun DuaHomeTopBar(
             border = edge,
             shadowElevation = sizes.topBarMenuShadow,
             modifier = Modifier
+                .align(Alignment.CenterStart)
                 .size(sizes.touchTarget)
                 .semantics { contentDescription = menuCd },
         ) {
@@ -624,28 +620,54 @@ private fun DuaHomeTopBar(
             }
         }
 
+        val pillCd = stringResource(R.string.dua_home_pill_cd)
+        Surface(
+            onClick = onOpenDuaAi,
+            shape = CircleShape,
+            color = palette.bgGlass,
+            border = edge,
+            shadowElevation = sizes.chromeShadow,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .heightIn(min = sizes.touchTarget)
+                .testTag("dua_home_top_pill")
+                .semantics(mergeDescendants = true) { contentDescription = pillCd },
+        ) {
+            Row(
+                modifier = Modifier.padding(start = spacing.xs, end = spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Box(Modifier.size(sizes.touchTarget), contentAlignment = Alignment.Center) {
+                    DuaMark(size = sizes.iconLg)
+                }
+                Text(
+                    text = stringResource(R.string.dua_ai_title),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = ink,
+                )
+            }
+        }
+
         Surface(
             shape = CircleShape,
             color = palette.bgGlass,
             border = edge,
             shadowElevation = sizes.chromeShadow,
-            modifier = Modifier.heightIn(min = sizes.touchTarget),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .heightIn(min = sizes.touchTarget),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = spacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaTopBarCapsuleButton(
-                    contentDescription = stringResource(R.string.dua_home_search_cd),
-                    onClick = onOpenSearch,
+                    contentDescription = stringResource(R.string.home_tab_agents),
+                    onClick = onOpenAgents,
+                    modifier = Modifier.testTag("dua_home_top_agents"),
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
-                }
-                DuaTopBarCapsuleButton(
-                    contentDescription = stringResource(R.string.dua_home_space_cd),
-                    onClick = onOpenSpace,
-                ) {
-                    Icon(Icons.Outlined.GridView, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+                    Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
                 }
                 DuaTopBarCapsuleButton(
                     contentDescription = stringResource(R.string.dua_home_settings_cd),
@@ -676,10 +698,11 @@ private fun DuaHomeTopBar(
 private fun DuaTopBarCapsuleButton(
     contentDescription: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(LocalDuaGenAISizes.current.touchTarget)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
@@ -1665,9 +1688,10 @@ private fun AgentHomeHeaderBlock(
 internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase()}"
 
 /**
- * The floating bottom dock, shaped as Dua-Duet `DuaBottomNavigation`: a 58dp
- * frosted capsule with icon-only Dua, Chats and Space tabs, and Agents as its
- * own 58dp circle beside it. The tabs keep their names for TalkBack; the
+ * The floating bottom dock, shaped as Dua-Duet `DuaBottomNavigation` and laid
+ * out as the owner's Duet touch guide: a 58dp frosted capsule with icon-only
+ * Chats, Tasks and Canvases tabs, and Agents chats as its own 58dp circle
+ * beside it. The tabs keep their names for TalkBack; the
  * selected tab sits on a `secondaryContainer` pill (Dua-Duet `chromeActive`).
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
@@ -1711,7 +1735,7 @@ internal fun HomeBottomNav(
                 .height(sizes.dockHeight),
         ) {
             Row(
-                // One tab list for TalkBack: the Agents circle joins it below.
+                // One tab list for TalkBack: the Agents chats circle joins it below.
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.sm)
@@ -1719,7 +1743,7 @@ internal fun HomeBottomNav(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                for (tab in listOf(HomeTab.Dua, HomeTab.Chats, HomeTab.Space)) {
+                for (tab in listOf(HomeTab.Dua, HomeTab.Tasks, HomeTab.Space)) {
                     val active = tab == selected
                     val tabLabel = stringResource(tab.labelRes)
                     val cd = if (tab == HomeTab.Space && hasUnreadSpace) {
@@ -1773,10 +1797,10 @@ internal fun HomeBottomNav(
             }
         }
 
-        val agentsActive = selected == HomeTab.Managed
-        val agentsLabel = stringResource(HomeTab.Managed.labelRes)
+        val agentsActive = selected == HomeTab.Chats
+        val agentsLabel = stringResource(HomeTab.Chats.labelRes)
         // A Box, not Surface(onClick): Surface would stamp Role.Button on the
-        // node, and Agents is one of the dock's tabs.
+        // node, and Agents chats is one of the dock's tabs.
         Box(
             modifier = Modifier
                 .size(sizes.dockHeight)
@@ -1790,9 +1814,9 @@ internal fun HomeBottomNav(
                 )
                 .clickable {
                     haptics.segmentTick()
-                    onSelect(HomeTab.Managed)
+                    onSelect(HomeTab.Chats)
                 }
-                .testTag(homeDockTag(HomeTab.Managed))
+                .testTag(homeDockTag(HomeTab.Chats))
                 .semantics {
                     role = Role.Tab
                     this.selected = agentsActive
@@ -1801,7 +1825,7 @@ internal fun HomeBottomNav(
             contentAlignment = Alignment.Center,
         ) {
             DockGlyph(
-                tab = HomeTab.Managed,
+                tab = HomeTab.Chats,
                 active = agentsActive,
                 tint = if (agentsActive) palette.accentText else palette.textSecondary,
             )
@@ -1810,19 +1834,17 @@ internal fun HomeBottomNav(
 }
 
 /**
- * One 22dp dock glyph. Chats, Space and Agents use Dua-Duet's icons (chat
- * bubble, layers, robot); Dua keeps its own mark.
+ * One 22dp dock glyph, as the Duet touch guide: a chat bubble for Chats, a
+ * check for Tasks, layers for Canvases and two bubbles for Agents chats.
  */
 @Composable
 private fun DockGlyph(tab: HomeTab, active: Boolean, tint: Color) {
     val iconSize = LocalDuaGenAISizes.current.iconLg
     val icon = when (tab) {
-        HomeTab.Dua -> {
-            DuaMark(size = iconSize)
-            return
-        }
-        HomeTab.Chats -> if (active) Icons.Rounded.ChatBubble else Icons.Outlined.ChatBubbleOutline
+        HomeTab.Dua -> if (active) Icons.Rounded.ChatBubble else Icons.Outlined.ChatBubbleOutline
+        HomeTab.Tasks -> Icons.Outlined.TaskAlt
         HomeTab.Space -> Icons.Outlined.Layers
+        HomeTab.Chats -> Icons.Outlined.Forum
         HomeTab.Managed -> Icons.Outlined.SmartToy
     }
     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
