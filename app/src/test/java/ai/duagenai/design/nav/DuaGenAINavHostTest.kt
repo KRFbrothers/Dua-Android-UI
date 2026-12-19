@@ -2093,17 +2093,28 @@ class DuaGenAINavHostTest {
         }
     }
 
-    /** Chat "Explore more" opens the agent catalog. */
+    /**
+     * Chat "Explore more" opens the Agents tab: the agent catalog was removed (owner,
+     * 19 Dec 2026, Dua-Duet audit).
+     */
     @Test
-    fun exploreMoreOpensTheAgentCatalog() {
+    fun exploreMoreOpensTheAgentsTab() {
         openAgentThread()
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Explore more").performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals(DuaNavKey.AgentCatalog, currentKey())
-        compose.onNodeWithTag("agent_catalog_screen").assertExists()
-        assertVisible("Agent catalog")
+        assertEquals(DuaNavKey.Agents, currentKey())
+        assertNotVisible("Agent catalog")
+    }
+
+    /** A saved back stack that still holds the removed agent catalog goes straight back. */
+    @Test
+    fun theRemovedAgentCatalogGoesStraightBack() {
+        launch()
+        compose.runOnUiThread { backStack.add(DuaNavKey.AgentCatalog) }
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     @Test

@@ -1010,7 +1010,7 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // Claims that cannot be checked mechanically, listed so they are not forgotten
 // ---------------------------------------------------------------------------
 
-claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Explore more opens the agent catalog", () => {
+claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Explore more opens the Agents tab", () => {
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
@@ -1018,11 +1018,14 @@ claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Expl
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = read("AGENTS.md");
   const ok = tabs.join(",") === "Dua,Tasks,Space,Chats,Managed"
-    && chat.includes("onOpenAgentCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) }")
+    && /onOpenAgentCatalog = \{\s*agentsViewModel\.selectTab\(AgentsTab\.Agents\)\s*navigator\.navigateToTab\(HomeTab\.Managed\)/.test(chat)
+    && !read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt").includes("fun AgentCatalogScreen(")
+    && read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/navigation/AgentCatalogEntries.kt").includes("navigator.popBack()")
+    && agents.includes("the ready-made agent catalog screen and the Agents tab's ready-made section are deleted")
     && agents.includes("`HomeTab` has five destinations: the dock's Chats, Tasks, Canvases and Agents chats, and Agents in the Dua home top bar");
   return {
     ok,
-    expected: "HomeTab is Dua, Tasks, Space, Chats, Managed and Explore more opens DuaNavKey.AgentCatalog",
+    expected: "HomeTab is Dua, Tasks, Space, Chats, Managed, Explore more opens the Agents tab, and the catalog screen is gone",
     actual: ok ? "holds" : "HomeTab is " + (tabs.join(", ") || "not found") + " or Explore more routing drifted",
   };
 });

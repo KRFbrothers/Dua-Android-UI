@@ -6,15 +6,14 @@ import ai.duagenai.design.core.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.core.data.AGENT_KIND_TEAM
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.canCreateTeamAgents
-import ai.duagenai.design.feature.agentcatalog.ui.AgentCatalogScreen
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.newMadeAgentId
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,17 +28,11 @@ internal fun EntryProviderScope<NavKey>.agentCatalogEntries(
     scope: CoroutineScope,
     agentsViewModel: AgentsViewModel,
     agentsRepository: AgentsRepository,
-    conversationsRepository: ConversationsRepository,
 ) {
+    // The agent catalog screen was removed (owner, 19 Dec 2026, Dua-Duet audit). The key stays so
+    // a saved back stack still resolves; it goes straight back.
     entry<DuaNavKey.AgentCatalog> {
-        AgentCatalogScreen(
-            repository = agentsRepository,
-            onBack = navigator::popBack,
-            onOpenChat = { chatId, title ->
-                scope.launch { conversationsRepository.refresh() }
-                navigator.replaceTop(DuaNavKey.Chat(chatId, title))
-            },
-        )
+        LaunchedEffect(Unit) { navigator.popBack() }
     }
     entry<DuaNavKey.CreateAgent> {
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()

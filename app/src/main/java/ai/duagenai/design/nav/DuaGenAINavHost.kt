@@ -486,7 +486,6 @@ fun DuaGenAINavHost(
                                 scope = scope,
                                 agentsViewModel = agentsViewModel,
                                 agentsRepository = agentsRepository,
-                                conversationsRepository = conversationsRepository,
                             )
                             skillsEntries(
                                 navigator = navigator,

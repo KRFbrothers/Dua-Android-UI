@@ -8,21 +8,15 @@ package ai.duagenai.design.feature.agents.ui
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.data.AgentsUiState
-import ai.duagenai.design.core.model.AgentCatalogItem
-import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -45,10 +39,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +51,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -86,7 +77,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
-import androidx.compose.ui.semantics.heading
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -99,10 +89,6 @@ import ai.duagenai.design.core.ui.DuaCollapsingHeaderState
 import ai.duagenai.design.core.ui.DuaCollapsingLargeTitle
 import ai.duagenai.design.core.ui.DuaCollapsingTopBar
 import ai.duagenai.design.core.ui.rememberDuaCollapsingHeaderState
-import ai.duagenai.design.core.ui.AgentCatalogErrorRow
-import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
-import ai.duagenai.design.core.ui.AgentCatalogState
-import ai.duagenai.design.core.ui.rememberAgentCatalogState
 import ai.duagenai.design.core.ui.AgentKindBadge
 import ai.duagenai.design.core.ui.FilterBarsGlyph
 import ai.duagenai.design.core.ui.FilterTabs
@@ -147,16 +133,6 @@ fun AgentsScreen(
     sort: AgentsSort? = null,
     onSortChange: ((AgentsSort) -> Unit)? = null,
     visibleAgents: List<AgentItem>? = null,
-    /** Non-null shows the "Browse ready-made agents" row that opens the agent catalog. */
-    onBrowseCatalog: (() -> Unit)? = null,
-    /**
-     * Non-null (with [onBrowseCatalog] and [DuaFeatures.agentsCatalogInline]) lists the catalog
-     * agents that are not installed yet as a "Ready-made agents" section under the user's own
-     * agents, in place of the "Browse ready-made agents" row. Its "See all" opens [onBrowseCatalog].
-     */
-    catalogRepository: AgentsRepository? = null,
-    /** Opens the chat of a ready-made agent after Chat installed it. Null uses [onOpenChat]. */
-    onOpenCatalogChat: ((chatId: String, title: String) -> Unit)? = null,
     /** Non-null shows one agent's schedules in place of the tab. The list is read-only. */
     automations: AgentAutomationsUi? = null,
     /**
@@ -213,26 +189,6 @@ fun AgentsScreen(
     val queryState = query ?: localQuery
     val changeQuery: (String) -> Unit = onQueryChange ?: { localQuery = it }
     val inlineSearch = DuaFeatures.agentsInlineSearch
-    // The ready-made section needs the catalog and "See all"; otherwise the old box stays.
-    val showCatalogSection = DuaFeatures.agentsCatalogInline && catalogRepository != null && onBrowseCatalog != null
-    val catalogState = if (showCatalogSection && catalogRepository != null) {
-        rememberAgentCatalogState(catalogRepository)
-    } else {
-        null
-    }
-    if (catalogState != null) {
-        // The same search query filters the ready-made agents (server search, debounced).
-        LaunchedEffect(catalogState, queryState) { catalogState.onQueryChange(queryState.trim()) }
-    }
-    val openCatalogChat = onOpenCatalogChat ?: onOpenChat
-    val snackbar = remember { SnackbarHostState() }
-    val catalogMessage = catalogState?.message
-    LaunchedEffect(catalogMessage) {
-        if (catalogMessage != null) {
-            catalogState?.consumeMessage()
-            snackbar.showSnackbar(catalogMessage)
-        }
-    }
     val sortState = sort ?: localSort
     val changeSort: (AgentsSort) -> Unit = onSortChange ?: { localSort = it }
 
@@ -265,7 +221,6 @@ fun AgentsScreen(
         modifier = modifier,
         containerColor = palette.bgLayerBase,
         bottomBar = bottomBar,
-        snackbarHost = { SnackbarHost(snackbar) },
         // The header applies its own `statusBarsPadding()`, so the Scaffold must
         // not add the system-bar inset a second time. IME (and the nav bar when
         // no dock is passed) are applied to the content below, not here.
@@ -428,68 +383,30 @@ fun AgentsScreen(
                                     AgentsSecondaryTab(selectedTabState, onCreateAgent)
                                 }
                                 is AgentsUiState.Loaded -> when (selectedTabState) {
-                                    AgentsTab.Agents -> if (catalogState != null && onBrowseCatalog != null) {
+                                    AgentsTab.Agents -> if (visible.isEmpty()) {
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth()
+                                                .verticalScroll(rememberScrollState()),
+                                        ) {
+                                            AgentsEmptyState(
+                                                noAgents = agents.isEmpty(),
+                                                onCreateAgent = onCreateAgent,
+                                            )
+                                        }
+                                    } else {
                                         LazyColumn(
                                             modifier = Modifier.weight(1f).fillMaxWidth(),
                                             verticalArrangement = Arrangement.spacedBy(spacing.s14),
                                             contentPadding = listPadding,
                                         ) {
-                                            if (visible.isEmpty()) {
-                                                item(key = "agents_empty") {
-                                                    AgentsEmptyState(
-                                                        noAgents = agents.isEmpty(),
-                                                        onCreateAgent = onCreateAgent,
-                                                    )
-                                                }
-                                            } else {
-                                                items(visible.size, key = { visible[it].id }) { idx ->
-                                                    val agent = visible[idx]
-                                                    AgentCard(
-                                                        agent = agent,
-                                                        onChat = { onOpenChat(agent.id, agent.name) },
-                                                    )
-                                                }
-                                            }
-                                            readyMadeAgentsSection(
-                                                state = catalogState,
-                                                onSeeAll = onBrowseCatalog,
-                                                onOpenChat = openCatalogChat,
-                                            )
-                                        }
-                                    } else {
-                                        if (visible.isEmpty()) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .fillMaxWidth()
-                                                    .verticalScroll(rememberScrollState()),
-                                            ) {
-                                                if (onBrowseCatalog != null) {
-                                                    AgentCatalogEntryRow(onClick = onBrowseCatalog)
-                                                }
-                                                AgentsEmptyState(
-                                                    noAgents = agents.isEmpty(),
-                                                    onCreateAgent = onCreateAgent,
+                                            items(visible.size, key = { visible[it].id }) { idx ->
+                                                val agent = visible[idx]
+                                                AgentCard(
+                                                    agent = agent,
+                                                    onChat = { onOpenChat(agent.id, agent.name) },
                                                 )
-                                            }
-                                        } else {
-                                            LazyColumn(
-                                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                                                verticalArrangement = Arrangement.spacedBy(spacing.s14),
-                                                contentPadding = listPadding,
-                                            ) {
-                                                if (onBrowseCatalog != null) {
-                                                    item(key = "agents_browse_catalog") {
-                                                        AgentCatalogEntryRow(onClick = onBrowseCatalog)
-                                                    }
-                                                }
-                                                items(visible.size, key = { visible[it].id }) { idx ->
-                                                    val agent = visible[idx]
-                                                    AgentCard(
-                                                        agent = agent,
-                                                        onChat = { onOpenChat(agent.id, agent.name) },
-                                                    )
-                                                }
                                             }
                                         }
                                     }
@@ -675,130 +592,6 @@ private fun AgentsEmptyState(noAgents: Boolean, onCreateAgent: () -> Unit) {
         onAction = onCreateAgent,
         icon = { DuaEmptyIcon(Icons.Rounded.Person) },
     )
-}
-
-/**
- * The "Ready-made agents" section under the user's own agents: a header with "See all"
- * (opens the catalog), then the catalog agents that are not installed yet, each an
- * [AgentCard] with an outlined Chat button. Chat installs the agent and opens its chat
- * ([AgentCatalogState.startChat]). Loading and error rows come from the catalog; there is
- * no sample data.
- */
-private fun androidx.compose.foundation.lazy.LazyListScope.readyMadeAgentsSection(
-    state: AgentCatalogState,
-    onSeeAll: () -> Unit,
-    onOpenChat: (chatId: String, title: String) -> Unit,
-) {
-    val readyMade = state.items.filterNot { it.installed }
-    item(key = "agents_ready_made_header") {
-        ReadyMadeAgentsHeader(onSeeAll = onSeeAll)
-    }
-    when {
-        state.loading && state.items.isEmpty() -> item(key = "agents_ready_made_loading") {
-            AgentCatalogLoadingRow()
-        }
-        state.error != null -> item(key = "agents_ready_made_error") {
-            AgentCatalogErrorRow(state.error.orEmpty(), onRetry = state::reload)
-        }
-        readyMade.isEmpty() -> item(key = "agents_ready_made_empty") {
-            ReadyMadeAgentsEmptyRow()
-        }
-    }
-    if (state.error == null) {
-        items(readyMade, key = { "ready_made_${it.slug}" }) { item ->
-            AgentCard(
-                agent = item.asAgentCardItem(),
-                onChat = { state.startChat(item, onOpenChat) },
-                chatVariant = DuaButtonVariant.Outline,
-                busy = item.slug in state.busySlugs,
-                showKind = false,
-                modifier = Modifier.testTag("agents_ready_made_${item.slug}"),
-            )
-        }
-    }
-}
-
-/** A catalog agent shown with the Agents card: its slug as the id, name and description. */
-private fun AgentCatalogItem.asAgentCardItem(): AgentItem =
-    AgentItem(id = slug, name = name, description = description, mode = mode)
-
-/** "Ready-made agents" and the "See all" text button that opens the catalog. */
-@Composable
-private fun ReadyMadeAgentsHeader(onSeeAll: () -> Unit) {
-    val spacing = LocalDuaGenAISpacing.current
-    val seeAllCd = stringResource(R.string.agents_ready_made_see_all_cd)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = spacing.smd)
-            .testTag("agents_ready_made"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.agents_ready_made_title),
-            style = DuaGenAITextStyles.rowTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
-        TextButton(
-            onClick = onSeeAll,
-            modifier = Modifier
-                .heightIn(min = MinTouchTarget)
-                .semantics { contentDescription = seeAllCd }
-                .testTag("agents_ready_made_see_all"),
-        ) {
-            Text(stringResource(R.string.agents_ready_made_see_all), maxLines = 1)
-        }
-    }
-}
-
-/** Shown when every ready-made agent is installed or none matches the search. */
-@Composable
-private fun ReadyMadeAgentsEmptyRow() {
-    val spacing = LocalDuaGenAISpacing.current
-    Text(
-        text = stringResource(R.string.agents_ready_made_empty),
-        style = DuaGenAITextStyles.cardBody,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = spacing.smd)
-            .testTag("agents_ready_made_empty"),
-    )
-}
-
-/** The row on the Agents tab that opens the agent catalog. At least 48dp tall. */
-@Composable
-private fun AgentCatalogEntryRow(onClick: () -> Unit) {
-    val spacing = LocalDuaGenAISpacing.current
-    val cd = stringResource(R.string.agent_catalog_browse_cd)
-    Surface(
-        shape = TeamilyShapes.md,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.lg, vertical = spacing.xs)
-            .heightIn(min = MinTouchTarget)
-            .clip(TeamilyShapes.md)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = cd }
-            .testTag("agents_browse_catalog"),
-    ) {
-        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md)) {
-            Text(
-                text = stringResource(R.string.agent_catalog_browse_title),
-                style = DuaGenAITextStyles.rowTitle,
-            )
-            Text(
-                text = stringResource(R.string.agent_catalog_browse_body),
-                style = DuaGenAITextStyles.snippet,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
-    }
 }
 
 /**

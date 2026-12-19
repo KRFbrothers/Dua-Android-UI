@@ -3,9 +3,7 @@ package ai.duagenai.design.feature.agentcatalog.ui
 import ai.duagenai.design.core.ui.toAgentAvatar
 import ai.duagenai.design.core.ui.agentShapeKey
 import ai.duagenai.design.feature.avatar.ui.AvatarEditorScreen
-import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import androidx.activity.compose.BackHandler
@@ -13,12 +11,10 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaProfileCard
-import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.TEAM_TITLE_MAX
@@ -44,12 +40,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -60,20 +54,17 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,24 +98,30 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.AGENT_CATALOG_CATEGORIES
 import ai.duagenai.design.core.ui.AgentCatalogErrorRow
 import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
-import ai.duagenai.design.core.ui.rememberAgentCatalogState
 import ai.duagenai.design.core.common.CreateAgentNameMaxChars
 
 /* ============================================================================
- *  Agent catalog — ready-made agents over the backend's agent catalog
- *  (`GET /api/agents/catalog`, `GET /api/agents/catalog/:slug`,
- *  `POST /api/agents/install`).
- *
- *  "Chat" installs the agent into the caller's own agents (skipped when it is
- *  already installed, so an edited copy is never overwritten) and then opens
- *  its thread on the shared `chat/{chatId}` route, the same way an agent row
- *  on the Agents tab does. All calls go through [AgentsRepository].
+ *  Agent Teams templates and Create Agent. The ready-made agent catalog
+ *  screen was removed (owner, 19 Dec 2026, Dua-Duet audit); Create Agent and
+ *  the Agent Teams sub-tab stay. All calls go through [AgentsRepository].
  * ==========================================================================*/
 
+/**
+ * What Create on the team pane sends, or null while Create must stay off: a name of 1 to
+ * [TEAM_TITLE_MAX] characters (spaces collapsed) and a template whose agents are all still in the
+ * catalog. The template's agents are sent as chosen by the template.
+ */
+internal fun teamCreateRequest(template: TeamTemplate, title: String): TeamCreateRequest? {
+    val name = title.trim().replace(Regex("\\s+"), " ")
+    if (name.isEmpty() || name.length > TEAM_TITLE_MAX) return null
+    if (!template.creatable) return null
+    return TeamCreateRequest(templateSlug = template.slug, title = name)
+}
+
+/** The label of a catalog category key, used by the team template cards. */
 private fun agentCategoryLabelRes(category: String): Int = when (category) {
     "productivity" -> R.string.agent_category_productivity
     "engineering" -> R.string.agent_category_engineering
@@ -138,210 +135,6 @@ private fun agentCategoryLabelRes(category: String): Int = when (category) {
     "support" -> R.string.agent_category_support
     "life" -> R.string.agent_category_life
     else -> R.string.agent_category_all
-}
-
-/**
- * The full catalog page: search, category chips, agent cards with a Chat
- * button, a Load more row, and a preview sheet with the agent's prompt.
- */
-@Composable
-fun AgentCatalogScreen(
-    repository: AgentsRepository,
-    onBack: () -> Unit,
-    onOpenChat: (chatId: String, title: String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    var showTeams by rememberSaveable { mutableStateOf(false) }
-    var createFor by remember { mutableStateOf<TeamTemplate?>(null) }
-    createFor?.let { template ->
-        TeamCreatePane(
-            template = template,
-            repository = repository,
-            onBack = { createFor = null },
-            onCreated = { id, title ->
-                createFor = null
-                onOpenChat(id, title)
-            },
-            modifier = modifier,
-        )
-        return
-    }
-    val state = rememberAgentCatalogState(repository)
-    val snackbar = remember { SnackbarHostState() }
-    var detailsFor by remember { mutableStateOf<AgentCatalogItem?>(null) }
-    val pendingMessage = state.message
-    LaunchedEffect(pendingMessage) {
-        if (pendingMessage != null) {
-            state.consumeMessage()
-            snackbar.showSnackbar(pendingMessage)
-        }
-    }
-    val chat: (AgentCatalogItem) -> Unit = { item ->
-        state.startChat(item) { id, name ->
-            detailsFor = null
-            onOpenChat(id, name)
-        }
-    }
-
-    Scaffold(
-        modifier = modifier.testTag("agent_catalog_screen"),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = spacing.sm, end = spacing.gutter),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.agent_catalog_back_cd),
-                    )
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.agent_catalog_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.agent_catalog_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        },
-    ) { inner ->
-        Column(
-            modifier = Modifier
-                .padding(inner)
-                .fillMaxSize(),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                DuaChip(
-                    selected = !showTeams,
-                    onClick = { showTeams = false },
-                    label = stringResource(R.string.agent_catalog_view_agents),
-                    modifier = Modifier
-                        .testTag("agent_catalog_view_agents"),
-                )
-                // Team templates are empty for now, so the chip hides with the Agent Teams tab.
-                if (DuaFeatures.agentTeamsTab) {
-                    DuaChip(
-                        selected = showTeams,
-                        onClick = { showTeams = true },
-                        label = stringResource(R.string.agent_catalog_view_teams),
-                        modifier = Modifier
-                            .testTag("agent_catalog_view_teams"),
-                    )
-                }
-            }
-            if (showTeams && DuaFeatures.agentTeamsTab) {
-                TeamTemplatesList(repository = repository, onCreate = { createFor = it })
-                return@Column
-            }
-            DuaTextField(
-                value = state.query,
-                onValueChange = state::onQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter, vertical = spacing.sm)
-                    .testTag("agent_catalog_search"),
-                singleLine = true,
-                shape = TeamilyShapes.capsule,
-                placeholder = { Text(stringResource(R.string.agent_catalog_search_hint)) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            )
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                items(AGENT_CATALOG_CATEGORIES) { category ->
-                    DuaChip(
-                        selected = state.category == category,
-                        onClick = { state.selectCategory(category) },
-                        label = stringResource(agentCategoryLabelRes(category)),
-                        modifier = Modifier
-                            .testTag("agent_category_$category"),
-                    )
-                }
-            }
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("agent_catalog_list"),
-                contentPadding = PaddingValues(
-                    start = spacing.gutter,
-                    end = spacing.gutter,
-                    top = spacing.sm,
-                    bottom = spacing.lg,
-                ),
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
-            ) {
-                when {
-                    state.loading && state.items.isEmpty() -> item { AgentCatalogLoadingRow() }
-                    state.error != null -> item {
-                        AgentCatalogErrorRow(state.error.orEmpty(), onRetry = state::reload)
-                    }
-                    state.items.isEmpty() -> item { AgentCatalogEmptyRow() }
-                }
-                items(state.items, key = { it.slug }) { agent ->
-                    AgentCatalogCard(
-                        agent = agent,
-                        busy = agent.slug in state.busySlugs,
-                        onDetails = { detailsFor = agent },
-                        onChat = { chat(agent) },
-                    )
-                }
-                if (state.loadingMore) {
-                    item { AgentCatalogLoadingRow() }
-                } else if (state.canLoadMore && state.items.isNotEmpty()) {
-                    item {
-                        TextButton(
-                            onClick = state::loadMore,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = MinTouchTarget)
-                                .testTag("agent_catalog_load_more"),
-                        ) {
-                            Text(stringResource(R.string.agent_catalog_load_more))
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    detailsFor?.let { agent ->
-        AgentCatalogDetailsSheet(
-            agent = state.items.firstOrNull { it.slug == agent.slug } ?: agent,
-            repository = repository,
-            busy = agent.slug in state.busySlugs,
-            onChat = chat,
-            onDismiss = { detailsFor = null },
-        )
-    }
-}
-
-/**
- * What Create on the team pane sends, or null while Create must stay off: a name of 1 to
- * [TEAM_TITLE_MAX] characters (spaces collapsed) and a template whose agents are all still in the
- * catalog. The template's agents are sent as chosen by the template.
- */
-internal fun teamCreateRequest(template: TeamTemplate, title: String): TeamCreateRequest? {
-    val name = title.trim().replace(Regex("\\s+"), " ")
-    if (name.isEmpty() || name.length > TEAM_TITLE_MAX) return null
-    if (!template.creatable) return null
-    return TeamCreateRequest(templateSlug = template.slug, title = name)
 }
 
 /**
@@ -725,238 +518,6 @@ internal fun TeamCreatePane(
                 text = stringResource(R.string.team_create_billing_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AgentCatalogCard(
-    agent: AgentCatalogItem,
-    busy: Boolean,
-    onDetails: () -> Unit,
-    onChat: () -> Unit,
-) {
-    val detailsCd = stringResource(R.string.agent_catalog_details_cd, agent.name)
-    OutlinedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("agent_catalog_card_${agent.slug}"),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onDetails)
-                .semantics { contentDescription = detailsCd }
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DuaAvatar(seed = agent.name, size = 40.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = agent.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = agent.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (agent.category.isNotBlank()) {
-                    Text(
-                        text = stringResource(agentCategoryLabelRes(agent.category)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = teamilyPalette().accentText,
-                    )
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            AgentChatButton(name = agent.name, installed = agent.installed, busy = busy, onClick = onChat)
-        }
-    }
-}
-
-/** The Chat action: tonal once the agent is installed. Always at least 48dp tall. */
-@Composable
-private fun AgentChatButton(
-    name: String,
-    installed: Boolean,
-    busy: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val cd = stringResource(R.string.agent_catalog_chat_cd, name)
-    val buttonModifier = modifier
-        .heightIn(min = MinTouchTarget)
-        .semantics { contentDescription = cd }
-    val content: @Composable () -> Unit = {
-        if (busy) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-        } else {
-            Text(stringResource(R.string.agent_catalog_chat), maxLines = 1)
-        }
-    }
-    DuaButton(
-        onClick = onClick,
-        modifier = buttonModifier,
-        variant = if (installed) DuaButtonVariant.Tonal else DuaButtonVariant.Primary,
-        enabled = !busy,
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun AgentCatalogEmptyRow() {
-    Text(
-        text = stringResource(R.string.agent_catalog_empty),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .testTag("agent_catalog_empty"),
-    )
-}
-
-/** Preview of one catalog agent: description, its system prompt (lazy-loaded) and Chat. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AgentCatalogDetailsSheet(
-    agent: AgentCatalogItem,
-    repository: AgentsRepository,
-    busy: Boolean,
-    onChat: (AgentCatalogItem) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val loadFailed = stringResource(R.string.agent_catalog_details_failed)
-    var prompt by remember(agent.slug) { mutableStateOf(agent.systemPrompt) }
-    var error by remember(agent.slug) { mutableStateOf<String?>(null) }
-    var attempt by remember(agent.slug) { mutableIntStateOf(0) }
-    LaunchedEffect(agent.slug, attempt) {
-        if (prompt != null) return@LaunchedEffect
-        error = null
-        try {
-            prompt = repository.fetchCatalogAgent(agent.slug).systemPrompt.orEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = (e as? ApiError)?.userMessage ?: loadFailed
-        }
-    }
-    DuaSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.testTag("agent_catalog_details_sheet"),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(bottom = spacing.lg),
-        ) {
-            // Agent detail: a round close button, then a hero card
-            // (avatar, name, version, description) and a prompt card.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter),
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
-            ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    DuaIconButton(
-                        onClick = onDismiss,
-                        contentDescription = stringResource(R.string.agent_catalog_close_cd),
-                    ) {
-                        Icon(Icons.Outlined.Close, contentDescription = null)
-                    }
-                }
-                DuaCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(spacing.md),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            DuaAvatar(seed = agent.name, size = 48.dp)
-                            Spacer(Modifier.width(spacing.md))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-                                Text(
-                                    text = agent.name,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (agent.version.isNotBlank()) {
-                                    Text(
-                                        text = stringResource(R.string.agent_catalog_version, agent.version),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = teamilyPalette().accentText,
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            text = agent.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                DuaCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(vertical = spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.agent_catalog_prompt_heading),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = spacing.lg),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 96.dp, max = 320.dp),
-                        ) {
-                            val text = prompt
-                            when {
-                                error != null -> AgentCatalogErrorRow(error.orEmpty(), onRetry = { attempt++ })
-                                text == null -> AgentCatalogLoadingRow()
-                                else -> Text(
-                                    text = text,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = spacing.lg)
-                                        .testTag("agent_catalog_details_prompt"),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.size(spacing.md))
-            AgentChatButton(
-                name = agent.name,
-                installed = agent.installed,
-                busy = busy,
-                onClick = { onChat(agent) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter),
             )
         }
     }

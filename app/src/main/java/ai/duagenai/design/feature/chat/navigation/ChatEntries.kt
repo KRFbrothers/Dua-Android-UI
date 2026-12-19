@@ -96,7 +96,12 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                 agentsViewModel.selectTab(AgentsTab.Automations)
                 navigator.navigateToTab(HomeTab.Managed)
             },
-            onOpenAgentCatalog = { navigator.navigate(DuaNavKey.AgentCatalog) },
+            // The agent catalog was removed (owner, 19 Dec 2026, Dua-Duet audit): Explore more
+            // opens the Agents tab.
+            onOpenAgentCatalog = {
+                agentsViewModel.selectTab(AgentsTab.Agents)
+                navigator.navigateToTab(HomeTab.Managed)
+            },
             mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
             skillsRepository = skillsRepository,
             onOpenSkillLibrary = { navigator.navigate(DuaNavKey.SkillLibrary()) },
