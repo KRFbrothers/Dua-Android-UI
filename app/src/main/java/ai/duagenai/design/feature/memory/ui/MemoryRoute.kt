@@ -40,6 +40,8 @@ fun MemoryRoute(
     onSelectArtifact: () -> Unit = {},
     /** The Space header `+`: starts a new chat. */
     onNew: () -> Unit = {},
+    /** The header's search circle: opens Global search. */
+    onOpenSearch: (() -> Unit)? = null,
     /** Opens a chat (id, title): the detail's "Open source chat". Null hides it. */
     onOpenChat: ((String, String) -> Unit)? = null,
 ) {
@@ -112,6 +114,7 @@ fun MemoryRoute(
         onCreatePage = viewModel::createPage,
         onSelectArtifact = onSelectArtifact,
         onNew = onNew,
+        onOpenSearch = onOpenSearch,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,
         onMarkRead = { viewModel.markRead(it.id, markReadFailed) },

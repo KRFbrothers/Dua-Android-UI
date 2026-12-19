@@ -1,5 +1,7 @@
 package ai.duagenai.design.core.ui
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.R
@@ -34,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -75,29 +76,52 @@ internal fun SpaceShell(
     /** Unread memories on the Memory cell; 0 keeps the plain label. */
     memoryUnreadCount: Int = 0,
     subHeaderExtra: @Composable () -> Unit = {},
+    /** The header's search circle: opens Global search. Null hides it. */
+    onOpenSearch: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val headerState = rememberDuaCollapsingHeaderState()
-    LaunchedEffect(pane) { headerState.reset() }
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
+        // Dua-Duet `SpaceScreen` header (owner, 19 Dec 2026): the large "Space" title with the
+        // search circle, upload, the bell and the Clay "+" on one row. No collapsing title.
+        Row(
             modifier = Modifier
+                .widthIn(max = MaxContentWidth)
                 .fillMaxWidth()
-                .background(palette.listHeader)
-                .statusBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .statusBarsPadding()
+                .padding(horizontal = spacing.lg, vertical = spacing.s14),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            DuaCollapsingTopBar(
-                title = stringResource(R.string.space_screen_title),
-                state = headerState,
-                modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxWidth(),
-            ) {
+            Text(
+                text = stringResource(R.string.space_screen_title),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() }
+                    .testTag("space_title"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                if (onOpenSearch != null) {
+                    DuaIconButton(
+                        onClick = onOpenSearch,
+                        contentDescription = stringResource(R.string.agents_search_cd),
+                        modifier = Modifier.testTag("space_global_search_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    }
+                }
                 if (onUploadClick != null) {
                     val uploadCd = stringResource(R.string.artifacts_upload_cd)
                     DuaIconButton(
@@ -153,10 +177,6 @@ internal fun SpaceShell(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                        DuaCollapsingLargeTitle(
-                            title = stringResource(R.string.space_screen_title),
-                            state = headerState,
-                        )
                         if (isUploading) {
                             val uploadingCd = stringResource(R.string.artifacts_uploading)
                             LinearProgressIndicator(
@@ -191,8 +211,7 @@ internal fun SpaceShell(
                     modifier = Modifier
                         .widthIn(max = MaxContentWidth)
                         .fillMaxWidth()
-                        .weight(1f)
-                        .nestedScroll(headerState.nestedScrollConnection),
+                        .weight(1f),
                 ) {
                     content()
                 }

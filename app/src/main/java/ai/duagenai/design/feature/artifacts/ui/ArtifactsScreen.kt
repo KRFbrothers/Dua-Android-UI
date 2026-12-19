@@ -390,6 +390,8 @@ fun ArtifactsScreen(
     onNew: () -> Unit = {},
     /** Opens the notifications inbox from the header bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
+    /** The header's search circle: opens Global search. Null hides it. */
+    onOpenSearch: (() -> Unit)? = null,
     /** The Agent / User source filter. */
     onSourceFilterChange: (ArtifactSourceFilter) -> Unit = {},
     /** Appends the next page (the Load more button and the bottom-of-list trigger). */
@@ -552,6 +554,7 @@ fun ArtifactsScreen(
             onSelectPane = onSelectPane,
             onNew = onNew,
             onOpenNotifications = onOpenNotifications,
+            onOpenSearch = onOpenSearch,
             onUploadClick = if (onUploadFile != null && !uiState.isUploading) {
                 { uploadLauncher.launch(arrayOf("*/*")) }
             } else null,
