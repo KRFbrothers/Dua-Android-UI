@@ -7,24 +7,16 @@ import android.content.Intent
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.common.DuaFeatures
-import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsUiState
-import ai.duagenai.design.core.model.LatestMorningBrief
-import ai.duagenai.design.core.model.MorningBriefStatus
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -118,34 +110,6 @@ class HomeScreenTest {
             .performClick()
 
         assertTrue(opened)
-    }
-
-    @Test
-    fun `Dua home Morning brief Start my day sends prompt and Reply to Dua opens Dua AI`() {
-        val sent = mutableListOf<String>()
-        var duaAiOpened = false
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    userName = "Fareed",
-                    onSendDuaMessage = { sent += it },
-                    onOpenDuaAiChat = { duaAiOpened = true },
-                )
-            }
-        }
-        compose.waitForIdle()
-
-        compose.onNodeWithTag("dua_home_morning_brief").assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_start_day))
-            .assertIsDisplayed()
-            .performClick()
-        assertEquals(listOf(compose.activity.getString(R.string.dua_home_start_day_prompt)), sent)
-
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_reply_dua))
-            .assertIsDisplayed()
-            .performClick()
-        assertTrue(duaAiOpened)
     }
 
     @Test
@@ -258,7 +222,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home renders Morning brief, Jump back in, Today and Suggests in dark mode without agent chats`() {
+    fun `Dua home renders the Dua-Duet centre in dark mode without agent chats`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
                 HomeScreen(
@@ -275,73 +239,18 @@ class HomeScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Other agent chat").assertDoesNotExist()
-        compose.onNodeWithTag("dua_home_morning_brief").assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_jump_back_in)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_today_title)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_title)).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun `Dua home Morning brief items open Tasks, Schedule and Code`() {
-        var tasks = false
-        var schedule = false
-        var code = false
-
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    onOpenTasks = { tasks = true },
-                    onOpenSchedule = { schedule = true },
-                    onOpenCode = { code = true },
-                )
-            }
-        }
-        compose.waitForIdle()
-
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_tasks)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_schedule)).performScrollTo().performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_code)).performScrollTo().performClick()
-        assertTrue(tasks && schedule && code)
-    }
-
-    @Test
-    fun `Dua home Jump back in tiles, Today link and Suggests Try it open their screens`() {
-        var tasks = false
-        var schedule = 0
-        var make = 0
-        var code = false
-
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    onOpenTasks = { tasks = true },
-                    onOpenSchedule = { schedule += 1 },
-                    onOpenMake = { make += 1 },
-                    onOpenCode = { code = true },
-                )
-            }
-        }
-        compose.waitForIdle()
-
-        compose.onAllNodesWithText(compose.activity.getString(R.string.dua_bar_tasks)).onLast().performScrollTo().performClick()
-        compose.onAllNodesWithText(compose.activity.getString(R.string.schedule_title)).onLast().performScrollTo().performClick()
-        // Scroll the bottom of the sheet into view so Row 2 (Make/Code) sit clear of the floating dock.
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performScrollTo()
-        compose.onAllNodesWithText(compose.activity.getString(R.string.dua_bar_make)).onLast().performScrollTo().performClick()
-        compose.onAllNodesWithText(compose.activity.getString(R.string.drawer_dest_code)).onLast().performScrollTo().performClick()
-        assertTrue("tasks", tasks)
-        assertEquals("schedule", 1, schedule)
-        assertEquals("make", 1, make)
-        assertTrue("code", code)
-
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_see_schedule)).performScrollTo().performClick()
-        // Swipe to the bottom so the 112dp feed inset lifts Try it clear of the floating dock.
-        compose.onNodeWithTag("dua_home_feed").performTouchInput { swipeUp() }
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_try_it)).performClick()
-        assertEquals(2, schedule)
-        assertEquals(2, make)
+        compose.onNodeWithTag("home_smart_pill_orb").assertIsDisplayed()
+        // The greeting carries the first name; the hour picks morning, afternoon or evening.
+        val greetings = listOf(
+            R.string.dua_home_greeting_morning_named,
+            R.string.dua_home_greeting_afternoon_named,
+            R.string.dua_home_greeting_evening_named,
+        ).map { compose.activity.getString(it, "Fareed") }
+        val shown = compose.onNodeWithTag("home_greeting_title").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
+        assertTrue("greeting \"$shown\" must be one of $greetings", shown in greetings)
+        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_tagline)).assertIsDisplayed()
+        compose.onNodeWithTag("dua_home_morning_brief").assertDoesNotExist()
     }
 
     @Test
@@ -368,10 +277,9 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home top bar opens drawer, Dua AI, Search, Space and Settings`() {
+    fun `Dua home top bar opens drawer, Search, Space and Settings`() {
         var drawerOpened = false
         var settingsOpened = false
-        var duaAiOpened = false
         var searchOpened = false
         val selected = mutableListOf<HomeTab>()
 
@@ -382,7 +290,6 @@ class HomeScreenTest {
                     userName = "Fareed",
                     onOpenDrawer = { drawerOpened = true },
                     onOpenSettings = { settingsOpened = true },
-                    onOpenDuaAiChat = { duaAiOpened = true },
                     onOpenSearch = { searchOpened = true },
                     onSelectTab = { selected += it },
                 )
@@ -390,10 +297,8 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_orb_cd))
-            .assertIsDisplayed()
-            .performClick()
-        assertTrue(duaAiOpened)
+        // Dua-Duet leaves the top bar's centre orb out on home: the Smart Pill is the one orb.
+        assertEquals(1, compose.onAllNodesWithTag("home_smart_pill_orb").fetchSemanticsNodes().size)
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_search_cd))
             .assertIsDisplayed()
@@ -447,167 +352,6 @@ class HomeScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Sprint planning").assertIsDisplayed()
         compose.onNodeWithTag("home_no_match_state").assertDoesNotExist()
-    }
-
-    @Test
-    fun `Dua home hides Morning brief rows and Suggests card by default`() {
-        DuaFeatures.resetForTests()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, userName = "Fareed")
-            }
-        }
-        compose.waitForIdle()
-
-        compose.onNodeWithTag("dua_home_morning_brief").assertIsDisplayed()
-        compose.onNodeWithTag("dua_home_brief_time").assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_signed_out)).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_jump_back_in)).performScrollTo().assertIsDisplayed()
-
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_tasks)).assertDoesNotExist()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_schedule)).assertDoesNotExist()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_title)).assertDoesNotExist()
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_suggests_body)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `Dua home shows a loading message while the Morning brief is being fetched`() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, latestBrief = MorningBriefState.Loading)
-            }
-        }
-
-        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
-            compose.activity.getString(R.string.dua_home_brief_summary),
-        )
-    }
-
-    @Test
-    fun `Dua home Morning brief shows real brief text and made at time while keeping rows hidden`() {
-        DuaFeatures.resetForTests()
-        val briefText = "Check backups failed in last 24h.\nShip PR task is still waiting."
-        val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
-        val viewModel = HomeViewModel()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeRoute(
-                    viewModel = viewModel,
-                    loadBriefTriggers = { listOf(trigger) },
-                    loadLatestBrief = {
-                        LatestMorningBrief(
-                            text = briefText,
-                            status = MorningBriefStatus.Ok,
-                            createdAt = "2026-12-14T05:30:05.000Z",
-                        )
-                    },
-                )
-            }
-        }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText(briefText)).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(briefText)
-        val expectedTime = formatChatTime("2026-12-14T05:30:05.000Z")
-        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals(
-            compose.activity.getString(R.string.dua_home_brief_subtitle_made_at, expectedTime),
-        )
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_brief_item_tasks)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `Dua home Morning brief explains when no brief exists yet`() {
-        DuaFeatures.resetForTests()
-        val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
-        val viewModel = HomeViewModel()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeRoute(
-                    viewModel = viewModel,
-                    loadBriefTriggers = { listOf(trigger) },
-                    loadLatestBrief = { null },
-                )
-            }
-        }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("From Dua AI \u00b7 11:00 AM")).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
-            compose.activity.getString(R.string.dua_home_brief_none_yet),
-        )
-        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
-    }
-
-    @Test
-    fun `Dua home Morning brief explains when latest brief failed`() {
-        DuaFeatures.resetForTests()
-        val trigger = AgentTriggerItem("t1", "dua-ai", cronExpr = "0 11 * * *", prompt = "Morning brief", enabled = true)
-        val viewModel = HomeViewModel()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeRoute(
-                    viewModel = viewModel,
-                    loadBriefTriggers = { listOf(trigger) },
-                    loadLatestBrief = {
-                        LatestMorningBrief(
-                            text = "brief failed",
-                            status = MorningBriefStatus.Failed,
-                            createdAt = "2026-12-14T05:30:05.000Z",
-                        )
-                    },
-                )
-            }
-        }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("From Dua AI \u00b7 11:00 AM")).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
-            compose.activity.getString(R.string.dua_home_brief_failed),
-        )
-        compose.onNodeWithText("brief failed").assertDoesNotExist()
-        compose.onNodeWithTag("dua_home_brief_time").assertTextEquals("From Dua AI \u00b7 11:00 AM")
-    }
-
-    @Test
-    fun `Dua home Morning brief reports request errors honestly`() {
-        DuaFeatures.resetForTests()
-        val viewModel = HomeViewModel()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeRoute(
-                    viewModel = viewModel,
-                    loadLatestBrief = { throw IllegalStateException("request failed") },
-                )
-            }
-        }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText(compose.activity.getString(R.string.dua_home_brief_failed))
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    @Test
-    fun `Dua home reloads the brief when sign-in state changes`() {
-        DuaFeatures.resetForTests()
-        val loader = mutableStateOf<(suspend () -> LatestMorningBrief?)?>(null)
-        val viewModel = HomeViewModel()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeRoute(viewModel = viewModel, loadLatestBrief = loader.value)
-            }
-        }
-        compose.onNodeWithTag("dua_home_brief_summary").assertTextEquals(
-            compose.activity.getString(R.string.dua_home_brief_signed_out),
-        )
-
-        compose.runOnIdle {
-            loader.value = {
-                LatestMorningBrief(text = "Loaded after sign in", status = MorningBriefStatus.Ok)
-            }
-        }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText("Loaded after sign in").fetchSemanticsNodes().isNotEmpty()
-        }
     }
 
     @Test
