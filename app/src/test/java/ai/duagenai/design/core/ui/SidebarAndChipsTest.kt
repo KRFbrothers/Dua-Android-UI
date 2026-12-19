@@ -125,6 +125,8 @@ class SidebarAndChipsTest {
         compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("Work")
         compose.onNodeWithText("Design").assertExists()
         compose.onNodeWithText("Coding").assertExists()
+        // The rows sit below the channels in the same LazyColumn.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tasks"))
         compose.onNodeWithText("Tasks").assertExists()
     }
 
