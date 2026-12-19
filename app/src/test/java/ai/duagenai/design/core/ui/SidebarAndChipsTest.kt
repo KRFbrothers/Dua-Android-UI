@@ -67,6 +67,7 @@ class SidebarAndChipsTest {
         onSelect: (DrawerDestination) -> Unit = {},
         channels: List<ChatChannel> = emptyList(),
         onOpenChannel: (ChatChannel) -> Unit = {},
+        onNewChannel: () -> Unit = {},
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -77,6 +78,7 @@ class SidebarAndChipsTest {
                     userName = "Asha",
                     channels = channels,
                     onOpenChannel = onOpenChannel,
+                    onNewChannel = onNewChannel,
                 )
             }
         }
@@ -153,10 +155,20 @@ class SidebarAndChipsTest {
     }
 
     @Test
+    fun `the New channel row ends the channel tree`() {
+        var asked = 0
+        drawer(channels = channels, onNewChannel = { asked++ })
+        compose.onNodeWithTag("drawer_new_channel_button").assertTextEquals("New channel").performClick()
+        compose.waitForIdle()
+        assertEquals(1, asked)
+    }
+
+    @Test
     fun `without channels there is no channel section`() {
         drawer()
         compose.onNodeWithTag("drawer_channel_everything").assertDoesNotExist()
         compose.onNodeWithText("Your main channel").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_new_channel_button").assertDoesNotExist()
     }
 
     @Test

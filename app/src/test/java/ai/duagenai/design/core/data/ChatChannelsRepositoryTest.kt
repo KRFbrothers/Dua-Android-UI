@@ -49,11 +49,47 @@ class ChatChannelsRepositoryTest {
         val repository = ChatChannelsRepository(
             dataSource = object : ChatChannelsDataSource {
                 override suspend fun fetch(): List<ChatChannel> = if (fail) error("offline") else first
+                override suspend fun create(channel: NewChatChannel): ChatChannel = error("not used")
             },
         )
         repository.load()
         fail = true
         repository.load()
         assertEquals(first, repository.channels.value)
+    }
+
+    @Test
+    fun theCreateBodyIsTrimmedAndCutToTheServerLimits() {
+        val body = newChannelPayload(
+            NewChatChannel(title = "  Plans  " + "x".repeat(100), group = "   ", icon = "plan", color = "blue",
+                subtitle = " " + "y".repeat(200)),
+        )
+        assertEquals(CHANNEL_TITLE_MAX, body.getString("title").length)
+        assertTrue(body.getString("title").startsWith("Plans"))
+        assertTrue(body.isNull("group"))
+        assertEquals("plan", body.getString("icon"))
+        assertEquals("blue", body.getString("color"))
+        assertEquals(CHANNEL_SUBTITLE_MAX, body.getString("subtitle").length)
+        assertEquals("Work", newChannelPayload(NewChatChannel(title = "A", group = " Work ")).getString("group"))
+    }
+
+    @Test
+    fun createAddsTheChannelAndReloadsTheList() = runBlocking {
+        val repository = ChatChannelsRepository(InMemoryChatChannelsDataSource())
+        val made = repository.create(NewChatChannel(title = "Design", group = "Work", icon = "design"))
+        assertEquals("Design", made?.title)
+        assertEquals(listOf(made), repository.channels.value)
+    }
+
+    @Test
+    fun aRefusedCreateReturnsNullAndSignedOutCreatesNothing() = runBlocking {
+        val refusing = ChatChannelsRepository(
+            dataSource = object : ChatChannelsDataSource {
+                override suspend fun fetch(): List<ChatChannel> = emptyList()
+                override suspend fun create(channel: NewChatChannel): ChatChannel = error("409")
+            },
+        )
+        assertEquals(null, refusing.create(NewChatChannel(title = "One more")))
+        assertEquals(null, ChatChannelsRepository(dataSource = null).create(NewChatChannel(title = "x")))
     }
 }
