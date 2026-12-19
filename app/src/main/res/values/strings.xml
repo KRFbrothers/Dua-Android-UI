@@ -23,6 +23,7 @@
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
     <!-- Dua home (Main.dc.html): greeting, Morning brief, Jump back in, Today, Dua AI suggests. -->
+    <string name="dua_home_tagline">Ask Dua anything or start a new chat.</string>
     <string name="dua_home_settings_cd">Open settings and profile</string>
     <string name="dua_home_search_cd">Open search</string>
     <string name="dua_home_space_cd">Open Space</string>
