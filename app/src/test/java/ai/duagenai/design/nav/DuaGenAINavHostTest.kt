@@ -26,6 +26,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -1372,18 +1373,10 @@ class DuaGenAINavHostTest {
         assertVisible(CREATE_AGENT_TITLE)
         assertVisible(CREATE_AGENT_NAME_HINT)
         assertNotVisible("New Agent 1")
-        // The avatar is picked in the shared editor, opened from the avatar on this screen.
-        compose.onNodeWithTag("create_agent_avatar").performClick()
-        compose.waitForIdle()
-        // 15 shapes and the swatches (Ink is not offered), with the defaults preselected.
-        assertEquals(15, AgentSilhouette.values().size)
-        AgentSilhouette.values().forEach { assertVisibleDescCount("Shape: ${it.label}", 1) }
-        AgentSwatch.values().filter { it != AgentSwatch.Ink }.forEach { assertVisibleDescCount("Color: ${it.label}", 1) }
-        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.DEFAULT.label}").assertIsSelected()
-        compose.onNodeWithContentDescription("Color: ${AgentSwatch.DEFAULT.label}").assertIsSelected()
-        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Teardrop.label}").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Teardrop.label}").assertIsSelected()
+        // The Avatar editor was deleted (owner, 20 Dec 2026): the avatar is made from the name and is not a button.
+        compose.onNodeWithTag("create_agent_avatar").assertExists().assert(hasNoClickAction())
+        assertNotVisible("Choose avatar")
+        assertVisibleDescCount("Shape: ${AgentSilhouette.Teardrop.label}", 0)
     }
 
     /** Create stays disabled for an empty and for a whitespace-only name. */
@@ -1401,23 +1394,12 @@ class DuaGenAINavHostTest {
         createButton().assertIsEnabled()
     }
 
-    /** Create saves name, shape and colour, then lands on Profile → Agents. */
+    /** Create saves the name (the avatar is made from it), then lands on Profile → Agents. */
     @Test
     fun createSavesTheAgentAndLandsOnProfileAgents() {
         openCreateAgent()
 
         compose.onNode(hasTestTag("create_agent_name")).performTextInput("  Research Buddy ")
-        // The avatar is picked in the shared editor and kept with Done.
-        compose.onNodeWithTag("create_agent_avatar").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").performClick()
-        compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Shape: ${AgentSilhouette.Star.label}").assertIsSelected()
-        compose.onNodeWithContentDescription("Color: ${AgentSwatch.Pink.label}").assertIsSelected()
-        compose.onNodeWithText("Done").performClick()
-        compose.waitForIdle()
-
         createButton().performClick()
         compose.waitForIdle()
 
