@@ -44,69 +44,6 @@ fun formatClock12(hour: Int, minute: Int): String {
     return "%d:%02d %s".format(java.util.Locale.US, h12, minute, suffix)
 }
 
-/** What the home Morning brief card says about its time. */
-sealed interface MorningBriefTime {
-    /** Signed in, still loading or the load failed: no time shown. */
-    data object Unknown : MorningBriefTime
-    /** Signed in, Dua AI has no schedule that reads as a brief. */
-    data object NotScheduled : MorningBriefTime
-    data class At(val trigger: AgentTriggerItem) : MorningBriefTime
-}
-
-/**
- * The schedule that stands for the Morning brief: an enabled Dua AI schedule whose
- * prompt says "brief", or else the earliest enabled every-day schedule. Null when none.
- */
-fun pickMorningBrief(triggers: List<AgentTriggerItem>): AgentTriggerItem? {
-    val enabled = triggers.filter { it.enabled }
-    fun dailyMinute(t: AgentTriggerItem): Int? =
-        (describeCron(t.cronExpr) as? CronSummary.Daily)?.let { it.hour * 60 + it.minute }
-    enabled.filter { it.prompt.contains("brief", ignoreCase = true) }
-        .minByOrNull { dailyMinute(it) ?: Int.MAX_VALUE }
-        ?.let { return it }
-    return enabled.filter { dailyMinute(it) != null }.minByOrNull { dailyMinute(it)!! }
-}
-
-/** What the home Today card shows. */
-sealed interface TodaySchedule {
-    /** Signed in, Dua AI's schedules are still loading. */
-    data object Loading : TodaySchedule
-    /** Signed in, the schedules could not be read. */
-    data object Failed : TodaySchedule
-    /** Signed in: today's schedules, earliest first (may be empty). */
-    data class Loaded(val items: List<TodayItem>) : TodaySchedule
-}
-
-/** One row on the Today card: a schedule and the clock time it runs today. */
-data class TodayItem(val hour: Int, val minute: Int, val trigger: AgentTriggerItem)
-
-/** The Today card keeps the canvas size: three rows at most. */
-const val TODAY_MAX_ROWS = 3
-
-/** Today's day as cron counts it: 0 is Sunday, 6 is Saturday. Uses the phone's own date. */
-fun todayCronDay(calendar: java.util.Calendar = java.util.Calendar.getInstance()): Int =
-    calendar.get(java.util.Calendar.DAY_OF_WEEK) - 1
-
-/**
- * The schedules that run on [todayDay] (0 is Sunday): enabled every-day schedules and
- * enabled weekly ones for that day, earliest first, [TODAY_MAX_ROWS] at most. Hourly and
- * custom cron lines are left out, since one clock time can't stand for them.
- */
-fun pickTodaySchedule(triggers: List<AgentTriggerItem>, todayDay: Int): List<TodayItem> =
-    triggers.asSequence()
-        .filter { it.enabled }
-        .mapNotNull { trigger ->
-            when (val summary = describeCron(trigger.cronExpr)) {
-                is CronSummary.Daily -> TodayItem(summary.hour, summary.minute, trigger)
-                is CronSummary.Weekly ->
-                    if (summary.day == todayDay) TodayItem(summary.hour, summary.minute, trigger) else null
-                else -> null
-            }
-        }
-        .sortedWith(compareBy({ it.hour }, { it.minute }))
-        .take(TODAY_MAX_ROWS)
-        .toList()
-
 /** "11:00 AM" for an every-day schedule, else the same words the Schedule screen uses. */
 @Composable
 internal fun briefWhenText(trigger: AgentTriggerItem): String =

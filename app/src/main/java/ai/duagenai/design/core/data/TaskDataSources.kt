@@ -6,8 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import ai.duagenai.design.core.model.LatestMorningBrief
-import ai.duagenai.design.core.model.MorningBriefStatus
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -145,36 +143,6 @@ class RemoteTasksDataSource(
             label = label,
         )
         parseSingleDuaTask(body) ?: throw ApiError.forMalformedResponse(label)
-    }
-}
-
-internal fun parseLatestMorningBrief(body: String): LatestMorningBrief? = runCatching {
-    val trimmed = body.trim()
-    if (trimmed.isEmpty() || trimmed == "{}") return@runCatching null
-    val root = JSONObject(trimmed)
-    val obj = root.optJSONObject("brief") ?: root
-    val statusRaw = obj.optString("status", "")
-    val text = obj.optString("text", "").trim()
-    val createdAt = obj.optString("createdAt", obj.optString("created_at", "")).trim()
-    val status = MorningBriefStatus.fromWire(statusRaw)
-    if (status == MorningBriefStatus.Unknown && text.isEmpty() && createdAt.isEmpty()) return@runCatching null
-    LatestMorningBrief(text = text, status = status, createdAt = createdAt)
-}.getOrNull()
-
-/**
- * Read-only client for `GET /api/brief/latest`. Returns `null` when no brief exists yet (`404` or empty object).
- */
-class RemoteBriefDataSource(
-    private val client: JsonHttpClient = HttpClientProvider.client,
-) {
-    suspend fun fetchLatest(): LatestMorningBrief? = withContext(Dispatchers.IO) {
-        val body = try {
-            client.requestOrThrow("GET", ApiConfig.url("/api/brief/latest"), label = "Morning brief")
-        } catch (e: ApiError) {
-            if (e.status == 404) return@withContext null
-            throw e
-        }
-        parseLatestMorningBrief(body)
     }
 }
 

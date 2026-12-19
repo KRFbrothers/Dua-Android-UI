@@ -23,8 +23,8 @@
     <string name="composer_coming_soon">Jaldi aa raha hai</string>
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
     <!-- Dua home (Main.dc.html): greeting, Morning brief, Jump back in, Today, Dua AI suggests. -->
+    <string name="dua_home_tagline">Ask Dua anything or start a new chat.</string>
     <string name="dua_home_settings_cd">Open settings and profile</string>
-    <string name="dua_home_orb_cd">Open Dua AI</string>
     <string name="dua_home_search_cd">Open search</string>
     <string name="dua_home_space_cd">Open Space</string>
     <string name="dua_home_avatar_fallback">D</string>
@@ -34,45 +34,7 @@
     <string name="dua_home_greeting_afternoon_named">Good afternoon, %1$s</string>
     <string name="dua_home_greeting_evening">Good evening</string>
     <string name="dua_home_greeting_evening_named">Good evening, %1$s</string>
-    <string name="dua_home_brief_title">Morning brief</string>
-    <string name="dua_home_brief_subtitle_at">From Dua AI · %1$s</string>
-    <string name="dua_home_brief_subtitle_made_at">From Dua AI · Made at %1$s</string>
-    <string name="dua_home_brief_subtitle_none">From Dua AI · Not scheduled yet</string>
-    <string name="dua_home_brief_subtitle_unknown">From Dua AI</string>
-    <string name="dua_home_brief_summary">Loading your brief\u2026</string>
-    <string name="dua_home_brief_signed_out">Sign in to see your Morning brief</string>
-    <string name="dua_home_brief_none_yet">No brief yet. Dua AI makes it at your scheduled time.</string>
-    <string name="dua_home_brief_failed">Today\'s brief couldn\'t be made. Tap Reply to Dua to ask again.</string>
-    <string name="dua_home_brief_item_tasks">Review today\u2019s open tasks</string>
-    <string name="dua_home_brief_item_schedule">Check your next scheduled item</string>
-    <string name="dua_home_brief_item_code">Inspect recent code sessions</string>
-    <string name="dua_home_start_day">Start my day</string>
-    <string name="dua_home_start_day_prompt">Start my day with a morning brief</string>
-    <string name="dua_home_reply_dua">Reply to Dua</string>
-    <string name="dua_home_jump_back_in">Jump back in</string>
-    <string name="dua_home_tile_tasks_sub">Open tasks</string>
-    <string name="dua_home_tile_tasks_none">No open tasks</string>
-    <plurals name="dua_home_tile_tasks_open">
-        <item quantity="one">%d open task</item>
-        <item quantity="other">%d open tasks</item>
-    </plurals>
-    <string name="dua_home_tile_schedule_sub">Upcoming</string>
-    <string name="dua_home_tile_schedule_none">Nothing today</string>
-    <plurals name="dua_home_tile_schedule_today">
-        <item quantity="one">%d today</item>
-        <item quantity="other">%d today</item>
-    </plurals>
-    <string name="dua_home_tile_make_sub">Create something</string>
-    <string name="dua_home_tile_code_sub">Recent sessions</string>
-    <string name="dua_home_today_title">Today</string>
-    <string name="dua_home_see_schedule">See schedule</string>
 
-    <string name="dua_home_today_none">Nothing scheduled for today</string>
-    <string name="dua_home_today_loading">Loading today\'s schedule</string>
-    <string name="dua_home_today_failed">Couldn\'t load today\'s schedule</string>
-    <string name="dua_home_suggests_title">Dua AI suggests</string>
-    <string name="dua_home_suggests_body">Turn your recent notes into a clean brief, sheet, or web page.</string>
-    <string name="dua_home_try_it">Try it</string>
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
