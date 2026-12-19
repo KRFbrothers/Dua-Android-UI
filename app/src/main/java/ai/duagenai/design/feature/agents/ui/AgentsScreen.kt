@@ -5,6 +5,8 @@
 
 package ai.duagenai.design.feature.agents.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -477,23 +479,29 @@ private fun AgentsUnderlineTabs(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.lg, vertical = spacing.xs),
+            // The row scrolls sideways on a narrow screen, so a label is never cut.
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = spacing.lg, vertical = spacing.xs)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(spacing.xxl),
     ) {
         tabs.forEach { tab ->
             val active = tab == selected
+            val label = stringResource(agentsTabLabelRes(tab))
             Column(
                 modifier = Modifier
                     .heightIn(min = MinTouchTarget)
                     .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
+                    .semantics { contentDescription = label }
                     .padding(vertical = spacing.smd)
                     .testTag("agents_tab_${tab.name.lowercase()}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(agentsTabLabelRes(tab)),
+                    text = label,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
                 Spacer(Modifier.height(spacing.sm))
                 Box(
