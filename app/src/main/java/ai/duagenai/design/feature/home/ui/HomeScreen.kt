@@ -33,6 +33,12 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
 import ai.duagenai.design.core.ui.DuaSmartOrbState
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.rounded.Search
+import ai.duagenai.design.core.ui.DuaWaveFoldOrb
+import ai.duagenai.design.core.ui.Monogram
+import ai.duagenai.design.core.designsystem.DuagenAITileMint
+import ai.duagenai.design.core.designsystem.DuagenAIInk
 import ai.duagenai.design.core.ui.DuaSmartPillFab
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaBadgedAvatar
@@ -104,7 +110,6 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -275,6 +280,8 @@ fun HomeScreen(
     onOpenDrawer: () -> Unit = {},
     /** Opens Settings from Dua home's top-right settings circle. */
     onOpenSettings: () -> Unit = {},
+    /** Opens global Search from the Dua home top bar. */
+    onOpenSearch: () -> Unit = {},
     /**
      * Current assistant mode. Hoisted so it survives configuration changes.
      * The app launches into Dua home. The dock's Dua and Chats tabs and the
@@ -418,13 +425,18 @@ fun HomeScreen(
 
             if (mode == HomeMode.Dua) {
                 /* ================= DUA MODE (`Main.dc.html`) =================
-                 * Top bar: sidebar menu circle · settings gear circle.
+                 * Top bar (Dua-Duet `DuaFloatingTopBar`): menu circle · live
+                 * orb (opens Dua AI) · [Search | Space | profile → Settings].
                  * Sheet: date + greeting, Morning brief card, Jump back in grid
                  * (Tasks, Schedule, Make, Code), Today schedule card,
                  * Dua AI suggests (Make) card, with the floating dock
                  * overlaid at the bottom. */
                 DuaHomeTopBar(
+                    userName = userName,
                     onOpenDrawer = onOpenDrawer,
+                    onOpenDuaAi = onOpenDuaAiChat,
+                    onOpenSearch = onOpenSearch,
+                    onOpenSpace = { onSelectTab(HomeTab.Space) },
                     onOpenSettings = onOpenSettings,
                 )
                 val startDayPrompt = stringResource(R.string.dua_home_start_day_prompt)
@@ -596,42 +608,135 @@ fun HomeScreen(
 }
 
 /**
- * Dua home's top bar (`Main.dc.html`): the sidebar circle on the left and the
- * settings gear circle on the right, sitting directly on the canvas background.
+ * Dua home's top bar, as Dua-Duet `DuaFloatingTopBar`: menu circle on the left,
+ * the live orb in the centre, and a Search / Space / profile capsule on the right.
  */
 @Composable
 private fun DuaHomeTopBar(
+    userName: String,
     onOpenDrawer: () -> Unit,
+    onOpenDuaAi: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSpace: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    // Dua-Duet `DuaFloatingTopBar`: a menu circle, the live orb in the centre
+    // and a [Search | Space | profile] capsule, all on frosted glass with a
+    // hairline. The orb opens Dua AI and the profile opens Settings.
+    val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
-    val ink = MaterialTheme.colorScheme.onSurface
+    val ink = palette.textPrimary
+    val edge = BorderStroke(sizes.strokeThin, palette.border)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.gutter, vertical = spacing.s12),
+            .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DuaIconButton(
+        val menuCd = stringResource(R.string.home_open_menu_cd)
+        Surface(
             onClick = onOpenDrawer,
-            contentDescription = stringResource(R.string.home_open_menu_cd),
+            shape = CircleShape,
+            color = palette.bgGlass,
+            border = edge,
+            shadowElevation = sizes.topBarMenuShadow,
+            modifier = Modifier
+                .size(sizes.touchTarget)
+                .semantics { contentDescription = menuCd },
         ) {
-            DuaSidebarMenuGlyph(tint = ink, modifier = Modifier.size(sizes.iconBase))
+            Box(contentAlignment = Alignment.Center) {
+                DuaSidebarMenuGlyph(tint = ink, modifier = Modifier.size(sizes.iconBase))
+            }
         }
-        DuaIconButton(
-            onClick = onOpenSettings,
-            contentDescription = stringResource(R.string.dua_home_settings_cd),
+
+        val orbCd = stringResource(R.string.dua_home_orb_cd)
+        Surface(
+            onClick = onOpenDuaAi,
+            shape = CircleShape,
+            color = palette.bgGlass,
+            border = edge,
+            shadowElevation = sizes.chromeShadow,
+            modifier = Modifier
+                .padding(horizontal = spacing.sm)
+                .size(sizes.touchTarget)
+                .semantics { contentDescription = orbCd },
         ) {
-            Icon(
-                Icons.Outlined.Settings,
-                contentDescription = null,
-                tint = ink,
-                modifier = Modifier.size(sizes.iconBase),
-            )
+            Box(contentAlignment = Alignment.Center) {
+                DuaWaveFoldOrb(
+                    orbSize = sizes.topBarOrb,
+                    state = DuaSmartOrbState.IDLE,
+                    showAmbientHalo = false,
+                    isCompact = true,
+                )
+            }
         }
+
+        Surface(
+            shape = CircleShape,
+            color = palette.bgGlass,
+            border = edge,
+            shadowElevation = sizes.chromeShadow,
+            modifier = Modifier.heightIn(min = sizes.touchTarget),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = spacing.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuaTopBarCapsuleButton(
+                    contentDescription = stringResource(R.string.dua_home_search_cd),
+                    onClick = onOpenSearch,
+                ) {
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+                }
+                DuaTopBarCapsuleButton(
+                    contentDescription = stringResource(R.string.dua_home_space_cd),
+                    onClick = onOpenSpace,
+                ) {
+                    Icon(Icons.Outlined.GridView, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+                }
+                DuaTopBarCapsuleButton(
+                    contentDescription = stringResource(R.string.dua_home_settings_cd),
+                    onClick = onOpenSettings,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(sizes.topBarAvatar)
+                            .clip(CircleShape)
+                            .background(DuagenAITileMint)
+                            .border(sizes.strokeThin, palette.border, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = Monogram.initial(userName) ?: stringResource(R.string.dua_home_avatar_fallback),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = DuagenAIInk,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One 48dp circular tap target inside the top bar's right capsule. */
+@Composable
+private fun DuaTopBarCapsuleButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(LocalDuaGenAISizes.current.touchTarget)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 

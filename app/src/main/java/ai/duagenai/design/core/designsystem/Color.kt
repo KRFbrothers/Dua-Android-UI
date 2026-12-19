@@ -82,6 +82,9 @@ val DuagenAIErrorOn        = Color(0xFFFFFFFF)
 val DuagenAIErrorSoft      = Color(0xFFFBE7E8)
 val DuagenAIErrorInk       = Color(0xFF8C1A21)
 
+// Dua-Duet TileMint: the profile initial's fill in the home top bar (both themes, with Brand Ink).
+val DuagenAITileMint       = Color(0xFF9BE3B8)
+
 // ---------------------------------------------------------------------------
 //  Dark palette — raw tokens (54/54 WCAG AA verified)
 // ---------------------------------------------------------------------------

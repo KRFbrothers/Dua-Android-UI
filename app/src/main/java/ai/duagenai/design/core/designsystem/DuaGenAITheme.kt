@@ -253,6 +253,12 @@ data class DuaGenAISizes(
     /** 6dp light / 10dp dark — the expanded Smart Pill's lift (Dua-Duet `DuaSmartPillFab`). */
     val pillShadow: Dp = 6.dp,
     val pillShadowDark: Dp = 10.dp,
+    /** Dua-Duet `DuaFloatingTopBar`: 3dp lift under the menu circle. */
+    val topBarMenuShadow: Dp = 3.dp,
+    /** Dua-Duet `DuaFloatingTopBar`: 34dp live orb in the centre circle. */
+    val topBarOrb: Dp = 34.dp,
+    /** Dua-Duet `DuaFloatingTopBar`: 38dp profile initial in the right capsule. */
+    val topBarAvatar: Dp = 38.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */

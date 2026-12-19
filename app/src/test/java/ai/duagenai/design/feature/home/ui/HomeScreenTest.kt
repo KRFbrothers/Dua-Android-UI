@@ -365,9 +365,12 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home top bar menu opens drawer and settings gear opens Settings`() {
+    fun `Dua home top bar opens drawer, Dua AI, Search, Space and Settings`() {
         var drawerOpened = false
         var settingsOpened = false
+        var duaAiOpened = false
+        var searchOpened = false
+        val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -376,10 +379,28 @@ class HomeScreenTest {
                     userName = "Fareed",
                     onOpenDrawer = { drawerOpened = true },
                     onOpenSettings = { settingsOpened = true },
+                    onOpenDuaAiChat = { duaAiOpened = true },
+                    onOpenSearch = { searchOpened = true },
+                    onSelectTab = { selected += it },
                 )
             }
         }
         compose.waitForIdle()
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_orb_cd))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(duaAiOpened)
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_search_cd))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(searchOpened)
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_space_cd))
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(listOf(HomeTab.Space), selected)
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))
             .assertIsDisplayed()
