@@ -1030,6 +1030,23 @@ claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Expl
   };
 });
 
+claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDrawerSheet", () => {
+  const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
+  const host = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
+  const agents = read("AGENTS.md");
+  const ok = drawer.includes("Dua-Duet `ChannelsDrawerSheet`")
+    && drawer.includes("drawer_channel_everything")
+    && drawer.includes("drawer_chat_pill")
+    && read("app/src/main/java/ai/duagenai/design/core/data/ChatChannelsRepository.kt").includes('CHAT_CHANNELS_PATH = "/api/chat-channels"')
+    && host.includes('openChat(chatId = "dua-${channel.id}"')
+    && agents.includes("The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026)");
+  return {
+    ok,
+    expected: "SidebarDrawer draws the Everything card and channels from /api/chat-channels; a channel opens dua-<id>",
+    actual: ok ? "holds" : "the Sidebar channels drifted from AGENTS.md",
+  };
+});
+
 claim("1", "the Space shell has the Dua-Duet header with the search circle", () => {
   const shell = read("app/src/main/java/ai/duagenai/design/core/ui/SpaceShared.kt");
   const agents = read("AGENTS.md");
