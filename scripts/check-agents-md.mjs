@@ -1164,6 +1164,22 @@ claim("6.19", "a channel's schedules are made on the Schedule screen with its co
   };
 });
 
+claim("6.19", "Dua home shows the Workspace Pulse from TaskAttention", () => {
+  const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
+  const tasks = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
+  const entries = read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt");
+  const agents = read("AGENTS.md");
+  const ok = pulse.includes("internal fun HomeWorkspacePulse(")
+    && tasks.includes("fun pulseTasks(") && tasks.includes("val tasks: StateFlow<List<DuaTask>>")
+    && entries.includes("TaskAttention.tasks") && entries.includes("pulseTasks(allTasks)")
+    && agents.includes("Under the tagline Dua home shows the Duet Workspace Pulse");
+  return {
+    ok,
+    expected: "HomeWorkspacePulse in HomePulse.kt, fed by TaskAttention.tasks through pulseTasks in HomeEntries",
+    actual: ok ? "holds" : "the Workspace Pulse drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

@@ -62,6 +62,8 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
@@ -317,6 +319,14 @@ fun HomeScreen(
     hasUnreadSpace: Boolean = false,
     /** Whether a task waits for the owner ([ai.duagenai.design.core.data.TaskAttention]): a dot on Tasks. */
     hasTasksAttention: Boolean = false,
+    /** Dua home's Workspace Pulse: at most two open tasks ([ai.duagenai.design.core.data.pulseTasks]). */
+    pulseTasks: List<DuaTask> = emptyList(),
+    /** How many tasks wait for the owner; above 0 the Pulse header reads "NEEDS YOU (n)". */
+    pulseNeedsYouCount: Int = 0,
+    /** The Pulse's All tasks opens the Tasks tab. */
+    onOpenTasks: () -> Unit = {},
+    /** Start, Stop or Retry from a Pulse card; null (signed out) shows no circle. A failure shows a snackbar. */
+    onPulseAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
     @Suppress("UNUSED_PARAMETER")
     userPhotoPath: String? = null,
     /** The profile name; its first word fills the Dua home greeting when present. */
@@ -414,11 +424,39 @@ fun HomeScreen(
                         .weight(1f)
                         .fillMaxWidth(),
                 ) {
+                    var pulseBusy by remember { mutableStateOf<Set<String>>(emptySet()) }
+                    val pulseFailed = stringResource(R.string.tasks_action_failed)
                     DuaHomeCenter(
                         userName = userName,
                         onOpenDuaAi = onOpenDuaAiChat,
                         onOpenVoiceLive = onOpenVoiceLive,
                         modifier = Modifier.fillMaxSize(),
+                        pulse = {
+                            HomeWorkspacePulse(
+                                tasks = pulseTasks,
+                                needsYouCount = pulseNeedsYouCount,
+                                busyTaskIds = pulseBusy,
+                                onOpenTasks = onOpenTasks,
+                                onAction = if (onPulseAction != null) {
+                                    { task, action ->
+                                        renameScope.launch {
+                                            pulseBusy = pulseBusy + task.id
+                                            try {
+                                                onPulseAction(task, action)
+                                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                snackbarHostState.showSnackbar(e.message?.takeIf { it.isNotBlank() } ?: pulseFailed)
+                                            } finally {
+                                                pulseBusy = pulseBusy - task.id
+                                            }
+                                        }
+                                    }
+                                } else null,
+                                modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.sm),
+                            )
+                        },
+                        hasPulse = pulseTasks.isNotEmpty(),
                     )
                     // Dua-Duet: the quick composer sits on a canvas scrim right
                     // above the dock. Send starts a new Dua thread with the text.
@@ -752,6 +790,9 @@ private fun DuaHomeCenter(
     onOpenDuaAi: () -> Unit,
     onOpenVoiceLive: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The Workspace Pulse under the tagline; with [hasPulse] the centre starts at the top, as in Dua-Duet. */
+    pulse: @Composable () -> Unit = {},
+    hasPulse: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -788,7 +829,7 @@ private fun DuaHomeCenter(
                 // Clears the composer and the dock below it.
                 .padding(bottom = spacing.s112 + LocalDuaGenAISizes.current.dockHeight),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = if (hasPulse) Arrangement.Top else Arrangement.Center,
         ) {
         Column(
             modifier = Modifier
@@ -819,6 +860,7 @@ private fun DuaHomeCenter(
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
+            pulse()
         }
         }
     }

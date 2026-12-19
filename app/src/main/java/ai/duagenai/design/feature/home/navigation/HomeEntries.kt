@@ -13,6 +13,13 @@ import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import androidx.compose.runtime.getValue
 import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.pulseTasks
+import ai.duagenai.design.core.data.taskNeedsOwner
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -32,6 +39,23 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
+        // Workspace Pulse: the owner's tasks, read again whenever Dua home opens (signed in only).
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val signedIn = sessionToken != null
+        val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
+        val pulse = remember(allTasks) { pulseTasks(allTasks) }
+        val tasksSource = remember { RemoteTasksDataSource() }
+        LaunchedEffect(sessionToken) {
+            if (signedIn) {
+                try {
+                    TaskAttention.update(tasksSource.fetchAll())
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Keep the last tasks; the Tasks screen shows the error and Retry.
+                }
+            }
+        }
         HomeRoute(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
@@ -48,6 +72,18 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             userName = settingsState.profileName,
             hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             hasTasksAttention = tasksAttention,
+            pulseTasks = if (signedIn) pulse else emptyList(),
+            pulseNeedsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
+            onOpenTasks = { onSelectTab(HomeTab.Tasks) },
+            onPulseAction = if (signedIn) { task, action ->
+                val updated = when (action) {
+                    DuaTaskAction.Start -> tasksSource.start(task.id)
+                    DuaTaskAction.Continue -> tasksSource.continueTask(task.id)
+                    DuaTaskAction.Cancel -> tasksSource.cancel(task.id)
+                    DuaTaskAction.Retry -> tasksSource.retry(task.id)
+                }
+                TaskAttention.replace(updated)
+            } else null,
             onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
             onSignIn = openSignIn,
