@@ -1038,6 +1038,8 @@ claim("1", "the Space shell has the Dua-Duet header with the search circle", () 
     && !shell.includes("DuaCollapsingLargeTitle")
     && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt").includes("Dua-Duet `ArtifactGridCard`")
     && agents.includes("Artifact rows and grid cards follow Dua-Duet `ArtifactListRow`")
+    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt").includes("Dua-Duet `MemorySpaceItemCard`")
+    && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
     && agents.includes("whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026)");
   return {
     ok,
