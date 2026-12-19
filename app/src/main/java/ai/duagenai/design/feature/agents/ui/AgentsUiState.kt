@@ -55,6 +55,11 @@ data class AgentsUiState(
     val scheduleAgentId: String? = null,
     /** Template prompt the Schedule screen should open the new-schedule form with. */
     val scheduleDraft: String? = null,
+    /**
+     * The channel the Schedule screen was opened for from Channel info, or null. Then the screen shows only
+     * that channel's schedules, and a new one is Dua AI's and posts its result into the channel's chat.
+     */
+    val scheduleChannel: ScheduleChannel? = null,
     /** Every agent's schedules for "My Automations"; null until first loaded. */
     val allTriggers: List<AgentTriggerItem>? = null,
     val allTriggersLoading: Boolean = false,
@@ -95,3 +100,6 @@ internal fun visibleAgents(
         AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
     }
 }
+
+/** A chat channel the Schedule screen is scoped to: its conversation [id] and [title]. */
+data class ScheduleChannel(val id: String, val title: String)

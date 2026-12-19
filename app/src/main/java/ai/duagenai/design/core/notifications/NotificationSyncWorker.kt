@@ -3,6 +3,7 @@ package ai.duagenai.design.core.notifications
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.model.NotificationItem
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.data.SettingsStore
@@ -105,7 +106,7 @@ class NotificationSyncWorker(
                     notificationId = item.id,
                     title = item.title,
                     body = body,
-                    navTarget = DuaNotificationManager.NAV_TARGET_NOTIFICATIONS,
+                    navTarget = notificationNavTarget(item),
                     notifications = notifications,
                     mutedAgentIds = mutedAgents,
                 )
@@ -120,3 +121,18 @@ class NotificationSyncWorker(
         }
     }
 }
+
+/**
+ * Where a tap on [item] goes: a Dua AI chat (a channel or a Dua thread, `dua-<conversation id>`) when the
+ * notification names one, such as a channel's schedule result, else the Notifications inbox.
+ */
+internal fun notificationNavTarget(item: NotificationItem): String {
+    val conversation = item.conversationId
+    return if (conversation != null && item.agentId == OFFICIAL_AGENT_ID && CONVERSATION_UUID.matches(conversation)) {
+        DuaNotificationManager.NAV_TARGET_CHAT_PREFIX + "dua-" + conversation
+    } else {
+        DuaNotificationManager.NAV_TARGET_NOTIFICATIONS
+    }
+}
+
+private val CONVERSATION_UUID = Regex("[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")

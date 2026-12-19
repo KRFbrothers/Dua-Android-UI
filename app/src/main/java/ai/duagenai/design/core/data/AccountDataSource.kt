@@ -318,6 +318,8 @@ class RemoteAccountDataSource(
                 body = o.optString("body", o.optString("message", "")),
                 status = o.optString("status", "unread"),
                 createdAt = o.optString("createdAt", o.optString("created_at", "")),
+                conversationId = o.optString("conversationId").trim().takeIf { it.isNotEmpty() && it != "null" },
+                agentId = o.optString("agentId").trim().takeIf { it.isNotEmpty() && it != "null" },
             )
         }
         out

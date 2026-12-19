@@ -23,6 +23,7 @@ import ai.duagenai.design.feature.agents.ui.AgentsSort
 import ai.duagenai.design.feature.agents.ui.AutomationsNotice
 import ai.duagenai.design.feature.agents.ui.AgentsTab
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.agents.ui.ScheduleChannel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.HomeFilter
@@ -285,6 +286,41 @@ class CoreTabViewModelsTest {
         advanceUntilIdle()
         assertEquals(null, vm.uiState.value.scheduleDraft)
         assertEquals(2, vm.uiState.value.allTriggers.orEmpty().size)
+    }
+
+    @Test
+    fun `a channel's schedule is Dua AI's with the channel's conversation, and another opening clears the channel`() = runTest(dispatcher) {
+        val channelId = "11111111-2222-3333-4444-555555555555"
+        val repo = AgentsRepository(
+            dataSource = InMemoryAgentsDataSource(
+                listOf(
+                    AgentItem(id = "a1", name = "Researcher"),
+                    AgentItem(id = "dua-ai", name = "Dua AI", isOfficial = true),
+                ),
+            ),
+        )
+        val vm = remember { AgentsViewModel(initialAgents = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        vm.openScheduleForChannel(channelId, "Email checker")
+        advanceUntilIdle()
+        assertEquals(ScheduleChannel(channelId, "Email checker"), vm.uiState.value.scheduleChannel)
+        assertEquals("dua-ai", vm.uiState.value.scheduleAgentId)
+
+        vm.saveTrigger(null, "0 8 * * *", "Check important mails", true)
+        advanceUntilIdle()
+        val saved = vm.uiState.value.allTriggers.orEmpty().single()
+        assertEquals("dua-ai", saved.agentId)
+        assertEquals(channelId, saved.conversationId)
+        assertEquals(channelId, repo.fetchTriggers("dua-ai").single().conversationId)
+
+        vm.openSchedule("a1")
+        assertEquals(null, vm.uiState.value.scheduleChannel)
+        vm.saveTrigger(null, "0 9 * * *", "Research digest", true)
+        advanceUntilIdle()
+        val plain = repo.fetchTriggers("a1").single()
+        assertEquals(null, plain.conversationId)
     }
 
     // ------------------------------------------------------------------ Memory

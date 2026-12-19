@@ -22,9 +22,11 @@ import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.WorkspaceTabs
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +56,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
 ) {
     entry<DuaNavKey.Chat> { key ->
         val chatId = key.chatId
-        val shownTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
+        val keyTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val conversationsState = homeState.conversationsState
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
@@ -67,6 +69,8 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
         // A channel chat (`dua-<conversation id>` of one of the owner's channels): the name pill opens Channel info.
         val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
         val channel = chatChannels.firstOrNull { "dua-${it.id}" == chatId }
+        // A channel chat is always titled with the channel's name (a notification tap only knows its id).
+        val shownTitle = channel?.title ?: keyTitle
         var channelInfoOpen by remember(chatId) { mutableStateOf(false) }
         var channelRules by remember(chatId) { mutableStateOf<ChannelRulesState>(ChannelRulesState.Loading) }
         var ruleDeleteFailed by remember(chatId) { mutableStateOf(false) }
@@ -157,7 +161,14 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
             },
         )
         }
+        // Signed in, Channel info also lists the channel's schedules (Dua AI triggers with its conversation).
+        val signedIn = TokenStore.session.collectAsStateWithLifecycle().value != null
+        LaunchedEffect(channelInfoOpen, signedIn) {
+            if (channelInfoOpen && signedIn && channel != null) agentsViewModel.ensureSchedulesLoaded()
+        }
         if (channel != null && channelInfoOpen) {
+            val channelSchedules = agentsState.allTriggers?.filter { it.conversationId == channel.id }
+                ?: if (agentsState.allTriggersError != null) emptyList() else null
             ChannelInfoSheet(
                 channel = channel,
                 rules = channelRules,
@@ -177,6 +188,14 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                 },
                 onRetry = { loadChannelRules(channel.id) },
                 onDismiss = { channelInfoOpen = false },
+                schedules = channelSchedules,
+                onManageSchedules = if (signedIn) {
+                    {
+                        channelInfoOpen = false
+                        agentsViewModel.openScheduleForChannel(channel.id, channel.title)
+                        navigator.navigate(DuaNavKey.Schedule)
+                    }
+                } else null,
             )
         }
     }
