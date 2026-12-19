@@ -15,6 +15,10 @@
 
 package ai.duagenai.design.feature.home.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -364,6 +368,9 @@ fun HomeScreen(
     var localFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
     var filterSheetOpen by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Rename has no backend route yet (owner decision: show "Jaldi aa raha hai").
+    val renameSoonMessage = stringResource(R.string.composer_coming_soon)
+    val renameScope = rememberCoroutineScope()
     val activeQuery = if (onSearchQueryChange != null) searchQuery else localSearchQuery
     val activeFilter = if (onFilterChange != null) filter else localFilter
     val updateQuery: (String) -> Unit = { query ->
@@ -515,6 +522,9 @@ fun HomeScreen(
                             onOpenListedChat = onOpenListedChat,
                             onTogglePinConversation = onTogglePinConversation,
                             onRequestDeleteConversation = { item -> pendingDeleteId = item.id },
+                            onRequestRenameConversation = {
+                                renameScope.launch { snackbarHostState.showSnackbar(renameSoonMessage) }
+                            },
                             onStartChat = onNewChat,
                             onRetry = onRetryConversations,
                             onSignIn = onSignIn,
@@ -1799,6 +1809,7 @@ private fun AgentHomeList(
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     onTogglePinConversation: (ConversationItem) -> Unit = {},
     onRequestDeleteConversation: (ConversationItem) -> Unit = {},
+    onRequestRenameConversation: (ConversationItem) -> Unit = {},
     /** The empty state's "Start a chat" button. Opens a new Dua thread. */
     onStartChat: () -> Unit = {},
     onRetry: () -> Unit = {},
@@ -1914,6 +1925,7 @@ private fun AgentHomeList(
                     onOpenListedChat = onOpenListedChat,
                     onTogglePinConversation = onTogglePinConversation,
                     onRequestDeleteConversation = onRequestDeleteConversation,
+                    onRequestRenameConversation = onRequestRenameConversation,
                 )
             }
             if (chatsExpanded) {
@@ -1944,6 +1956,7 @@ private fun AgentHomeList(
                             onOpen = { onOpenListedChat(item.id, item.title) },
                             onTogglePin = { onTogglePinConversation(item) },
                             onRequestDelete = { onRequestDeleteConversation(item) },
+                            onRequestRename = { onRequestRenameConversation(item) },
                         )
                     }
                 }
@@ -1959,9 +1972,13 @@ private fun ListedConversationRow(
     onOpen: () -> Unit,
     onTogglePin: () -> Unit,
     onRequestDelete: () -> Unit,
+    onRequestRename: () -> Unit = {},
 ) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
+    val context = LocalContext.current
+    val shareChooserTitle = stringResource(R.string.home_chat_share_chooser)
+    val shareTitle = homeChatRowTitle(item)
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         CanvasChatRow(
@@ -2000,6 +2017,33 @@ private fun ListedConversationRow(
                 },
             )
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_chat_share)) },
+                onClick = {
+                    menuOpen = false
+                    // The platform share sheet: the chat's title and its latest line.
+                    val body = if (subtitle.isBlank()) shareTitle else "$shareTitle\n\n$subtitle"
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, body)
+                    }
+                    context.startActivity(Intent.createChooser(send, shareChooserTitle))
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_chat_rename)) },
+                trailingIcon = {
+                    Text(
+                        stringResource(R.string.drawer_soon_tag),
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onRequestRename()
+                },
+            )
+            DropdownMenuItem(
                 text = {
                     Text(
                         stringResource(R.string.home_chat_delete),
@@ -2034,6 +2078,7 @@ private fun AgentHomeHeaderBlock(
     onOpenListedChat: (chatId: String, title: String) -> Unit,
     onTogglePinConversation: (ConversationItem) -> Unit = {},
     onRequestDeleteConversation: (ConversationItem) -> Unit = {},
+    onRequestRenameConversation: (ConversationItem) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -2057,6 +2102,7 @@ private fun AgentHomeHeaderBlock(
                         onOpen = { onOpenListedChat(item.id, item.title) },
                         onTogglePin = { onTogglePinConversation(item) },
                         onRequestDelete = { onRequestDeleteConversation(item) },
+                            onRequestRename = { onRequestRenameConversation(item) },
                     )
                 }
             }
