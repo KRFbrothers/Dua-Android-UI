@@ -9,6 +9,7 @@ import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.model.MemoryItem
@@ -19,6 +20,7 @@ import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.TaskAttention
 import kotlin.coroutines.cancellation.CancellationException
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.RemoteChatChannelsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
@@ -125,6 +127,7 @@ fun DuaGenAINavHost(
     accountDataSourceOverride: RemoteAccountDataSource? = null,
     agentsRepositoryOverride: AgentsRepository? = null,
     skillsRepositoryOverride: SkillsRepository? = null,
+    chatChannelsRepositoryOverride: ChatChannelsRepository? = null,
     pendingNavTarget: DuaNavKey? = null,
     onConsumeNavTarget: () -> Unit = {},
 ) {
@@ -263,6 +266,16 @@ fun DuaGenAINavHost(
     }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    // Chat channels for the Sidebar (Dua-Backend `GET /api/chat-channels`): read on sign-in and on every open.
+    val chatChannelsRepository = remember(sessionToken, chatChannelsRepositoryOverride, container) {
+        chatChannelsRepositoryOverride ?: container?.chatChannelsRepository ?: ChatChannelsRepository(
+            dataSource = if (sessionToken != null) RemoteChatChannelsDataSource() else null,
+        )
+    }
+    val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
+    LaunchedEffect(chatChannelsRepository, drawerState.isOpen) {
+        if (drawerState.isOpen || chatChannels.isEmpty()) chatChannelsRepository.load()
+    }
     val enabledSkillsState = rememberPersistedString("enabled_skills", "")
     val mcpEnabledState = rememberPersistedString("mcp_enabled", "1")
     val connectorState = rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
@@ -317,6 +330,14 @@ fun DuaGenAINavHost(
                         signedIn = sessionToken != null,
                         userName = settingsState.profileName,
                         userPhotoPath = settingsState.profilePhotoPath,
+                        channels = chatChannels,
+                        onOpenChannel = { channel ->
+                            scope.launch { drawerState.close() }
+                            // A channel is a Dua AI conversation: `dua-<uuid>` opens it as a Dua thread with
+                            // its saved history (isNewDuaChatId, serverConversationId).
+                            navigator.resetToHome()
+                            navigator.openChat(chatId = "dua-${channel.id}", title = channel.title)
+                        },
                         onSelect = { destination ->
                             scope.launch { drawerState.close() }
                             when (destination) {

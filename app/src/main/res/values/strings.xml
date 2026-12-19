@@ -694,6 +694,17 @@
     <string name="home_verified_cd">Verified</string>
     <!-- Sidebar TalkBack -->
     <string name="drawer_new_chat_cd">Start a new chat</string>
+    <string name="drawer_chat_pill">Chat</string>
+    <string name="drawer_everything_title">Everything</string>
+    <string name="drawer_everything_subtitle">Your main channel</string>
+    <string name="drawer_everything_expanded_cd">%1$s, channels shown. Tap to hide them</string>
+    <string name="drawer_everything_collapsed_cd">%1$s, channels hidden. Tap to show them</string>
+    <string name="drawer_open_channel_cd">Open %1$s chat</string>
+    <string name="drawer_channel_untitled">Untitled channel</string>
+    <plurals name="drawer_channels_hidden">
+        <item quantity="one">%d channel hidden</item>
+        <item quantity="other">%d channels hidden</item>
+    </plurals>
     <!-- Memory TalkBack -->
     <string name="memory_filter_cd">Filter: %1$s</string>
     <string name="memory_open_source_cd">Open source in browser</string>

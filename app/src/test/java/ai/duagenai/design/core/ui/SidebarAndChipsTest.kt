@@ -5,6 +5,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertTextEquals
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.data.ChatChannel
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -62,7 +63,11 @@ class SidebarAndChipsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun drawer(onSelect: (DrawerDestination) -> Unit = {}) {
+    private fun drawer(
+        onSelect: (DrawerDestination) -> Unit = {},
+        channels: List<ChatChannel> = emptyList(),
+        onOpenChannel: (ChatChannel) -> Unit = {},
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SidebarDrawer(
@@ -70,6 +75,8 @@ class SidebarAndChipsTest {
                     onSelect = onSelect,
                     onOpenProfile = {},
                     userName = "Asha",
+                    channels = channels,
+                    onOpenChannel = onOpenChannel,
                 )
             }
         }
@@ -99,6 +106,57 @@ class SidebarAndChipsTest {
         compose.onNodeWithContentDescription("Start a new chat").performClick()
         compose.waitForIdle()
         assertEquals(listOf(DrawerDestination.Me, DrawerDestination.NewChat), picked)
+    }
+
+    private val channels = listOf(
+        ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
+        ChatChannel(id = "m1", title = "Email checker", icon = "mail", color = "blue", subtitle = "Important mails only"),
+        ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work"),
+        ChatChannel(id = "c1", title = "Coding", icon = "code", group = "Work"),
+    )
+
+    @Test
+    fun `the channel tree shows Everything on top, then channels and their group`() {
+        drawer(channels = channels)
+        compose.onNodeWithTag("drawer_channel_everything").assertExists()
+        compose.onNodeWithText("Your main channel").assertExists()
+        compose.onNodeWithText("Email checker").assertExists()
+        compose.onNodeWithText("Important mails only").assertExists()
+        compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("Work")
+        compose.onNodeWithText("Design").assertExists()
+        compose.onNodeWithText("Coding").assertExists()
+        // The rows sit below the channels in the same LazyColumn.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tasks"))
+        compose.onNodeWithText("Tasks").assertExists()
+    }
+
+    @Test
+    fun `a channel row and the Everything chat circle open that channel`() {
+        val opened = mutableListOf<String>()
+        drawer(channels = channels, onOpenChannel = { opened += it.id })
+        compose.onNodeWithTag("drawer_channel_d1").performClick()
+        compose.onNodeWithContentDescription("Open Everything chat").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("d1", "e1"), opened)
+    }
+
+    @Test
+    fun `tapping the Everything card folds the channels away`() {
+        drawer(channels = channels)
+        compose.onNodeWithTag("drawer_channel_everything").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("3 channels hidden").assertExists()
+        compose.onNodeWithText("Email checker").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_channel_everything").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Email checker").assertExists()
+    }
+
+    @Test
+    fun `without channels there is no channel section`() {
+        drawer()
+        compose.onNodeWithTag("drawer_channel_everything").assertDoesNotExist()
+        compose.onNodeWithText("Your main channel").assertDoesNotExist()
     }
 
     @Test

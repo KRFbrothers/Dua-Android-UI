@@ -3,6 +3,7 @@ package ai.duagenai.design.core.di
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.MemoryRepository
@@ -10,6 +11,7 @@ import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.RemoteChatChannelsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
@@ -65,6 +67,9 @@ interface AppContainer {
     val memoryRepository: MemoryRepository
     val artifactsRepository: ArtifactsRepository
 
+    /** The Sidebar's chat channels; signed out it stays empty. */
+    val chatChannelsRepository: ChatChannelsRepository get() = SIGNED_OUT_CHANNELS
+
     /**
      * Account calls (sign-in, name sync). `data/` has no `AccountRepository`;
      * [RemoteAccountDataSource] is the canonical account type, so it is
@@ -96,6 +101,7 @@ interface AppContainer {
 
 /** [AppContainer.aiAccess] of a container that never checks the session (previews, test fakes). */
 private val UNKNOWN_AI_ACCESS: StateFlow<Boolean?> = MutableStateFlow(null)
+private val SIGNED_OUT_CHANNELS = ChatChannelsRepository(dataSource = null)
 
 /**
  * The production [AppContainer]. Everything is created lazily, on first use,
@@ -204,6 +210,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
         val artifacts: ArtifactsRepository by lazy {
             ArtifactsRepository(dataSource = if (signedIn) RemoteArtifactsDataSource() else null)
         }
+        val channels: ChatChannelsRepository by lazy {
+            ChatChannelsRepository(dataSource = if (signedIn) RemoteChatChannelsDataSource() else null)
+        }
     }
 
     private val sessionLock = Any()
@@ -228,6 +237,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val skillsRepository: SkillsRepository get() = session().skills
     override val memoryRepository: MemoryRepository get() = session().memory
     override val artifactsRepository: ArtifactsRepository get() = session().artifacts
+    override val chatChannelsRepository: ChatChannelsRepository get() = session().channels
 
     override val viewModelFactory: ViewModelProvider.Factory by lazy {
         viewModelFactory {
