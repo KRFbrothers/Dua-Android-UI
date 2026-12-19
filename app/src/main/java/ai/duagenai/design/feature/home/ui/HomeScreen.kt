@@ -33,6 +33,10 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
 import ai.duagenai.design.core.ui.DuaSmartOrbState
+import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.core.ui.rememberDictation
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Layers
@@ -288,8 +292,7 @@ fun HomeScreen(
      */
     @Suppress("UNUSED_PARAMETER")
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
-    /** Starts a new Dua thread with the given prompt. */
-    @Suppress("UNUSED_PARAMETER")
+    /** Dua home's composer: starts a new Dua thread with the typed prompt. */
     onSendDuaMessage: (String) -> Unit = {},
     @Suppress("UNUSED_PARAMETER")
     onOpenCreate: (String) -> Unit = {},
@@ -415,12 +418,44 @@ fun HomeScreen(
                         onOpenVoiceLive = onOpenVoiceLive,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    HomeBottomNav(
-                        selected = HomeTab.Dua,
-                        onSelect = onSelectTab,
-                        hasUnreadSpace = hasUnreadSpace,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+                    // Dua-Duet: the quick composer sits on a canvas scrim right
+                    // above the dock. Send starts a new Dua thread with the text.
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            // ChatBar keeps itself above the keyboard
+                            // (imePadding); the dock hides while it is open.
+                            .fillMaxWidth(),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(spacing.s20)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, palette.bgCanvas.copy(alpha = 0.97f)),
+                                    ),
+                                ),
+                        )
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(palette.bgCanvas.copy(alpha = 0.97f)),
+                        ) {
+                            DuaHomeComposer(
+                                onSend = onSendDuaMessage,
+                                onAttach = onOpenDuaAiChat,
+                                onOpenVoiceLive = onOpenVoiceLive,
+                                snackbarHostState = snackbarHostState,
+                                modifier = Modifier.padding(horizontal = spacing.sm),
+                            )
+                            HomeBottomNav(
+                                selected = HomeTab.Dua,
+                                onSelect = onSelectTab,
+                                hasUnreadSpace = hasUnreadSpace,
+                            )
+                        }
+                    }
                 }
             } else {
                 /* ================= AGENT MODE =================
@@ -723,7 +758,8 @@ private fun DuaHomeCenter(
                 .heightIn(min = viewport)
                 .navigationBarsPadding()
                 .padding(horizontal = spacing.s20)
-                .padding(bottom = spacing.s112),
+                // Clears the composer and the dock below it.
+                .padding(bottom = spacing.s112 + LocalDuaGenAISizes.current.dockHeight),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -759,6 +795,48 @@ private fun DuaHomeCenter(
         }
         }
     }
+}
+
+/**
+ * Dua home's quick composer (Dua-Duet `HomeScreen`): the shared [ChatBar] with
+ * the "Message Dua" hint. Send hands the text to [onSend] and clears the
+ * field; `+` opens Dua AI, where the attach sheet lives; Dictate fills the
+ * field by voice; the empty-field Voice button opens Voice Live.
+ */
+@Composable
+private fun DuaHomeComposer(
+    onSend: (String) -> Unit,
+    onAttach: () -> Unit,
+    onOpenVoiceLive: () -> Unit,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    val draft = rememberTextFieldState()
+    val scope = rememberCoroutineScope()
+    val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
+    val dictate = rememberDictation(
+        onSpoken = { spoken ->
+            val existing = draft.text.toString()
+            val merged = if (existing.isBlank()) spoken else "$existing $spoken"
+            draft.edit { replace(0, length, merged) }
+        },
+        onUnavailable = { scope.launch { snackbarHostState.showSnackbar(dictateUnavailable) } },
+    )
+    ChatBar(
+        state = draft,
+        placeholder = stringResource(R.string.dua_home_composer_hint),
+        onSend = {
+            val text = draft.text.toString().trim()
+            if (text.isNotEmpty()) {
+                draft.edit { replace(0, length, "") }
+                onSend(text)
+            }
+        },
+        onAttachClick = onAttach,
+        onDictateClick = dictate,
+        onVoiceMessageClick = onOpenVoiceLive,
+        modifier = modifier.testTag("dua_home_composer"),
+    )
 }
 
 /** Dua-Duet `HomeScreen`: the centre column is at most 520dp wide. */
