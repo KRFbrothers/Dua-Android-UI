@@ -2,7 +2,6 @@
 
 package ai.duagenai.design.feature.memory.ui
 
-import androidx.compose.material3.HorizontalDivider
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -604,7 +603,7 @@ fun MemoryScreen(
                                     top = spacing.lg,
                                     bottom = spacing.lg,
                                 ),
-                                verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                                verticalArrangement = Arrangement.spacedBy(spacing.sm),
                             ) {
                                 // The four shortcut cards sit above the list only while
                                 // nothing is filtered, so a search result is never pushed down.
@@ -1508,8 +1507,8 @@ private fun MemoryCard(
     }
 
     // Dua-Duet `MemorySpaceItemCard` (owner, 19 Dec 2026): a 20dp card with a hairline, the
-    // 40dp kind tile beside the mark and the title, then the summary, how Dua knows it, the
-    // meta line, a hairline and the Forget action. Pin, Copy and Use in chat are not here:
+    // 40dp kind tile beside the mark, the title and Forget, then the summary, how Dua knows it
+    // and the meta line. Pin, Copy and Use in chat are not here:
     // the app has no backend for them yet.
     Surface(
         shape = DuaGenAITheme.shapes.card,
@@ -1528,8 +1527,8 @@ private fun MemoryCard(
             .semantics { contentDescription = cardCd },
     ) {
     Column(
-        modifier = Modifier.padding(spacing.s14),
-        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+        modifier = Modifier.padding(start = spacing.s12, top = spacing.xs, end = spacing.xs, bottom = spacing.s12),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1575,13 +1574,27 @@ private fun MemoryCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            // Forget sits where Duet puts its pin circle, so the card stays one row shorter.
+            TextButton(
+                onClick = onForget,
+                modifier = Modifier
+                    .minTouchTarget()
+                    .semantics { contentDescription = forgetCd }
+                    .testTag("memory_forget_${memory.id}"),
+            ) {
+                Text(
+                    text = stringResource(R.string.memory_forget),
+                    style = DuaGenAITextStyles.button,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
         if (memory.summary.isNotBlank() && memory.summary != displayTitle) {
             Text(
                 text = memory.summary,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1617,20 +1630,6 @@ private fun MemoryCard(
                         softWrap = false,
                     )
                 }
-        }
-        HorizontalDivider(color = palette.border)
-        TextButton(
-            onClick = onForget,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics { contentDescription = forgetCd }
-                .testTag("memory_forget_${memory.id}"),
-        ) {
-            Text(
-                text = stringResource(R.string.memory_forget),
-                style = DuaGenAITextStyles.button,
-                color = MaterialTheme.colorScheme.error,
-            )
         }
     }
     }
