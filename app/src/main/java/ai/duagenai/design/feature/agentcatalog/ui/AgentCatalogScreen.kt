@@ -121,6 +121,22 @@ internal fun teamCreateRequest(template: TeamTemplate, title: String): TeamCreat
     return TeamCreateRequest(templateSlug = template.slug, title = name)
 }
 
+/** The label of a catalog category key, used by the team template cards. */
+private fun agentCategoryLabelRes(category: String): Int = when (category) {
+    "productivity" -> R.string.agent_category_productivity
+    "engineering" -> R.string.agent_category_engineering
+    "design" -> R.string.agent_category_design
+    "content" -> R.string.agent_category_content
+    "marketing" -> R.string.agent_category_marketing
+    "sales" -> R.string.agent_category_sales
+    "finance" -> R.string.agent_category_finance
+    "research" -> R.string.agent_category_research
+    "education" -> R.string.agent_category_education
+    "support" -> R.string.agent_category_support
+    "life" -> R.string.agent_category_life
+    else -> R.string.agent_category_all
+}
+
 /**
  * A team template's category as the card shows it (before small capitals): the catalog's own
  * label for a known category ("engineering" is "Engineering"), otherwise the category as sent.
