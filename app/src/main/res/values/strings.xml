@@ -1215,6 +1215,9 @@
     <!-- Phase 1: Pin conversation, Message feedback & search, Task actions, Memory create/export, Delete account, Replay onboarding, Video & Download -->
     <string name="home_chat_pin">Pin</string>
     <string name="home_chat_unpin">Unpin</string>
+    <string name="home_chat_share">Share</string>
+    <string name="home_chat_share_chooser">Share chat</string>
+    <string name="home_chat_rename">Rename</string>
     <string name="home_chat_delete">Delete chat</string>
     <string name="home_chat_delete_title">Delete conversation?</string>
     <string name="home_chat_delete_body">\u201c%1$s\u201d and its messages will be deleted permanently.</string>

@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.home.ui
 
+import org.robolectric.Shadows.shadowOf
+import androidx.compose.ui.test.longClick
+import android.content.Intent
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.common.DuaFeatures
@@ -184,6 +187,48 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag("home_smart_pill_orb").assertDoesNotExist()
+    }
+
+    @Test
+    fun `chat row menu shares the chat and shows Rename as soon`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Agent,
+                    conversationsState = ConversationsUiState.Loaded(
+                        listOf(
+                            ConversationItem(
+                                id = "c1",
+                                title = "Trip plan",
+                                agentId = "dua-ai",
+                                lastMessagePreview = "Book the train",
+                            ),
+                        ),
+                    ),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        // Share: the platform share sheet with the chat's title.
+        compose.onNodeWithText("Trip plan").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText(compose.activity.getString(R.string.home_chat_share)).performClick()
+        compose.waitForIdle()
+        val chooser = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION")
+        val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.startsWith("Trip plan"))
+
+        // Rename: no backend route yet, so it says "Jaldi aa raha hai".
+        compose.onNodeWithText("Trip plan").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText(compose.activity.getString(R.string.drawer_soon_tag)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.home_chat_rename)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(compose.activity.getString(R.string.composer_coming_soon)).assertIsDisplayed()
     }
 
     @Test
