@@ -702,6 +702,13 @@
     <string name="drawer_open_channel_cd">Open %1$s chat</string>
     <string name="drawer_channel_untitled">Untitled channel</string>
     <string name="drawer_new_channel">New channel</string>
+    <string name="channel_info_rules">Saved rules</string>
+    <string name="channel_info_rules_empty">No rules yet. In this chat, tell Dua to save one, for example: \"Save this rule: only important mails.\"</string>
+    <string name="channel_info_rules_failed">The rules could not be loaded.</string>
+    <string name="channel_info_retry">Retry</string>
+    <string name="channel_info_delete_rule_cd">Delete rule: %1$s</string>
+    <string name="channel_info_delete_failed">The rule could not be deleted. Try again.</string>
+    <string name="channel_info_everything_note">Everything takes any request. Dua answers here and follows the matching channel\'s rules.</string>
     <string name="new_channel_title">New channel</string>
     <string name="new_channel_change_icon">Change icon</string>
     <string name="new_channel_preview_cd">%1$s icon, %2$s. Tap to change the icon</string>

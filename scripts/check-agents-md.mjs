@@ -1042,6 +1042,9 @@ claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDraw
     && drawer.includes("drawer_new_channel_button")
     && read("app/src/main/java/ai/duagenai/design/core/ui/NewChannelDialog.kt").includes("Dua-Duet `NewChannelDialog`")
     && agents.includes("The tree ends with \"New channel\", which opens `NewChannelDialog`")
+    && read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt").includes("ChannelInfoSheet(")
+    && read("app/src/main/java/ai/duagenai/design/core/data/ChatChannelsRepository.kt").includes("suspend fun deleteRule(")
+    && agents.includes("In a channel's chat the name pill opens `ChannelInfoSheet`")
     && agents.includes("The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026)");
   return {
     ok,
