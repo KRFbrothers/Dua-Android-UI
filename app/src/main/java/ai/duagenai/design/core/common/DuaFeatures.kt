@@ -77,14 +77,6 @@ object DuaFeatures {
     var mentionPickerEverywhere: Boolean = false
         private set
 
-    /** Morning brief quick-action rows inside the card (Tasks, Schedule, Code). */
-    var briefRows: Boolean = false
-        private set
-
-    /** The "Dua AI suggests" section and card on Dua home (fixed copy for now). */
-    var homeSuggests: Boolean = false
-        private set
-
     /**
      * The Connectors row on the agent profile. Hidden: it showed a fixed "2 apps connected" and
      * GitHub/Agent switches that changed nothing.
@@ -207,8 +199,6 @@ object DuaFeatures {
         skillConfigMcp = shown
         mcpToggle = shown
         mentionPickerEverywhere = shown
-        briefRows = shown
-        homeSuggests = shown
         agentConnectorsRow = shown
         createGroup = shown
         agentTeamsTab = shown
