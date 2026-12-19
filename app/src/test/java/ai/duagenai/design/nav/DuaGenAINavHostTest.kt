@@ -319,7 +319,7 @@ private const val DUA_START_DAY = "Start my day"
 private const val DUA_START_DAY_PROMPT = "Start my day with a morning brief"
 private const val DUA_REPLY_LABEL = "Reply to Dua"
 private const val DUA_TRY_IT_LABEL = "Try it"
-private const val DUA_HOME_SETTINGS_CD = "Dua AI home settings"
+private const val DUA_HOME_SETTINGS_CD = "Open settings and profile"
 
 /** The MCP sheet's built-in tool chips. */
 private val BUILT_IN_TOOLS = listOf(
@@ -1186,7 +1186,7 @@ class DuaGenAINavHostTest {
             assertNotVisible(agent)
         }
 
-        // The top bar has the menu and settings gear, not New chat.
+        // The top bar has the menu and the profile (Settings), not New chat.
         assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         assertVisibleDescCount("New chat", 0)
