@@ -1272,7 +1272,7 @@ claim("1", "Global search covers tasks and memories", () => {
   const ok = screen.includes("enum class SearchKind { Chat, Agent, Space, Task, Memory }")
     && screen.includes("SearchScope.Tasks") && screen.includes("SearchScope.Memory")
     && entries.includes("TaskAttention.tasks") && entries.includes("memoryState.memories")
-    && entries.includes("SearchKind.Task -> navigator.navigate(DuaNavKey.Tasks")
+    && entries.includes("TaskOpenRequest.request(result.id)")
     && agents.includes("search also covers the owner's tasks (`TaskAttention.tasks`");
   return {
     ok,
@@ -1321,6 +1321,21 @@ claim("1", "Settings has the Dua-Duet top row and muted cards", () => {
     ok,
     expected: "SettingsScreen draws SettingsHeaderCircle and SettingsDuetCard, no sub-screen top bar or segmented shapes",
     actual: ok ? "holds" : "the Settings header drifted from AGENTS.md",
+  };
+});
+
+claim("1", "A task tapped in Global search opens its detail sheet", () => {
+  const data = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
+  const tasksEntries = read("app/src/main/java/ai/duagenai/design/feature/tasks/navigation/TasksEntries.kt");
+  const agents = read("AGENTS.md");
+  const ok = data.includes("object TaskOpenRequest") && screen.includes("LaunchedEffect(openTaskRequest, load)")
+    && tasksEntries.includes("onOpenTaskRequestHandled = TaskOpenRequest::consume")
+    && agents.includes("with its detail sheet open (`TaskOpenRequest`");
+  return {
+    ok,
+    expected: "TaskOpenRequest set by search, consumed by DuaTasksScreen to open TaskDetailSheet",
+    actual: ok ? "holds" : "opening a task from search drifted from AGENTS.md",
   };
 });
 
