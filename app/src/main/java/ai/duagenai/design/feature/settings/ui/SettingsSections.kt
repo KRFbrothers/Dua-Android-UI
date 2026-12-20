@@ -98,6 +98,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.testTag
+import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -312,7 +315,7 @@ internal fun SettingsDirectory(
             DirRow(
                 "Profile & Device",
                 SETTINGS_SIGN_OUT_LABEL,
-                "Aap is device se sign out ho jayenge",
+                stringResource(R.string.settings_sign_out_row_subtitle),
                 danger = true,
                 icon = Icons.AutoMirrored.Outlined.Logout,
                 onClick = { confirmSignOut = true },
@@ -329,16 +332,14 @@ internal fun SettingsDirectory(
     }
 
     val settingsSearch = stringResource(R.string.settings_search)
-    DuaTextField(
-        value = query,
-        onValueChange = { query = it },
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (searchFocusRequester != null) Modifier.focusRequester(searchFocusRequester) else Modifier)
-            .semantics { contentDescription = settingsSearch },
-        singleLine = true,
-        placeholder = { Text(settingsSearch) },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    // Dua-Duet's settings search: the shared search pill.
+    DuaSearchField(
+        query = query,
+        onQueryChange = { query = it },
+        placeholder = settingsSearch,
+        modifier = Modifier.fillMaxWidth(),
+        inputTestTag = "settings_search_input",
+        inputModifier = if (searchFocusRequester != null) Modifier.focusRequester(searchFocusRequester) else Modifier,
     )
     if (visible.isEmpty()) {
         Text(
@@ -352,21 +353,18 @@ internal fun SettingsDirectory(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
-        // the Settings screen: each group is a label over one outlined surface
-        // card, its rows split by hairline dividers.
+        // Dua-Duet `SettingsScreen` groups: a grey label over one muted 22dp
+        // card (`SettingsDuetCard`), its rows split by hairline dividers.
         for ((group, groupRows) in visible.groupBy { it.group }) {
             Text(
                 text = group,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = spacing.sm, start = spacing.xs),
+                modifier = Modifier
+                    .padding(top = spacing.sm, start = spacing.xs)
+                    .semantics { heading() },
             )
-            Surface(
-                shape = TeamilyShapes.sheet,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            SettingsDuetCard(Modifier.testTag("settings_group_${group.filter { it.isLetter() }.lowercase()}")) {
             Column {
             groupRows.forEachIndexed { index, row ->
             if (index > 0) {
@@ -377,7 +375,7 @@ internal fun SettingsDirectory(
                     title = row.title,
                     checked = row.checked,
                     onCheckedChange = { row.onClick() },
-                    contentPadding = PaddingValues(spacing.md),
+                    contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.s12),
                 )
             } else {
                 val trailing = row.trailing

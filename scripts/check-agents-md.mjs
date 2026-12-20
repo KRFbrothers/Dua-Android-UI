@@ -1339,6 +1339,20 @@ claim("1", "A task tapped in Global search opens its detail sheet", () => {
   };
 });
 
+claim("1", "Settings groups are Dua-Duet muted cards under the search pill", () => {
+  const sections = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsSections.kt");
+  const agents = read("AGENTS.md");
+  const dir = sections.slice(sections.indexOf("internal fun SettingsDirectory("), sections.indexOf("internal fun ConnectorsScreen("));
+  const ok = dir.includes("DuaSearchField(") && dir.includes("SettingsDuetCard(") && !dir.includes("DuaTextField(")
+    && !dir.includes("TeamilyShapes.sheet") && !dir.includes("\"Aap is device se sign out")
+    && agents.includes("Below them `SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) has the shared `DuaSearchField` pill");
+  return {
+    ok,
+    expected: "SettingsDirectory uses DuaSearchField and SettingsDuetCard groups, no outlined sheet, no literal subtitle",
+    actual: ok ? "holds" : "the Settings groups drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
