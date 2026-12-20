@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -152,7 +151,7 @@ internal fun SpaceShell(
                     primary = true,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = DuaIcons.Add,
                         contentDescription = null,
                         modifier = Modifier.size(sizes.iconLg),
                     )

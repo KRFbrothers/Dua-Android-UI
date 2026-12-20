@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -147,6 +146,7 @@ import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.SpaceShell
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.ui.sampleMemories
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Memory — M3 components used:
@@ -1850,7 +1850,7 @@ private fun MemoryTopicHeader(topic: String, count: Int, expanded: Boolean, onTo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = if (expanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            imageVector = if (expanded) DuaIcons.ChevronDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = palette.memorySection,
             modifier = Modifier.size(sizes.iconSection),

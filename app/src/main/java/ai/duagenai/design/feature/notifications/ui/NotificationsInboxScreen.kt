@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Notifications inbox: back, title and mark-all-read,
@@ -115,7 +115,7 @@ fun NotificationsInboxScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                Icon(DuaIcons.Back, contentDescription = null)
             }
             Text(
                 stringResource(R.string.space_notifications_title),

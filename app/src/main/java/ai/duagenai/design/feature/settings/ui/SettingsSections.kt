@@ -43,8 +43,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Search
@@ -118,6 +116,7 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.FlowPage
 import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.ui.SettingsRow
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -1176,7 +1175,7 @@ internal fun SkillConfigScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.skills_clear_search_cd))
+                            Icon(DuaIcons.Close, contentDescription = stringResource(R.string.skills_clear_search_cd))
                         }
                     }
                 },
@@ -1535,7 +1534,7 @@ internal fun SkillConfigScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                Icons.Filled.Add,
+                                DuaIcons.Add,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp),

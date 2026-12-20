@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Psychology
@@ -78,6 +77,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
+import ai.duagenai.design.core.ui.DuaIcons
 
 /** What Save on the memory page sends: the whole body, the parsed tags and the cleaned topic. */
 data class MemoryPageEdit(val body: String, val tags: List<String>, val topic: String)
@@ -397,7 +397,7 @@ private fun MemoryDetailHeader(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
+                    DuaIcons.Back,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
