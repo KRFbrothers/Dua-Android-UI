@@ -40,7 +40,15 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilySerifFontFamily
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,14 +147,14 @@ fun MemoryPageScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            DuaSubScreenTopBar(
+          Column(Modifier.statusBarsPadding()) {
+            MemoryDetailHeader(
                 title = memory.title,
                 onBack = if (history.open) onCloseHistory else onBack,
                 backContentDescription = stringResource(if (history.open) R.string.memory_history_back_cd else R.string.memory_page_back_cd),
-                action = {
+            ) {
                     if (!history.open) {
                         Row(
-                            modifier = Modifier.align(Alignment.CenterEnd),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (onSaveMarkdown != null) {
@@ -195,8 +203,10 @@ fun MemoryPageScreen(
                             }
                         }
                     }
-                },
-            )
+            }
+            DuaDivider()
+            if (!history.open) MemoryUpdatedSubbar(memory)
+          }
         },
     ) { inner ->
         Box(
@@ -218,9 +228,16 @@ fun MemoryPageScreen(
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                // the Space Memory Detail screen: a summary card with the memory tile.
+                // Dua-Duet memory detail: the summary in a muted 20dp card with a hairline.
                 if (memory.summary.isNotBlank()) {
-                    DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        shape = TeamilyShapes.lg,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("memory_page_summary"),
+                    ) {
                         Row(
                             modifier = Modifier.padding(spacing.lg),
                             horizontalArrangement = Arrangement.spacedBy(spacing.md),
@@ -342,6 +359,96 @@ fun MemoryPageScreen(
             },
         )
     }
+}
+
+/**
+ * Dua-Duet `MemoryDetailHeader`: a 48dp Back circle, the page title centred in the
+ * serif face, and the page's actions on the right.
+ */
+@Composable
+private fun MemoryDetailHeader(
+    title: String,
+    onBack: () -> Unit,
+    backContentDescription: String,
+    actions: @Composable () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.s12, vertical = spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            onClick = onBack,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier
+                .size(sizes.touchTarget)
+                .testTag("memory_back_button")
+                .semantics { contentDescription = backContentDescription },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = TeamilySerifFontFamily,
+                fontWeight = FontWeight.Medium,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = spacing.smd)
+                .testTag("memory_page_title")
+                .semantics { heading() },
+        )
+        actions()
+    }
+}
+
+/** Dua-Duet `UpdatedTimestampSubbar`: "Updated 5 min ago" on a muted strip under the header. */
+@Composable
+private fun MemoryUpdatedSubbar(memory: MemoryItem) {
+    val spacing = LocalDuaGenAISpacing.current
+    val at = memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 }
+    val label = if (at != null) {
+        stringResource(
+            R.string.memory_page_updated,
+            android.text.format.DateUtils.getRelativeTimeSpanString(
+                at,
+                System.currentTimeMillis(),
+                android.text.format.DateUtils.MINUTE_IN_MILLIS,
+            ).toString(),
+        )
+    } else {
+        stringResource(R.string.memory_page_updated_recently)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(horizontal = spacing.lg, vertical = spacing.sm)
+            .testTag("memory_page_updated"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    DuaDivider()
 }
 
 /** The page's earlier versions, newest first, each with Restore. Shown in place of the editor. */
