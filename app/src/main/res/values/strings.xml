@@ -1091,6 +1091,10 @@
     <string name="tasks_reset_defaults">Reset to defaults</string>
     <string name="tasks_no_match">No tasks match these filters.</string>
     <string name="tasks_selected_cd">Selected</string>
+    <string name="tasks_group_header">%1$s · %2$d</string>
+    <string name="tasks_group_collapse_cd">Collapse %1$s</string>
+    <string name="tasks_group_expand_cd">Expand %1$s</string>
+    <string name="tasks_row_note">· %1$s</string>
     <string name="tasks_add_hint">Add a task…</string>
     <string name="tasks_add_send_cd">Add task</string>
     <string name="tasks_empty">No tasks yet. Add one below.</string>
