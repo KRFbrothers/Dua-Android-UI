@@ -1210,7 +1210,6 @@
     <string name="tasks_action_start">Start</string>
     <string name="tasks_action_continue">Continue</string>
     <string name="tasks_action_cancel">Cancel</string>
-    <string name="tasks_action_retry">Retry</string>
     <string name="tasks_action_open_studio">Open Studio</string>
     <string name="tasks_action_new_task">New task</string>
     <string name="tasks_created">Task queued</string>
