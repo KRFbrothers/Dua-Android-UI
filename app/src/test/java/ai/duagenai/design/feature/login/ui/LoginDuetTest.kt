@@ -33,8 +33,14 @@ class LoginDuetTest {
         compose.onNodeWithTag("login_features").assertIsDisplayed()
         compose.onNodeWithText("Private to you").assertIsDisplayed()
 
-        compose.onNodeWithTag("login_email_button").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithTag("sign_in_confirm").assertExists()
+        // The Dua mark blinks forever, so drive the clock by hand once the dialog opens.
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithTag("login_email_button").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onNodeWithTag("sign_in_confirm").assertExists()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
     }
 }
