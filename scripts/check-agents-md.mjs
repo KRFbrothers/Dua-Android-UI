@@ -1421,6 +1421,20 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
   };
 });
 
+claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () => {
+  const memory = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = memory.includes("internal fun MemoryCreateSheetContent(")
+    && /MemoryCreateSheetContent\(\s*onCancel/.test(memory)
+    && !memory.includes("title = { Text(stringResource(R.string.memory_create_title)) }");
+  const docs = agents.includes("Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent`");
+  return {
+    ok: ok && docs,
+    expected: "MemoryScreen opens MemoryCreateSheetContent in a bottom sheet, documented in AGENTS.md",
+    actual: ok && docs ? "holds" : "the new memory page sheet drifted from AGENTS.md",
+  };
+});
+
 claim("1", "Sign-in screen follows Dua-Duet AuthScreen", () => {
   const login = read("app/src/main/java/ai/duagenai/design/feature/login/ui/LoginScreen.kt");
   const agents = read("AGENTS.md");

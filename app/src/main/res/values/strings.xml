@@ -1288,6 +1288,10 @@
     <string name="memory_create_title">New memory page</string>
     <string name="memory_create_title_label">Title</string>
     <string name="memory_create_topic_label">Topic (optional)</string>
+    <string name="memory_create_topic_heading">Topic</string>
+    <string name="memory_create_topic_work">Work</string>
+    <string name="memory_create_topic_personal">Personal</string>
+    <string name="memory_create_topic_ideas">Ideas</string>
     <string name="memory_create_body_label">Notes</string>
     <string name="memory_create_submit">Create</string>
     <string name="memory_create_failed">Could not save memory page.</string>
