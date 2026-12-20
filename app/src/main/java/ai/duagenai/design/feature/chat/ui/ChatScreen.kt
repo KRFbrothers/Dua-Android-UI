@@ -113,12 +113,9 @@ import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -137,6 +134,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.AutoAwesome
+import ai.duagenai.design.core.ui.DuaTextShimmer
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Language
@@ -1928,10 +1927,9 @@ internal fun formatAttachmentSize(bytes: Long): String = when {
 }
 
 /**
- * The typing indicator — expressive floating pill with M3 1.5 wavy progress indicator
- * and a subtle thinking status label.
+ * The typing indicator, as Dua-Duet `StreamingAssistantCard`: a muted 22dp card with a small
+ * Clay spinner and the status label in the Warm Clay shimmer.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TypingBubble(
     chatTitle: String,
@@ -1959,36 +1957,30 @@ private fun TypingBubble(
             Spacer(Modifier.height(spacing.sm))
         }
         Surface(
-            shape = DuaGenAITheme.shapes.agentBubble,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier
-                .widthIn(max = 296.dp)
+                .fillMaxWidth()
+                .testTag("chat_streaming_card")
                 .semantics {
                     contentDescription = typingCd
                     liveRegion = LiveRegionMode.Polite
                 },
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LinearWavyProgressIndicator(
-                    modifier = Modifier
-                        .width(44.dp)
-                        .height(10.dp),
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
                     color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeWidth = 2.dp,
                 )
-                Text(
+                DuaTextShimmer(
                     text = displayLabel,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textStyle = MaterialTheme.typography.labelMedium,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1997,10 +1989,10 @@ private fun TypingBubble(
 }
 
 /**
- * Dua AI's thought summary (the `thinking` stream events), ported from the
- * zip's `ThoughtAccordionCard`: open while Dua AI is thinking, closed once the
- * answer starts, and a tap opens or closes it. The body renders through
- * [ChatMarkdown], like the answer.
+ * Dua AI's thought summary (the `thinking` stream events) in the Dua-Duet
+ * `AssistantChatCard` "Thinking steps" look: a muted 22dp card with the Clay sparkle and
+ * label, open while Dua AI is thinking, closed once the answer starts, and a tap opens or
+ * closes it. The body renders through [ChatMarkdown] in a white card with a hairline.
  */
 @Composable
 private fun ThoughtCard(
@@ -2035,22 +2027,14 @@ private fun ThoughtCard(
         modifier = Modifier
             .widthIn(max = 296.dp)
             .fillMaxWidth()
-            .clip(TeamilyShapes.lg)
+            .clip(MaterialTheme.shapes.extraLarge)
             .clickable(role = Role.Button) {
                 userToggled = true
                 expanded = !expanded
             }
             .testTag("chat_thought_card"),
-        shape = TeamilyShapes.lg,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            if (isThinkingActive) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            },
-        ),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -2066,18 +2050,18 @@ private fun ThoughtCard(
                     modifier = Modifier.alpha(pulseAlpha),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Psychology,
+                        imageVector = Icons.Outlined.AutoAwesome,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
+                        tint = teamilyPalette().accentText,
+                        modifier = Modifier.size(16.dp),
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(
                             if (isThinkingActive) R.string.chat_thinking else R.string.chat_thought_process,
                         ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = teamilyPalette().accentText,
                     )
                 }
                 Icon(
@@ -2098,13 +2082,19 @@ private fun ThoughtCard(
                 exit = shrinkVertically(TeamilyMotion.tweenOrSnap(reduceMotion, 200)) +
                     fadeOut(TeamilyMotion.tweenOrSnap(reduceMotion, 150)),
             ) {
-                Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                Surface(
+                    shape = TeamilyShapes.lg,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, teamilyPalette().border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                ) {
                     SelectionContainer {
                         ChatMarkdown(
                             raw = thought.trim(),
                             modifier = Modifier
-                                .padding(14.dp)
+                                .padding(12.dp)
                                 .testTag("chat_thought_body"),
                         )
                     }

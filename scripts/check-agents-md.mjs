@@ -1406,7 +1406,10 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
   const ok = chat.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else MaterialTheme.shapes.extraLarge")
     && !user.includes("Icons.Rounded.Check") && agent.includes("color = MaterialTheme.colorScheme.surfaceVariant")
     && agent.includes("MaterialTheme.shapes.extraLarge")
-    && agents.includes("a user message is Duet `UserChatBubble`");
+    && agents.includes("a user message is Duet `UserChatBubble`")
+    && chat.slice(chat.indexOf("private fun TypingBubble("), chat.indexOf("private fun ThoughtCard(")).includes("DuaTextShimmer(")
+    && !chat.includes("LinearWavyProgressIndicator(")
+    && agents.includes("`TypingBubble` is Duet `StreamingAssistantCard`");
   return {
     ok,
     expected: "UserBubble is a capsule or 22dp card with no tick; AgentBubble is a muted 22dp card",
