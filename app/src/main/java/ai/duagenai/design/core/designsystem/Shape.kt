@@ -43,4 +43,8 @@ object DuagenAIShapeTokens {
 
     // Agent ka message ek 24dp outlined card hai.
     val chatBubbleAgent = RoundedCornerShape(24.dp)
+
+    // --- Dua home ----------------------------------------------------------
+    // Workspace Pulse task card (Dua-Duet `HomePulseTaskCard`): 18dp corners.
+    val pulseCard = RoundedCornerShape(18.dp)
 }
