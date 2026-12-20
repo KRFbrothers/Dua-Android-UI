@@ -1238,6 +1238,20 @@ claim("6.19", "Tasks rows and groups follow Dua-Duet, and Pulse shares the run c
   };
 });
 
+claim("1", "Global search has the Dua-Duet sheet header and scope pills", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = screen.includes("private fun SearchSheetHeader(") && screen.includes("private fun SearchScopePills(")
+    && screen.includes("SearchSheetHeader(matches =") && !screen.includes("SecondaryScrollableTabRow")
+    && !screen.includes("DuaIconButton(onClick = onBack")
+    && agents.includes("is being moved to Dua-Duet `GlobalSearchSheet` one PR at a time");
+  return {
+    ok,
+    expected: "SearchScreen draws SearchSheetHeader and SearchScopePills, no underlined tabs, no Back circle",
+    actual: ok ? "holds" : "the Global search header drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
   const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");

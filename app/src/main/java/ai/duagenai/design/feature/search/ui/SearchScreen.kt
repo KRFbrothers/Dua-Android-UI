@@ -2,18 +2,19 @@ package ai.duagenai.design.feature.search.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaSearchField
-import ai.duagenai.design.core.model.ArtifactItem
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -32,9 +33,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
@@ -43,13 +44,11 @@ import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,12 +57,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -180,37 +182,15 @@ fun SearchScreen(
             .statusBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Base layer: Back + "Search everything".
-        Row(
-            Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxWidth()
-                .padding(start = space.homeGutter, end = space.homeGutter, top = space.md, bottom = space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(space.sm),
-        ) {
-            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(24.dp))
-            }
-            DuaSearchField(
-                query = query,
-                onQueryChange = {
-                    query = it
-                    onQueryChange?.invoke(it)
-                },
-                placeholder = stringResource(R.string.search_placeholder),
-                modifier = Modifier.weight(1f),
-                inputTestTag = "search_field",
-            )
-        }
-
-        // Rounded sheet: tabs, then the cards.
+        // Dua-Duet `GlobalSearchSheet`: the sheet holds the header, the field, the scope pills and the results.
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(palette.bgCanvas, TeamilyShapes.sheetTop)
-                .navigationBarsPadding(),
+                .padding(top = space.md)
+                .background(MaterialTheme.colorScheme.surface, TeamilyShapes.sheetTop)
+                .navigationBarsPadding()
+                .testTag("global_search_sheet"),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
@@ -218,7 +198,22 @@ fun SearchScreen(
                     .widthIn(max = MaxContentWidth)
                     .fillMaxSize(),
             ) {
-                SearchTabs(selected = scope, onSelect = { scope = it })
+                SearchSheetHeader(matches = if (q.isEmpty()) null else shown.size, onClose = onBack)
+                DuaSearchField(
+                    query = query,
+                    onQueryChange = {
+                        query = it
+                        onQueryChange?.invoke(it)
+                    },
+                    placeholder = stringResource(R.string.search_placeholder),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = space.lg),
+                    inputTestTag = "search_field",
+                )
+                SearchScopePills(
+                    selected = scope,
+                    counts = if (q.isEmpty()) emptyMap() else SearchScope.entries.associateWith { option -> results.count { it.matches(q, option) } },
+                    onSelect = { scope = it },
+                )
                 Column(
                     Modifier
                         .fillMaxSize()
@@ -300,40 +295,118 @@ private fun rowIcon(scope: SearchScope): ImageVector? = when (scope) {
     else -> null
 }
 
-/** Canvas `gs-tabs`: text tabs with a green underline, scrolling sideways. */
+/**
+ * Dua-Duet `GlobalSearchSheet` header: "Search & Commands", the line under it
+ * ("Jump anywhere across your workspace", or the match count once a word is
+ * typed) and the Close circle, which leaves search.
+ */
 @Composable
-private fun SearchTabs(selected: SearchScope, onSelect: (SearchScope) -> Unit) {
+private fun SearchSheetHeader(matches: Int?, onClose: () -> Unit) {
+    val space = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = space.s20, end = space.sm, top = space.s12, bottom = space.smd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.search_title),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }.testTag("global_search_title"),
+            )
+            Text(
+                if (matches == null) {
+                    stringResource(R.string.search_subtitle)
+                } else {
+                    pluralStringResource(R.plurals.search_match_count, matches, matches)
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("global_search_subtitle"),
+            )
+        }
+        val closeCd = stringResource(R.string.search_close_cd)
+        Box(
+            Modifier
+                .size(sizes.touchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClose)
+                .testTag("global_search_close_button")
+                .semantics { contentDescription = closeCd },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Close, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconBase))
+        }
+    }
+}
+
+/**
+ * Dua-Duet scope pills: one 48dp pill per [SearchScope], the picked one in the
+ * action ink; once a word is typed each pill but All shows its match count.
+ */
+@Composable
+private fun SearchScopePills(
+    selected: SearchScope,
+    counts: Map<SearchScope, Int>,
+    onSelect: (SearchScope) -> Unit,
+) {
+    val space = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
-    SecondaryScrollableTabRow(
-        selectedTabIndex = selected.ordinal,
-        containerColor = Color.Transparent,
-        contentColor = scheme.onSurface,
-        edgePadding = LocalDuaGenAISpacing.current.lg,
-        indicator = {
-            TabRowDefaults.SecondaryIndicator(
-                modifier = Modifier.tabIndicatorOffset(selected.ordinal, matchContentSize = false),
-                color = palette.tabIndicator,
-            )
-        },
-        divider = { DuaDivider() },
-        modifier = Modifier.testTag("search_tabs"),
+    // A scrolling Row, not a LazyRow: every pill stays in the semantics tree for TalkBack.
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = space.lg, vertical = space.smd)
+            .testTag("search_tabs"),
+        horizontalArrangement = Arrangement.spacedBy(space.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         SearchScope.entries.forEach { option ->
             val isSelected = option == selected
-            Tab(
-                selected = isSelected,
+            val count = counts[option]?.takeIf { option != SearchScope.All && it > 0 }
+            Surface(
                 onClick = { onSelect(option) },
-                selectedContentColor = scheme.onSurface,
-                unselectedContentColor = scheme.onSurfaceVariant,
-                text = {
+                shape = CircleShape,
+                color = if (isSelected) scheme.secondary else scheme.surfaceVariant,
+                border = BorderStroke(sizes.strokeThin, if (isSelected) scheme.secondary else palette.border),
+                modifier = Modifier
+                    .heightIn(min = sizes.touchTarget)
+                    .semantics { this.selected = isSelected }
+                    .testTag("global_search_scope_${option.name.lowercase()}"),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = space.s14, vertical = space.smd),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space.xs),
+                ) {
                     Text(
                         scopeLabel(option),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = if (isSelected) scheme.onSecondary else palette.textPrimary,
+                        maxLines = 1,
                     )
-                },
-            )
+                    if (count != null) {
+                        Text(
+                            count.toString(),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (isSelected) scheme.onSecondary else palette.textSecondary,
+                        )
+                    }
+                }
+            }
         }
     }
 }
