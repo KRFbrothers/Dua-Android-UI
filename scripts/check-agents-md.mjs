@@ -1210,6 +1210,20 @@ claim("6.19", "Dua home shows Duet's smart prompt chips under the Pulse", () => 
   };
 });
 
+claim("6.19", "Tasks has Dua-Duet's search, sort and status filters", () => {
+  const filters = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskFilters.kt");
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = ["internal fun TasksFilterHeader(", "internal fun TaskFilterChipsBar(", "internal fun filterAndSortTasks(", "internal val DEFAULT_TASK_STATES"].every((f) => filters.includes(f))
+    && screen.includes("filterAndSortTasks(scoped, query, states, sort)") && !screen.includes("DuaSegmentedControl(")
+    && agents.includes("Under it sit Dua-Duet's filters");
+  return {
+    ok,
+    expected: "TasksFilterHeader, TaskFilterChipsBar and filterAndSortTasks in TaskFilters.kt, used by DuaTasksScreen instead of the Today / All segments",
+    actual: ok ? "holds" : "the Tasks filters drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
