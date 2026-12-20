@@ -20,12 +20,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -51,7 +56,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -281,4 +288,96 @@ private fun PulseActionCircle(task: DuaTask, busy: Boolean, onAction: (DuaTaskAc
             }
         }
     }
+}
+
+/**
+ * Dua home's smart prompt chips (Dua-Duet `HomeScreen`): one row of up to
+ * three prompts under the Pulse, from [buildHomeSmartPrompts]. A tap sends the
+ * prompt as the first message of a new Dua thread.
+ */
+@Composable
+internal fun HomeSmartPrompts(
+    prompts: List<String>,
+    onPrompt: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (prompts.isEmpty()) return
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag("home_smart_prompts"),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        prompts.forEachIndexed { index, prompt ->
+            Surface(
+                onClick = { onPrompt(prompt) },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, palette.border),
+                modifier = Modifier
+                    .height(sizes.touchTarget)
+                    .widthIn(max = sizes.smartPromptMaxWidth)
+                    .semantics { role = Role.Button }
+                    .testTag("home_smart_prompt_$index"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = spacing.s14),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = palette.accentText,
+                        modifier = Modifier.size(sizes.smartPromptIcon),
+                    )
+                    Text(
+                        text = prompt,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dua-Duet `buildHomeSmartPrompts`: "Next steps" for the first Pulse task,
+ * "Apply" for the first memory, then the fallbacks, at most three and no
+ * repeats. Duet's "Review" (a task ready for review) and channel prompts are
+ * not here: the app's tasks have no review state and Dua home has no channel.
+ */
+internal fun buildHomeSmartPrompts(
+    taskTitle: String?,
+    memoryTitle: String?,
+    nextSteps: (String) -> String,
+    apply: (String) -> String,
+    fallbacks: List<String>,
+): List<String> {
+    val prompts = mutableListOf<String>()
+    taskTitle?.takeIf { it.isNotBlank() }?.let { prompts += nextSteps(truncateCleanWords(it, SMART_PROMPT_TITLE_CHARS)) }
+    memoryTitle?.takeIf { it.isNotBlank() }?.let { prompts += apply(truncateCleanWords(it, SMART_PROMPT_TITLE_CHARS)) }
+    fallbacks.forEach { if (prompts.size < SMART_PROMPT_MAX && it !in prompts) prompts += it }
+    return prompts.distinct().take(SMART_PROMPT_MAX)
+}
+
+private const val SMART_PROMPT_MAX = 3
+private const val SMART_PROMPT_TITLE_CHARS = 20
+
+/** Dua-Duet `truncateCleanWords`: cuts at a word near [maxChars] and adds an ellipsis. */
+internal fun truncateCleanWords(raw: String, maxChars: Int): String {
+    val clean = raw.trim()
+    if (clean.length <= maxChars) return clean
+    val slice = clean.substring(0, maxChars)
+    val lastSpace = slice.lastIndexOf(' ')
+    val base = if (lastSpace >= 8) slice.substring(0, lastSpace) else slice
+    return base.trimEnd(',', '.', '-', ':', ';', ' ') + "…"
 }
