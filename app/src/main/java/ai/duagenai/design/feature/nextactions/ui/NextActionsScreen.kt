@@ -4,7 +4,21 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilySerifFontFamily
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaIconButton
 import androidx.compose.foundation.background
@@ -26,8 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,7 +58,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 
 /**
  * Next Actions: All / Due Today / Agent Tasks chips over
@@ -74,19 +85,39 @@ fun NextActionsScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
+        // Dua-Duet `MemoryDetailHeader`: a 48dp Back circle, the title centred in the serif face.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
+            Modifier.fillMaxWidth().padding(horizontal = space.s12, vertical = space.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+            val backCd = stringResource(R.string.back)
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = scheme.background,
+                modifier = Modifier
+                    .size(LocalDuaGenAISizes.current.touchTarget)
+                    .testTag("next_actions_back")
+                    .semantics { contentDescription = backCd },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = scheme.onSurface)
+                }
             }
             Text(
                 stringResource(R.string.next_actions_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = TeamilySerifFontFamily,
+                    fontWeight = FontWeight.Medium,
+                ),
                 color = scheme.onSurface,
-                modifier = Modifier.weight(1f).padding(horizontal = space.md),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = space.smd)
+                    .semantics { heading() },
             )
             DuaIconButton(
                 onClick = onAdd,
@@ -97,12 +128,13 @@ fun NextActionsScreen(
                 Icon(Icons.Filled.Add, contentDescription = null)
             }
         }
+        DuaDivider()
 
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = space.lg, vertical = space.xs),
+                .padding(horizontal = space.lg, vertical = space.lg),
             verticalArrangement = Arrangement.spacedBy(space.lg),
         ) {
             Row(
@@ -151,28 +183,50 @@ fun NextActionsScreen(
                             color = scheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = space.xs),
                         )
-                        DuaCard(Modifier.fillMaxWidth()) {
-                            Column {
-                                rows.forEachIndexed { index, action ->
-                                    if (index > 0) DuaDivider()
-                                    ActionRow(
-                                        action = action,
-                                        checked = done[action.id] == true,
-                                        onCheckedChange = { done[action.id] = it },
-                                    )
-                                }
-                            }
+                        // Dua-Duet `NextActionsDetailScreen`: one muted card per action.
+                        rows.forEach { action ->
+                            ActionRow(
+                                action = action,
+                                checked = done[action.id] == true,
+                                onCheckedChange = { done[action.id] = it },
+                            )
                         }
                     }
                 }
             }
             if (shown.isEmpty()) {
-                Text(
-                    stringResource(R.string.next_actions_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = space.xs),
-                )
+                // Dua-Duet `MemoryDetailEmptyCard`: "All caught up".
+                Surface(
+                    shape = TeamilyShapes.lg,
+                    color = scheme.surfaceVariant,
+                    border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
+                    modifier = Modifier.fillMaxWidth().testTag("next_actions_empty"),
+                ) {
+                    Column(
+                        Modifier.padding(horizontal = space.s20, vertical = space.xxl),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(space.smd),
+                    ) {
+                        Icon(
+                            Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(LocalDuaGenAISizes.current.iconXl),
+                        )
+                        Text(
+                            stringResource(R.string.next_actions_caught_up),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = scheme.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            stringResource(R.string.next_actions_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }
@@ -182,28 +236,38 @@ fun NextActionsScreen(
 private fun ActionRow(action: NextAction, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
+    val shape = MaterialTheme.shapes.large
+    // Dua-Duet `NextActionsDetailScreen` row: a muted card, a circle or tick, the title
+    // (struck through when done) and the grey line under it.
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+            .clip(shape)
+            .background(scheme.surfaceVariant, shape)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .padding(horizontal = space.md, vertical = space.smd)
+            .padding(space.s14)
             .testTag("next_action_${action.id}"),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(space.s12),
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Column(Modifier.weight(1f).padding(start = space.md)) {
+        Icon(
+            if (checked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (checked) scheme.onSurfaceVariant else teamilyPalette().accentText,
+            modifier = Modifier.padding(top = space.xxs).size(LocalDuaGenAISizes.current.iconBase),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
             Text(
                 action.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
                 color = if (checked) scheme.onSurfaceVariant else scheme.onSurface,
                 textDecoration = if (checked) TextDecoration.LineThrough else null,
             )
             Text(
                 action.source,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (action.due == NextActionDue.Today && !checked) scheme.primary else scheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
         }
     }

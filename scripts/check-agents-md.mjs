@@ -1368,6 +1368,19 @@ claim("1", "A memory page has the Dua-Duet detail header and updated strip", () 
   };
 });
 
+claim("1", "Next Actions follows Dua-Duet NextActionsDetailScreen", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/nextactions/ui/NextActionsScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = screen.includes("Icons.Outlined.RadioButtonUnchecked") && screen.includes("next_actions_caught_up")
+    && screen.includes("TeamilySerifFontFamily") && !screen.includes("DuaCard(") && !screen.includes("Checkbox(")
+    && agents.includes("Next Actions (`NextActionsScreen` in `feature/nextactions/ui/NextActionsScreen.kt`) follows Dua-Duet `NextActionsDetailScreen`");
+  return {
+    ok,
+    expected: "NextActionsScreen draws Duet muted action cards and the All caught up card, no DuaCard or Checkbox",
+    actual: ok ? "holds" : "Next Actions drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
