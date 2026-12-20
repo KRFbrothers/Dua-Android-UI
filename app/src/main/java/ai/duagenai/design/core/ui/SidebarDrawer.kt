@@ -55,7 +55,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WorkOutline
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -559,7 +558,7 @@ private fun NewChannelRow(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             Icon(
-                Icons.Rounded.Add,
+                DuaIcons.Add,
                 contentDescription = null,
                 tint = palette.accentText,
                 modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),

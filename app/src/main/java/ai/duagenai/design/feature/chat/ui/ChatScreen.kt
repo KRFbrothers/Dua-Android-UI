@@ -86,8 +86,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ThumbDown
@@ -103,7 +101,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Mic
@@ -223,6 +220,7 @@ import ai.duagenai.design.core.common.MARKDOWN_FENCE
 import ai.duagenai.design.core.common.MARKDOWN_HEADING
 import ai.duagenai.design.core.common.MARKDOWN_RULE
 import ai.duagenai.design.core.common.MARKDOWN_TABLE_CELL
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Chat — M3 components used:
@@ -2710,7 +2708,7 @@ private fun VoiceNoteRecorderBar(
                 modifier = Modifier.minTouchTarget(),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Close,
+                    imageVector = DuaIcons.Close,
                     contentDescription = stringResource(R.string.voice_note_cancel_cd),
                     tint = scheme.onSurfaceVariant,
                 )
@@ -2799,11 +2797,11 @@ private fun InChatSearchBar(
                 Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
             }
             DuaIconButton(onClick = onNext, contentDescription = stringResource(R.string.chat_search_next_cd)) {
-                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(DuaIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
         DuaIconButton(onClick = onClose, contentDescription = stringResource(R.string.chat_search_close_cd)) {
-            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(DuaIcons.Close, contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -3536,7 +3534,7 @@ private fun MultiSelectMessageBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onCancel, modifier = Modifier.minTouchTarget()) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        imageVector = DuaIcons.Close,
                         contentDescription = stringResource(R.string.chat_select_cancel_cd),
                     )
                 }
@@ -3561,7 +3559,7 @@ private fun MultiSelectMessageBar(
                 }
                 IconButton(onClick = onForward, modifier = Modifier.minTouchTarget()) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Send,
+                        imageVector = DuaIcons.Send,
                         contentDescription = stringResource(R.string.chat_action_forward),
                     )
                 }
@@ -3669,7 +3667,7 @@ private fun MessageActionsSheet(
                 onClick = onSaveToSpace,
             )
             MessageActionRow(
-                icon = Icons.AutoMirrored.Outlined.Send,
+                icon = DuaIcons.Send,
                 label = stringResource(R.string.chat_action_forward),
                 onClick = onForward,
             )

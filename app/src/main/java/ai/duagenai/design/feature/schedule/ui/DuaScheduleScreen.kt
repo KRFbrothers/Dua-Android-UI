@@ -38,8 +38,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +72,7 @@ import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.isValidCronShape
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * What the Schedule screen shows. [Demo] is signed out: no saved rows.
@@ -148,7 +147,7 @@ fun DuaScheduleScreen(
                     contentDescription = stringResource(R.string.back),
                     modifier = Modifier.align(Alignment.CenterStart),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = scheme.onSurface)
+                    Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface)
                 }
                 Text(
                     stringResource(R.string.schedule_title),
@@ -278,7 +277,7 @@ fun DuaScheduleScreen(
                             },
                             modifier = Modifier.fillMaxWidth().testTag("schedule_new"),
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(spacing.xs))
                             Text(stringResource(R.string.schedule_new))
                         }

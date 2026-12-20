@@ -51,7 +51,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -185,7 +184,7 @@ fun DuaSearchField(
                         .then(if (clearTestTag != null) Modifier.testTag(clearTestTag) else Modifier),
                 ) {
                     Icon(
-                        Icons.Rounded.Close,
+                        DuaIcons.Close,
                         contentDescription = clearCd,
                         tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(sizes.searchIcon),

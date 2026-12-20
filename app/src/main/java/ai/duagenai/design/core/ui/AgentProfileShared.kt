@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,7 +72,7 @@ fun AgentChatHeaderPill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DuaIconButton(onClick = onBack, contentDescription = backLabel) {
-            AgentIcon("back", 24.dp, ink)
+            Icon(DuaIcons.Back, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(8.dp))
         // Name pill: one tap target that opens the agent's profile. It grows with the
@@ -107,7 +104,7 @@ fun AgentChatHeaderPill(
                 onClick = onToggleSearch,
                 contentDescription = stringResource(R.string.chat_search_cd),
             ) {
-                Icon(Icons.Rounded.Search, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(DuaIcons.Search, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
         if (onOpenTaskHistory != null) {
@@ -115,14 +112,14 @@ fun AgentChatHeaderPill(
                 onClick = onOpenTaskHistory,
                 contentDescription = stringResource(R.string.chat_task_history_cd),
             ) {
-                Icon(Icons.Outlined.History, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(DuaIcons.History, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
         // The 3-dot button opens this agent's workspace. Invite (New Group) and
         // Chat info (reply language) live on the agent's profile.
         if (onOpenWorkspace != null) {
             DuaIconButton(onClick = onOpenWorkspace, contentDescription = workspaceLabel) {
-                AgentIcon("more", 24.dp, ink)
+                Icon(DuaIcons.MoreHoriz, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
     }

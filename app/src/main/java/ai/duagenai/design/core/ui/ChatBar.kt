@@ -52,15 +52,11 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -270,7 +266,7 @@ fun ChatBar(
                                     maxLines = 1,
                                 )
                                 Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    imageVector = DuaIcons.ChevronDown,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(16.dp),
@@ -335,7 +331,7 @@ fun ChatBar(
                                 TrailingAction.Send -> Triple(
                                     MaterialTheme.colorScheme.primary,
                                     MaterialTheme.colorScheme.onPrimary,
-                                    Icons.AutoMirrored.Rounded.Send,
+                                    DuaIcons.Send,
                                 )
                                 TrailingAction.Voice -> Triple(
                                     palette.actionBlack,
@@ -448,7 +444,7 @@ fun ChatBar(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = Icons.Filled.Close,
+                                    imageVector = DuaIcons.Close,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp),
@@ -475,7 +471,7 @@ fun ChatBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ComposerIconButton(
-                    icon = Icons.Rounded.Add,
+                    icon = DuaIcons.Add,
                     contentDescription = attachCd,
                     enabled = enabled,
                     onClick = {

@@ -38,8 +38,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Next Actions: All / Due Today / Agent Tasks chips over
@@ -101,7 +100,7 @@ fun NextActionsScreen(
                     .semantics { contentDescription = backCd },
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = scheme.onSurface)
+                    Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface)
                 }
             }
             Text(
@@ -125,7 +124,7 @@ fun NextActionsScreen(
                 primary = true,
                 modifier = Modifier.testTag("next_actions_add"),
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
+                Icon(DuaIcons.Add, contentDescription = null)
             }
         }
         DuaDivider()

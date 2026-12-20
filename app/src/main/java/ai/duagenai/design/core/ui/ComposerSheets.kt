@@ -33,7 +33,6 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Biotech
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CoPresent
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Extension
@@ -308,7 +307,7 @@ fun QuickActionSheetContent(
                         .align(Alignment.CenterEnd),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = DuaIcons.Close,
                         contentDescription = stringResource(R.string.quick_actions_close_cd),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )

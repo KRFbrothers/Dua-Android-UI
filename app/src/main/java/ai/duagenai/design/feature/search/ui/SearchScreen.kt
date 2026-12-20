@@ -43,7 +43,6 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.ui.DuaIcons
 
 /** What a search result is: a chat, an agent, a Space artifact, a task or a memory. */
 enum class SearchKind { Chat, Agent, Space, Task, Memory }
@@ -359,7 +359,7 @@ private fun SearchSheetHeader(matches: Int?, onClose: () -> Unit) {
                 .semantics { contentDescription = closeCd },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Close, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconBase))
+            Icon(DuaIcons.Close, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconBase))
         }
     }
 }
