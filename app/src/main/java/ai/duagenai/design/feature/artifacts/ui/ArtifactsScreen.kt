@@ -31,6 +31,13 @@ import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
 import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.data.ArtifactsRepository
@@ -71,7 +78,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -150,7 +156,6 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.ui.SpaceListSkeleton
@@ -918,14 +923,13 @@ internal fun readBoundedUploadBytes(
 }
 
 /**
- * The filter sheet's body.
- *
- * A row of [FilterChip]s, the same control the cube picker uses, so the two
- * filter surfaces read alike. Selecting a chip applies it at once; Clear resets
- * to [ArtifactFilter.All]; Done just closes.
+ * The filter sheet's body, in the Dua-Duet sheet look: a large title, type and source pills
+ * (the picked one in the ink fill, the rest muted), then an outlined Clear and a Clay Done
+ * pill. Selecting a pill applies it at once; Clear resets both filters; Done just closes.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterSheetContent(
+internal fun FilterSheetContent(
     filter: ArtifactFilter,
     onFilterChange: (ArtifactFilter) -> Unit,
     onClear: () -> Unit,
@@ -934,6 +938,7 @@ private fun FilterSheetContent(
     onSourceFilterChange: (ArtifactSourceFilter) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
 
     Box(
         modifier = Modifier.fillMaxWidth(),
@@ -945,87 +950,83 @@ private fun FilterSheetContent(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(bottom = spacing.lg),
+                .padding(horizontal = spacing.s20)
+                .padding(bottom = spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
             Text(
                 text = stringResource(R.string.artifacts_filter_by_type),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(
-                    start = spacing.gutter,
-                    end = spacing.gutter,
-                    bottom = spacing.sm,
-                ),
+                modifier = Modifier.semantics { heading() },
             )
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = spacing.gutter),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().testTag("artifacts_filter_types"),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
-                items(ArtifactFilter.entries.toList()) { entry ->
-                    val chipCd = stringResource(R.string.artifacts_filter_chip_cd, entry.label)
-                    DuaChip(
-                        selected = entry == filter,
-                        onClick = { onFilterChange(entry) },
-                        // A distinct description per chip: the rows also carry
-                        // their type as text ("Image"), so a bare text match
-                        // would be ambiguous. This makes the chip addressable.
-                        modifier = Modifier
-                            // The M3 48dp minimum, from the SHARED helper — the
-                            // chip's drawn size is unchanged, only its tappable
-                            // box grows. Same rule the Memory and Cube picker
-                            // chip rows follow, so all three filter surfaces
-                            // agree.
-                            .semantics { contentDescription = chipCd },
+                ArtifactFilter.entries.forEach { entry ->
+                    // A distinct description per pill: the rows also carry their type as
+                    // text ("Image"), so a bare text match would be ambiguous.
+                    ArtifactFilterPill(
                         label = entry.label,
+                        contentDescription = stringResource(R.string.artifacts_filter_chip_cd, entry.label),
+                        selected = entry == filter,
+                        role = Role.Checkbox,
+                        onClick = { onFilterChange(entry) },
                     )
                 }
             }
             Text(
                 text = stringResource(R.string.artifacts_filter_by_source),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(
-                    start = spacing.gutter,
-                    end = spacing.gutter,
-                    top = spacing.lg,
-                    bottom = spacing.smd,
-                ),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = spacing.xs),
             )
             // Single choice: a radio group, so TalkBack reads "Agent, radio button, selected".
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter)
-                    .selectableGroup(),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 ArtifactSourceFilter.entries.forEach { entry ->
                     val label = stringResource(entry.labelRes)
-                    val chipCd = stringResource(R.string.artifacts_filter_source_chip_cd, label)
-                    DuaChip(
-                        selected = entry == sourceFilter,
-                        onClick = { onSourceFilterChange(entry) },
-                        modifier = Modifier.semantics { contentDescription = chipCd },
+                    ArtifactFilterPill(
                         label = label,
+                        contentDescription = stringResource(R.string.artifacts_filter_source_chip_cd, label),
+                        selected = entry == sourceFilter,
                         role = Role.RadioButton,
+                        onClick = { onSourceFilterChange(entry) },
                     )
                 }
             }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
-                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().padding(top = spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
-                TextButton(onClick = onClear, modifier = Modifier.minTouchTarget()) {
+                OutlinedButton(
+                    onClick = onClear,
+                    shape = CircleShape,
+                    border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = sizes.touchTarget)
+                        .testTag("artifacts_filter_clear"),
+                ) {
                     Text(
                         text = stringResource(R.string.artifacts_filter_clear),
                         style = DuaGenAITextStyles.button,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                Spacer(Modifier.width(spacing.xs))
-                TextButton(onClick = onDone, modifier = Modifier.minTouchTarget()) {
+                Button(
+                    onClick = onDone,
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = sizes.touchTarget)
+                        .testTag("artifacts_filter_done"),
+                ) {
                     Text(
                         text = stringResource(R.string.artifacts_filter_done),
                         style = DuaGenAITextStyles.button,
@@ -1033,6 +1034,37 @@ private fun FilterSheetContent(
                 }
             }
         }
+    }
+}
+
+/** One Dua-Duet filter pill: 48dp capsule, ink fill when picked, muted otherwise. */
+@Composable
+private fun ArtifactFilterPill(
+    label: String,
+    contentDescription: String,
+    selected: Boolean,
+    role: Role,
+    onClick: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .heightIn(min = sizes.touchTarget)
+            .clip(CircleShape)
+            .background(if (selected) scheme.onSurface else scheme.surfaceVariant)
+            .selectable(selected = selected, role = role, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription }
+            .padding(horizontal = spacing.s14),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) scheme.surface else scheme.onSurface,
+            maxLines = 1,
+        )
     }
 }
 
