@@ -1304,7 +1304,6 @@ fun ChatScreen(
                     // opener, the thread's name and a hint, and prompts that send on a tap.
                     item(key = "chat_empty") {
                         ChatEmptyCard(
-                            title = chatTitle,
                             onPick = { prompt ->
                                 if (!agentTyping) {
                                     draftState.edit { replace(0, length, prompt) }
@@ -2926,13 +2925,12 @@ private fun taskStatusLabel(state: DuaTaskState): String = stringResource(
 
 /**
  * An empty thread, as Dua-Duet `EmptyChannelCard`: a muted 22dp card with the Clay sparkle
- * and the thread's name, "No messages yet" and a hint, then outlined prompt pills ("Ask for next steps →" and the
+ * and "No messages yet" (the thread's name stays in the top bar only), a hint, then outlined prompt pills ("Ask for next steps →" and the
  * three starters) that send on a tap. Duet's Thinking High / Low pill is not ported.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChatEmptyCard(
-    title: String,
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -2968,26 +2966,17 @@ private fun ChatEmptyCard(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = title,
+                    text = stringResource(R.string.chat_empty_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-                Text(
-                    text = stringResource(R.string.chat_empty_title),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.chat_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stringResource(R.string.chat_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 verticalArrangement = Arrangement.spacedBy(spacing.smd),
