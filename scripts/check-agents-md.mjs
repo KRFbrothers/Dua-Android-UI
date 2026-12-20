@@ -1180,6 +1180,20 @@ claim("6.19", "Dua home shows the Workspace Pulse from TaskAttention", () => {
   };
 });
 
+claim("6.19", "Dua home shows Duet's smart prompt chips under the Pulse", () => {
+  const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
+  const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = pulse.includes("internal fun HomeSmartPrompts(") && pulse.includes("internal fun buildHomeSmartPrompts(")
+    && home.includes("onPrompt = onSendDuaMessage")
+    && agents.includes("Under the Pulse sit Duet's smart prompt chips");
+  return {
+    ok,
+    expected: "HomeSmartPrompts and buildHomeSmartPrompts in HomePulse.kt, sent through onSendDuaMessage",
+    actual: ok ? "holds" : "the smart prompt chips drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

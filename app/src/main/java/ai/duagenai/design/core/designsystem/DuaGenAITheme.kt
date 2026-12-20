@@ -246,6 +246,10 @@ data class DuaGenAISizes(
     val listCardMin: Dp = 64.dp,
     /** Dua-Duet `DuaBottomNavigation`: 58dp dock capsule and Agents circle. */
     val dockHeight: Dp = 58.dp,
+    /** 14dp — the sparkle in a Dua home smart prompt chip (Dua-Duet `HomeScreen`). */
+    val smartPromptIcon: Dp = 14.dp,
+    /** 260dp — the widest a Dua home smart prompt chip grows before it ellipsizes. */
+    val smartPromptMaxWidth: Dp = 260.dp,
     /** 66dp — the Smart Pill's collapsed orb (Dua home, above the dock). */
     val orbFab: Dp = 66.dp,
     /** 38dp — the orb inside the expanded Smart Pill, next to its label. */
