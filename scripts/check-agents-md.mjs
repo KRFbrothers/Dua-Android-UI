@@ -1388,6 +1388,8 @@ claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
   const card = start >= 0 ? catalog.slice(start, catalog.indexOf("private fun TeamAgentStack(")) : "";
   const ok = card.includes("team_roster_toggle_") && card.includes("Icons.Outlined.Forum") && card.includes("MaterialTheme.shapes.extraLarge")
     && !card.includes("DuaCard(") && !card.includes("DuaButton(")
+    && catalog.includes("private fun TeamCategoryStrip(") && catalog.includes("TeamCategoryStrip(\n                    categories = categories,")
+    && agents.includes("Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`)")
     && agents.includes("lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard`");
   return {
     ok,
