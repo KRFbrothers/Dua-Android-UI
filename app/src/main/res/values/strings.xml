@@ -1016,6 +1016,13 @@
     <string name="next_actions_empty">Nothing here right now.</string>
     <!-- Search (Stitch "Search") -->
     <string name="search_placeholder">Search everything</string>
+    <string name="search_title">Search &amp; Commands</string>
+    <string name="search_subtitle">Jump anywhere across your workspace</string>
+    <string name="search_close_cd">Close search</string>
+    <plurals name="search_match_count">
+        <item quantity="one">%1$d match across Dua</item>
+        <item quantity="other">%1$d matches across Dua</item>
+    </plurals>
     <string name="search_scope_all">All</string>
     <string name="search_scope_chats">Chats</string>
     <string name="search_scope_agents">Agents</string>
