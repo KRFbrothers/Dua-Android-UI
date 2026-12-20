@@ -9,6 +9,7 @@ import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
@@ -152,7 +153,11 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                     SearchKind.Space -> if (!urlOpener.open(artifacts.firstOrNull { it.id == result.id }?.url)) {
                         navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
                     }
-                    SearchKind.Task -> navigator.navigate(DuaNavKey.Tasks, singleTop = true)
+                    SearchKind.Task -> {
+                        // Dua-Duet `onOpenTask`: the Tasks tab opens this task's detail sheet.
+                        TaskOpenRequest.request(result.id)
+                        navigator.navigate(DuaNavKey.Tasks, singleTop = true)
+                    }
                     SearchKind.Memory -> navigator.navigate(DuaNavKey.Memory, singleTop = true)
                 }
             },

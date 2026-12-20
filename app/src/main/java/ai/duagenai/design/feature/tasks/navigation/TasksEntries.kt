@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.tasks.navigation
 
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
@@ -28,6 +29,7 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val tasksSource = remember { RemoteTasksDataSource() }
         val urlOpener = rememberUrlOpener()
+        val openTaskRequest by TaskOpenRequest.taskId.collectAsStateWithLifecycle()
         DuaTasksRoute(
             bottomBar = tabDock,
             onOpenDrawer = openDrawer,
@@ -52,6 +54,8 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
                     navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
                 }
             },
+            openTaskRequest = openTaskRequest,
+            onOpenTaskRequestHandled = TaskOpenRequest::consume,
         )
     }
 }

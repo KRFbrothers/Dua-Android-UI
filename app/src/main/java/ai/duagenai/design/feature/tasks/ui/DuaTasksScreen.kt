@@ -140,6 +140,9 @@ fun DuaTasksScreen(
     onOpenSettings: () -> Unit = {},
     /** The owner's name, for the profile initial in the top bar. */
     userName: String = "",
+    /** A task to open in its detail sheet as soon as it is loaded ([TaskOpenRequest]). */
+    openTaskRequest: String? = null,
+    onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
@@ -152,6 +155,13 @@ fun DuaTasksScreen(
     var collapsed by remember { mutableStateOf<Set<String>>(emptySet()) }
     // The task whose Dua-Duet detail sheet is open; the sheet reads the live task from [load].
     var openTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    // A task asked for from outside (Global search): open its sheet once the list has it.
+    LaunchedEffect(openTaskRequest, load) {
+        val requested = openTaskRequest ?: return@LaunchedEffect
+        val loaded = load as? TasksLoad.Loaded ?: return@LaunchedEffect
+        if (loaded.tasks.any { it.id == requested }) openTaskId = requested
+        onOpenTaskRequestHandled()
+    }
     val hasCustomFilter = sort != TaskSort.Status || states != DEFAULT_TASK_STATES || filter != TasksFilter.All
     val resetFilters = {
         sort = TaskSort.Status
@@ -579,6 +589,8 @@ fun DuaTasksRoute(
     onOpenSpace: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     userName: String = "",
+    openTaskRequest: String? = null,
+    onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
     var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
@@ -622,6 +634,8 @@ fun DuaTasksRoute(
         onOpenSpace = onOpenSpace,
         onOpenSettings = onOpenSettings,
         userName = userName,
+        openTaskRequest = openTaskRequest,
+        onOpenTaskRequestHandled = onOpenTaskRequestHandled,
         adding = adding,
         snackbar = snackbar,
         busyTaskIds = busyIds,
