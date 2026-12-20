@@ -2,6 +2,15 @@ package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaSearchField
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.graphics.vector.ImageVector
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -139,6 +148,8 @@ fun DuaTasksScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(TaskSort.Status) }
     var states by remember { mutableStateOf(DEFAULT_TASK_STATES) }
+    // Dua-Duet `collapsedSectionKeys`: groups the owner folded away.
+    var collapsed by remember { mutableStateOf<Set<String>>(emptySet()) }
     val hasCustomFilter = sort != TaskSort.Status || states != DEFAULT_TASK_STATES || filter != TasksFilter.All
     val resetFilters = {
         sort = TaskSort.Status
@@ -235,19 +246,37 @@ fun DuaTasksScreen(
                                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
                             )
                         } else {
+                            val sections = buildTaskSections(shown, sort)
                             LazyColumn(
                                 Modifier.fillMaxSize().testTag("tasks_list"),
-                                verticalArrangement = Arrangement.spacedBy(20.dp),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.xs),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                    horizontal = LocalDuaGenAISpacing.current.homeGutter,
+                                    vertical = LocalDuaGenAISpacing.current.smd,
+                                ),
                             ) {
-                                items(shown, key = { it.id }) { task ->
-                                    TaskRow(
-                                        task = task,
-                                        nowMs = nowMs,
-                                        busy = task.id in busyTaskIds,
-                                        onAction = onTaskAction?.let { handler -> { action -> handler(task, action) } },
-                                        onOpenStudio = onOpenStudio?.let { handler -> { handler(task) } },
-                                    )
+                                sections.forEach { section ->
+                                    val expanded = section.key !in collapsed
+                                    item(key = "section_${section.key}") {
+                                        TaskGroupHeader(
+                                            section = section,
+                                            expanded = expanded,
+                                            onToggle = {
+                                                collapsed = if (expanded) collapsed + section.key else collapsed - section.key
+                                            },
+                                        )
+                                    }
+                                    if (expanded) {
+                                        items(section.tasks, key = { it.id }) { task ->
+                                            TaskRow(
+                                                task = task,
+                                                nowMs = nowMs,
+                                                busy = task.id in busyTaskIds,
+                                                onAction = onTaskAction?.let { handler -> { action -> handler(task, action) } },
+                                                onOpenStudio = onOpenStudio?.let { handler -> { handler(task) } },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -305,6 +334,12 @@ fun DuaTasksScreen(
 
 private const val TASK_PROMPT_MAX = 4000
 
+/**
+ * One task as Dua-Duet `TaskRowItem`: the state glyph in a 48dp ring, the title
+ * (struck through when done) and its age, the state in its colour with the
+ * summary or error after a dot, and the run circle ([TaskRunCircle]) at the end.
+ * Continue and Open Studio sit under it until the task detail sheet lands.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TaskRow(
@@ -314,80 +349,208 @@ private fun TaskRow(
     onAction: ((DuaTaskAction) -> Unit)? = null,
     onOpenStudio: (() -> Unit)? = null,
 ) {
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val scheme = MaterialTheme.colorScheme
-    val icon = taskStateIcon(task.state)
+    val done = task.state == DuaTaskState.Completed
     val label = taskStateLabel(task.state)
-    Row(
-        Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
+    val stateTint = when (task.state) {
+        DuaTaskState.Failed, DuaTaskState.TimedOut -> palette.danger
+        DuaTaskState.Running -> palette.accentText
+        else -> palette.textSecondary
+    }
+    val note = task.error?.takeIf { it.isNotBlank() } ?: task.thoughtsSummary
+    val hasStudio = onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank())
+    val canContinue = onAction != null && task.state in CONTINUABLE_STATES
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag("task_row_${task.id}")
+            .padding(vertical = spacing.sm),
     ) {
-        Icon(icon, contentDescription = label, tint = scheme.primary, modifier = Modifier.size(24.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    task.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(taskAge(task.createdAtMs, nowMs), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(Modifier.size(sizes.touchTarget), contentAlignment = Alignment.Center) {
+                Icon(taskStateIcon(task.state), contentDescription = null, tint = stateTint, modifier = Modifier.size(sizes.iconBase))
             }
-            Text(
-                text = listOfNotNull(label, task.error).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (task.thoughtsSummary.isNotBlank()) {
-                Text(
-                    text = task.thoughtsSummary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (onAction != null || (onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank()))) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (onAction != null) {
-                        when (task.state) {
-                            DuaTaskState.Queued -> TextButton(
-                                onClick = { onAction(DuaTaskAction.Start) },
-                                enabled = !busy,
-                                modifier = Modifier.sizeIn(minHeight = 48.dp),
-                            ) { Text(stringResource(R.string.tasks_action_start), color = scheme.primary) }
-                            DuaTaskState.Running -> TextButton(
-                                onClick = { onAction(DuaTaskAction.Cancel) },
-                                enabled = !busy,
-                                modifier = Modifier.sizeIn(minHeight = 48.dp),
-                            ) { Text(stringResource(R.string.tasks_action_cancel), color = scheme.error) }
-                            DuaTaskState.Failed, DuaTaskState.Stopped, DuaTaskState.TimedOut -> {
-                                TextButton(
-                                    onClick = { onAction(DuaTaskAction.Retry) },
-                                    enabled = !busy,
-                                    modifier = Modifier.sizeIn(minHeight = 48.dp),
-                                ) { Text(stringResource(R.string.tasks_action_retry), color = scheme.primary) }
-                                TextButton(
-                                    onClick = { onAction(DuaTaskAction.Continue) },
-                                    enabled = !busy,
-                                    modifier = Modifier.sizeIn(minHeight = 48.dp),
-                                ) { Text(stringResource(R.string.tasks_action_continue), color = scheme.primary) }
-                            }
-                            DuaTaskState.Completed -> Unit
-                        }
-                    }
-                    if (onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank())) {
-                        TextButton(
-                            onClick = onOpenStudio,
-                            enabled = !busy,
-                            modifier = Modifier.sizeIn(minHeight = 48.dp),
-                        ) { Text(stringResource(R.string.tasks_action_open_studio), color = scheme.primary) }
+            Column(
+                Modifier.weight(1f).padding(top = spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        task.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Medium,
+                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                        ),
+                        color = if (done) palette.textSecondary else palette.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        taskAge(task.createdAtMs, nowMs),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(start = spacing.md),
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = stateTint, maxLines = 1)
+                    if (note.isNotBlank()) {
+                        Text(
+                            stringResource(R.string.tasks_row_note, note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = spacing.sm),
+                        )
                     }
                 }
+            }
+            if (onAction != null) {
+                TaskRunCircle(task, busy, onAction, testTag = "task_run_button_${task.id}")
+            }
+        }
+        if (canContinue || hasStudio) {
+            FlowRow(
+                Modifier.padding(start = sizes.touchTarget + spacing.smd),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                if (canContinue) {
+                    TextButton(
+                        onClick = { onAction?.invoke(DuaTaskAction.Continue) },
+                        enabled = !busy,
+                        modifier = Modifier.sizeIn(minHeight = sizes.touchTarget),
+                    ) { Text(stringResource(R.string.tasks_action_continue), color = scheme.primary) }
+                }
+                if (hasStudio) {
+                    TextButton(
+                        onClick = { onOpenStudio?.invoke() },
+                        enabled = !busy,
+                        modifier = Modifier.sizeIn(minHeight = sizes.touchTarget),
+                    ) { Text(stringResource(R.string.tasks_action_open_studio), color = scheme.primary) }
+                }
+            }
+        }
+    }
+}
+
+private val CONTINUABLE_STATES = setOf(DuaTaskState.Failed, DuaTaskState.Stopped, DuaTaskState.TimedOut)
+
+/** One group of the list: a task state ("queued"), or every task under "recent". */
+internal data class TaskSection(val key: String, val state: DuaTaskState?, val tasks: List<DuaTask>)
+
+/**
+ * Dua-Duet `buildTaskSections`: sorted by Status, one group per state in the
+ * list's order; sorted by Recent, one "Recent" group.
+ */
+internal fun buildTaskSections(tasks: List<DuaTask>, sort: TaskSort): List<TaskSection> {
+    if (tasks.isEmpty()) return emptyList()
+    return when (sort) {
+        TaskSort.Recent -> listOf(TaskSection("recent", null, tasks))
+        TaskSort.Status -> tasks.groupBy { it.state }.map { (state, group) ->
+            TaskSection(state.name.lowercase(), state, group)
+        }
+    }
+}
+
+/** Dua-Duet `TaskGroupHeader`: "Queued · 3" and a chevron that folds the group. */
+@Composable
+private fun TaskGroupHeader(section: TaskSection, expanded: Boolean, onToggle: () -> Unit) {
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val title = section.state?.let { taskStateLabel(it) } ?: stringResource(R.string.tasks_sort_recent)
+    val toggleCd = stringResource(if (expanded) R.string.tasks_group_collapse_cd else R.string.tasks_group_expand_cd, title)
+    Row(
+        Modifier
+            .heightIn(min = sizes.touchTarget)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics(mergeDescendants = true) {
+                heading()
+                contentDescription = toggleCd
+            }
+            .testTag("tasks_group_${section.key}")
+            .padding(horizontal = spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        Text(
+            stringResource(R.string.tasks_group_header, title, section.tasks.size),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+            color = palette.textSecondary,
+        )
+        Icon(
+            if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
+            contentDescription = null,
+            tint = palette.textSecondary,
+            modifier = Modifier.size(sizes.iconChevron),
+        )
+    }
+}
+
+/**
+ * The round Start (queued), Stop (running) or Retry (failed, stopped or timed
+ * out) button of a task, shared by the Tasks rows and Dua home's Pulse. A done
+ * task has none.
+ */
+@Composable
+internal fun TaskRunCircle(
+    task: DuaTask,
+    busy: Boolean,
+    onAction: (DuaTaskAction) -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    val running = task.state == DuaTaskState.Running
+    val action = when (task.state) {
+        DuaTaskState.Queued -> DuaTaskAction.Start
+        DuaTaskState.Running -> DuaTaskAction.Cancel
+        DuaTaskState.Failed, DuaTaskState.TimedOut, DuaTaskState.Stopped -> DuaTaskAction.Retry
+        DuaTaskState.Completed -> return
+    }
+    val description = when (action) {
+        DuaTaskAction.Start -> stringResource(R.string.home_pulse_start_cd, task.title)
+        DuaTaskAction.Cancel -> stringResource(R.string.home_pulse_stop_cd, task.title)
+        else -> stringResource(R.string.home_pulse_retry_cd, task.title)
+    }
+    Surface(
+        onClick = { if (!busy) onAction(action) },
+        enabled = !busy,
+        shape = CircleShape,
+        color = if (running) palette.dangerSoft else palette.accentSoft,
+        modifier = modifier
+            .size(sizes.touchTarget)
+            .testTag(testTag)
+            .semantics { contentDescription = description },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            when {
+                busy -> CircularProgressIndicator(
+                    modifier = Modifier.size(sizes.searchIcon),
+                    strokeWidth = sizes.strokeThin * 2,
+                    color = palette.accentText,
+                )
+                running -> {
+                    CircularProgressIndicator(modifier = Modifier.size(sizes.searchIcon), strokeWidth = sizes.strokeThin * 2, color = palette.danger)
+                    Icon(Icons.Rounded.Stop, contentDescription = null, tint = palette.danger, modifier = Modifier.size(sizes.iconChevron))
+                }
+                else -> Icon(
+                    imageVector = if (action == DuaTaskAction.Retry) Icons.Rounded.Refresh else Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = palette.accentText,
+                    modifier = Modifier.size(sizes.iconBase),
+                )
             }
         }
     }

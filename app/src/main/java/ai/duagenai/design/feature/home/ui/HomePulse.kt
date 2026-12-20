@@ -9,6 +9,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
+import ai.duagenai.design.feature.tasks.ui.TaskRunCircle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -207,7 +208,7 @@ private fun HomePulseTaskCard(
                         color = statusTint,
                     )
                 }
-                if (onAction != null) PulseActionCircle(task, busy, onAction)
+                if (onAction != null) TaskRunCircle(task, busy, onAction, testTag = "home_pulse_run_${task.id}")
             }
             if (expanded) {
                 Column(
@@ -236,55 +237,6 @@ private fun HomePulseTaskCard(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-/** Start (queued), Stop (running) or Retry (failed or timed out); a done task has none. */
-@Composable
-private fun PulseActionCircle(task: DuaTask, busy: Boolean, onAction: (DuaTaskAction) -> Unit) {
-    val palette = teamilyPalette()
-    val sizes = LocalDuaGenAISizes.current
-    val running = task.state == DuaTaskState.Running
-    val action = when (task.state) {
-        DuaTaskState.Queued -> DuaTaskAction.Start
-        DuaTaskState.Running -> DuaTaskAction.Cancel
-        DuaTaskState.Failed, DuaTaskState.TimedOut -> DuaTaskAction.Retry
-        else -> return
-    }
-    val description = when (action) {
-        DuaTaskAction.Start -> stringResource(R.string.home_pulse_start_cd, task.title)
-        DuaTaskAction.Cancel -> stringResource(R.string.home_pulse_stop_cd, task.title)
-        else -> stringResource(R.string.home_pulse_retry_cd, task.title)
-    }
-    Surface(
-        onClick = { if (!busy) onAction(action) },
-        enabled = !busy,
-        shape = CircleShape,
-        color = if (running) palette.dangerSoft else palette.accentSoft,
-        modifier = Modifier
-            .size(sizes.touchTarget)
-            .testTag("home_pulse_run_${task.id}")
-            .semantics { contentDescription = description },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            when {
-                busy -> CircularProgressIndicator(
-                    modifier = Modifier.size(sizes.searchIcon),
-                    strokeWidth = 2.dp,
-                    color = palette.accentText,
-                )
-                running -> {
-                    CircularProgressIndicator(modifier = Modifier.size(sizes.searchIcon), strokeWidth = 2.dp, color = palette.danger)
-                    Icon(Icons.Rounded.Stop, contentDescription = null, tint = palette.danger, modifier = Modifier.size(sizes.iconChevron))
-                }
-                else -> Icon(
-                    imageVector = if (action == DuaTaskAction.Retry) Icons.Rounded.Refresh else Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = palette.accentText,
-                    modifier = Modifier.size(sizes.iconBase),
-                )
             }
         }
     }

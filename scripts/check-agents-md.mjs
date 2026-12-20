@@ -1224,6 +1224,20 @@ claim("6.19", "Tasks has Dua-Duet's search, sort and status filters", () => {
   };
 });
 
+claim("6.19", "Tasks rows and groups follow Dua-Duet, and Pulse shares the run circle", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
+  const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
+  const agents = read("AGENTS.md");
+  const ok = ["internal fun buildTaskSections(", "private fun TaskGroupHeader(", "internal fun TaskRunCircle("].every((f) => screen.includes(f))
+    && pulse.includes("TaskRunCircle(") && !pulse.includes("private fun PulseActionCircle(")
+    && agents.includes("The list follows Dua-Duet `buildTaskSections` and `TaskRowItem`");
+  return {
+    ok,
+    expected: "buildTaskSections, TaskGroupHeader and TaskRunCircle in DuaTasksScreen.kt; HomePulse.kt uses TaskRunCircle, no copy",
+    actual: ok ? "holds" : "the Tasks rows drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
