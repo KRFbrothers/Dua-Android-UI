@@ -52,6 +52,7 @@
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
+    <string name="settings_sign_out_row_subtitle">Aap is device se sign out ho jayenge</string>
     <string name="settings_search_action">Search</string>
     <string name="settings_edit_profile_subtitle">Name, about, username and photo</string>
     <string name="profile_title">Profile</string>
