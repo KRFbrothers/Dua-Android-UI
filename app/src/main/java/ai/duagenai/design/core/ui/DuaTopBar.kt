@@ -1,6 +1,16 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.designsystem.DuagenAITileMint
+import ai.duagenai.design.core.designsystem.DuagenAIInk
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -307,5 +317,106 @@ fun DuaCollapsingLargeTitle(
                     },
                 ),
         )
+    }
+}
+
+/**
+ * The glass menu circle that opens the Sidebar, at the start of a dock tab's
+ * top bar (Dua-Duet `HomeScreen` and `TasksScreen`).
+ */
+@Composable
+fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    val menuCd = stringResource(R.string.home_open_menu_cd)
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = palette.bgGlass,
+        border = BorderStroke(sizes.strokeThin, palette.border),
+        shadowElevation = sizes.topBarMenuShadow,
+        modifier = modifier
+            .size(sizes.touchTarget)
+            .semantics { contentDescription = menuCd },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            DuaSidebarMenuGlyph(tint = palette.textPrimary, modifier = Modifier.size(sizes.iconBase))
+        }
+    }
+}
+
+/** The glass capsule at the end of a dock tab's top bar; holds [DuaTopBarCapsuleButton]s. */
+@Composable
+fun DuaTopBarCapsule(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    Surface(
+        shape = CircleShape,
+        color = palette.bgGlass,
+        border = BorderStroke(sizes.strokeThin, palette.border),
+        shadowElevation = sizes.chromeShadow,
+        modifier = modifier.heightIn(min = sizes.touchTarget),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = LocalDuaGenAISpacing.current.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+/** One 48dp circular tap target inside the top bar's right capsule. */
+@Composable
+fun DuaTopBarCapsuleButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .size(LocalDuaGenAISizes.current.touchTarget)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+/** The owner's initial on the Mint tile, the profile button in a top bar capsule. */
+@Composable
+fun DuaProfileMonogram(userName: String, modifier: Modifier = Modifier) {
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    Box(
+        modifier = modifier
+            .size(sizes.topBarAvatar)
+            .clip(CircleShape)
+            .background(DuagenAITileMint)
+            .border(sizes.strokeThin, palette.border, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = Monogram.initial(userName) ?: stringResource(R.string.dua_home_avatar_fallback),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = DuagenAIInk,
+        )
+    }
+}
+
+/** Two-line sidebar glyph matching `Main.dc.html` (`M4 8h16M4 15h10`). */
+@Composable
+private fun DuaSidebarMenuGlyph(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val strokeWidth = TeamilyStroke.icon.toPx()
+        val left = size.width * (4f / 24f)
+        val topRight = size.width * (20f / 24f)
+        val bottomRight = size.width * (14f / 24f)
+        val y1 = size.height * (8f / 24f)
+        val y2 = size.height * (15f / 24f)
+        drawLine(tint, Offset(left, y1), Offset(topRight, y1), strokeWidth, StrokeCap.Round)
+        drawLine(tint, Offset(left, y2), Offset(bottomRight, y2), strokeWidth, StrokeCap.Round)
     }
 }

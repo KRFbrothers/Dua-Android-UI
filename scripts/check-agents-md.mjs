@@ -1180,6 +1180,22 @@ claim("6.19", "Dua home shows the Workspace Pulse from TaskAttention", () => {
   };
 });
 
+claim("6.19", "Tasks uses the Dua-Duet top bar built from the shared DuaTopBar pieces", () => {
+  const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
+  const bar = read("app/src/main/java/ai/duagenai/design/core/ui/DuaTopBar.kt");
+  const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = tasks.includes("private fun TasksTopBar(") && tasks.includes("DuaMenuCircle(") && !tasks.includes("R.string.back")
+    && ["fun DuaMenuCircle(", "fun DuaTopBarCapsule(", "fun DuaTopBarCapsuleButton(", "fun DuaProfileMonogram("].every((f) => bar.includes(f))
+    && !home.includes("private fun DuaTopBarCapsuleButton(") && !home.includes("private fun DuaSidebarMenuGlyph(")
+    && agents.includes("its top bar is `TasksTopBar`");
+  return {
+    ok,
+    expected: "TasksTopBar in DuaTasksScreen.kt, no Back; menu circle and capsule shared from DuaTopBar.kt, not copied in HomeScreen.kt",
+    actual: ok ? "holds" : "the Tasks top bar drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

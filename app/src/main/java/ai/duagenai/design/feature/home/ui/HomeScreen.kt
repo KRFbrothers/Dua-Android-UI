@@ -44,6 +44,10 @@ import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.TaskAlt
 import ai.duagenai.design.core.ui.Monogram
+import ai.duagenai.design.core.ui.DuaMenuCircle
+import ai.duagenai.design.core.ui.DuaProfileMonogram
+import ai.duagenai.design.core.ui.DuaTopBarCapsule
+import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
 import ai.duagenai.design.core.designsystem.DuagenAITileMint
 import ai.duagenai.design.core.designsystem.DuagenAIInk
 import ai.duagenai.design.core.ui.DuaSmartPillFab
@@ -645,22 +649,10 @@ private fun DuaHomeTopBar(
             .fillMaxWidth()
             .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
     ) {
-        val menuCd = stringResource(R.string.home_open_menu_cd)
-        Surface(
+        DuaMenuCircle(
             onClick = onOpenDrawer,
-            shape = CircleShape,
-            color = palette.bgGlass,
-            border = edge,
-            shadowElevation = sizes.topBarMenuShadow,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(sizes.touchTarget)
-                .semantics { contentDescription = menuCd },
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                DuaSidebarMenuGlyph(tint = ink, modifier = Modifier.size(sizes.iconBase))
-            }
-        }
+            modifier = Modifier.align(Alignment.CenterStart),
+        )
 
         val pillCd = stringResource(R.string.dua_home_pill_cd)
         Surface(
@@ -691,82 +683,21 @@ private fun DuaHomeTopBar(
             }
         }
 
-        Surface(
-            shape = CircleShape,
-            color = palette.bgGlass,
-            border = edge,
-            shadowElevation = sizes.chromeShadow,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .heightIn(min = sizes.touchTarget),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = spacing.xxs),
-                verticalAlignment = Alignment.CenterVertically,
+        DuaTopBarCapsule(modifier = Modifier.align(Alignment.CenterEnd)) {
+            DuaTopBarCapsuleButton(
+                contentDescription = stringResource(R.string.home_tab_agents),
+                onClick = onOpenAgents,
+                modifier = Modifier.testTag("dua_home_top_agents"),
             ) {
-                DuaTopBarCapsuleButton(
-                    contentDescription = stringResource(R.string.home_tab_agents),
-                    onClick = onOpenAgents,
-                    modifier = Modifier.testTag("dua_home_top_agents"),
-                ) {
-                    Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
-                }
-                DuaTopBarCapsuleButton(
-                    contentDescription = stringResource(R.string.dua_home_settings_cd),
-                    onClick = onOpenSettings,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(sizes.topBarAvatar)
-                            .clip(CircleShape)
-                            .background(DuagenAITileMint)
-                            .border(sizes.strokeThin, palette.border, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = Monogram.initial(userName) ?: stringResource(R.string.dua_home_avatar_fallback),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = DuagenAIInk,
-                        )
-                    }
-                }
+                Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+            }
+            DuaTopBarCapsuleButton(
+                contentDescription = stringResource(R.string.dua_home_settings_cd),
+                onClick = onOpenSettings,
+            ) {
+                DuaProfileMonogram(userName = userName)
             }
         }
-    }
-}
-
-/** One 48dp circular tap target inside the top bar's right capsule. */
-@Composable
-private fun DuaTopBarCapsuleButton(
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .size(LocalDuaGenAISizes.current.touchTarget)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
-}
-
-/** Two-line sidebar glyph matching `Main.dc.html` (`M4 8h16M4 15h10`). */
-@Composable
-private fun DuaSidebarMenuGlyph(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val strokeWidth = TeamilyStroke.icon.toPx()
-        val left = size.width * (4f / 24f)
-        val topRight = size.width * (20f / 24f)
-        val bottomRight = size.width * (14f / 24f)
-        val y1 = size.height * (8f / 24f)
-        val y2 = size.height * (15f / 24f)
-        drawLine(tint, Offset(left, y1), Offset(topRight, y1), strokeWidth, StrokeCap.Round)
-        drawLine(tint, Offset(left, y2), Offset(bottomRight, y2), strokeWidth, StrokeCap.Round)
     }
 }
 

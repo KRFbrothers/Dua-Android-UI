@@ -1068,6 +1068,8 @@
     <string name="notifications_test_disabled_hint">Turn on Push or Task updates above to receive notifications.</string>
     <!-- Tasks screen (Dua AI tasks) -->
     <string name="tasks_title">Tasks</string>
+    <string name="tasks_search_cd">Search workspace and commands</string>
+    <string name="tasks_open_space_cd">Open Space</string>
     <string name="tasks_filter_today">Today</string>
     <string name="tasks_filter_all">All</string>
     <string name="tasks_add_hint">Add a task…</string>

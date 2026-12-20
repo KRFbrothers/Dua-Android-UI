@@ -19,6 +19,9 @@ import androidx.compose.runtime.getValue
 internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit = {},
+    openDrawer: () -> Unit = {},
+    onOpenSpace: () -> Unit = {},
+    userName: String = "",
 ) {
     entry<DuaNavKey.Tasks> {
         // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: no call, the list starts empty.
@@ -26,8 +29,12 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
         val tasksSource = remember { RemoteTasksDataSource() }
         val urlOpener = rememberUrlOpener()
         DuaTasksRoute(
-            onBack = navigator::popBack,
             bottomBar = tabDock,
+            onOpenDrawer = openDrawer,
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
+            onOpenSpace = onOpenSpace,
+            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
+            userName = userName,
             load = if (sessionToken != null) tasksSource::fetchAll else null,
             onCreateTask = if (sessionToken != null) { prompt ->
                 createTaskWithoutStarting(tasksSource, prompt)

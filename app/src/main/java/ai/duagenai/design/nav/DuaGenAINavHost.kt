@@ -497,6 +497,9 @@ fun DuaGenAINavHost(
                             tasksEntries(
                                 navigator = navigator,
                                 tabDock = tabDock,
+                                openDrawer = { scope.launch { drawerState.open() } },
+                                onOpenSpace = { selectTab(HomeTab.Space) },
+                                userName = settingsState.profileName,
                             )
                             computersEntries(
                                 viewModel = computersViewModel,
