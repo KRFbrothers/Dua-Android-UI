@@ -1388,13 +1388,29 @@ claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
   const card = start >= 0 ? catalog.slice(start, catalog.indexOf("private fun TeamAgentStack(")) : "";
   const ok = card.includes("team_roster_toggle_") && card.includes("Icons.Outlined.Forum") && card.includes("MaterialTheme.shapes.extraLarge")
     && !card.includes("DuaCard(") && !card.includes("DuaButton(")
-    && catalog.includes("private fun TeamCategoryStrip(") && catalog.includes("TeamCategoryStrip(\n                    categories = categories,")
+    && catalog.includes("private fun TeamCategoryStrip(") && /TeamCategoryStrip\(\s*categories = categories,/.test(catalog)
     && agents.includes("Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`)")
     && agents.includes("lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard`");
   return {
     ok,
     expected: "TeamTemplateCard is a muted 22dp card with a Create pill and the roster toggle, no DuaCard or DuaButton",
     actual: ok ? "holds" : "the team card drifted from AGENTS.md",
+  };
+});
+
+claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard", () => {
+  const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatScreen.kt");
+  const agents = read("AGENTS.md");
+  const user = chat.slice(chat.indexOf("private fun UserBubble("), chat.indexOf("private fun VoiceNoteRecorderBar("));
+  const agent = chat.slice(chat.indexOf("private fun AgentBubble("), chat.indexOf("private fun MessageFeedbackBar("));
+  const ok = chat.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else MaterialTheme.shapes.extraLarge")
+    && !user.includes("Icons.Rounded.Check") && agent.includes("color = MaterialTheme.colorScheme.surfaceVariant")
+    && agent.includes("MaterialTheme.shapes.extraLarge")
+    && agents.includes("a user message is Duet `UserChatBubble`");
+  return {
+    ok,
+    expected: "UserBubble is a capsule or 22dp card with no tick; AgentBubble is a muted 22dp card",
+    actual: ok ? "holds" : "the chat bubbles drifted from AGENTS.md",
   };
 });
 
