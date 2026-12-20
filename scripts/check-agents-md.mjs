@@ -1474,6 +1474,19 @@ claim("1", "Channel info takes the Duet ChannelHub hero and cards", () => {
   };
 });
 
+claim("1", "Tasks quick-add opens the Duet CreateTaskBottomSheet look", () => {
+  const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = tasks.includes("internal fun NewTaskSheetContent(") && tasks.includes("internal fun newTaskPrompt(")
+    && tasks.includes("\"tasks_new_sheet_button\"")
+    && agents.includes("opens Dua-Duet `CreateTaskBottomSheet` (`NewTaskSheetContent`");
+  return {
+    ok,
+    expected: "DuaTasksScreen has the + button, NewTaskSheetContent and newTaskPrompt",
+    actual: ok ? "holds" : "the new task sheet drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

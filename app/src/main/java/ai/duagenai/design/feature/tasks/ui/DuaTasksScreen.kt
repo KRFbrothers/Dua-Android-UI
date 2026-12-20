@@ -3,6 +3,15 @@ package ai.duagenai.design.feature.tasks.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -118,6 +127,7 @@ internal fun List<DuaTask>.createdToday(nowMs: Long): List<DuaTask> {
  * (Settings). Under it a Today / All filter, one row per task (status icon,
  * title, age, status line), and a quick-add bar above the keyboard. Stateless; [DuaTasksRoute] feeds it.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuaTasksScreen(
     load: TasksLoad,
@@ -153,6 +163,8 @@ fun DuaTasksScreen(
     var states by remember { mutableStateOf(DEFAULT_TASK_STATES) }
     // Dua-Duet `collapsedSectionKeys`: groups the owner folded away.
     var collapsed by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Dua-Duet `CreateTaskBottomSheet`, opened from the quick-add bar's "+".
+    var newTaskOpen by rememberSaveable { mutableStateOf(false) }
     // The task whose Dua-Duet detail sheet is open; the sheet reads the live task from [load].
     var openTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     // A task asked for from outside (Global search): open its sheet once the list has it.
@@ -304,7 +316,20 @@ fun DuaTasksScreen(
                 color = scheme.surface,
                 border = BorderStroke(1.dp, scheme.outline),
             ) {
-                Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clickable(role = Role.Button, enabled = !adding) { newTaskOpen = true }
+                            .testTag("tasks_new_sheet_button"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.tasks_new_sheet_cd),
+                            tint = scheme.onSurface,
+                        )
+                    }
                     BasicTextField(
                         value = draft,
                         onValueChange = { draft = it.take(TASK_PROMPT_MAX) },
@@ -341,6 +366,24 @@ fun DuaTasksScreen(
             bottomBar?.invoke()
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+        if (newTaskOpen) {
+            ModalBottomSheet(
+                onDismissRequest = { newTaskOpen = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = scheme.background,
+            ) {
+                NewTaskSheetContent(
+                    initialTitle = draft,
+                    adding = adding,
+                    onClose = { newTaskOpen = false },
+                    onCreate = { prompt ->
+                        onAdd(prompt)
+                        draft = ""
+                        newTaskOpen = false
+                    },
+                )
+            }
+        }
         val openTask = openTaskId?.let { id -> (load as? TasksLoad.Loaded)?.tasks?.firstOrNull { it.id == id } }
         if (openTask != null) {
             TaskDetailSheet(
@@ -356,6 +399,94 @@ fun DuaTasksScreen(
 }
 
 private const val TASK_PROMPT_MAX = 4000
+
+/** The prompt a new task is created with: the title, then the details after a blank line. */
+internal fun newTaskPrompt(title: String, details: String): String {
+    val t = title.trim()
+    val d = details.trim()
+    return (if (d.isEmpty()) t else "$t\n\n$d").take(TASK_PROMPT_MAX)
+}
+
+/**
+ * A new task, as Dua-Duet `CreateTaskBottomSheet`: "New task" with a Close circle, the title and
+ * the optional details, then a Clay Create task pill. Duet's priority, status, assignee, channel
+ * and attachment sections are not ported: a task here is one prompt for Dua AI, which
+ * [newTaskPrompt] builds. Stateless so tests can drive it without the sheet window.
+ */
+@Composable
+internal fun NewTaskSheetContent(
+    initialTitle: String,
+    adding: Boolean,
+    onClose: () -> Unit,
+    onCreate: (String) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var details by rememberSaveable { mutableStateOf("") }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.s20)
+            .padding(bottom = spacing.xxl)
+            .testTag("task_create_sheet"),
+        verticalArrangement = Arrangement.spacedBy(spacing.s14),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.tasks_new_sheet_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Box(
+                Modifier
+                    .size(sizes.touchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onClose)
+                    .testTag("task_create_close"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.tasks_new_sheet_close_cd),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        DuaTextField(
+            value = title,
+            onValueChange = { title = it.take(TASK_PROMPT_MAX) },
+            maxLines = 2,
+            label = { Text(stringResource(R.string.tasks_new_sheet_title_label)) },
+            placeholder = { Text(stringResource(R.string.tasks_new_sheet_title_hint)) },
+            modifier = Modifier.fillMaxWidth().testTag("task_create_title_input"),
+        )
+        DuaTextField(
+            value = details,
+            onValueChange = { details = it.take(TASK_PROMPT_MAX) },
+            minLines = 3,
+            maxLines = 6,
+            label = { Text(stringResource(R.string.tasks_new_sheet_details_label)) },
+            placeholder = { Text(stringResource(R.string.tasks_new_sheet_details_hint)) },
+            modifier = Modifier.fillMaxWidth().testTag("task_create_summary_input"),
+        )
+        Button(
+            onClick = { onCreate(newTaskPrompt(title, details)) },
+            enabled = title.isNotBlank() && !adding,
+            shape = CircleShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = sizes.touchTarget)
+                .testTag("task_create_submit"),
+        ) {
+            Text(stringResource(R.string.tasks_new_sheet_create), style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
 
 /**
  * One task as Dua-Duet `TaskRowItem`: the state glyph in a 48dp ring, the title

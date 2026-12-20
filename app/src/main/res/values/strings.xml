@@ -1156,6 +1156,14 @@
     </plurals>
     <string name="tasks_add_hint">Add a task…</string>
     <string name="tasks_add_send_cd">Add task</string>
+    <string name="tasks_new_sheet_cd">New task with details</string>
+    <string name="tasks_new_sheet_title">New task</string>
+    <string name="tasks_new_sheet_close_cd">Close new task sheet</string>
+    <string name="tasks_new_sheet_title_label">Task title</string>
+    <string name="tasks_new_sheet_title_hint">What should Dua get done?</string>
+    <string name="tasks_new_sheet_details_label">Details (optional)</string>
+    <string name="tasks_new_sheet_details_hint">Context, steps or what done looks like</string>
+    <string name="tasks_new_sheet_create">Create task</string>
     <string name="tasks_empty">No tasks yet. Add one below.</string>
     <string name="tasks_retry">Try again</string>
     <string name="tasks_load_error">Couldn\u2019t load your tasks.</string>
