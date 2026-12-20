@@ -148,6 +148,8 @@
     <string name="chat_starter_plan_day">Plan my day</string>
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
+    <string name="chat_next_steps">Ask for next steps →</string>
+    <string name="chat_next_steps_prompt">Summarize my priorities and suggest next steps.</string>
     <!-- Dua AI suggests one of your agents under its reply; %1$s = the agent name. -->
     <string name="chat_agent_suggestion_ask">Ask @%1$s</string>
     <!-- Dua AI's remember tool proposes a fact; nothing is saved until Save. -->
