@@ -1,8 +1,9 @@
 package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.ui.DuaSegment
-import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.core.ui.DuaSearchField
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.graphics.vector.ImageVector
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -80,8 +81,8 @@ import androidx.compose.runtime.setValue
 /** Action available from a task card row. */
 enum class DuaTaskAction { Start, Continue, Cancel, Retry }
 
-/** The two list filters of the Tasks screen. */
-enum class TasksFilter { Today, All }
+/** The Tasks screen's scope: every task, or the ones created today. */
+enum class TasksFilter { All, Today }
 
 /** What the list below the filter shows. */
 sealed interface TasksLoad {
@@ -133,6 +134,18 @@ fun DuaTasksScreen(
 ) {
     val scheme = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
+    // Dua-Duet `TasksScreen` filter state: search, sort and the status tags.
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf(TaskSort.Status) }
+    var states by remember { mutableStateOf(DEFAULT_TASK_STATES) }
+    val hasCustomFilter = sort != TaskSort.Status || states != DEFAULT_TASK_STATES || filter != TasksFilter.All
+    val resetFilters = {
+        sort = TaskSort.Status
+        states = DEFAULT_TASK_STATES
+        query = ""
+        onFilterChange(TasksFilter.All)
+    }
     fun submit() {
         val text = draft.trim()
         if (text.isNotEmpty() && !adding) {
@@ -149,17 +162,40 @@ fun DuaTasksScreen(
                 onOpenSpace = onOpenSpace,
                 onOpenSettings = onOpenSettings,
             )
-            DuaSegmentedControl(
-                segments = listOf(
-                    DuaSegment(stringResource(R.string.tasks_filter_today)),
-                    DuaSegment(stringResource(R.string.tasks_filter_all)),
-                ),
-                selectedIndex = filter.ordinal,
-                onSelect = { onFilterChange(TasksFilter.entries[it]) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                // A filter, not a tab row: the dock under it holds the tabs.
-                role = Role.RadioButton,
+            TasksFilterHeader(
+                scope = filter,
+                onScopeChange = onFilterChange,
+                searchOpen = searchOpen,
+                onToggleSearch = {
+                    searchOpen = !searchOpen
+                    if (!searchOpen) query = ""
+                },
+                sort = sort,
+                onSortChange = { sort = it },
+                states = states,
+                onMenuToggleState = { states = menuToggleState(states, it) },
+                hasCustomFilter = hasCustomFilter,
+                onReset = resetFilters,
             )
+            TaskFilterChipsBar(
+                sort = sort,
+                states = states,
+                hasCustomFilter = hasCustomFilter,
+                onCycleSort = { sort = TaskSort.entries[(sort.ordinal + 1) % TaskSort.entries.size] },
+                onQuickToggleState = { states = quickToggleState(states, it) },
+                onReset = resetFilters,
+            )
+            AnimatedVisibility(visible = searchOpen) {
+                DuaSearchField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(R.string.tasks_search_hint),
+                    inputTestTag = "tasks_search_input",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = LocalDuaGenAISpacing.current.homeGutter, vertical = LocalDuaGenAISpacing.current.sm),
+                )
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (load) {
                     TasksLoad.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -173,8 +209,25 @@ fun DuaTasksScreen(
                         }
                     }
                     is TasksLoad.Loaded -> {
-                        val shown = if (filter == TasksFilter.Today) load.tasks.createdToday(nowMs) else load.tasks
-                        if (shown.isEmpty()) {
+                        val scoped = if (filter == TasksFilter.Today) load.tasks.createdToday(nowMs) else load.tasks
+                        val shown = filterAndSortTasks(scoped, query, states, sort)
+                        if (shown.isEmpty() && load.tasks.isNotEmpty()) {
+                            // Duet: tasks exist but the filters hide them all; offer Reset.
+                            Column(
+                                Modifier.align(Alignment.Center).padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    stringResource(R.string.tasks_no_match),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                                TextButton(
+                                    onClick = resetFilters,
+                                    modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("tasks_empty_reset_button"),
+                                ) { Text(stringResource(R.string.tasks_reset_defaults), color = scheme.primary) }
+                            }
+                        } else if (shown.isEmpty()) {
                             Text(
                                 stringResource(R.string.tasks_empty),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -262,14 +315,8 @@ private fun TaskRow(
     onOpenStudio: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val (icon, label) = when (task.state) {
-        DuaTaskState.Queued -> Icons.Outlined.RadioButtonUnchecked to stringResource(R.string.tasks_status_queued)
-        DuaTaskState.Running -> Icons.Outlined.Sync to stringResource(R.string.tasks_status_running)
-        DuaTaskState.Completed -> Icons.Outlined.CheckCircle to stringResource(R.string.tasks_status_done)
-        DuaTaskState.Failed -> Icons.Outlined.ErrorOutline to stringResource(R.string.tasks_status_failed)
-        DuaTaskState.Stopped -> Icons.Outlined.Block to stringResource(R.string.tasks_status_stopped)
-        DuaTaskState.TimedOut -> Icons.Outlined.ErrorOutline to stringResource(R.string.tasks_status_timed_out)
-    }
+    val icon = taskStateIcon(task.state)
+    val label = taskStateLabel(task.state)
     Row(
         Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -383,7 +430,7 @@ fun DuaTasksRoute(
     var reloads by remember { mutableIntStateOf(0) }
     var adding by remember { mutableStateOf(false) }
     var busyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var filter by rememberSaveable { mutableStateOf(TasksFilter.Today) }
+    var filter by rememberSaveable { mutableStateOf(TasksFilter.All) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val fallbackError = stringResource(R.string.tasks_load_error)
@@ -529,4 +576,38 @@ private fun TasksTopBar(
             }
         }
     }
+}
+
+/** A task state's icon, shared by the task rows and the filter chips. */
+internal fun taskStateIcon(state: DuaTaskState): ImageVector = when (state) {
+    DuaTaskState.Queued -> Icons.Outlined.RadioButtonUnchecked
+    DuaTaskState.Running -> Icons.Outlined.Sync
+    DuaTaskState.Completed -> Icons.Outlined.CheckCircle
+    DuaTaskState.Failed -> Icons.Outlined.ErrorOutline
+    DuaTaskState.Stopped -> Icons.Outlined.Block
+    DuaTaskState.TimedOut -> Icons.Outlined.ErrorOutline
+}
+
+/** A task state's name ("Queued", "Done"...). */
+@Composable
+internal fun taskStateLabel(state: DuaTaskState): String = stringResource(
+    when (state) {
+        DuaTaskState.Queued -> R.string.tasks_status_queued
+        DuaTaskState.Running -> R.string.tasks_status_running
+        DuaTaskState.Completed -> R.string.tasks_status_done
+        DuaTaskState.Failed -> R.string.tasks_status_failed
+        DuaTaskState.Stopped -> R.string.tasks_status_stopped
+        DuaTaskState.TimedOut -> R.string.tasks_status_timed_out
+    },
+)
+
+/** Dua-Duet `TaskStatusGlyph`: the state's icon at chip size, read out by the label beside it. */
+@Composable
+internal fun TaskStateGlyph(state: DuaTaskState) {
+    Icon(
+        taskStateIcon(state),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(LocalDuaGenAISizes.current.iconChevron),
+    )
 }
