@@ -148,6 +148,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -331,6 +332,8 @@ fun HomeScreen(
     onOpenTasks: () -> Unit = {},
     /** Start, Stop or Retry from a Pulse card; null (signed out) shows no circle. A failure shows a snackbar. */
     onPulseAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
+    /** The first memory's title, for the "Apply" smart prompt chip; null leaves it out. */
+    smartPromptMemoryTitle: String? = null,
     @Suppress("UNUSED_PARAMETER")
     userPhotoPath: String? = null,
     /** The profile name; its first word fills the Dua home greeting when present. */
@@ -430,6 +433,21 @@ fun HomeScreen(
                 ) {
                     var pulseBusy by remember { mutableStateOf<Set<String>>(emptySet()) }
                     val pulseFailed = stringResource(R.string.tasks_action_failed)
+                    val res = LocalResources.current
+                    val firstPulseTitle = pulseTasks.firstOrNull()?.title
+                    val smartPrompts = remember(firstPulseTitle, smartPromptMemoryTitle, res) {
+                        buildHomeSmartPrompts(
+                            taskTitle = firstPulseTitle,
+                            memoryTitle = smartPromptMemoryTitle,
+                            nextSteps = { res.getString(R.string.home_prompt_next_steps, it) },
+                            apply = { res.getString(R.string.home_prompt_apply, it) },
+                            fallbacks = listOf(
+                                res.getString(R.string.home_prompt_plan_today),
+                                res.getString(R.string.home_prompt_notes_to_tasks),
+                                res.getString(R.string.home_prompt_review_memory),
+                            ),
+                        )
+                    }
                     DuaHomeCenter(
                         userName = userName,
                         onOpenDuaAi = onOpenDuaAiChat,
@@ -461,6 +479,13 @@ fun HomeScreen(
                             )
                         },
                         hasPulse = pulseTasks.isNotEmpty(),
+                        prompts = {
+                            HomeSmartPrompts(
+                                prompts = smartPrompts,
+                                onPrompt = onSendDuaMessage,
+                                modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.xs),
+                            )
+                        },
                     )
                     // Dua-Duet: the quick composer sits on a canvas scrim right
                     // above the dock. Send starts a new Dua thread with the text.
@@ -724,6 +749,8 @@ private fun DuaHomeCenter(
     /** The Workspace Pulse under the tagline; with [hasPulse] the centre starts at the top, as in Dua-Duet. */
     pulse: @Composable () -> Unit = {},
     hasPulse: Boolean = false,
+    /** Dua-Duet's smart prompt chips, right under the Pulse. */
+    prompts: @Composable () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -792,6 +819,7 @@ private fun DuaHomeCenter(
                 textAlign = TextAlign.Center,
             )
             pulse()
+            prompts()
         }
         }
     }

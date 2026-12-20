@@ -13,6 +13,8 @@ import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import androidx.compose.runtime.getValue
 import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.pulseTasks
 import ai.duagenai.design.core.data.taskNeedsOwner
@@ -34,6 +36,8 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
+    /** Dua home's "Apply" smart prompt uses the first memory's title; null leaves it out. */
+    memoryRepository: MemoryRepository? = null,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
@@ -45,6 +49,8 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
         val pulse = remember(allTasks) { pulseTasks(allTasks) }
         val tasksSource = remember { RemoteTasksDataSource() }
+        val memoryState = memoryRepository?.state?.collectAsStateWithLifecycle()
+        val firstMemoryTitle = (memoryState?.value as? MemoryUiState.Loaded)?.memories?.firstOrNull()?.title
         LaunchedEffect(sessionToken) {
             if (signedIn) {
                 try {
@@ -74,6 +80,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             hasTasksAttention = tasksAttention,
             pulseTasks = if (signedIn) pulse else emptyList(),
             pulseNeedsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
+            smartPromptMemoryTitle = if (signedIn) firstMemoryTitle else null,
             onOpenTasks = { onSelectTab(HomeTab.Tasks) },
             onPulseAction = if (signedIn) { task, action ->
                 val updated = when (action) {
