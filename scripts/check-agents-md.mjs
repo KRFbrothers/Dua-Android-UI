@@ -1252,6 +1252,19 @@ claim("1", "Global search has the Dua-Duet sheet header and scope pills", () => 
   };
 });
 
+claim("1", "Global search results are Dua-Duet section headers and rows", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = screen.includes("private fun SearchSectionHeader(") && screen.includes("private fun SearchRowShell(")
+    && screen.includes("private fun SearchEmpty(") && !screen.includes("DuaCard(") && !screen.includes("ArtifactTiles(")
+    && agents.includes("`SearchSectionHeader` (\"QUICK ACTIONS (3)\"");
+  return {
+    ok,
+    expected: "SearchSectionHeader, SearchRowShell and SearchEmpty in SearchScreen.kt, no DuaCard or artifact tiles",
+    actual: ok ? "holds" : "the Global search results drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
   const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");

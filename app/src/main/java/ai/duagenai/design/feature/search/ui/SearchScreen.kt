@@ -9,10 +9,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.ui.DuaAvatar
-import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaEmptyIcon
-import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -24,18 +20,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
@@ -45,11 +40,12 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -70,7 +67,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -99,11 +95,11 @@ private val allOrder = listOf(
     SearchScope.Links,
 )
 
-/** How many rows a card on the All tab shows before "View all". */
+/** How many rows a section on the All tab shows before "View all". */
 private const val ALL_PREVIEW_ROWS = 3
 
-/** How many artifact tiles the All tab's Artifacts card shows. */
-private const val ALL_PREVIEW_TILES = 6
+/** Dua-Duet's leading circle and avatar size on a result row. */
+private val SEARCH_LEADING_SIZE = 34.dp
 
 /**
  * One row the Search screen can show. [meta] is the grey line under the title.
@@ -147,17 +143,17 @@ internal fun SearchResult.matches(query: String, scope: SearchScope): Boolean {
     return inScope && (q.isEmpty() || title.contains(q, ignoreCase = true) || meta.contains(q, ignoreCase = true))
 }
 
-/** The quick commands card's rows. */
+/** The Quick actions rows. */
 enum class SearchCommand { NewChat, VoiceLive, CreateAgent }
 
 /**
- * Global search (canvas `SearchScreen`, `GlobalSearchAll`, `GlobalSearchArtifacts`,
- * `GlobalSearchMedia`, `GlobalSearchLinks`). Layered look: the Back circle and
- * the search field sit on the base layer; the tabs and the result cards sit in
- * a rounded sheet. An empty field shows Quick Commands and Recent. A typed
- * query on All shows one card per kind with "View all", which opens that tab;
- * the matched text is highlighted. Filtering is local over [results], which the
- * caller builds from chats, agents and Space artifacts.
+ * Global search, drawn as Dua-Duet `GlobalSearchSheet`: the header, the field
+ * and the scope pills, then the results as Duet section headers
+ * ("QUICK ACTIONS (3)") and rows. An empty field shows Quick actions and
+ * Recent. A typed query on All shows up to three rows per kind with "View all",
+ * which opens that scope; the matched text is highlighted. No match shows
+ * Duet's empty state with Show all and Clear search. Filtering is local over
+ * [results], which the caller builds from chats, agents and Space artifacts.
  */
 @Composable
 fun SearchScreen(
@@ -218,51 +214,56 @@ fun SearchScreen(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = space.lg, vertical = space.s12),
-                    verticalArrangement = Arrangement.spacedBy(space.s12),
+                        .padding(start = space.lg, end = space.lg, bottom = space.xxl),
+                    verticalArrangement = Arrangement.spacedBy(space.sm),
                 ) {
                     when {
                         q.isEmpty() && scope == SearchScope.All -> {
-                            QuickCommandsCard(onCommand)
+                            SearchSectionHeader(
+                                title = stringResource(R.string.search_quick_commands),
+                                count = SearchCommand.entries.size,
+                                modifier = Modifier.testTag("search_section_Commands"),
+                            )
+                            SearchCommand.entries.forEach { command -> SearchCommandRow(command, onClick = { onCommand(command) }) }
                             if (results.isNotEmpty()) {
-                                SearchCard(title = stringResource(R.string.search_recent)) {
-                                    results.forEachIndexed { index, result ->
-                                        if (index > 0) DuaDivider()
-                                        SearchRow(result, query = "", onClick = { onOpen(result) })
-                                    }
-                                }
+                                SearchSectionHeader(
+                                    title = stringResource(R.string.search_recent),
+                                    count = results.size,
+                                    modifier = Modifier.testTag("search_section_Recent"),
+                                )
+                                results.forEach { result -> SearchRow(result, query = "", onClick = { onOpen(result) }) }
                             }
                         }
-                        shown.isEmpty() -> DuaEmptyState(
-                            title = stringResource(R.string.search_empty),
-                            body = stringResource(R.string.search_empty_body),
-                            icon = { DuaEmptyIcon(Icons.Rounded.Search) },
-                            modifier = Modifier.fillMaxWidth().testTag("search_empty"),
+                        shown.isEmpty() -> SearchEmpty(
+                            query = q,
+                            onShowAll = if (scope != SearchScope.All) ({ scope = SearchScope.All }) else null,
+                            onClear = if (q.isNotEmpty()) ({
+                                query = ""
+                                onQueryChange?.invoke("")
+                            }) else null,
                         )
                         scope == SearchScope.All -> allOrder.forEach { section ->
                             val inSection = shown.filter { section in it.scopes }
                             if (inSection.isNotEmpty()) {
-                                SearchCard(
-                                    title = scopeLabel(section),
-                                    onViewAll = { scope = section },
-                                    modifier = Modifier.testTag("search_section_${section.name}"),
+                                // One Column per section, so its tag covers the header and its rows.
+                                Column(
+                                    Modifier.fillMaxWidth().testTag("search_section_${section.name}"),
+                                    verticalArrangement = Arrangement.spacedBy(space.sm),
                                 ) {
-                                    if (section == SearchScope.Artifacts) {
-                                        ArtifactTiles(inSection.take(ALL_PREVIEW_TILES), q, onOpen)
-                                    } else {
-                                        inSection.take(ALL_PREVIEW_ROWS).forEachIndexed { index, result ->
-                                            if (index > 0) DuaDivider()
-                                            SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
-                                        }
+                                    SearchSectionHeader(
+                                        title = scopeLabel(section),
+                                        count = inSection.size,
+                                        onViewAll = { scope = section },
+                                    )
+                                    inSection.take(ALL_PREVIEW_ROWS).forEach { result ->
+                                        SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
                                     }
                                 }
                             }
                         }
-                        else -> SearchCard(title = scopeLabel(scope)) {
-                            shown.forEachIndexed { index, result ->
-                                if (index > 0) DuaDivider()
-                                SearchRow(result, q, rowIcon(scope), onClick = { onOpen(result) })
-                            }
+                        else -> {
+                            SearchSectionHeader(title = scopeLabel(scope), count = shown.size)
+                            shown.forEach { result -> SearchRow(result, q, rowIcon(scope), onClick = { onOpen(result) }) }
                         }
                     }
                 }
@@ -411,92 +412,70 @@ private fun SearchScopePills(
     }
 }
 
-/** Canvas `gs-card`: a titled card, with "View all" on the All tab. */
+/**
+ * Dua-Duet `GlobalSearchSectionHeader`: the section name in capitals with its
+ * count ("CHATS (3)"), and "View all", which opens that scope, on the All tab.
+ */
 @Composable
-private fun SearchCard(
+private fun SearchSectionHeader(
     title: String,
+    count: Int,
     modifier: Modifier = Modifier,
     onViewAll: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
 ) {
     val space = LocalDuaGenAISpacing.current
-    val scheme = MaterialTheme.colorScheme
-    DuaCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = space.lg, end = space.lg, top = space.s12, bottom = space.xs)) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 36.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                if (onViewAll != null) {
-                    Row(
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button, onClick = onViewAll)
-                            .padding(start = space.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(R.string.search_view_all),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = teamilyPalette().accentText,
-                        )
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = teamilyPalette().accentText,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-            DuaDivider()
-            content()
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = sizes.touchTarget)
+            .padding(top = space.md, start = space.xs, end = space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.search_section_header, title.uppercase(), count),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (onViewAll != null) {
+            Text(
+                stringResource(R.string.search_view_all),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = palette.accentText,
+                modifier = Modifier
+                    .heightIn(min = sizes.touchTarget)
+                    .clip(TeamilyShapes.md)
+                    .clickable(role = Role.Button, onClick = onViewAll)
+                    .padding(horizontal = space.smd, vertical = space.md),
+            )
         }
     }
 }
 
+/** A Quick actions row: Dua-Duet `QuickCommandItem` drawn as a [SearchRowShell] with the Clay circle. */
 @Composable
-private fun QuickCommandsCard(onCommand: (SearchCommand) -> Unit) {
-    SearchCard(title = stringResource(R.string.search_quick_commands)) {
-        SearchCommand.entries.forEachIndexed { index, command ->
-            if (index > 0) DuaDivider()
-            val (icon, label, shortcut) = when (command) {
-                SearchCommand.NewChat -> Triple(Icons.Outlined.ChatBubbleOutline, R.string.search_cmd_new_chat, "/chat")
-                SearchCommand.VoiceLive -> Triple(Icons.Outlined.Mic, R.string.search_cmd_voice, "/voice")
-                SearchCommand.CreateAgent -> Triple(Icons.Outlined.PersonAdd, R.string.search_cmd_agent, "/agent")
-            }
-            RowShell(
-                onClick = { onCommand(command) },
-                modifier = Modifier.testTag("search_cmd_${command.name}"),
-                leading = { IconBox(icon) },
-            ) {
-                Text(
-                    stringResource(label),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    shortcut,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+private fun SearchCommandRow(command: SearchCommand, onClick: () -> Unit) {
+    val palette = teamilyPalette()
+    val (icon, label, hint) = when (command) {
+        SearchCommand.NewChat -> Triple(Icons.Outlined.ChatBubbleOutline, R.string.search_cmd_new_chat, R.string.search_cmd_new_chat_hint)
+        SearchCommand.VoiceLive -> Triple(Icons.Outlined.Mic, R.string.search_cmd_voice, R.string.search_cmd_voice_hint)
+        SearchCommand.CreateAgent -> Triple(Icons.Outlined.PersonAdd, R.string.search_cmd_agent, R.string.search_cmd_agent_hint)
     }
+    SearchRowShell(
+        title = AnnotatedString(stringResource(label)),
+        subtitle = AnnotatedString(stringResource(hint)),
+        onClick = onClick,
+        trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+        modifier = Modifier.testTag("search_cmd_${command.name}"),
+        leading = { LeadingCircle(icon, tint = palette.accentText, background = palette.accentSoft) },
+    )
 }
 
-/** Canvas `gs-row`: a 40dp icon box or avatar, the title and the grey meta line. */
+/** One result as a Dua-Duet `GlobalSearchRow`: the agent's avatar or the kind's icon, the title and the grey meta line. */
 @Composable
 private fun SearchRow(
     result: SearchResult,
@@ -504,15 +483,17 @@ private fun SearchRow(
     icon: ImageVector? = null,
     onClick: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    RowShell(
+    SearchRowShell(
+        title = highlight(result.title, query),
+        subtitle = if (result.meta.isBlank()) null else highlight(result.meta, query),
+        badge = result.badge.takeIf { it.isNotBlank() },
         onClick = onClick,
         modifier = Modifier.testTag("search_result_${result.kind.name}_${result.id}"),
         leading = {
             if (result.kind == SearchKind.Agent && icon == null) {
-                DuaAvatar(size = 40.dp, seed = result.title)
+                DuaAvatar(size = SEARCH_LEADING_SIZE, seed = result.title)
             } else {
-                IconBox(
+                LeadingCircle(
                     icon ?: when (result.kind) {
                         SearchKind.Chat -> Icons.Outlined.ChatBubbleOutline
                         SearchKind.Agent -> Icons.Outlined.PersonAdd
@@ -521,132 +502,139 @@ private fun SearchRow(
                 )
             }
         },
+    )
+}
+
+/**
+ * Dua-Duet `GlobalSearchRow`: a 16dp-rounded row on the canvas with a hairline,
+ * the leading circle, the title and subtitle, an optional badge and a chevron.
+ */
+@Composable
+private fun SearchRowShell(
+    title: AnnotatedString,
+    subtitle: AnnotatedString?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: String? = null,
+    trailingIcon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+    leading: @Composable () -> Unit,
+) {
+    val space = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    Surface(
+        onClick = onClick,
+        shape = TeamilyShapes.lg,
+        color = palette.bgCanvas,
+        border = BorderStroke(sizes.strokeThin, palette.border),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                highlight(result.title, query),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (result.meta.isNotBlank()) {
+        Row(
+            Modifier.padding(horizontal = space.s12, vertical = space.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(space.s12),
+        ) {
+            leading()
+            Column(Modifier.weight(1f)) {
                 Text(
-                    highlight(result.meta, query),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
+                    title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (subtitle != null) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            if (badge != null) {
+                Surface(shape = TeamilyShapes.capsule, color = palette.surfaceRecessed) {
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = palette.textSecondary,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = space.smd, vertical = space.xs),
+                    )
+                }
+            }
+            Icon(trailingIcon, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconChevron))
         }
     }
 }
 
+/** Dua-Duet's 34dp leading circle behind an 18dp icon. */
 @Composable
-private fun RowShell(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    leading: @Composable () -> Unit,
-    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+private fun LeadingCircle(
+    icon: ImageVector,
+    tint: Color = teamilyPalette().textPrimary,
+    background: Color = teamilyPalette().surfaceRecessed,
 ) {
-    val space = LocalDuaGenAISpacing.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = space.smd),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space.s12),
-    ) {
-        leading()
-        content()
-    }
-}
-
-/** Canvas `gs-ic`: a 40dp rounded box behind a 20dp icon. */
-@Composable
-private fun IconBox(icon: ImageVector) {
     Box(
         Modifier
-            .size(40.dp)
-            .background(teamilyPalette().surfaceRecessed, TeamilyShapes.md),
+            .size(SEARCH_LEADING_SIZE)
+            .clip(CircleShape)
+            .background(background),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
     }
 }
 
-/** Canvas `gs-h` / `gs-tile`: the All tab's artifacts as a sideways row of tiles. */
+/**
+ * Dua-Duet empty state: a muted circle with the search-off icon, "No matches
+ * for …" (or "Nothing here yet"), a hint, and Show all / Clear search.
+ */
 @Composable
-private fun ArtifactTiles(items: List<SearchResult>, query: String, onOpen: (SearchResult) -> Unit) {
+private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() -> Unit)?) {
     val space = LocalDuaGenAISpacing.current
-    val scheme = MaterialTheme.colorScheme
+    val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(top = space.s12, bottom = space.smd),
-        horizontalArrangement = Arrangement.spacedBy(space.md),
+            .padding(horizontal = space.xxl, vertical = 40.dp)
+            .testTag("search_empty"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(space.md),
     ) {
-        items.forEach { result ->
-            Column(
-                Modifier
-                    .width(128.dp)
-                    .clickable(role = Role.Button, onClick = { onOpen(result) })
-                    .testTag("search_result_${result.kind.name}_${result.id}"),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(84.dp)
-                        .background(palette.surfaceRecessed, TeamilyShapes.lg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Outlined.Description,
-                        contentDescription = null,
-                        tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp),
-                    )
-                    if (result.badge.isNotBlank()) {
-                        Surface(
-                            shape = TeamilyShapes.capsule,
-                            color = palette.bgSurface,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(space.sm),
-                        ) {
-                            Text(
-                                result.badge,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = scheme.onSurface,
-                                modifier = Modifier.padding(horizontal = space.sm),
-                            )
-                        }
-                    }
+        Surface(
+            shape = CircleShape,
+            color = palette.surfaceRecessed,
+            border = BorderStroke(sizes.strokeThin, palette.border),
+            modifier = Modifier.size(56.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.SearchOff, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(26.dp))
+            }
+        }
+        Text(
+            if (query.isEmpty()) stringResource(R.string.search_empty_none) else stringResource(R.string.search_empty_for, query),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            stringResource(R.string.search_empty_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textSecondary,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(space.smd)) {
+            if (onShowAll != null) {
+                TextButton(onClick = onShowAll, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_show_all")) {
+                    Text(stringResource(R.string.search_show_all), color = palette.accentText)
                 }
-                Text(
-                    highlight(result.title, query),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = space.sm),
-                )
-                if (result.meta.isNotBlank()) {
-                    Text(
-                        result.meta,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            }
+            if (onClear != null) {
+                TextButton(onClick = onClear, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_clear")) {
+                    Text(stringResource(R.string.search_clear), color = palette.accentText)
                 }
             }
         }
