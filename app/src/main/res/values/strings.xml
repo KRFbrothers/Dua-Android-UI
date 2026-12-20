@@ -784,6 +784,8 @@
     <string name="memory_page_back_cd">Back to Memory</string>
     <string name="memory_page_updated">Updated %1$s</string>
     <string name="memory_page_updated_recently">Updated recently</string>
+    <string name="memory_page_empty_title">Abhi is page par kuch nahi hai</string>
+    <string name="memory_page_empty_body">Space &gt; Memory ke Overview mein Reorganize dabao. Dua aapki memories se yeh page likhega.</string>
     <string name="memory_page_save">Save</string>
     <string name="memory_page_saved">Page saved</string>
     <string name="memory_page_topic_label">Topic</string>
