@@ -951,6 +951,14 @@
     <string name="team_create_cd">Create team %1$s</string>
     <string name="team_agents_cd">Agents (%1$d): %2$s</string>
     <string name="team_agents_more">+%1$d</string>
+    <plurals name="team_roster_count">
+        <item quantity="one">%d agent</item>
+        <item quantity="other">%d agents</item>
+    </plurals>
+    <string name="team_roster_show_cd">Show the team\'s agents</string>
+    <string name="team_roster_hide_cd">Hide the team\'s agents</string>
+    <string name="team_roster_title">TEAM AGENTS, IN ORDER</string>
+    <string name="team_roster_item">%1$d. %2$s</string>
     <string name="team_agent_missing">An agent of this team is no longer in the catalog.</string>
     <string name="team_create_title">New team</string>
     <string name="team_create_back_cd">Back to teams</string>
