@@ -1,0 +1,61 @@
+package ai.duagenai.design.feature.settings.ui
+
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Dua-Duet `SettingsScreen` top row and muted cards. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class SettingsDuetHeaderTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var backs = 0
+    private var profiles = 0
+
+    private fun screen() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                SettingsScreen(displayName = "Asha Rao", onBack = { backs++ }, onOpenProfile = { profiles++ })
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theTopRowHasBackTheTitleAndSearch() {
+        screen()
+        compose.onNodeWithText("Settings").assertExists()
+        compose.onNodeWithTag("settings_back_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, backs)
+
+        compose.onNodeWithTag("settings_header_search_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun theProfileAndAccountSitInMutedCards() {
+        screen()
+        compose.onNodeWithTag("settings_account_card").assertExists()
+        compose.onNodeWithTag("settings_about_card").assertExists()
+        compose.onNodeWithTag("settings_profile_card").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, profiles)
+    }
+}
