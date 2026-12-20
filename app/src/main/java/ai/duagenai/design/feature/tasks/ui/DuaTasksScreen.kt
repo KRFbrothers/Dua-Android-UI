@@ -3,7 +3,17 @@ package ai.duagenai.design.feature.tasks.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
-import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaMenuCircle
+import ai.duagenai.design.core.ui.DuaProfileMonogram
+import ai.duagenai.design.core.ui.DuaTopBarCapsule
+import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,7 +38,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -94,7 +103,9 @@ internal fun List<DuaTask>.createdToday(nowMs: Long): List<DuaTask> {
 }
 
 /**
- * Dua Warm TasksScreen: Back circle and title, a Today / All filter, one row per task (status icon,
+ * Tasks, with the Dua-Duet `TasksScreen` top bar: the menu circle (Sidebar), the
+ * "Tasks" title, and a capsule with Global search, Space and the profile
+ * (Settings). Under it a Today / All filter, one row per task (status icon,
  * title, age, status line), and a quick-add bar above the keyboard. Stateless; [DuaTasksRoute] feeds it.
  */
 @Composable
@@ -102,7 +113,6 @@ fun DuaTasksScreen(
     load: TasksLoad,
     filter: TasksFilter,
     onFilterChange: (TasksFilter) -> Unit,
-    onBack: () -> Unit,
     onRetry: () -> Unit,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -114,6 +124,12 @@ fun DuaTasksScreen(
     onOpenStudio: ((DuaTask) -> Unit)? = null,
     /** The home dock under the quick-add bar when Tasks is opened as a dock tab. */
     bottomBar: (@Composable () -> Unit)? = null,
+    onOpenDrawer: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onOpenSpace: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    /** The owner's name, for the profile initial in the top bar. */
+    userName: String = "",
 ) {
     val scheme = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
@@ -126,18 +142,13 @@ fun DuaTasksScreen(
     }
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                DuaIconButton(
-                    onClick = onBack,
-                    contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.align(Alignment.CenterStart),
-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = scheme.onSurface) }
-                Text(
-                    stringResource(R.string.tasks_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = scheme.onBackground,
-                )
-            }
+            TasksTopBar(
+                userName = userName,
+                onOpenDrawer = onOpenDrawer,
+                onOpenSearch = onOpenSearch,
+                onOpenSpace = onOpenSpace,
+                onOpenSettings = onOpenSettings,
+            )
             DuaSegmentedControl(
                 segments = listOf(
                     DuaSegment(stringResource(R.string.tasks_filter_today)),
@@ -355,13 +366,17 @@ private fun taskAge(createdAtMs: Long, nowMs: Long): String {
  */
 @Composable
 fun DuaTasksRoute(
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     load: (suspend () -> List<DuaTask>)? = null,
     onCreateTask: (suspend (String) -> DuaTask)? = null,
     onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
     onOpenStudio: ((DuaTask) -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    onOpenDrawer: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onOpenSpace: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    userName: String = "",
 ) {
     var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
     var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
@@ -399,8 +414,12 @@ fun DuaTasksRoute(
         load = shown,
         filter = filter,
         onFilterChange = { filter = it },
-        onBack = onBack,
         onRetry = { reloads++ },
+        onOpenDrawer = onOpenDrawer,
+        onOpenSearch = onOpenSearch,
+        onOpenSpace = onOpenSpace,
+        onOpenSettings = onOpenSettings,
+        userName = userName,
         adding = adding,
         snackbar = snackbar,
         busyTaskIds = busyIds,
@@ -451,4 +470,63 @@ fun DuaTasksRoute(
         },
         modifier = modifier,
     )
+}
+
+/**
+ * Dua-Duet `TasksScreen` top bar: [DuaMenuCircle] at the start, the "Tasks"
+ * title in the middle, and a capsule with Global search, Space and the profile.
+ */
+@Composable
+private fun TasksTopBar(
+    userName: String,
+    onOpenDrawer: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSpace: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val ink = teamilyPalette().textPrimary
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
+    ) {
+        DuaMenuCircle(
+            onClick = onOpenDrawer,
+            modifier = Modifier.align(Alignment.CenterStart).testTag("tasks_menu_button"),
+        )
+        Text(
+            text = stringResource(R.string.tasks_title),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = ink,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .testTag("tasks_screen_title")
+                .semantics { heading() },
+        )
+        DuaTopBarCapsule(modifier = Modifier.align(Alignment.CenterEnd)) {
+            DuaTopBarCapsuleButton(
+                contentDescription = stringResource(R.string.tasks_search_cd),
+                onClick = onOpenSearch,
+                modifier = Modifier.testTag("tasks_global_search_button"),
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+            }
+            DuaTopBarCapsuleButton(
+                contentDescription = stringResource(R.string.tasks_open_space_cd),
+                onClick = onOpenSpace,
+                modifier = Modifier.testTag("tasks_space_button"),
+            ) {
+                Icon(Icons.Outlined.GridView, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+            }
+            DuaTopBarCapsuleButton(
+                contentDescription = stringResource(R.string.dua_home_settings_cd),
+                onClick = onOpenSettings,
+                modifier = Modifier.testTag("tasks_profile_button"),
+            ) {
+                DuaProfileMonogram(userName = userName)
+            }
+        }
+    }
 }
