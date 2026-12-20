@@ -1461,6 +1461,19 @@ claim("1", "Canvases filter sheet uses Duet pills", () => {
   };
 });
 
+claim("1", "Channel info takes the Duet ChannelHub hero and cards", () => {
+  const info = read("app/src/main/java/ai/duagenai/design/core/ui/ChannelInfoSheet.kt");
+  const agents = read("AGENTS.md");
+  const ok = info.includes("private fun ChannelInfoSectionTitle(") && info.includes("private fun ChannelInfoCard(")
+    && info.includes("\"channel_info_hero\"") && !info.includes("InfoTileShape")
+    && agents.includes("Channel info takes the Dua-Duet `ChannelHubScreen` hero");
+  return {
+    ok,
+    expected: "ChannelInfoContent has the hero, ChannelInfoSectionTitle and ChannelInfoCard",
+    actual: ok ? "holds" : "channel info drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

@@ -21,7 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
@@ -53,8 +57,8 @@ sealed interface ChannelRulesState {
     data class Loaded(val rules: List<ChannelRule>) : ChannelRulesState
 }
 
-private val InfoTileSize = 44.dp
-private val InfoTileShape = RoundedCornerShape(12.dp)
+private val InfoHeroSize = 76.dp
+private val InfoHeroIconSize = 36.dp
 
 /**
  * Channel info, opened from a channel chat's name pill: the channel, then the rules Dua saved for it, each with
@@ -116,51 +120,57 @@ fun ChannelInfoContent(
             .testTag("channel_info"),
         verticalArrangement = Arrangement.spacedBy(spacing.s14),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
+        // Dua-Duet `ChannelHubScreen` hero: the channel's icon in a tinted circle, its name
+        // large and centred, then its group and purpose.
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag("channel_info_hero"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            val tint = channelTint(channel.color)
             Surface(
-                shape = InfoTileShape,
-                color = if (channel.everything) scheme.primary else scheme.surface,
-                contentColor = if (channel.everything) scheme.onPrimary else channelTint(channel.color),
+                shape = CircleShape,
+                color = if (channel.everything) scheme.primary else tint.copy(alpha = 0.14f),
+                contentColor = if (channel.everything) scheme.onPrimary else tint,
                 border = if (channel.everything) null else BorderStroke(1.dp, palette.border),
-                modifier = Modifier.size(InfoTileSize),
+                modifier = Modifier.size(InfoHeroSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         channelIcon(if (channel.everything) "everything" else channel.icon),
                         contentDescription = null,
-                        modifier = Modifier.size(sizes.iconLg),
+                        modifier = Modifier.size(InfoHeroIconSize),
                     )
                 }
             }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = channel.title.ifBlank { stringResource(R.string.drawer_channel_untitled) },
-                    style = MaterialTheme.typography.titleLarge,
-                    color = scheme.onSurface,
-                    modifier = Modifier.testTag("channel_info_title"),
-                )
-                val meta = listOfNotNull(channel.group?.takeIf { it.isNotBlank() }, channel.subtitle.takeIf { it.isNotBlank() })
-                if (meta.isNotEmpty()) {
-                    Text(
-                        text = meta.joinToString(stringResource(R.string.meta_separator)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        if (channel.everything) {
             Text(
-                text = stringResource(R.string.channel_info_everything_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
+                text = channel.title.ifBlank { stringResource(R.string.drawer_channel_untitled) },
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("channel_info_title"),
             )
+            val meta = listOfNotNull(channel.group?.takeIf { it.isNotBlank() }, channel.subtitle.takeIf { it.isNotBlank() })
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta.joinToString(stringResource(R.string.meta_separator)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (channel.everything) {
+                Text(
+                    text = stringResource(R.string.channel_info_everything_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        HorizontalDivider(color = palette.border)
-        Text(
-            text = stringResource(R.string.channel_info_rules),
-            style = MaterialTheme.typography.titleMedium,
-            color = scheme.onSurface,
+        ChannelInfoSectionTitle(
+            title = stringResource(R.string.channel_info_rules),
+            count = (rules as? ChannelRulesState.Loaded)?.rules?.size,
         )
         when (rules) {
             ChannelRulesState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -185,8 +195,11 @@ fun ChannelInfoContent(
                     modifier = Modifier.testTag("channel_info_rules_empty"),
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                    rules.rules.forEach { rule -> RuleRow(rule = rule, onDelete = { onDeleteRule(rule) }) }
+                ChannelInfoCard {
+                    rules.rules.forEachIndexed { index, rule ->
+                        if (index > 0) HorizontalDivider(color = palette.border)
+                        RuleRow(rule = rule, onDelete = { onDeleteRule(rule) })
+                    }
                 }
             }
         }
@@ -199,11 +212,9 @@ fun ChannelInfoContent(
             )
         }
         if (onManageSchedules != null) {
-            HorizontalDivider(color = palette.border)
-            Text(
-                text = stringResource(R.string.channel_info_schedules),
-                style = MaterialTheme.typography.titleMedium,
-                color = scheme.onSurface,
+            ChannelInfoSectionTitle(
+                title = stringResource(R.string.channel_info_schedules),
+                count = schedules?.size,
             )
             when {
                 schedules == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -215,8 +226,11 @@ fun ChannelInfoContent(
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier.testTag("channel_info_schedules_empty"),
                 )
-                else -> Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                    schedules.forEach { ScheduleRow(it) }
+                else -> ChannelInfoCard {
+                    schedules.forEachIndexed { index, trigger ->
+                        if (index > 0) HorizontalDivider(color = palette.border)
+                        ScheduleRow(trigger)
+                    }
                 }
             }
             OutlinedButton(
@@ -235,18 +249,37 @@ fun ChannelInfoContent(
     }
 }
 
+/** A Dua-Duet hub section title: "Saved rules · 2" once the count is known. */
+@Composable
+private fun ChannelInfoSectionTitle(title: String, count: Int?) {
+    Text(
+        text = if (count != null) title + stringResource(R.string.meta_separator) + count else title,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.sm).semantics { heading() },
+    )
+}
+
+/** The hub's list card: white, 22dp, with a hairline, rows split by hairlines. */
+@Composable
+private fun ChannelInfoCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, teamilyPalette().border),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(content = content)
+    }
+}
+
 /** One schedule of the channel: what Dua does, when, and whether it is on. */
 @Composable
 private fun ScheduleRow(trigger: AgentTriggerItem) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = scheme.surfaceVariant,
-        border = BorderStroke(1.dp, teamilyPalette().border),
-        modifier = Modifier.fillMaxWidth().testTag("channel_schedule_${trigger.id}"),
-    ) {
-        Column(Modifier.padding(horizontal = spacing.s14, vertical = spacing.s12)) {
+    Box(Modifier.fillMaxWidth().testTag("channel_schedule_${trigger.id}")) {
+        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12)) {
             Text(
                 text = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
                 style = MaterialTheme.typography.bodyMedium,
@@ -269,14 +302,9 @@ private fun ScheduleRow(trigger: AgentTriggerItem) {
 private fun RuleRow(rule: ChannelRule, onDelete: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = scheme.surfaceVariant,
-        border = BorderStroke(1.dp, teamilyPalette().border),
-        modifier = Modifier.fillMaxWidth().testTag("channel_rule_${rule.id}"),
-    ) {
+    Box(Modifier.fillMaxWidth().testTag("channel_rule_${rule.id}")) {
         Row(
-            modifier = Modifier.padding(start = spacing.s14, top = spacing.xs, bottom = spacing.xs, end = spacing.xs),
+            modifier = Modifier.padding(start = spacing.lg, top = spacing.xs, bottom = spacing.xs, end = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
