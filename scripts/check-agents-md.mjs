@@ -1309,6 +1309,21 @@ claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
   };
 });
 
+claim("1", "Settings has the Dua-Duet top row and muted cards", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsScreen.kt");
+  const agents = read("AGENTS.md");
+  const settings = screen.slice(screen.indexOf("fun SettingsScreen("), screen.indexOf("fun AppearanceScreen("));
+  const ok = screen.includes("private fun SettingsHeaderCircle(") && screen.includes("internal fun SettingsDuetCard(")
+    && settings.includes("settings_header_search_button") && settings.includes("settings_account_card")
+    && !settings.includes("DuaSubScreenTopBar(") && !settings.includes("segmentedShape(")
+    && agents.includes("Settings (`SettingsScreen` in `feature/settings/ui/SettingsScreen.kt`) is being moved to Dua-Duet");
+  return {
+    ok,
+    expected: "SettingsScreen draws SettingsHeaderCircle and SettingsDuetCard, no sub-screen top bar or segmented shapes",
+    actual: ok ? "holds" : "the Settings header drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
