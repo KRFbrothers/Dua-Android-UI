@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -73,5 +74,29 @@ class TeamTemplateCardDuetTest {
         compose.onNodeWithTag("team_create_launch-crew").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("launch-crew"), created)
+    }
+
+    @Test
+    fun theCategoryStripFiltersTheCards() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                TeamTemplatesList(repository = AgentsRepository(Source()), onCreate = {})
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("team_template_card_launch-crew")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("team_dept_chip_all").assertIsSelected()
+        compose.onNodeWithTag("team_template_card_broken-team").assertExists()
+
+        compose.onNodeWithTag("team_dept_chip_marketing").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("team_dept_chip_marketing").assertIsSelected()
+        compose.onNodeWithTag("team_template_card_launch-crew").assertExists()
+        compose.onNodeWithTag("team_template_card_broken-team").assertDoesNotExist()
+
+        compose.onNodeWithTag("team_dept_chip_all").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("team_template_card_broken-team").assertExists()
     }
 }
