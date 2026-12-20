@@ -50,6 +50,10 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.outlined.Forum
@@ -191,7 +195,12 @@ internal fun TeamTemplatesList(
             error = (e as? ApiError)?.userMessage ?: loadFailed
         }
     }
-    val shown = templates?.filter { teamTemplateMatches(it, query) }
+    // Dua-Duet `DepartmentFilterStrip`: "All teams" and one pill per category.
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    val categories = templates.orEmpty().map { it.category }.filter { it.isNotBlank() }.distinct()
+    val shown = templates
+        ?.filter { teamTemplateMatches(it, query) }
+        ?.filter { category == null || it.category == category }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -200,6 +209,15 @@ internal fun TeamTemplatesList(
             ?: PaddingValues(start = spacing.gutter, end = spacing.gutter, top = spacing.sm, bottom = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.s14),
     ) {
+        if (error == null && categories.isNotEmpty()) {
+            item(key = "team_category_strip") {
+                TeamCategoryStrip(
+                    categories = categories,
+                    selected = category,
+                    onSelect = { category = it },
+                )
+            }
+        }
         when {
             error != null -> item { AgentCatalogErrorRow(error.orEmpty(), onRetry = { attempt++ }) }
             shown == null -> item { AgentCatalogLoadingRow() }
@@ -214,6 +232,56 @@ internal fun TeamTemplatesList(
         }
         items(shown.orEmpty(), key = { it.slug }) { template ->
             TeamTemplateCard(template = template, onCreate = { onCreate(template) })
+        }
+    }
+}
+
+/**
+ * Dua-Duet `DepartmentFilterStrip`: "All teams" then one capsule per template category, the
+ * picked one in the Clay soft fill with a Clay ring. [selected] null means all.
+ */
+@Composable
+private fun TeamCategoryStrip(categories: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag("team_category_strip"),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+    ) {
+        (listOf<String?>(null) + categories).forEach { option ->
+            val picked = option == selected
+            Surface(
+                onClick = { onSelect(option) },
+                shape = CircleShape,
+                color = if (picked) palette.accentSoft else scheme.surface,
+                border = BorderStroke(sizes.strokeThin, if (picked) scheme.primary else palette.border),
+                modifier = Modifier
+                    .heightIn(min = sizes.touchTarget)
+                    .testTag("team_dept_chip_${option ?: "all"}")
+                    .semantics {
+                        role = Role.RadioButton
+                        this.selected = picked
+                    },
+            ) {
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = sizes.touchTarget)
+                        .padding(horizontal = spacing.lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (option == null) stringResource(R.string.team_category_all) else teamCategoryLabel(option).uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (picked) palette.accentText else scheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
