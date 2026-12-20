@@ -50,6 +50,13 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.ui.res.pluralStringResource
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -88,10 +95,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.AGENT_CATALOG_CATEGORIES
 import ai.duagenai.design.core.ui.AgentCatalogErrorRow
 import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
@@ -214,9 +219,10 @@ internal fun TeamTemplatesList(
 }
 
 /**
- * One team template card: the category in small
- * capitals over the name, an outlined Create pill, two lines of description,
- * a stack of agent avatars with the agent count, and the template's tags.
+ * One team template card, as Dua-Duet `MultiAgentTeamCard`: a muted 22dp card with the
+ * category in Clay small capitals over the name, a Create pill, two lines of description,
+ * the avatar stack with an "N agents" pill that shows the team's agents in order, and the
+ * template's tags as outlined pills.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -224,23 +230,31 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
     val createCd = stringResource(R.string.team_create_cd, template.name)
-    DuaCard(
+    var rosterOpen by rememberSaveable(template.slug) { mutableStateOf(false) }
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = scheme.surfaceVariant,
+        border = BorderStroke(sizes.strokeThin, palette.border),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("team_template_card_${template.slug}"),
     ) {
         Column(
-            modifier = Modifier.padding(start = spacing.s12, end = spacing.smd, top = spacing.smd, bottom = spacing.s12),
-            verticalArrangement = Arrangement.spacedBy(spacing.smd),
+            modifier = Modifier.padding(spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(end = spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
                     if (template.category.isNotBlank()) {
                         Text(
                             text = teamCategoryLabel(template.category).uppercase(),
-                            style = DuaGenAITextStyles.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.accentText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("team_template_category_${template.slug}"),
@@ -248,47 +262,143 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                     }
                     Text(
                         text = template.name,
-                        style = DuaGenAITextStyles.cardTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.width(spacing.smd))
-                DuaButton(
+                // Duet's Create pill: outlined, a chat glyph and the label.
+                Surface(
                     onClick = onCreate,
-                    modifier = Modifier.semantics { contentDescription = createCd },
                     enabled = template.creatable,
+                    shape = CircleShape,
+                    color = scheme.surface,
+                    border = BorderStroke(sizes.strokeThin, palette.border),
+                    modifier = Modifier
+                        .heightIn(min = sizes.touchTarget)
+                        .testTag("team_create_${template.slug}")
+                        .semantics { contentDescription = createCd },
                 ) {
-                    Text(stringResource(R.string.team_create), maxLines = 1)
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = sizes.touchTarget)
+                            .padding(horizontal = spacing.lg),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        val ink = if (template.creatable) scheme.onSurface else scheme.onSurfaceVariant
+                        Icon(Icons.Outlined.Forum, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+                        Text(
+                            stringResource(R.string.team_create),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = ink,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             if (template.description.isNotBlank()) {
                 Text(
                     text = template.description,
-                    style = DuaGenAITextStyles.cardBody,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = if (rosterOpen) 5 else 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = spacing.xs),
                 )
             }
             if (template.agents.isNotEmpty()) {
-                TeamAgentStack(template)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { TeamAgentStack(template) }
+                    val rosterCd = stringResource(if (rosterOpen) R.string.team_roster_hide_cd else R.string.team_roster_show_cd)
+                    Surface(
+                        onClick = { rosterOpen = !rosterOpen },
+                        shape = CircleShape,
+                        color = scheme.surface,
+                        border = BorderStroke(sizes.strokeThin, palette.border),
+                        modifier = Modifier
+                            .heightIn(min = sizes.touchTarget)
+                            .testTag("team_roster_toggle_${template.slug}")
+                            .semantics { contentDescription = rosterCd },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = sizes.touchTarget)
+                                .padding(horizontal = spacing.s12),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        ) {
+                            Icon(Icons.Outlined.Group, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(sizes.iconBase))
+                            Text(
+                                pluralStringResource(R.plurals.team_roster_count, template.agents.size, template.agents.size),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurfaceVariant,
+                            )
+                            Icon(
+                                if (rosterOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                contentDescription = null,
+                                tint = scheme.onSurfaceVariant,
+                                modifier = Modifier.size(sizes.iconBase),
+                            )
+                        }
+                    }
+                }
             }
             if (template.tags.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
-                    template.tags.forEach { tag -> DuaChip(label = tag) }
+                    template.tags.forEach { tag ->
+                        Text(
+                            text = tag,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .border(sizes.strokeThin, palette.border, CircleShape)
+                                .padding(horizontal = spacing.md, vertical = spacing.xs),
+                        )
+                    }
+                }
+            }
+            // Duet's roster: the team's agents in order, numbered.
+            if (rosterOpen) {
+                Column(
+                    modifier = Modifier.testTag("team_roster_${template.slug}"),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
+                    DuaDivider()
+                    Text(
+                        stringResource(R.string.team_roster_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        template.agents.forEachIndexed { index, agent ->
+                            Surface(
+                                shape = TeamilyShapes.md,
+                                color = scheme.surface,
+                                border = BorderStroke(sizes.strokeThin, palette.border),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.team_roster_item, index + 1, agent.name),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = scheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (!template.creatable) {
                 Text(
                     text = stringResource(R.string.team_agent_missing),
                     style = DuaGenAITextStyles.cardBody,
-                    color = MaterialTheme.colorScheme.error,
+                    color = scheme.error,
                 )
             }
         }
@@ -296,9 +406,8 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
 }
 
 /**
- * Overlapping agent avatars (at most [TEAM_STACK_MAX], then "+N") and, at the
- * end, the people glyph with the agent count. Read by TalkBack as one line
- * naming the agents.
+ * Overlapping agent avatars (at most [TEAM_STACK_MAX], then "+N"). Read by TalkBack
+ * as one line naming the agents.
  */
 @Composable
 private fun TeamAgentStack(template: TeamTemplate) {
@@ -311,7 +420,6 @@ private fun TeamAgentStack(template: TeamTemplate) {
     val stackCd = stringResource(R.string.team_agents_cd, agents.size, agents.joinToString { it.name })
     Row(
         modifier = Modifier
-            .fillMaxWidth()
             .semantics(mergeDescendants = true) { contentDescription = stackCd },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -347,20 +455,6 @@ private fun TeamAgentStack(template: TeamTemplate) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        Icon(
-            Icons.Outlined.Group,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(sizes.iconBase),
-        )
-        Spacer(Modifier.width(spacing.xs))
-        Text(
-            text = agents.size.toString(),
-            style = DuaGenAITextStyles.actionLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = spacing.sm),
-        )
     }
 }
 

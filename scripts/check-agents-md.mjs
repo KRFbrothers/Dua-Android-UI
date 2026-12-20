@@ -1381,6 +1381,21 @@ claim("1", "Next Actions follows Dua-Duet NextActionsDetailScreen", () => {
   };
 });
 
+claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
+  const catalog = read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt");
+  const agents = read("AGENTS.md");
+  const start = catalog.indexOf("private fun TeamTemplateCard(");
+  const card = start >= 0 ? catalog.slice(start, catalog.indexOf("private fun TeamAgentStack(")) : "";
+  const ok = card.includes("team_roster_toggle_") && card.includes("Icons.Outlined.Forum") && card.includes("MaterialTheme.shapes.extraLarge")
+    && !card.includes("DuaCard(") && !card.includes("DuaButton(")
+    && agents.includes("lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard`");
+  return {
+    ok,
+    expected: "TeamTemplateCard is a muted 22dp card with a Create pill and the roster toggle, no DuaCard or DuaButton",
+    actual: ok ? "holds" : "the team card drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
