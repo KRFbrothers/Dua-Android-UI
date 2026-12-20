@@ -47,6 +47,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -1368,6 +1370,7 @@ fun ChatScreen(
                                     if (selectionActive) toggleSelected() else actionMessage = msg
                                 },
                                 onRowClick = if (selectionActive) toggleSelected else null,
+                                onCopy = if (selectionActive) null else { { copyMessagesText(listOf(msg)) } },
                             )
                         }
                         else -> UserBubble(
@@ -2361,6 +2364,7 @@ private fun AgentBubble(
     onRegenerate: (() -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
     onRowClick: (() -> Unit)? = null,
+    onCopy: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val effectiveTitle = msg.agentName?.takeIf { it.isNotBlank() } ?: chatTitle
@@ -2431,6 +2435,7 @@ private fun AgentBubble(
                     onFeedback = if (msg.text != AGENT_REPLY) onFeedback else null,
                     onRegenerate = onRegenerate,
                     onMoreClick = onMoreClick,
+                    onCopy = onCopy,
                 )
             }
             // The offline canned reply is not a real answer: say so.
@@ -2442,6 +2447,12 @@ private fun AgentBubble(
     }
 }
 
+/**
+ * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row: outlined capsule pills
+ * (Copy, Helpful, Not helpful, Regenerate on the latest reply) and the More circle. Duet's
+ * Create task and Save to Memory pills are not ported here; Save to Space stays in More.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MessageFeedbackBar(
     rating: String?,
@@ -2450,70 +2461,117 @@ private fun MessageFeedbackBar(
     onFeedback: ((String) -> Unit)?,
     onRegenerate: (() -> Unit)?,
     onMoreClick: (() -> Unit)? = null,
+    onCopy: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    val spacing = LocalDuaGenAISpacing.current
+    var copied by remember { mutableStateOf(false) }
+    FlowRow(
+        modifier = Modifier.padding(top = spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        verticalArrangement = Arrangement.spacedBy(spacing.smd),
     ) {
-        if (onFeedback != null) {
-            IconButton(
-                onClick = { onFeedback("up") },
-                enabled = !busy,
-                modifier = Modifier.minTouchTarget().testTag("chat_feedback_up"),
-            ) {
-                Icon(
-                    imageVector = if (rating == "up") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
-                    contentDescription = stringResource(R.string.chat_feedback_up_cd),
-                    tint = if (rating == "up") scheme.primary else scheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            IconButton(
-                onClick = { onFeedback("down") },
-                enabled = !busy,
-                modifier = Modifier.minTouchTarget().testTag("chat_feedback_down"),
-            ) {
-                Icon(
-                    imageVector = if (rating == "down") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
-                    contentDescription = stringResource(R.string.chat_feedback_down_cd),
-                    tint = if (rating == "down") scheme.error else scheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        if (onRegenerate != null) {
-            IconButton(
-                onClick = onRegenerate,
-                enabled = !busy,
-                modifier = Modifier.minTouchTarget().testTag("chat_feedback_regenerate"),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = stringResource(R.string.chat_feedback_regen_cd),
-                    tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        if (pinned) {
-            Icon(
-                imageVector = Icons.Outlined.PushPin,
-                contentDescription = stringResource(R.string.chat_action_pin),
-                tint = scheme.primary,
-                modifier = Modifier.padding(horizontal = 4.dp).size(16.dp),
+        if (onCopy != null) {
+            ChatActionPill(
+                icon = Icons.Outlined.ContentCopy,
+                label = stringResource(if (copied) R.string.chat_copied_short else R.string.chat_action_copy),
+                contentDescription = stringResource(R.string.chat_action_copy),
+                tag = "chat_feedback_copy",
+                onClick = {
+                    onCopy()
+                    copied = true
+                },
             )
         }
-        if (onMoreClick != null) {
-            IconButton(
-                onClick = onMoreClick,
-                modifier = Modifier.minTouchTarget().testTag("chat_message_more"),
-            ) {
+        if (onFeedback != null) {
+            ChatActionPill(
+                icon = if (rating == "up") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                contentDescription = stringResource(R.string.chat_feedback_up_cd),
+                tag = "chat_feedback_up",
+                enabled = !busy,
+                tint = if (rating == "up") scheme.primary else scheme.onSurfaceVariant,
+                onClick = { onFeedback("up") },
+            )
+            ChatActionPill(
+                icon = if (rating == "down") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                contentDescription = stringResource(R.string.chat_feedback_down_cd),
+                tag = "chat_feedback_down",
+                enabled = !busy,
+                tint = if (rating == "down") scheme.error else scheme.onSurfaceVariant,
+                onClick = { onFeedback("down") },
+            )
+        }
+        if (onRegenerate != null) {
+            ChatActionPill(
+                icon = Icons.Outlined.Refresh,
+                label = stringResource(R.string.chat_regenerate),
+                contentDescription = stringResource(R.string.chat_feedback_regen_cd),
+                tag = "chat_feedback_regenerate",
+                enabled = !busy,
+                tint = teamilyPalette().accentText,
+                onClick = onRegenerate,
+            )
+        }
+        if (pinned) {
+            Box(Modifier.size(LocalDuaGenAISizes.current.touchTarget), contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Outlined.MoreVert,
-                    contentDescription = stringResource(R.string.chat_message_more_cd),
-                    tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
+                    imageVector = Icons.Outlined.PushPin,
+                    contentDescription = stringResource(R.string.chat_action_pin),
+                    tint = scheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        if (onMoreClick != null) {
+            ChatActionPill(
+                icon = Icons.Outlined.MoreVert,
+                contentDescription = stringResource(R.string.chat_message_more_cd),
+                tag = "chat_message_more",
+                onClick = onMoreClick,
+            )
+        }
+    }
+}
+
+/** One Dua-Duet action pill: outlined capsule, 48dp tall; a circle when it has no label. */
+@Composable
+private fun ChatActionPill(
+    icon: ImageVector,
+    contentDescription: String,
+    tag: String,
+    onClick: () -> Unit,
+    label: String? = null,
+    enabled: Boolean = true,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val sizes = LocalDuaGenAISizes.current
+    val spacing = LocalDuaGenAISpacing.current
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
+        modifier = Modifier
+            .heightIn(min = sizes.touchTarget)
+            .then(if (label == null) Modifier.size(sizes.touchTarget) else Modifier)
+            .testTag(tag)
+            .semantics { this.contentDescription = contentDescription },
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = sizes.touchTarget)
+                .padding(horizontal = if (label == null) 0.dp else spacing.s12),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            if (label != null) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
                 )
             }
         }
