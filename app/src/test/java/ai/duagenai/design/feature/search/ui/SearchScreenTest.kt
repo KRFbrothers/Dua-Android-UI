@@ -63,9 +63,9 @@ class SearchScreenTest {
     @Test
     fun showsQuickCommandsAndEveryRecentItem() {
         screen()
-        compose.onNodeWithText("Quick Commands").assertIsDisplayed()
+        compose.onNodeWithText("QUICK ACTIONS (3)").assertIsDisplayed()
         // The taller Dua-Duet header pushes Recent below the default test screen's fold.
-        compose.onNodeWithText("Recent").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("RECENT (3)").performScrollTo().assertIsDisplayed()
         results.forEach { compose.onNodeWithText(it.title).performScrollTo().assertIsDisplayed() }
         compose.onNodeWithTag("search_cmd_VoiceLive").performScrollTo().performClick()
         assertEquals(listOf(SearchCommand.VoiceLive), commands)
@@ -84,7 +84,7 @@ class SearchScreenTest {
     fun typingFiltersAndHidesQuickCommands() {
         screen()
         compose.onNodeWithTag("search_field").performTextInput("launch")
-        compose.onNodeWithText("Quick Commands").assertDoesNotExist()
+        compose.onNodeWithTag("search_section_Commands").assertDoesNotExist()
         compose.onNodeWithTag("search_section_Artifacts").assertIsDisplayed()
         compose.onNodeWithTag("search_result_Space_s1").performScrollTo().performClick()
         assertEquals(listOf("s1"), opened.map { it.id })
