@@ -1031,6 +1031,10 @@
     <string name="search_scope_docs">Docs</string>
     <string name="search_scope_media">Media</string>
     <string name="search_scope_links">Links</string>
+    <string name="search_scope_tasks">Tasks</string>
+    <string name="search_scope_memory">Memory</string>
+    <string name="search_meta_memory">Memory · %1$s</string>
+    <string name="search_meta_task">%1$s · %2$s</string>
     <string name="search_view_all">View all</string>
     <string name="search_quick_commands">Quick actions</string>
     <string name="search_section_header">%1$s (%2$d)</string>

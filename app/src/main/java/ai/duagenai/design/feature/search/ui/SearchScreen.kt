@@ -8,8 +8,10 @@ import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.feature.tasks.ui.TaskStateGlyph
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,9 +35,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -73,21 +77,23 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
-/** What a search result is: a chat, an agent or a Space artifact. */
-enum class SearchKind { Chat, Agent, Space }
+/** What a search result is: a chat, an agent, a Space artifact, a task or a memory. */
+enum class SearchKind { Chat, Agent, Space, Task, Memory }
 
 /**
  * The tabs under the search field (canvas `GlobalSearchAll`): All, Chats,
  * Agents, Artifacts, Files, Docs, Media, Links. Every tab but [All] is also a
  * card on the All tab, in [allOrder].
  */
-enum class SearchScope { All, Chats, Messages, Agents, Artifacts, Files, Docs, Media, Links }
+enum class SearchScope { All, Chats, Messages, Tasks, Agents, Memory, Artifacts, Files, Docs, Media, Links }
 
 /** The All tab's cards, top to bottom, as the canvas orders them. */
 private val allOrder = listOf(
+    SearchScope.Tasks,
     SearchScope.Agents,
     SearchScope.Chats,
     SearchScope.Messages,
+    SearchScope.Memory,
     SearchScope.Artifacts,
     SearchScope.Files,
     SearchScope.Docs,
@@ -115,12 +121,16 @@ data class SearchResult(
     val badge: String = "",
     val conversationId: String? = null,
     val highlightText: String? = null,
+    /** A task's state, for its glyph on the row; null for every other kind. */
+    val taskState: DuaTaskState? = null,
 )
 
 private fun SearchKind.defaultScope(): SearchScope = when (this) {
     SearchKind.Chat -> SearchScope.Chats
     SearchKind.Agent -> SearchScope.Agents
     SearchKind.Space -> SearchScope.Artifacts
+    SearchKind.Task -> SearchScope.Tasks
+    SearchKind.Memory -> SearchScope.Memory
 }
 
 /**
@@ -153,7 +163,8 @@ enum class SearchCommand { NewChat, VoiceLive, CreateAgent }
  * Recent. A typed query on All shows up to three rows per kind with "View all",
  * which opens that scope; the matched text is highlighted. No match shows
  * Duet's empty state with Show all and Clear search. Filtering is local over
- * [results], which the caller builds from chats, agents and Space artifacts.
+ * [results], which the caller builds from chats, agents, Space artifacts,
+ * tasks and memories.
  */
 @Composable
 fun SearchScreen(
@@ -225,13 +236,15 @@ fun SearchScreen(
                                 modifier = Modifier.testTag("search_section_Commands"),
                             )
                             SearchCommand.entries.forEach { command -> SearchCommandRow(command, onClick = { onCommand(command) }) }
-                            if (results.isNotEmpty()) {
+                            // Tasks and memories wait for a word or their pill, as Duet keeps them out of the idle list.
+                            val recent = results.filter { it.kind != SearchKind.Task && it.kind != SearchKind.Memory }
+                            if (recent.isNotEmpty()) {
                                 SearchSectionHeader(
                                     title = stringResource(R.string.search_recent),
-                                    count = results.size,
+                                    count = recent.size,
                                     modifier = Modifier.testTag("search_section_Recent"),
                                 )
-                                results.forEach { result -> SearchRow(result, query = "", onClick = { onOpen(result) }) }
+                                recent.forEach { result -> SearchRow(result, query = "", onClick = { onOpen(result) }) }
                             }
                         }
                         shown.isEmpty() -> SearchEmpty(
@@ -278,7 +291,9 @@ private fun scopeLabel(scope: SearchScope): String = stringResource(
         SearchScope.All -> R.string.search_scope_all
         SearchScope.Chats -> R.string.search_scope_chats
         SearchScope.Messages -> R.string.search_scope_messages
+        SearchScope.Tasks -> R.string.search_scope_tasks
         SearchScope.Agents -> R.string.search_scope_agents
+        SearchScope.Memory -> R.string.search_scope_memory
         SearchScope.Artifacts -> R.string.search_scope_artifacts
         SearchScope.Files -> R.string.search_scope_files
         SearchScope.Docs -> R.string.search_scope_docs
@@ -490,14 +505,28 @@ private fun SearchRow(
         onClick = onClick,
         modifier = Modifier.testTag("search_result_${result.kind.name}_${result.id}"),
         leading = {
+            val state = result.taskState
             if (result.kind == SearchKind.Agent && icon == null) {
                 DuaAvatar(size = SEARCH_LEADING_SIZE, seed = result.title)
+            } else if (state != null) {
+                // Dua-Duet: a task's row leads with its state glyph in the muted circle.
+                Box(
+                    Modifier
+                        .size(SEARCH_LEADING_SIZE)
+                        .clip(CircleShape)
+                        .background(teamilyPalette().surfaceRecessed),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TaskStateGlyph(state)
+                }
             } else {
                 LeadingCircle(
                     icon ?: when (result.kind) {
                         SearchKind.Chat -> Icons.Outlined.ChatBubbleOutline
                         SearchKind.Agent -> Icons.Outlined.PersonAdd
                         SearchKind.Space -> Icons.Outlined.Description
+                        SearchKind.Task -> Icons.Outlined.Checklist
+                        SearchKind.Memory -> Icons.Outlined.Lightbulb
                     },
                 )
             }

@@ -1265,6 +1265,22 @@ claim("1", "Global search results are Dua-Duet section headers and rows", () => 
   };
 });
 
+claim("1", "Global search covers tasks and memories", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt");
+  const entries = read("app/src/main/java/ai/duagenai/design/feature/search/navigation/SearchEntries.kt");
+  const agents = read("AGENTS.md");
+  const ok = screen.includes("enum class SearchKind { Chat, Agent, Space, Task, Memory }")
+    && screen.includes("SearchScope.Tasks") && screen.includes("SearchScope.Memory")
+    && entries.includes("TaskAttention.tasks") && entries.includes("memoryState.memories")
+    && entries.includes("SearchKind.Task -> navigator.navigate(DuaNavKey.Tasks")
+    && agents.includes("search also covers the owner's tasks (`TaskAttention.tasks`");
+  return {
+    ok,
+    expected: "SearchKind Task and Memory, fed from TaskAttention.tasks and MemoryUiState.memories in searchEntries",
+    actual: ok ? "holds" : "Global search tasks and memories drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
   const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");

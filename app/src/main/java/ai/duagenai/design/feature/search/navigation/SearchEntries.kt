@@ -8,7 +8,11 @@ import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.tasks.ui.taskStateLabel
 import ai.duagenai.design.feature.search.ui.SearchCommand
 import ai.duagenai.design.feature.search.ui.SearchKind
 import ai.duagenai.design.feature.search.ui.SearchResult
@@ -35,6 +39,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
+    memoryViewModel: MemoryViewModel,
     conversationsRepository: ConversationsRepository,
     transcriptStore: ChatTranscriptStore?,
 ) {
@@ -45,6 +50,12 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
+        // Dua-Duet `GlobalSearchSheet` also searches the owner's tasks and memories.
+        val tasks by TaskAttention.tasks.collectAsStateWithLifecycle()
+        val stateLabels = DuaTaskState.entries.associateWith { taskStateLabel(it) }
+        val taskMeta = stringResource(R.string.search_meta_task)
+        val memoryMeta = stringResource(R.string.search_meta_memory)
         val threads = transcriptStore?.threads?.collectAsStateWithLifecycle()?.value.orEmpty()
         var remoteConversations by remember { mutableStateOf<List<ai.duagenai.design.core.model.ConversationItem>>(emptyList()) }
         var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -55,7 +66,8 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
         val remoteAgents = agentsState.agents
         val artifacts = (artifactsState.loadState as? ArtifactsUiState.Loaded)
             ?.artifacts.orEmpty()
-        val results = remember(conversations, remoteAgents, artifacts, threads, chatMeta, agentMeta, spaceMeta) {
+        val memories = memoryState.memories
+        val results = remember(conversations, remoteAgents, artifacts, threads, tasks, memories, chatMeta, agentMeta, spaceMeta, stateLabels) {
             val conversationTitles = conversations.associate { it.id to it.title }
             val messageHits = threads.entries.flatMap { (threadId, msgs) ->
                 val title = conversationTitles[threadId] ?: chatMeta
@@ -85,6 +97,26 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                         scopes = it.searchScopes(),
                         badge = it.title.substringAfterLast('.', "").takeIf { ext -> ext.length in 1..4 }
                             ?.uppercase().orEmpty(),
+                    )
+                } +
+                // Newest task first, as Duet sorts them.
+                tasks.sortedByDescending { it.createdAtMs }.map { task ->
+                    val label = stateLabels.getValue(task.state)
+                    val note = task.error?.takeIf { it.isNotBlank() } ?: task.thoughtsSummary
+                    SearchResult(
+                        id = task.id,
+                        kind = SearchKind.Task,
+                        title = task.title,
+                        meta = if (note.isBlank()) label else taskMeta.format(label, note),
+                        taskState = task.state,
+                    )
+                } +
+                memories.map { memory ->
+                    SearchResult(
+                        id = memory.id,
+                        kind = SearchKind.Memory,
+                        title = memory.title,
+                        meta = memory.summary.ifBlank { memoryMeta.format(memory.category) },
                     )
                 }
         }
@@ -120,6 +152,8 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                     SearchKind.Space -> if (!urlOpener.open(artifacts.firstOrNull { it.id == result.id }?.url)) {
                         navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
                     }
+                    SearchKind.Task -> navigator.navigate(DuaNavKey.Tasks, singleTop = true)
+                    SearchKind.Memory -> navigator.navigate(DuaNavKey.Memory, singleTop = true)
                 }
             },
         )
