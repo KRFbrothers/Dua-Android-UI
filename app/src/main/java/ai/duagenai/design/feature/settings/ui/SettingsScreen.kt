@@ -92,6 +92,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.statusBarsPadding
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -114,14 +120,12 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.feature.login.ui.AccountSignInDialog
 import ai.duagenai.design.feature.login.ui.LoginScreen
 import ai.duagenai.design.core.ui.SegmentedItemPosition
 import ai.duagenai.design.core.ui.SettingsRow
-import ai.duagenai.design.core.ui.segmentedShape
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
@@ -224,19 +228,35 @@ fun SettingsScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            DuaSubScreenTopBar(
-                title = stringResource(R.string.settings_title),
-                onBack = onBack,
-                action = {
-                    DuaIconButton(
-                        onClick = { searchFocus.requestFocus() },
-                        contentDescription = stringResource(R.string.settings_search_action),
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                    ) {
-                        Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                },
-            )
+            // Dua-Duet `SettingsScreen` top row: the Back circle, the large title, the search circle.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = spacing.lg, vertical = spacing.s12),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SettingsHeaderCircle(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    onClick = onBack,
+                    tag = "settings_back_button",
+                )
+                Text(
+                    text = stringResource(R.string.settings_title),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() },
+                )
+                SettingsHeaderCircle(
+                    icon = Icons.Filled.Search,
+                    contentDescription = stringResource(R.string.settings_search_action),
+                    onClick = { searchFocus.requestFocus() },
+                    tag = "settings_header_search_button",
+                )
+            }
         },
     ) { inner ->
         Box(
@@ -258,18 +278,21 @@ fun SettingsScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
-                        // The Dua Warm identity card: avatar, name and a chevron;
-                        // the whole card opens Profile.
-                        DuaCard(
+                        // Dua-Duet's identity card: a muted 22dp card with the avatar, the name
+                        // and a chevron; the whole card opens Profile.
+                        Surface(
                             onClick = onOpenProfile,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .testTag("settings_profile_card")
                                 .semantics(mergeDescendants = true) {
                                     contentDescription = openProfileLabel
                                 },
                         ) {
                             Row(
-                                modifier = Modifier.padding(spacing.lg),
+                                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s14),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 DuaAvatar(
@@ -278,7 +301,7 @@ fun SettingsScreen(
                                     size = 48.dp,
                                     contentDescription = avatarCd,
                                 )
-                                Spacer(Modifier.width(spacing.s12))
+                                Spacer(Modifier.width(spacing.s14))
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         text = headerName,
@@ -304,10 +327,8 @@ fun SettingsScreen(
                             }
                         }
 
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
+                        // Dua-Duet's Account group: one muted 22dp card, its rows split by hairlines.
+                        SettingsDuetCard(Modifier.testTag("settings_account_card")) {
                             val openTokenLoginAction = {
                                 if (onOpenLogin != null) {
                                     onOpenLogin()
@@ -321,21 +342,20 @@ fun SettingsScreen(
                                     subtitle = stringResource(R.string.settings_sign_in_subtitle),
                                     icon = Icons.AutoMirrored.Outlined.Login,
                                     onClick = { showSignIn = true },
-                                    position = SegmentedItemPosition.First,
                                 )
+                                DuaDivider()
                                 SettingsRow(
                                     title = SETTINGS_EDIT_PROFILE_LABEL,
                                     subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                     icon = Icons.Outlined.Person,
                                     onClick = onOpenProfile,
-                                    position = SegmentedItemPosition.Middle,
                                 )
+                                DuaDivider()
                                 SettingsRow(
                                     title = stringResource(R.string.settings_token_login_title),
                                     subtitle = stringResource(R.string.settings_token_login_subtitle),
                                     icon = Icons.Outlined.VpnKey,
                                     onClick = openTokenLoginAction,
-                                    position = SegmentedItemPosition.Last,
                                     modifier = Modifier.testTag("settings_token_login_row"),
                                 )
                             } else {
@@ -344,16 +364,16 @@ fun SettingsScreen(
                                     subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                     icon = Icons.Outlined.Person,
                                     onClick = onOpenProfile,
-                                    position = SegmentedItemPosition.First,
                                 )
+                                DuaDivider()
                                 SettingsRow(
                                     title = stringResource(R.string.settings_token_login_title),
                                     subtitle = stringResource(R.string.settings_token_manage_subtitle),
                                     icon = Icons.Outlined.VpnKey,
                                     onClick = openTokenLoginAction,
-                                    position = SegmentedItemPosition.Middle,
                                     modifier = Modifier.testTag("settings_token_login_row"),
                                 )
+                                DuaDivider()
                                 SettingsRow(
                                     title = stringResource(R.string.settings_delete_account_title),
                                     subtitle = stringResource(R.string.settings_delete_account_subtitle),
@@ -363,19 +383,13 @@ fun SettingsScreen(
                                         deleteAccountError = null
                                         showDeleteAccount = true
                                     },
-                                    position = SegmentedItemPosition.Last,
                                     modifier = Modifier.testTag("settings_delete_account_row"),
                                 )
                             }
                         }
 
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = segmentedShape(SegmentedItemPosition.Single),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                        SettingsDuetCard(Modifier.testTag("settings_about_card")) {
+                            Column(modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s14)) {
                                 Text(
                                     text = stringResource(R.string.settings_about_app_name),
                                     style = DuaGenAITextStyles.rowTitle,
@@ -389,14 +403,15 @@ fun SettingsScreen(
                             }
                         }
                         if (onReplayOnboarding != null) {
-                            SettingsRow(
-                                title = stringResource(R.string.settings_replay_onboarding_title),
-                                subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
-                                icon = Icons.Outlined.Info,
-                                onClick = onReplayOnboarding,
-                                position = SegmentedItemPosition.Single,
-                                modifier = Modifier.testTag("settings_replay_onboarding_row"),
-                            )
+                            SettingsDuetCard {
+                                SettingsRow(
+                                    title = stringResource(R.string.settings_replay_onboarding_title),
+                                    subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
+                                    icon = Icons.Outlined.Info,
+                                    onClick = onReplayOnboarding,
+                                    modifier = Modifier.testTag("settings_replay_onboarding_row"),
+                                )
+                            }
                         }
 
                         SettingsDirectory(
@@ -510,6 +525,43 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+}
+
+/** A 48dp circle in the Settings top row, on the card colour with a hairline (Dua-Duet). */
+@Composable
+private fun SettingsHeaderCircle(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tag: String,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, teamilyPalette().border),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .size(LocalDuaGenAISizes.current.touchTarget)
+            .testTag(tag)
+            .semantics { this.contentDescription = contentDescription },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+/** Dua-Duet's Settings group: a muted 22dp card, no outline. */
+@Composable
+internal fun SettingsDuetCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column { content() }
     }
 }
 
