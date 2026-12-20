@@ -11,7 +11,8 @@ import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.R
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,16 +30,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.VpnKey
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.vector.ImageVector
+import ai.duagenai.design.core.ui.DuaMark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -63,7 +69,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -82,8 +87,6 @@ import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.ui.SegmentedItemPosition
-import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.core.common.maskBearerToken
 
 /**
@@ -146,45 +149,88 @@ fun LoginScreen(
                     .fillMaxSize()
                     .verticalScroll(scroll),
             ) {
-                // the Sign In screen: a primary brand tile, then the centred
-                // welcome heading and subtitle on the plain background.
+                // Dua-Duet `AuthScreen`: the mark in a white circle, the serif title and
+                // subtitle, the muted card of what Dua does, then the Clay sign-in pill.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.gutter, vertical = spacing.lg),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing.s20),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(TeamilyShapes.sheet)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, teamilyPalette().border),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.size(72.dp).testTag("login_logo"),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.SmartToy,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(28.dp),
+                        Box(contentAlignment = Alignment.Center) { DuaMark(size = 44.dp) }
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.login_screen_heading),
+                            style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("login_heading"),
+                        )
+                        Text(
+                            text = stringResource(R.string.login_screen_subtitle),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
-                    Spacer(Modifier.height(spacing.md))
-                    Text(
-                        text = stringResource(R.string.login_screen_heading),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(spacing.xs))
-                    Text(
-                        text = stringResource(R.string.login_screen_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth().testTag("login_features"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(spacing.s12),
+                        ) {
+                            LoginFeatureRow(
+                                icon = Icons.Outlined.AutoAwesome,
+                                title = stringResource(R.string.login_feature_chat_title),
+                                subtitle = stringResource(R.string.login_feature_chat_body),
+                            )
+                            LoginFeatureRow(
+                                icon = Icons.Outlined.Layers,
+                                title = stringResource(R.string.login_feature_space_title),
+                                subtitle = stringResource(R.string.login_feature_space_body),
+                            )
+                            LoginFeatureRow(
+                                icon = Icons.Outlined.Lock,
+                                title = stringResource(R.string.login_feature_private_title),
+                                subtitle = stringResource(R.string.login_feature_private_body),
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = { showEmailDialog = true },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .testTag("login_email_button"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.login_email_action),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
                 }
 
-                // The auth card: surface, 1dp outline, 24dp corners.
+                // The developer token: a muted 22dp card under the sign-in pill.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -192,9 +238,8 @@ fun LoginScreen(
                             horizontal = spacing.gutter,
                             vertical = spacing.md,
                         )
-                        .clip(TeamilyShapes.sheet)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.sheet)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
@@ -366,7 +411,7 @@ fun LoginScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, TeamilyShapes.md)
+                            .background(MaterialTheme.colorScheme.surface, TeamilyShapes.md)
                             .padding(spacing.md)
                             .testTag("login_status_card"),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -444,21 +489,6 @@ fun LoginScreen(
                             }
                         }
                     }
-
-                    Text(
-                        text = stringResource(R.string.login_email_divider),
-                        style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    SettingsRow(
-                        title = stringResource(R.string.login_email_action),
-                        subtitle = stringResource(R.string.settings_sign_in_subtitle),
-                        icon = Icons.AutoMirrored.Outlined.Login,
-                        onClick = { showEmailDialog = true },
-                        position = SegmentedItemPosition.Single,
-                        modifier = Modifier.testTag("login_email_row"),
-                    )
                 }
             }
         }
@@ -474,6 +504,31 @@ fun LoginScreen(
                 }
             },
         )
+    }
+}
+
+/** One line of Dua-Duet `AuthScreen`'s feature card: an icon in a white circle, title and line. */
+@Composable
+private fun LoginFeatureRow(icon: ImageVector, title: String, subtitle: String) {
+    val spacing = LocalDuaGenAISpacing.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, teamilyPalette().border),
+            modifier = Modifier.size(40.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(18.dp))
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

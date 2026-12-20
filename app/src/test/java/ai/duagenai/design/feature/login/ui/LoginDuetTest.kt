@@ -1,0 +1,45 @@
+package ai.duagenai.design.feature.login.ui
+
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Dua-Duet `AuthScreen` on the sign-in screen: mark, title, feature card and the Clay sign-in pill. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class LoginDuetTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun theSignInScreenShowsTheDuetHeroAndTheEmailPill() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { LoginScreen() }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("login_logo").assertIsDisplayed()
+        compose.onNodeWithText("Welcome to Dua").assertIsDisplayed()
+        compose.onNodeWithTag("login_features").assertIsDisplayed()
+        compose.onNodeWithText("Private to you").assertIsDisplayed()
+
+        // The pill is a real button. Opening the email dialog is not asserted here: the Dua
+        // mark blinks forever, so the dialog window never settles under Robolectric.
+        compose.onNodeWithTag("login_email_button")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
+            .assertTextEquals("Sign in with email")
+    }
+}

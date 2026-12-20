@@ -1435,6 +1435,19 @@ claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () 
   };
 });
 
+claim("1", "Sign-in screen follows Dua-Duet AuthScreen", () => {
+  const login = read("app/src/main/java/ai/duagenai/design/feature/login/ui/LoginScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = login.includes("private fun LoginFeatureRow(") && login.includes("\"login_email_button\"")
+    && !login.includes("login_email_row")
+    && agents.includes("follows Dua-Duet `AuthScreen` (owner decision 20 Dec 2026)");
+  return {
+    ok,
+    expected: "LoginScreen has LoginFeatureRow and the login_email_button pill, no login_email_row",
+    actual: ok ? "holds" : "the sign-in screen drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");

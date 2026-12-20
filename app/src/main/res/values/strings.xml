@@ -491,8 +491,14 @@
     <string name="runtimes_chromium_subtitle">Browser automation, screenshots</string>
     <!-- Token Login & EncryptedSharedPreferences UI -->
     <string name="login_screen_title">Token Login</string>
-    <string name="login_screen_heading">Authenticate API Session</string>
-    <string name="login_screen_subtitle">Enter your user bearer token. It is encrypted with AES-256-GCM in EncryptedSharedPreferences and sent as the Authorization header on future API requests.</string>
+    <string name="login_screen_heading">Welcome to Dua</string>
+    <string name="login_screen_subtitle">Sign in to keep your chats, agents and Space in sync.</string>
+    <string name="login_feature_chat_title">Dua AI in every chat</string>
+    <string name="login_feature_chat_body">Ask, plan and get tasks done in your channels.</string>
+    <string name="login_feature_space_title">Agents, Tasks &amp; Space</string>
+    <string name="login_feature_space_body">Your agents, canvases and memory in one place.</string>
+    <string name="login_feature_private_title">Private to you</string>
+    <string name="login_feature_private_body">Your session is encrypted on this phone.</string>
     <string name="login_section_token">API BEARER TOKEN</string>
     <string name="login_token_label">User Token</string>
     <string name="login_token_placeholder">Paste bearer token (e.g. eyJhbGci…)</string>
@@ -512,8 +518,7 @@
     <string name="login_status_scheme">EncryptedSharedPreferences · AES-256-GCM</string>
     <string name="login_status_header_preview">Authorization: Bearer %1$s</string>
     <string name="login_clear_stored_token">Clear Stored Token</string>
-    <string name="login_email_divider">ACCOUNT CREDENTIALS</string>
-    <string name="login_email_action">Sign in with Email &amp; Password</string>
+    <string name="login_email_action">Sign in with email</string>
     <string name="settings_token_login_title">Token Login</string>
     <string name="settings_token_login_subtitle">Store a user bearer token in EncryptedSharedPreferences.</string>
     <string name="settings_token_manage_subtitle">Update or clear the encrypted API bearer token.</string>
