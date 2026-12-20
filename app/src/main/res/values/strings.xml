@@ -1165,6 +1165,12 @@
     <string name="make_template_trip_prompt">Help me make a trip itinerary with days, bookings and travel times.</string>
     <!-- Computers screen: PCs linked with the Dua helper (owner decision 18 Dec 2026). -->
     <string name="computers_yours">Your computers</string>
+    <string name="computers_close_cd">Close Computers</string>
+    <string name="computers_refresh_cd">Refresh computers</string>
+    <string name="computers_missing">Missing something?</string>
+    <string name="computers_missing_title">Missing a computer?</string>
+    <string name="computers_missing_body">Make sure the Dua helper is running on that computer and linked to this account, then tap Check again. A computer that is not linked yet needs Add a computer and a new code.</string>
+    <string name="computers_missing_ok">Got it</string>
     <string name="computers_empty">No computer linked yet.</string>
     <string name="computers_on">On · %1$s</string>
     <string name="computers_off">Off · %1$s</string>
