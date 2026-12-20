@@ -121,6 +121,8 @@ fun DuaSearchField(
     modifier: Modifier = Modifier,
     inputTestTag: String? = null,
     clearTestTag: String? = null,
+    /** Extra modifier for the text input itself, such as a focus requester. */
+    inputModifier: Modifier = Modifier,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -157,6 +159,7 @@ fun DuaSearchField(
                 cursorBrush = SolidColor(scheme.primary),
                 modifier = Modifier
                     .weight(1f)
+                    .then(inputModifier)
                     .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
                     .semantics { contentDescription = placeholder },
                 decorationBox = { innerTextField ->
