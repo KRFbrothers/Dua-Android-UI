@@ -2410,16 +2410,15 @@ private fun AgentBubble(
                 ThoughtCard(thought = msg.thinking, isThinkingActive = false)
                 Spacer(Modifier.height(spacing.sm))
             }
+            // Dua-Duet `AssistantChatCard`: a muted 22dp card, nearly the full width, no border.
             Surface(
-                shape = DuaGenAITheme.shapes.agentBubble,
-                color = MaterialTheme.colorScheme.surface,
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = when {
-                    selected || searchHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                    else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                },
+                border = if (selected || searchHighlighted) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
                 modifier = Modifier
-                    .widthIn(max = 296.dp)
+                    .fillMaxWidth()
+                    .testTag("chat_agent_bubble")
                     .then(
                         if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         else Modifier,
@@ -2430,7 +2429,7 @@ private fun AgentBubble(
                 SelectionContainer {
                     ChatMarkdown(
                         raw = msg.text,
-                        modifier = Modifier.padding(horizontal = spacing.s12, vertical = spacing.md),
+                        modifier = Modifier.padding(spacing.lg),
                     )
                 }
             }
@@ -2531,9 +2530,12 @@ private fun MessageFeedbackBar(
     }
 }
 
+/** Dua-Duet `UserChatBubble` keeps one line under this many characters as a capsule. */
+internal const val USER_PILL_MAX_CHARS = 44
+
 /**
- * A user message: a primaryContainer 18dp pill on
- * the right, the text and a small sent tick inside it.
+ * A user message, as Dua-Duet `UserChatBubble`: the Clay soft fill on the right, a capsule
+ * for one short line and a 22dp card for anything longer.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -2575,24 +2577,23 @@ private fun UserBubble(
                 )
             }
         }
+        // Dua-Duet `UserChatBubble`: the Clay soft fill, a capsule for one short line,
+        // otherwise a 22dp card.
+        val shortPill = msg.text.length < USER_PILL_MAX_CHARS && '\n' !in msg.text && msg.audioPath == null
         Surface(
-            shape = TeamilyShapes.userBubble,
+            shape = if (shortPill) CircleShape else MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.primaryContainer,
             border = if (selected || searchHighlighted) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
             modifier = Modifier
-                .widthIn(max = 296.dp)
+                .widthIn(max = 320.dp)
+                .testTag(if (shortPill) "chat_user_pill" else "chat_user_card")
                 .then(
                     if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     else Modifier,
                 ),
         ) {
             Column(
-                modifier = Modifier.padding(
-                    start = spacing.s12,
-                    end = spacing.smd,
-                    top = spacing.smd,
-                    bottom = spacing.smd,
-                ),
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 if (msg.audioPath != null && onToggleAudio != null) {
@@ -2629,24 +2630,11 @@ private fun UserBubble(
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = msg.text,
-                        style = DuaGenAITextStyles.chatBody,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(spacing.xs))
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        // Decorative: every saved user message is a sent one.
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-                        modifier = Modifier
-                            .padding(bottom = spacing.xxs)
-                            .size(14.dp),
-                    )
-                }
+                Text(
+                    text = msg.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
                 if (!audioTranscript.isNullOrBlank() && !msg.text.contains(audioTranscript)) {
                     Text(
                         text = audioTranscript,
