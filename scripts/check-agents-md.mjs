@@ -1411,7 +1411,9 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && !chat.includes("LinearWavyProgressIndicator(")
     && agents.includes("`TypingBubble` is Duet `StreamingAssistantCard`")
     && chat.includes("private fun ChatActionPill(") && chat.includes("tag = \"chat_feedback_copy\"")
-    && agents.includes("`MessageFeedbackBar` is Duet's action row");
+    && agents.includes("`MessageFeedbackBar` is Duet's action row")
+    && chat.includes("private fun ChatEmptyCard(") && !chat.includes("private fun ChatStarterChips(")
+    && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)");
   return {
     ok,
     expected: "UserBubble is a capsule or 22dp card with no tick; AgentBubble is a muted 22dp card",

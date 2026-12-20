@@ -1300,38 +1300,18 @@ fun ChatScreen(
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
                 if (messages.isEmpty() && pendingApprovals.isEmpty() && uiState.planCards.isEmpty() && !agentTyping) {
-                    // An honest empty thread: no scripted opener, just a hint that
-                    // points at the composer. Centered in the main area.
+                    // An honest empty thread, as Dua-Duet `EmptyChannelCard`: no scripted
+                    // opener, the thread's name and a hint, and prompts that send on a tap.
                     item(key = "chat_empty") {
-                        Column(
-                            modifier = Modifier
-                                .fillParentMaxSize()
-                                .padding(horizontal = spacing.lg, vertical = spacing.md),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.chat_empty_title),
-                                style = DuaGenAITextStyles.rowTitle,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(Modifier.height(spacing.xs))
-                            Text(
-                                text = stringResource(R.string.chat_empty_body),
-                                style = DuaGenAITextStyles.snippet,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(24.dp))
-                            ChatStarterChips(
-                                onPick = { prompt ->
-                                    if (!agentTyping) {
-                                        draftState.edit { replace(0, length, prompt) }
-                                        followBottom = true
-                                        send()
-                                    }
-                                },
-                            )
-                        }
+                        ChatEmptyCard(
+                            onPick = { prompt ->
+                                if (!agentTyping) {
+                                    draftState.edit { replace(0, length, prompt) }
+                                    followBottom = true
+                                    send()
+                                }
+                            },
+                        )
                     }
                 }
                 itemsIndexed(messages, key = { _, m -> m.localId }) { index, msg ->
@@ -2944,62 +2924,89 @@ private fun taskStatusLabel(state: DuaTaskState): String = stringResource(
 )
 
 /**
- * Three airy floating starter suggestion chips for empty chat threads.
+ * An empty thread, as Dua-Duet `EmptyChannelCard`: a muted 22dp card with the Clay sparkle
+ * and "No messages yet" (the thread's name stays in the top bar only), a hint, then outlined prompt pills ("Ask for next steps →" and the
+ * three starters) that send on a tap. Duet's Thinking High / Low pill is not ported.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChatStarterChips(
+private fun ChatEmptyCard(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val starters = listOf(
-        stringResource(R.string.chat_starter_plan_day) to Icons.Outlined.CalendarToday,
-        stringResource(R.string.chat_starter_draft_reply) to Icons.Outlined.EditNote,
-        stringResource(R.string.chat_starter_brainstorm) to Icons.Outlined.Lightbulb,
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val nextSteps = stringResource(R.string.chat_next_steps_prompt)
+    val prompts = listOf(
+        Triple(stringResource(R.string.chat_next_steps), nextSteps, Icons.Outlined.AutoAwesome),
+        Triple(stringResource(R.string.chat_starter_plan_day), stringResource(R.string.chat_starter_plan_day), Icons.Outlined.CalendarToday),
+        Triple(stringResource(R.string.chat_starter_draft_reply), stringResource(R.string.chat_starter_draft_reply), Icons.Outlined.EditNote),
+        Triple(stringResource(R.string.chat_starter_brainstorm), stringResource(R.string.chat_starter_brainstorm), Icons.Outlined.Lightbulb),
     )
-    val isDark = DuaGenAITheme.isDark
-    val chipColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val chipBorder = if (isDark) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    }
-    Column(
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = modifier
-            .widthIn(max = 320.dp)
-            .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .fillMaxWidth()
+            .testTag("chat_empty_card"),
     ) {
-        starters.forEach { (text, icon) ->
-            Surface(
-                onClick = { onPick(text) },
-                shape = TeamilyShapes.card,
-                color = chipColor,
-                border = chipBorder,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+        Column(
+            modifier = Modifier.padding(spacing.s20),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                Icon(
+                    Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = palette.accentText,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.chat_empty_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            Text(
+                text = stringResource(R.string.chat_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.smd),
+            ) {
+                prompts.forEachIndexed { index, (label, prompt, icon) ->
+                    Surface(
+                        onClick = { onPick(prompt) },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(sizes.strokeThin, palette.border),
+                        modifier = Modifier
+                            .heightIn(min = sizes.touchTarget)
+                            .testTag("chat_empty_prompt_$index"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = sizes.touchTarget)
+                                .padding(horizontal = spacing.s14),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        ) {
+                            Icon(icon, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
         }
