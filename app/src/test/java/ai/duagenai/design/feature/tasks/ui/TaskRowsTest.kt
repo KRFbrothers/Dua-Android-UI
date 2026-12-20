@@ -62,7 +62,7 @@ class TaskRowsTest {
     }
 
     @Test
-    fun theRunCircleStartsAQueuedTaskAndAFailedRowShowsItsErrorAndContinue() {
+    fun theRunCircleStartsAQueuedTaskAndContinueMovedIntoTheDetailSheet() {
         val calls = mutableListOf<Pair<String, DuaTaskAction>>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -86,7 +86,11 @@ class TaskRowsTest {
         compose.waitForIdle()
         compose.onNodeWithText("· Mail server timed out").assertExists()
         compose.onNodeWithContentDescription("Retry Mail digest").assertExists()
-        compose.onNodeWithText("Continue").performSemanticsAction(SemanticsActions.OnClick)
+        // Continue is no longer on the row: it lives in the task detail sheet.
+        compose.onNodeWithText("Continue").assertDoesNotExist()
+        compose.onNodeWithTag("task_row_f").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("task_view_continue_button").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("q" to DuaTaskAction.Start, "f" to DuaTaskAction.Continue), calls)
     }

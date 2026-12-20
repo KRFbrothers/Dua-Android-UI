@@ -1,0 +1,440 @@
+package ai.duagenai.design.feature.tasks.ui
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.ui.DuaShimmerStyle
+import ai.duagenai.design.core.ui.DuaTextShimmer
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+
+/**
+ * A task opened from its row, as Dua-Duet `TaskDetailViewSheet`: Back, the
+ * state pill and More (Copy summary) on top; then the title, the prompt, the
+ * run actions (Start, Stop run, Retry, Continue, Open Studio), a "working"
+ * shimmer while it runs, the error, what Dua wrote, and the steps.
+ *
+ * Duet's status menu, Approve, Save to Space, Edit, Delete and the "Reply to
+ * task" bar are not here: the app's tasks client (`DuaTasksClient`) has no
+ * call for them.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun TaskDetailSheet(
+    task: DuaTask,
+    nowMs: Long,
+    busy: Boolean,
+    onAction: ((DuaTaskAction) -> Unit)?,
+    onOpenStudio: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val clipboard = LocalClipboardManager.current
+    val running = task.state == DuaTaskState.Running
+    var moreMenu by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    var stepsOpen by rememberSaveable(task.id) { mutableStateOf(false) }
+    var resultOpen by rememberSaveable(task.id) { mutableStateOf(true) }
+    val summary = task.thoughtsSummary.ifBlank { task.prompt }
+    val hasStudio = onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank())
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = palette.textPrimary,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.testTag("task_detail_view_sheet"),
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            // Duet's top bar: Back | state pill | More.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = spacing.homeGutter, vertical = spacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val backCd = stringResource(R.string.tasks_detail_close_cd)
+                Surface(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    color = palette.bgGlass,
+                    border = BorderStroke(sizes.strokeThin, palette.border),
+                    modifier = Modifier
+                        .size(sizes.touchTarget)
+                        .testTag("task_view_back_button")
+                        .semantics { contentDescription = backCd },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                    }
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = palette.accentSoft,
+                    modifier = Modifier.testTag("task_view_state_pill"),
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = spacing.s12, vertical = spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        TaskStateGlyph(task.state)
+                        Text(
+                            taskStateLabel(task.state),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.accentText,
+                        )
+                    }
+                }
+                Box {
+                    val moreCd = stringResource(R.string.tasks_detail_more_cd)
+                    Box(
+                        Modifier
+                            .size(sizes.touchTarget)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { moreMenu = true }
+                            .testTag("task_view_overflow_button")
+                            .semantics { contentDescription = moreCd },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                    }
+                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tasks_detail_copy)) },
+                            onClick = {
+                                clipboard.setText(AnnotatedString(listOf(task.title, summary).filter { it.isNotBlank() }.distinct().joinToString("\n\n")))
+                                copied = true
+                                moreMenu = false
+                            },
+                            modifier = Modifier.testTag("task_view_copy_summary"),
+                        )
+                    }
+                }
+            }
+
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.s20, vertical = spacing.s12),
+                verticalArrangement = Arrangement.spacedBy(spacing.s14),
+            ) {
+                Text(
+                    stringResource(R.string.tasks_detail_created, taskAge(task.createdAtMs, nowMs)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.textSecondary,
+                )
+                Text(
+                    task.title,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.textPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (task.prompt.isNotBlank() && task.prompt != task.title) {
+                    Text(task.prompt, style = MaterialTheme.typography.bodyLarge, color = palette.textSecondary)
+                }
+                if (copied) {
+                    Text(
+                        stringResource(R.string.tasks_detail_copied),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.accentText,
+                        modifier = Modifier.testTag("task_view_copied"),
+                    )
+                }
+
+                // Duet's run actions, mapped to the app's task actions.
+                if (onAction != null || hasStudio) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                        verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                    ) {
+                        if (onAction != null) {
+                            when (task.state) {
+                                DuaTaskState.Queued -> TaskSheetPill(
+                                    label = stringResource(R.string.tasks_action_start),
+                                    icon = Icons.Rounded.PlayArrow,
+                                    primary = true,
+                                    enabled = !busy,
+                                    onClick = { onAction(DuaTaskAction.Start) },
+                                    tag = "task_view_start_button",
+                                )
+                                DuaTaskState.Running -> TaskSheetPill(
+                                    label = stringResource(R.string.tasks_detail_stop),
+                                    icon = Icons.Rounded.Stop,
+                                    danger = true,
+                                    enabled = !busy,
+                                    onClick = { onAction(DuaTaskAction.Cancel) },
+                                    tag = "task_view_stop_button",
+                                )
+                                DuaTaskState.Failed, DuaTaskState.Stopped, DuaTaskState.TimedOut -> {
+                                    TaskSheetPill(
+                                        label = stringResource(R.string.tasks_detail_retry),
+                                        icon = Icons.Rounded.Refresh,
+                                        primary = true,
+                                        enabled = !busy,
+                                        onClick = { onAction(DuaTaskAction.Retry) },
+                                        tag = "task_view_retry_button",
+                                    )
+                                    TaskSheetPill(
+                                        label = stringResource(R.string.tasks_action_continue),
+                                        icon = Icons.Rounded.FastForward,
+                                        enabled = !busy,
+                                        onClick = { onAction(DuaTaskAction.Continue) },
+                                        tag = "task_view_continue_button",
+                                    )
+                                }
+                                DuaTaskState.Completed -> Unit
+                            }
+                        }
+                        if (hasStudio) {
+                            TaskSheetPill(
+                                label = stringResource(R.string.tasks_action_open_studio),
+                                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                enabled = !busy,
+                                onClick = { onOpenStudio?.invoke() },
+                                tag = "task_view_open_studio_button",
+                            )
+                        }
+                    }
+                }
+
+                if (running) {
+                    Surface(shape = MaterialTheme.shapes.large, color = palette.accentSoft, modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.padding(horizontal = spacing.s14, vertical = spacing.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(sizes.iconChevron),
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = sizes.strokeThin * 2,
+                            )
+                            DuaTextShimmer(
+                                text = stringResource(R.string.tasks_detail_working),
+                                style = DuaShimmerStyle.WarmClaySweep,
+                                textStyle = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
+                }
+
+                if (!task.error.isNullOrBlank()) {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = palette.dangerSoft,
+                        modifier = Modifier.fillMaxWidth().testTag("task_view_error"),
+                    ) {
+                        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            Text(
+                                stringResource(R.string.tasks_detail_failed_title),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = palette.danger,
+                            )
+                            Text(task.error, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                        }
+                    }
+                }
+
+                // Duet's deliverable card: what Dua wrote for this task.
+                if (task.thoughtsSummary.isNotBlank()) {
+                    val readCd = stringResource(if (resultOpen) R.string.tasks_detail_result_collapse_cd else R.string.tasks_detail_result_read_cd)
+                    Surface(
+                        onClick = { resultOpen = !resultOpen },
+                        shape = DuagenAIShapeTokens.pulseCard,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(sizes.strokeThin, palette.border),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("task_view_deliverable_card")
+                            .semantics { contentDescription = readCd },
+                    ) {
+                        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                                Icon(Icons.Outlined.Description, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(sizes.iconChevron))
+                                Text(
+                                    stringResource(R.string.tasks_detail_result),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = palette.textPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(
+                                    if (resultOpen) Icons.Rounded.ExpandLess else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = palette.textSecondary,
+                                    modifier = Modifier.size(sizes.iconChevron),
+                                )
+                            }
+                            Text(
+                                task.thoughtsSummary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textSecondary,
+                                maxLines = if (resultOpen) Int.MAX_VALUE else 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                // Duet's steps accordion: "3 steps" / "Hide steps".
+                if (task.steps.isNotEmpty()) {
+                    val showSteps = stepsOpen || running
+                    Row(
+                        Modifier
+                            .heightIn(min = sizes.touchTarget)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button) { stepsOpen = !stepsOpen }
+                            .testTag("task_view_steps_toggle")
+                            .padding(horizontal = spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        Icon(
+                            if (showSteps) Icons.Rounded.ExpandMore else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = palette.textSecondary,
+                            modifier = Modifier.size(sizes.iconChevron),
+                        )
+                        Text(
+                            if (showSteps) {
+                                stringResource(R.string.tasks_detail_steps_hide)
+                            } else {
+                                pluralStringResource(R.plurals.tasks_detail_steps, task.steps.size, task.steps.size)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = palette.textSecondary,
+                        )
+                    }
+                    if (showSteps) {
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(sizes.strokeThin, palette.border),
+                            modifier = Modifier.fillMaxWidth().testTag("task_view_steps"),
+                        ) {
+                            Column(Modifier.padding(spacing.s14), verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                                task.steps.forEach { step ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+                                        Box(
+                                            Modifier
+                                                .size(spacing.smd)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary),
+                                        )
+                                        Text(step, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One 48dp pill in the sheet's action row: Clay when [primary], red when [danger]. */
+@Composable
+private fun TaskSheetPill(
+    label: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+    primary: Boolean = false,
+    danger: Boolean = false,
+) {
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
+    val (fill: Color, ink: Color) = when {
+        danger -> palette.dangerSoft to palette.danger
+        primary -> scheme.primary to scheme.onPrimary
+        else -> scheme.surface to palette.textPrimary
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = fill,
+        border = if (primary) null else BorderStroke(sizes.strokeThin, if (danger) palette.danger else palette.border),
+        modifier = Modifier.height(sizes.touchTarget).testTag(tag),
+    ) {
+        Row(
+            Modifier.padding(horizontal = spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        ) {
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconChevron))
+            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = ink)
+        }
+    }
+}

@@ -1095,6 +1095,24 @@
     <string name="tasks_group_collapse_cd">Collapse %1$s</string>
     <string name="tasks_group_expand_cd">Expand %1$s</string>
     <string name="tasks_row_note">· %1$s</string>
+    <string name="tasks_row_open_cd">Open %1$s</string>
+    <string name="tasks_detail_close_cd">Close task</string>
+    <string name="tasks_detail_more_cd">More options</string>
+    <string name="tasks_detail_copy">Copy summary</string>
+    <string name="tasks_detail_copied">Summary copied to clipboard</string>
+    <string name="tasks_detail_created">Created · %1$s</string>
+    <string name="tasks_detail_stop">Stop run</string>
+    <string name="tasks_detail_retry">Retry</string>
+    <string name="tasks_detail_working">Dua is working on it…</string>
+    <string name="tasks_detail_failed_title">Run failed</string>
+    <string name="tasks_detail_result">What Dua wrote</string>
+    <string name="tasks_detail_result_read_cd">Read what Dua wrote</string>
+    <string name="tasks_detail_result_collapse_cd">Collapse what Dua wrote</string>
+    <string name="tasks_detail_steps_hide">Hide steps</string>
+    <plurals name="tasks_detail_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <string name="tasks_add_hint">Add a task…</string>
     <string name="tasks_add_send_cd">Add task</string>
     <string name="tasks_empty">No tasks yet. Add one below.</string>

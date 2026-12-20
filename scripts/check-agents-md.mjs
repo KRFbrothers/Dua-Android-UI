@@ -1238,6 +1238,20 @@ claim("6.19", "Tasks rows and groups follow Dua-Duet, and Pulse shares the run c
   };
 });
 
+claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
+  const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = sheet.includes("internal fun TaskDetailSheet(") && sheet.includes("ModalBottomSheet(")
+    && screen.includes("TaskDetailSheet(") && screen.includes("onOpen = { openTaskId = task.id }")
+    && agents.includes("A tap on a row opens `TaskDetailSheet`");
+  return {
+    ok,
+    expected: "TaskDetailSheet in TaskDetailSheet.kt, opened from a DuaTasksScreen row",
+    actual: ok ? "holds" : "the task detail sheet drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
