@@ -1358,6 +1358,8 @@ claim("1", "A memory page has the Dua-Duet detail header and updated strip", () 
   const agents = read("AGENTS.md");
   const ok = page.includes("private fun MemoryDetailHeader(") && page.includes("private fun MemoryUpdatedSubbar(")
     && page.includes("TeamilySerifFontFamily") && !page.includes("DuaSubScreenTopBar(")
+    && page.includes("if (readOnly) MemoryReadOnlyBody(memory)") && page.includes("internal fun memoryPageSections(")
+    && agents.includes("follow Dua-Duet `MyProfileDetailScreen` (`MemoryReadOnlyBody`)")
     && agents.includes("A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`) is being moved to Dua-Duet `MemoryDetailScreens`");
   return {
     ok,

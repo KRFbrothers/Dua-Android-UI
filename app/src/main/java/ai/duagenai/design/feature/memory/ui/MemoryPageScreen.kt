@@ -41,6 +41,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import ai.duagenai.design.core.ui.DuaDivider
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CornerSize
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilySerifFontFamily
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -273,7 +278,8 @@ fun MemoryPageScreen(
                             modifier = Modifier.padding(horizontal = spacing.xs),
                         )
                     }
-                    DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    // Dua-Duet `MyProfileDetailScreen`: a page Dua writes is read, not edited.
+                    if (readOnly) MemoryReadOnlyBody(memory) else DuaCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(spacing.lg),
                             verticalArrangement = Arrangement.spacedBy(spacing.md),
@@ -414,6 +420,135 @@ private fun MemoryDetailHeader(
                 .semantics { heading() },
         )
         actions()
+    }
+}
+
+/** One part of a page Dua writes: its `## ` heading (null before the first one) and its text. */
+internal data class MemoryPageSection(val heading: String?, val text: String)
+
+/**
+ * Splits a page body at its `## ` headings, as Dua-Duet `MyProfileDetailScreen` shows one
+ * titled block per entry. Markdown bullets ("- ", "* ") read as "• "; empty parts are dropped.
+ */
+internal fun memoryPageSections(body: String): List<MemoryPageSection> {
+    val sections = mutableListOf<MemoryPageSection>()
+    var heading: String? = null
+    val lines = mutableListOf<String>()
+    fun flush() {
+        val text = lines.joinToString("\n").trim()
+        if (heading != null || text.isNotEmpty()) sections += MemoryPageSection(heading, text)
+        lines.clear()
+    }
+    for (raw in body.lines()) {
+        val line = raw.trimEnd()
+        if (line.startsWith("## ") || line.startsWith("# ")) {
+            flush()
+            heading = line.trimStart('#').trim()
+        } else {
+            val trimmed = line.trimStart()
+            lines += if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) "• " + trimmed.drop(2) else line
+        }
+    }
+    flush()
+    return sections
+}
+
+/**
+ * Dua-Duet `MyProfileDetailScreen` body for My Profile and Next Actions: the page title large,
+ * then each part as a heading over a muted block with a bar on its left. An empty page shows
+ * Duet's `MemoryDetailEmptyCard`.
+ */
+@Composable
+private fun MemoryReadOnlyBody(memory: MemoryItem) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
+    val sections = memoryPageSections(memory.body)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("memory_page_readonly"),
+        verticalArrangement = Arrangement.spacedBy(spacing.lg),
+    ) {
+        Text(
+            text = memory.title,
+            style = MaterialTheme.typography.displaySmall,
+            color = scheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (sections.isEmpty()) {
+            Surface(
+                shape = TeamilyShapes.lg,
+                color = scheme.surfaceVariant,
+                border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("memory_page_empty"),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = spacing.s20, vertical = spacing.xxl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                ) {
+                    Icon(
+                        Icons.Outlined.Psychology,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconXl),
+                    )
+                    Text(
+                        text = stringResource(R.string.memory_page_empty_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(R.string.memory_page_empty_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        val blockShape = MaterialTheme.shapes.large.copy(topStart = CornerSize(0), bottomStart = CornerSize(0))
+        sections.forEachIndexed { index, section ->
+            Column(
+                modifier = Modifier.testTag("memory_page_section_$index"),
+                verticalArrangement = Arrangement.spacedBy(spacing.smd),
+            ) {
+                if (section.heading != null) {
+                    Text(
+                        text = section.heading,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = scheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+                if (section.text.isNotEmpty()) {
+                    Surface(
+                        shape = blockShape,
+                        color = scheme.surfaceVariant.copy(alpha = 0.75f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                            Box(
+                                modifier = Modifier
+                                    .width(spacing.xs - spacing.xxs / 2)
+                                    .fillMaxHeight()
+                                    .background(scheme.onSurfaceVariant.copy(alpha = 0.45f)),
+                            )
+                            Text(
+                                text = section.text,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = scheme.onSurface,
+                                modifier = Modifier.padding(spacing.s14),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
