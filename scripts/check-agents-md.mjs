@@ -1353,6 +1353,19 @@ claim("1", "Settings groups are Dua-Duet muted cards under the search pill", () 
   };
 });
 
+claim("1", "A memory page has the Dua-Duet detail header and updated strip", () => {
+  const page = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryPageScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = page.includes("private fun MemoryDetailHeader(") && page.includes("private fun MemoryUpdatedSubbar(")
+    && page.includes("TeamilySerifFontFamily") && !page.includes("DuaSubScreenTopBar(")
+    && agents.includes("A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`) is being moved to Dua-Duet `MemoryDetailScreens`");
+  return {
+    ok,
+    expected: "MemoryPageScreen draws MemoryDetailHeader and MemoryUpdatedSubbar, no sub-screen top bar",
+    actual: ok ? "holds" : "the memory page header drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
