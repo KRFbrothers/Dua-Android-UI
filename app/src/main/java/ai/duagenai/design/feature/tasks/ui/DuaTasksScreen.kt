@@ -150,6 +150,8 @@ fun DuaTasksScreen(
     var states by remember { mutableStateOf(DEFAULT_TASK_STATES) }
     // Dua-Duet `collapsedSectionKeys`: groups the owner folded away.
     var collapsed by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // The task whose Dua-Duet detail sheet is open; the sheet reads the live task from [load].
+    var openTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     val hasCustomFilter = sort != TaskSort.Status || states != DEFAULT_TASK_STATES || filter != TasksFilter.All
     val resetFilters = {
         sort = TaskSort.Status
@@ -273,7 +275,7 @@ fun DuaTasksScreen(
                                                 nowMs = nowMs,
                                                 busy = task.id in busyTaskIds,
                                                 onAction = onTaskAction?.let { handler -> { action -> handler(task, action) } },
-                                                onOpenStudio = onOpenStudio?.let { handler -> { handler(task) } },
+                                                onOpen = { openTaskId = task.id },
                                             )
                                         }
                                     }
@@ -329,6 +331,17 @@ fun DuaTasksScreen(
             bottomBar?.invoke()
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+        val openTask = openTaskId?.let { id -> (load as? TasksLoad.Loaded)?.tasks?.firstOrNull { it.id == id } }
+        if (openTask != null) {
+            TaskDetailSheet(
+                task = openTask,
+                nowMs = nowMs,
+                busy = openTask.id in busyTaskIds,
+                onAction = onTaskAction?.let { handler -> { action -> handler(openTask, action) } },
+                onOpenStudio = onOpenStudio?.let { handler -> { handler(openTask) } },
+                onDismiss = { openTaskId = null },
+            )
+        }
     }
 }
 
@@ -338,7 +351,7 @@ private const val TASK_PROMPT_MAX = 4000
  * One task as Dua-Duet `TaskRowItem`: the state glyph in a 48dp ring, the title
  * (struck through when done) and its age, the state in its colour with the
  * summary or error after a dot, and the run circle ([TaskRunCircle]) at the end.
- * Continue and Open Studio sit under it until the task detail sheet lands.
+ * A tap opens [TaskDetailSheet], which holds Continue and Open Studio.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -347,7 +360,7 @@ private fun TaskRow(
     nowMs: Long,
     busy: Boolean = false,
     onAction: ((DuaTaskAction) -> Unit)? = null,
-    onOpenStudio: (() -> Unit)? = null,
+    onOpen: () -> Unit = {},
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
@@ -361,11 +374,12 @@ private fun TaskRow(
         else -> palette.textSecondary
     }
     val note = task.error?.takeIf { it.isNotBlank() } ?: task.thoughtsSummary
-    val hasStudio = onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank())
-    val canContinue = onAction != null && task.state in CONTINUABLE_STATES
+    val openCd = stringResource(R.string.tasks_row_open_cd, task.title)
     Column(
         Modifier
             .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClickLabel = openCd, onClick = onOpen)
             .testTag("task_row_${task.id}")
             .padding(vertical = spacing.sm),
     ) {
@@ -418,31 +432,9 @@ private fun TaskRow(
                 TaskRunCircle(task, busy, onAction, testTag = "task_run_button_${task.id}")
             }
         }
-        if (canContinue || hasStudio) {
-            FlowRow(
-                Modifier.padding(start = sizes.touchTarget + spacing.smd),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                if (canContinue) {
-                    TextButton(
-                        onClick = { onAction?.invoke(DuaTaskAction.Continue) },
-                        enabled = !busy,
-                        modifier = Modifier.sizeIn(minHeight = sizes.touchTarget),
-                    ) { Text(stringResource(R.string.tasks_action_continue), color = scheme.primary) }
-                }
-                if (hasStudio) {
-                    TextButton(
-                        onClick = { onOpenStudio?.invoke() },
-                        enabled = !busy,
-                        modifier = Modifier.sizeIn(minHeight = sizes.touchTarget),
-                    ) { Text(stringResource(R.string.tasks_action_open_studio), color = scheme.primary) }
-                }
-            }
-        }
     }
 }
 
-private val CONTINUABLE_STATES = setOf(DuaTaskState.Failed, DuaTaskState.Stopped, DuaTaskState.TimedOut)
 
 /** One group of the list: a task state ("queued"), or every task under "recent". */
 internal data class TaskSection(val key: String, val state: DuaTaskState?, val tasks: List<DuaTask>)
@@ -558,7 +550,7 @@ internal fun TaskRunCircle(
 
 /** "now", "5m", "4h" or "2d": how long ago the task was created. */
 @Composable
-private fun taskAge(createdAtMs: Long, nowMs: Long): String {
+internal fun taskAge(createdAtMs: Long, nowMs: Long): String {
     val minutes = ((nowMs - createdAtMs) / 60_000L).coerceAtLeast(0)
     return when {
         minutes < 1 -> stringResource(R.string.tasks_age_now)
