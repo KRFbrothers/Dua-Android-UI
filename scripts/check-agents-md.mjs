@@ -1448,6 +1448,19 @@ claim("1", "Sign-in screen follows Dua-Duet AuthScreen", () => {
   };
 });
 
+claim("1", "Canvases filter sheet uses Duet pills", () => {
+  const artifacts = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
+  const agents = read("AGENTS.md");
+  const sheet = artifacts.slice(artifacts.indexOf("internal fun FilterSheetContent("), artifacts.indexOf("private fun ArtifactFilterPill("));
+  const ok = sheet.includes("ArtifactFilterPill(") && !sheet.includes("DuaChip(") && sheet.includes("\"artifacts_filter_done\"")
+    && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactsScreen.kt`) uses the same Duet sheet look");
+  return {
+    ok,
+    expected: "FilterSheetContent draws ArtifactFilterPill pills and a Done pill, no DuaChip",
+    actual: ok ? "holds" : "the Canvases filter sheet drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
