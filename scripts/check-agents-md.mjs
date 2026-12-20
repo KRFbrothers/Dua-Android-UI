@@ -1281,6 +1281,20 @@ claim("1", "Global search covers tasks and memories", () => {
   };
 });
 
+claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
+  const screen = read("app/src/main/java/ai/duagenai/design/feature/computers/ui/ComputersScreen.kt");
+  const agents = read("AGENTS.md");
+  const ok = screen.includes("private fun HeaderCircle(") && screen.includes("private fun ComputerCard(")
+    && screen.includes("computers_refresh_button") && screen.includes("R.string.computers_missing")
+    && !screen.includes("DuaCard(") && !screen.includes("DuaIconButton(")
+    && agents.includes("follows Dua-Duet `ComputerScreen` (owner decision 20 Dec 2026)");
+  return {
+    ok,
+    expected: "HeaderCircle (Close, Refresh), ComputerCard and Missing something in ComputersScreen.kt, no DuaCard or Back circle",
+    actual: ok ? "holds" : "the Computers screen drifted from AGENTS.md",
+  };
+});
+
 claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
   const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
