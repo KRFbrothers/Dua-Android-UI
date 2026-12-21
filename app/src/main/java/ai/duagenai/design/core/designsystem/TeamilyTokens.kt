@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
- * Aibo Paper-Minimalist + Brand Clay semantic palette.
+ * Dua Warm 5 + Frosted Glass semantic palette.
  *
  * Raw color tokens live in Color.kt; this file maps them to shared component
  * roles. Screens read the palette through [teamilyPalette] and use theme roles.
- * Light uses warm paper and neutral surfaces; dark uses warm charcoal and ember.
- * The frosted dock and composer use the translucent glass tokens.
+ * Light uses soft sage-white canvas and neutral surfaces; dark uses warm dark
+ * slate-green with emerald highlights. Floating chrome uses translucent glass.
  * ==========================================================================*/
 
 data class TeamilyPalette(
@@ -366,7 +366,7 @@ val TeamilyLightPalette = TeamilyPalette(
     listDivider = DuagenAILine,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
-    // Dua-Duet DuaSearchField: LightSurfaceMuted (#ECEAE7) at 78%.
+    // Muted surface (#EEF2EF) at 78%.
     searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
     pillFill = DuagenAISurface,
     tabIndicator = DuagenAIGreen,
@@ -613,12 +613,12 @@ object TeamilyMarks {
 }
 
 /**
- * Colours of the Dua wave-fold orb and its Smart Pill (ported from the Dua-Duet
- * prototype). The orb is a lit glass sphere, so it needs more Clay steps than
- * [TeamilyPalette] carries; they live here so `core/ui` never inlines a hex.
+ * Colours of the Dua wave-fold orb and its Smart Pill. The orb is a lit glass
+ * sphere, so it needs dedicated emerald/mint steps; they live here so
+ * `core/ui` never inlines a hex.
  *
- * [pillEdge] is the expanded pill's 1dp border: 3.02:1 on the light canvas
- * (#9A8F7F) and 3.34:1 on the dark one (#696964), the WCAG 1.4.11 UI floor.
+ * [pillEdge] is the expanded pill's 1dp border (#7A867E in both themes),
+ * meeting the WCAG 1.4.11 UI non-text floor.
  */
 data class DuaOrbPalette(
     val deepCore: Color,
@@ -636,14 +636,14 @@ data class DuaOrbPalette(
 )
 
 val DuaOrbLightPalette = DuaOrbPalette(
-    deepCore = Color(0xFFB84E2C),
+    deepCore = DuagenAIOrbDeepDark,
     primaryGlass = DuagenAIGreen,
-    luminousHighlight = Color(0xFFF3A27B),
+    luminousHighlight = DuagenAIOrbBrightDark,
     caustic = DuagenAICanvas,
-    dotFront = Color(0xFFFFFCF7),
-    dotBack = Color(0xFFFFCEAE),
-    approvalAccent = Color(0xFFA8472A),
-    ringColor = Color(0xFFA8472A),
+    dotFront = DuagenAIOrbDotLightDark,
+    dotBack = DuagenAIOrbDotSoftDark,
+    approvalAccent = DuagenAIGreenInk,
+    ringColor = DuagenAIGreenInk,
     pillSepRing = DuagenAICanvas,
     badgeBorder = DuagenAICanvas,
     pillEdge = DuagenAILineStrong,
@@ -651,12 +651,12 @@ val DuaOrbLightPalette = DuaOrbPalette(
 )
 
 val DuaOrbDarkPalette = DuaOrbPalette(
-    deepCore = Color(0xFF9A4224),
-    primaryGlass = Color(0xFFE57E48),
-    luminousHighlight = DuagenAIMint,
-    caustic = DuagenAICanvas,
-    dotFront = Color(0xFFFFFCF7),
-    dotBack = Color(0xFFFFCEAE),
+    deepCore = DuagenAIOrbDeepDark,
+    primaryGlass = DuagenAIOrbMidDark,
+    luminousHighlight = DuagenAIOrbBrightDark,
+    caustic = DuagenAIInkDark,
+    dotFront = DuagenAIOrbDotLightDark,
+    dotBack = DuagenAIOrbDotSoftDark,
     approvalAccent = DuagenAIMint,
     ringColor = DuagenAIMint,
     pillSepRing = DuagenAIActionBlack,
