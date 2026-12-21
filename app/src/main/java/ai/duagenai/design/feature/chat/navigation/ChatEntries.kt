@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.chat.navigation
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.ui.ChannelInfoSheet
 import ai.duagenai.design.core.ui.ChannelRulesState
 import ai.duagenai.design.core.data.isNewDuaChatId
@@ -169,6 +170,8 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
         if (channel != null && channelInfoOpen) {
             val channelSchedules = agentsState.allTriggers?.filter { it.conversationId == channel.id }
                 ?: if (agentsState.allTriggersError != null) emptyList() else null
+            val liveTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
+            val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
             ChannelInfoSheet(
                 channel = channel,
                 rules = channelRules,
@@ -196,6 +199,25 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                         navigator.navigate(DuaNavKey.Schedule)
                     }
                 } else null,
+                tasks = liveTasks,
+                artifacts = artifactsState.artifacts,
+                onOpenSearch = {
+                    channelInfoOpen = false
+                    navigator.navigate(DuaNavKey.Search)
+                },
+                onOpenTasks = {
+                    channelInfoOpen = false
+                    navigator.navigate(DuaNavKey.Tasks)
+                },
+                onOpenArtifacts = {
+                    channelInfoOpen = false
+                    navigator.openArtifacts()
+                },
+                onOpenArtifact = { artifact ->
+                    channelInfoOpen = false
+                    artifactsViewModel.requestOpenArtifact(artifact.id)
+                    navigator.openArtifacts()
+                },
             )
         }
     }
