@@ -43,7 +43,7 @@ class SearchResultsTest {
         compose.onNodeWithText("CHATS (5)").assertExists()
         compose.onNodeWithTag("search_result_Chat_c3").assertExists()
         compose.onNodeWithTag("search_result_Chat_c4").assertDoesNotExist()
-        compose.onNodeWithText("ARTIFACTS (1)").assertExists()
+        compose.onNodeWithText("CANVASES (1)").assertExists()
         compose.onNodeWithText("MD").assertExists()
     }
 
