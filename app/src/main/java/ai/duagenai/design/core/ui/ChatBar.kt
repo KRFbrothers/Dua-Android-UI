@@ -10,6 +10,7 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -85,6 +86,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -368,7 +370,8 @@ fun ChatBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = LocalDuaGenAISpacing.current.gutter)
+            .testTag("chat_bar_capsule")
             .frostedChromeShadow(CircleShape),
         shape = CircleShape,
         color = palette.bgGlass,

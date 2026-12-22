@@ -1297,10 +1297,10 @@ fun ChatScreen(
                 modifier = Modifier
                     .clipToBounds()
                     .fillMaxSize(),
-                // 10dp side inset: agent avatars sit 10dp from the left edge and
-                // user bubbles 10dp from the right.
+                // The screen gutter, so avatars and bubbles line up with the
+                // top bar and the composer.
                 contentPadding = PaddingValues(
-                    horizontal = spacing.md,
+                    horizontal = spacing.gutter,
                     vertical = spacing.md,
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
@@ -1480,7 +1480,7 @@ fun ChatScreen(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = spacing.lg - spacing.xxs, bottom = spacing.smd),
+                        .padding(end = spacing.gutter, bottom = spacing.smd),
                 )
             }
         }
@@ -2014,7 +2014,7 @@ private fun ThoughtCard(
     }
     Surface(
         modifier = Modifier
-            .widthIn(max = 296.dp)
+            // As wide as the reply card under it.
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
             .clickable(role = Role.Button) {

@@ -274,12 +274,12 @@ class EverythingHubStatesTest {
         compose.onNodeWithText("Task f").assertDoesNotExist()
     }
 
-    /** The composer's capsule starts where the dock does (ChatBar insets its capsule 8dp). */
+    /** The composer's capsule starts where the dock does. */
     @Test
     fun theComposerLinesUpWithTheDock() {
         compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
         compose.waitForIdle()
-        val capsuleLeft = compose.onNodeWithTag("dua_home_composer").getUnclippedBoundsInRoot().left + 8.dp
+        val capsuleLeft = compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot().left
         // The first tab sits 6dp inside the dock's capsule.
         val dockLeft = compose.onNodeWithTag(homeDockTag(HomeTab.Dua)).getUnclippedBoundsInRoot().left - 6.dp
         assertEquals(dockLeft.value, capsuleLeft.value, 0.5f)

@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,12 +70,12 @@ fun AgentChatHeaderPill(
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DuaIconButton(onClick = onBack, contentDescription = backLabel) {
             Icon(DuaIcons.Back, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
-        Spacer(Modifier.width(8.dp))
         // Name pill: one tap target that opens the agent's profile. It grows with the
         // name up to the space left of the More button, so a long name is not cut early.
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -98,7 +99,6 @@ fun AgentChatHeaderPill(
             }
         }
         }
-        Spacer(Modifier.width(8.dp))
         if (onToggleSearch != null) {
             DuaIconButton(
                 onClick = onToggleSearch,
