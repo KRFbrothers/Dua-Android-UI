@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -296,6 +297,52 @@ class EverythingHubStatesTest {
         field.performImeAction()
         compose.waitForIdle()
         assertEquals(listOf("What is left today?"), sent)
+    }
+
+    /** A short hub scrolls less than the full fold distance; its header must still finish folding. */
+    @Test
+    fun theHeaderFoldsFullyWhenTheHubIsShort() {
+        assertEquals(78, hubCollapseRange(collapsePx = 110, maxScroll = 78))
+        assertEquals(110, hubCollapseRange(collapsePx = 110, maxScroll = 900))
+        assertEquals(0, hubCollapseRange(collapsePx = 110, maxScroll = 0))
+    }
+
+    @Test
+    fun aStoppedScrollSettlesAtTheNearerEnd() {
+        assertEquals(0, hubSettleTarget(scroll = 30, range = 110))
+        assertEquals(110, hubSettleTarget(scroll = 78, range = 110))
+        listOf(0, 110, 400).forEach { assertEquals(null, hubSettleTarget(scroll = it, range = 110)) }
+        assertEquals(null, hubSettleTarget(scroll = 0, range = 0))
+    }
+
+    @Test
+    fun theHubHeaderNeverRestsHalfFolded() {
+        // An empty hub fits this 891dp screen and cannot scroll, so this one is full.
+        val tasks = (1..3).map { task("f$it", DuaTaskState.Failed, it.toLong()) } +
+            (4..6).map { task("d$it", DuaTaskState.Completed, it.toLong()) }
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    hubTasks = tasks,
+                    hubArtifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
+                )
+            }
+        }
+        openHub()
+        val hub = compose.onNodeWithTag("everything_hub_scroll")
+        fun axis() = hub.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        val fold = with(compose.density) { 110.dp.roundToPx() }
+        val range = hubCollapseRange(fold, axis().maxValue().toInt())
+        assertTrue("the hub must scroll for this test", range > 4)
+
+        hub.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, range * 0.75f) }
+        compose.waitForIdle()
+        assertEquals(range.toFloat(), axis().value(), 1f)
+
+        hub.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -range * 0.75f) }
+        compose.waitForIdle()
+        assertEquals(0f, axis().value(), 1f)
     }
 
     private fun contrast(a: Color, b: Color): Float {
