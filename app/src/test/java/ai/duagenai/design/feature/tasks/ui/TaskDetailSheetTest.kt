@@ -99,4 +99,19 @@ class TaskDetailSheetTest {
         compose.waitForIdle()
         compose.onNodeWithTag("task_detail_view_sheet").assertDoesNotExist()
     }
+
+    @Test
+    fun aCompletedTaskShowsTheDocumentDuaWrote() {
+        open(
+            DuaTask(
+                id = "d",
+                title = "Trip plan",
+                state = DuaTaskState.Completed,
+                createdAtMs = 1,
+                thoughtsSummary = "Research (done)",
+                result = "Day one: the old city.",
+            ),
+        )
+        compose.onNodeWithText("Day one: the old city.", useUnmergedTree = true).assertExists()
+    }
 }

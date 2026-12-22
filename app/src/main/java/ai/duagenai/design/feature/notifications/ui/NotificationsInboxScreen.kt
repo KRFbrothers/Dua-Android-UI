@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import kotlinx.coroutines.CoroutineScope
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyState
@@ -68,6 +70,9 @@ import ai.duagenai.design.core.ui.DuaIcons
  * [load] is `GET /api/notifications`; [markRead] is
  * `PUT /api/notifications/{id}/read`, called for a tapped row and for each
  * unread row on mark-all-read. The rows turn read at once.
+ * [openAction] gives what a tap on a row opens, or null when the notification
+ * names no chat; a row that opens something shows a chevron. [markScope] must
+ * outlive this screen when a tap leaves it, so the read call still finishes.
  */
 @Composable
 fun NotificationsInboxScreen(
@@ -76,10 +81,11 @@ fun NotificationsInboxScreen(
     markRead: suspend (String) -> Boolean = { true },
     onBack: () -> Unit = {},
     today: String = utcToday(),
+    openAction: (NotificationItem) -> (() -> Unit)? = { null },
+    markScope: CoroutineScope = rememberCoroutineScope(),
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
-    val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<NotificationItem>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloads by remember { mutableIntStateOf(0) }
@@ -99,7 +105,7 @@ fun NotificationsInboxScreen(
 
     fun markReadLocally(ids: Set<String>) {
         items = items?.map { if (it.id in ids) it.copy(status = "read") else it }
-        ids.forEach { id -> scope.launch { runCatching { markRead(id) } } }
+        ids.forEach { id -> markScope.launch { runCatching { markRead(id) } } }
     }
 
     val list = items
@@ -202,10 +208,15 @@ fun NotificationsInboxScreen(
                                     Column {
                                         rows.forEachIndexed { index, item ->
                                             if (index > 0) DuaDivider()
+                                            val open = openAction(item)
                                             NotificationRow(
                                                 item = item,
                                                 time = if (item.isFrom(today)) formatIsoTime(item.createdAt) else item.createdAt.take(10),
-                                                onClick = { if (item.isUnread) markReadLocally(setOf(item.id)) },
+                                                opens = open != null,
+                                                onClick = {
+                                                    if (item.isUnread) markReadLocally(setOf(item.id))
+                                                    open?.invoke()
+                                                },
                                             )
                                         }
                                     }
@@ -219,7 +230,7 @@ fun NotificationsInboxScreen(
 }
 
 @Composable
-private fun NotificationRow(item: NotificationItem, time: String, onClick: () -> Unit) {
+private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
     val unread = item.isUnread
@@ -279,6 +290,18 @@ private fun NotificationRow(item: NotificationItem, time: String, onClick: () ->
             if (item.body.isNotBlank()) {
                 Text(item.body, style = DuaGenAITextStyles.filterChip, color = scheme.onSurfaceVariant)
             }
+        }
+        if (opens) {
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = space.xs)
+                    .size(20.dp)
+                    .align(Alignment.CenterVertically)
+                    .testTag("notification_opens_${item.id}"),
+            )
         }
     }
 }

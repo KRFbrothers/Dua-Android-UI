@@ -82,6 +82,7 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
         artifactUrl = artifactUrl,
         thoughtsSummary = thoughts,
         steps = stepTitles,
+        result = artifactObj?.optString("text", "")?.trim()?.takeIf { it != "null" }.orEmpty(),
     )
 }
 

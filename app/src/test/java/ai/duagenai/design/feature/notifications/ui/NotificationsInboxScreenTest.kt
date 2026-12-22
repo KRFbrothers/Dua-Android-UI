@@ -1,5 +1,9 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import org.junit.Assert.assertNull
+import ai.duagenai.design.nav.DuaNavKey
+import ai.duagenai.design.feature.notifications.navigation.notificationChat
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.NotificationItem
 import androidx.activity.ComponentActivity
@@ -86,5 +90,46 @@ class NotificationsInboxScreenTest {
         assertFalse(items[1].isUnread)
         assertTrue(items[0].isFrom("2026-12-07"))
         assertFalse(items[2].isFrom("2026-12-07"))
+    }
+
+    @Test
+    fun tappingARowThatNamesAChatMarksItReadAndOpensIt() {
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                NotificationsInboxScreen(
+                    load = { items },
+                    markRead = { marked += it; true },
+                    today = "2026-12-07",
+                    openAction = { item -> if (item.id == "n1") ({ opened += item.id }) else null },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("notification_opens_n1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("notification_opens_n2", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("notification_n1").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("n1"), opened)
+        assertEquals(listOf("n1"), marked)
+    }
+
+    /** Until the owner reads it, the backend stores the delivery state, not "unread". */
+    @Test
+    fun aDeliveredNotificationIsUnreadUntilItIsRead() {
+        listOf("sent", "pending", "failed").forEach { assertTrue(it, items[0].copy(status = it).isUnread) }
+        assertFalse(items[0].copy(status = "read").isUnread)
+    }
+
+    @Test
+    fun aNotificationOpensItsOwnChat() {
+        val id = "11111111-2222-3333-4444-555555555555"
+        val run = items[0].copy(conversationId = id, agentId = "dua-ai")
+        val chats = listOf(ConversationItem(id = id, title = "Email checker"))
+        assertEquals(DuaNavKey.Chat("dua-$id", "Email checker"), notificationChat(run, chats))
+        assertEquals("dua-$id", notificationChat(run, emptyList())?.chatId)
+        assertEquals(DuaNavKey.Chat(id, "Email checker"), notificationChat(run.copy(agentId = "a1"), chats))
+        assertNull(notificationChat(run.copy(conversationId = null), chats))
+        assertNull(notificationChat(run.copy(conversationId = "../x"), chats))
     }
 }

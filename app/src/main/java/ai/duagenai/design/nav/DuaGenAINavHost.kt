@@ -604,6 +604,8 @@ fun DuaGenAINavHost(
                             notificationsEntries(
                                 accountDataSource = accountDataSource,
                                 navigator = navigator,
+                                homeViewModel = homeViewModel,
+                                scope = scope,
                             )
                             avatarEntries(navigator = navigator)
                         },
