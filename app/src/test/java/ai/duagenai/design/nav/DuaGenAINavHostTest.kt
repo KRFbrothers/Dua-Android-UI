@@ -121,6 +121,7 @@ import ai.duagenai.design.feature.home.ui.HomeScreen
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch as coroutineLaunch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -133,6 +134,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.common.circle
 
@@ -782,13 +784,44 @@ class DuaGenAINavHostTest {
     fun resetSessionAndHostOverrides() {
         // Mute / Pin now persist in the process-wide DataStore: a test that
         // toggles a built-in agent must not leak it into the next one.
-        runBlocking {
-            val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
-            BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) }
-        }
+        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
+        writeSettings { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
         TokenStore.token = null
         ApiConfig.overrideBaseUrl = null
         ApiConfig.overrideEngineBaseUrl = null
+    }
+
+    /**
+     * Runs [write] in the background and keeps the main thread working until it ends.
+     *
+     * Never use `runBlocking` for this. DataStore handles writes one at a time and
+     * runs each one on the thread that asked for it, so a write the app queued from
+     * a ViewModel needs the main thread. `runBlocking` holds that thread while it
+     * waits behind that write, and the test run hangs forever.
+     */
+    private fun writeSettings(write: suspend () -> Unit) {
+        val job = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).async { write() }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!job.isCompleted) {
+            check(System.currentTimeMillis() < deadline) { "the settings write did not finish in 10 s" }
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(2)
+        }
+        runBlocking { job.await() }
+    }
+
+    /** A write queued by the app on the main thread must not block the next one; this used to hang CI. */
+    @Test
+    fun aSettingsWriteFinishesBehindOneQueuedOnTheMainThread() {
+        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
+        val id = BUILT_IN_FLAG_IDS.first()
+        kotlinx.coroutines.CoroutineScope(Dispatchers.Main.immediate)
+            .coroutineLaunch { settings.setAgentMuted(id, true) }
+        writeSettings { settings.setAgentPinned(id, true) }
+        runBlocking {
+            assertTrue(id in settings.mutedAgents.first())
+            assertTrue(id in settings.pinnedAgents.first())
+        }
     }
 
     /**
@@ -5638,7 +5671,7 @@ class DuaGenAINavHostTest {
             transcripts.append(gamma, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "gamma-only", "now"))
         }
         val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
-        runBlocking {
+        writeSettings {
             settings.setAgentMuted(beta, true)
             settings.setAgentPinned(beta, true)
             settings.setAgentMuted(gamma, true)
@@ -5751,7 +5784,7 @@ class DuaGenAINavHostTest {
     @Test
     fun muteAndPinStayPerAgentAndSurviveHostRecreation() {
         val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
-        runBlocking { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
+        writeSettings { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
         val restorer = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
         restorer.setContent {
             backStack = rememberNavBackStack(DuaNavKey.Home)
