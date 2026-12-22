@@ -26,7 +26,8 @@ class TaskDetailSheetTest {
 
     private val calls = mutableListOf<Pair<String, DuaTaskAction>>()
 
-    private fun open(task: DuaTask) {
+    /** Opens [task] from its row, or by request when the default filter hides the row (a finished task). */
+    private fun open(task: DuaTask, byRequest: Boolean = false) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 DuaTasksRoute(
@@ -35,11 +36,14 @@ class TaskDetailSheetTest {
                         calls += t.id to action
                         t
                     },
+                    openTaskRequest = task.id.takeIf { byRequest },
                 )
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag("task_row_${task.id}").performSemanticsAction(SemanticsActions.OnClick)
+        if (!byRequest) {
+            compose.onNodeWithTag("task_row_${task.id}").performSemanticsAction(SemanticsActions.OnClick)
+        }
         compose.waitForIdle()
         compose.onNodeWithTag("task_detail_view_sheet").assertExists()
     }
@@ -111,6 +115,7 @@ class TaskDetailSheetTest {
                 thoughtsSummary = "Research (done)",
                 result = "Day one: the old city.",
             ),
+            byRequest = true,
         )
         compose.onNodeWithText("Day one: the old city.", useUnmergedTree = true).assertExists()
     }
