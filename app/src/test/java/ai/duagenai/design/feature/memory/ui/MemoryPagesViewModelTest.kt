@@ -141,6 +141,24 @@ class MemoryPagesViewModelTest {
     }
 
     @Test
+    fun `two quick body edits both stay, and one that no longer fits says so`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        val results = mutableListOf<String?>()
+        vm.editPageBody("n1", "changed", { it.body + "a" }) { error -> results += error }
+        vm.editPageBody("n1", "changed", { it.body + "b" }) { error -> results += error }
+        vm.editPageBody("n1", "changed", { null }) { error -> results += error }
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, null, "changed"), results)
+        val before = seed.first { it.id == "n1" }.body
+        assertEquals(before + "ab", vm.uiState.value.memories.first { it.id == "n1" }.body)
+    }
+
+    @Test
     fun `a topic chip turns itself off when its last memory goes`() = runTest(dispatcher) {
         val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
         val vm = remember { MemoryViewModel(initialRepository = repo) }

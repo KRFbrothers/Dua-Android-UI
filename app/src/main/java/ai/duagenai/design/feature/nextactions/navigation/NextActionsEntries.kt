@@ -2,10 +2,12 @@ package ai.duagenai.design.feature.nextactions.navigation
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.ui.NextActionsScreen
 import ai.duagenai.design.feature.nextactions.ui.isServerFiltered
+import ai.duagenai.design.feature.nextactions.ui.nextActionBodyWithDone
 import ai.duagenai.design.feature.nextactions.ui.nextActionsFromMemoryBody
 import ai.duagenai.design.feature.nextactions.ui.nextActionsLoad
 import ai.duagenai.design.nav.DuaNavKey
@@ -23,6 +25,7 @@ internal fun EntryProviderScope<NavKey>.nextActionsEntries(
     memoryViewModel: MemoryViewModel,
 ) {
     entry<DuaNavKey.NextActions> {
+        val changedMessage = stringResource(R.string.next_actions_changed)
         val addPrompt = stringResource(R.string.next_actions_add_prompt)
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
@@ -38,6 +41,14 @@ internal fun EntryProviderScope<NavKey>.nextActionsEntries(
         }
         NextActionsScreen(
             actions = liveActions,
+            onDoneChange = { action, done, finished ->
+                memoryViewModel.editPageBody(
+                    id = NEXT_ACTIONS_MEMORY_ID,
+                    changedMessage = changedMessage,
+                    edit = { page -> nextActionBodyWithDone(page.body.ifBlank { page.summary }, action, done) },
+                    onFinished = finished,
+                )
+            },
             isSample = false,
             load = nextActionsLoad(
                 memory = memoryState,

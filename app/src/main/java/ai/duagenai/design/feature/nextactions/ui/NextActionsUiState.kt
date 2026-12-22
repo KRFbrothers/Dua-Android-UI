@@ -15,6 +15,8 @@ data class NextAction(
     val due: NextActionDue,
     val byAgent: Boolean,
     val done: Boolean = false,
+    /** Its line in the memory page, so a tick is saved on that line; -1 for a sample. */
+    val line: Int = -1,
 )
 
 /** The filter chips above the list. */
@@ -68,11 +70,11 @@ internal val MemoryUiState.isServerFiltered: Boolean
 /** Parses markdown bullets from `mem_next_actions` into [NextAction] rows. */
 internal fun nextActionsFromMemoryBody(body: String, sourceLabel: String = "Memory"): List<NextAction> {
     if (body.isBlank()) return emptyList()
-    val lines = body.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
     var index = 0
     var sectionDue: NextActionDue? = null
     val out = mutableListOf<NextAction>()
-    for (line in lines) {
+    for ((lineIndex, raw) in body.lines().withIndex()) {
+        val line = raw.trim()
         if (line.startsWith("#")) {
             val heading = line.trimStart('#').trim().lowercase()
             sectionDue = when {
@@ -109,9 +111,26 @@ internal fun nextActionsFromMemoryBody(body: String, sourceLabel: String = "Memo
                 due = sectionDue ?: if (index < 3) NextActionDue.Today else NextActionDue.Upcoming,
                 byAgent = byAgent,
                 done = done,
+                line = lineIndex,
             )
             index++
         }
     }
     return out
+}
+
+/** A list marker with its indent, an optional tick box, then the text. */
+private val ACTION_LINE = Regex("^(\\s*(?:[-*]|\\d+[.)])\\s+)(?:\\[[xX ]\\]\\s*)?(.*)$")
+
+/**
+ * [body] with [action]'s line ticked (`[x]`) or not, every other line as it was; null when the
+ * page changed and that line no longer holds [action].
+ */
+internal fun nextActionBodyWithDone(body: String, action: NextAction, done: Boolean): String? {
+    val same = nextActionsFromMemoryBody(body).any { it.line == action.line && it.title == action.title }
+    if (!same) return null
+    val lines = body.lines().toMutableList()
+    val (marker, text) = ACTION_LINE.find(lines[action.line])?.destructured ?: return null
+    lines[action.line] = marker + (if (done) "[x] " else "[ ] ") + text
+    return lines.joinToString("\n")
 }

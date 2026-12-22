@@ -1059,6 +1059,7 @@
     <string name="next_actions_loading">Loading your next actions</string>
     <string name="next_actions_retry_cd">Retry loading next actions</string>
     <string name="next_actions_sign_in">Sign in to see your next actions.</string>
+    <string name="next_actions_changed">This list has changed, so the tick was not saved. Try again.</string>
     <string name="next_actions_partial">Your next actions were not in the memories loaded so far.</string>
     <!-- Search (Stitch "Search") -->
     <string name="search_placeholder">Search everything</string>

@@ -437,7 +437,13 @@ internal fun memoryPageSections(body: String): List<MemoryPageSection> {
             heading = line.trimStart('#').trim()
         } else {
             val trimmed = line.trimStart()
-            lines += if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) "• " + trimmed.drop(2) else line
+            lines += when {
+                !trimmed.startsWith("- ") && !trimmed.startsWith("* ") -> line
+                // A next action's tick box, as Next Actions saves it.
+                trimmed.startsWith("[x] ", startIndex = 2, ignoreCase = true) -> "✓ " + trimmed.drop(6)
+                trimmed.startsWith("[ ] ", startIndex = 2) -> "• " + trimmed.drop(6)
+                else -> "• " + trimmed.drop(2)
+            }
         }
     }
     flush()
