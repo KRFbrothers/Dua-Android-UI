@@ -1052,7 +1052,10 @@ claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDraw
     && read("app/src/main/java/ai/duagenai/design/core/data/ChatTranscriptStore.kt").includes('payload.put("channelLinks", true)')
     && read("app/src/main/java/ai/duagenai/design/core/common/ChatSupport.kt").includes("fun channelIdOf(")
     && agents.includes("Every Dua AI engine turn sends `channelRules: true` and `channelLinks: true`")
-    && agents.includes("The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026)");
+    && agents.includes("The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026)")
+    && agents.includes("`SidebarHost` in `core/ui/SidebarDrawer.kt` slides the whole screen aside")
+    && drawer.includes("fun SidebarHost(")
+    && read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt").includes("SidebarHost(");
   return {
     ok,
     expected: "SidebarDrawer draws the Everything card and channels from /api/chat-channels; a channel opens dua-<id>",

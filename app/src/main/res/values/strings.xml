@@ -262,6 +262,8 @@
     <!-- Screen copy that used to be text = "..." in screens/ -->
     <string name="drawer_dest_new_chat">New chat</string>
     <string name="drawer_dest_me">Me</string>
+    <!-- TalkBack, on the strip of the screen beside the open Sidebar. -->
+    <string name="drawer_close_cd">Close navigation menu</string>
     <string name="drawer_me_cd">Open Me</string>
     <string name="drawer_dest_computer">Computers</string>
     <string name="dua_bar_make">Make</string>

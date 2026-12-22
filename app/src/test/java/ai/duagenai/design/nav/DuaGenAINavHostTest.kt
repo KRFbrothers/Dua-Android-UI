@@ -161,7 +161,7 @@ import ai.duagenai.design.core.common.circle
  *
  *  WHY EVERY ASSERTION IS DISPLAY-AWARE
  *  ------------------------------------
- *  `ModalNavigationDrawer` composes its `drawerContent` even while the drawer is
+ *  `SidebarHost` composes its `drawerContent` even while the drawer is
  *  CLOSED — it is merely translated off-screen. So a naive
  *  `onAllNodesWithText("Dua AI")` would throw
  *  "found 2 nodes" because the drawer has a "Dua AI" title too.
@@ -386,7 +386,7 @@ private const val CLEAR_CACHE_CONFIRM = "Clear"
 
 /** The drawer's footer settings circle: "Settings, Not signed in" / "Settings, Signed in". */
 private const val DRAWER_PROFILE = "Settings, "
-/** M3's scrim label: the drawer has no X, the scrim (and Back) close it. */
+/** `drawer_close_cd`: the drawer has no X, the screen's visible strip (and Back) close it. */
 private const val CLOSE_DRAWER = "Close navigation menu"
 
 /**
@@ -3506,7 +3506,7 @@ class DuaGenAINavHostTest {
         launch()
         openDrawer()
         assertNotVisible("Friend groups")
-        // ChatGPT layout: no X. TalkBack closes it through M3's scrim.
+        // No X. TalkBack closes it through the strip of the screen beside it.
         assertVisibleDescCount("Close menu", 0)
         compose.onNodeWithContentDescription(CLOSE_DRAWER).performClick()
         compose.waitForIdle()
@@ -3514,6 +3514,30 @@ class DuaGenAINavHostTest {
         // Closed: the drawer rows are off screen, Dua home (launch) is back.
         assertNotVisible("Friend groups")
         assertDuaHomeShown()
+        assertEquals(DuaNavKey.Home, currentKey())
+    }
+
+    /** The Sidebar pushes the screen aside, by a swipe from Dua home too, and Back closes it first. */
+    @Test
+    fun aSwipeOnDuaHomeSlidesTheScreenAsideAndBackBringsItBack() {
+        launch()
+        switchTo(HomeMode.Dua)
+        fun homeLeft() = compose.onNodeWithTag(DUA_HOME_TAG).fetchSemanticsNode().positionInRoot.x
+        val closedLeft = homeLeft()
+
+        compose.onAllNodes(isRoot()).onFirst().performTouchInput {
+            swipeRight(startX = left + 2f, endX = right * 0.8f)
+        }
+        compose.waitForIdle()
+        assertVisibleDescCount(CLOSE_DRAWER, 1)
+        val sheet = 300f * compose.activity.resources.displayMetrics.density
+        // The pushed screen is a little smaller, so its own gutter shrinks with it.
+        assertEquals("the screen must sit beside the 300dp sheet", sheet + closedLeft * 0.96f, homeLeft(), 2f)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertVisibleDescCount(CLOSE_DRAWER, 0)
+        assertEquals(closedLeft, homeLeft(), 1f)
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
