@@ -1474,7 +1474,7 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.DEFAULT, AgentSilhouette.fromKey(null))
     }
 
-    /** Dua home's top bar (Duet touch guide): menu, Agents and profile (Settings), the centre and the dock with the Everything Hub. */
+    /** Dua home's top bar (Duet touch guide): menu, Plugins and profile (Settings), the centre and the dock with the Everything Hub. */
     @Test
     fun duaHomeHasTheNewTopBarTheCentreAndTheDock() {
         launch()
@@ -1482,7 +1482,9 @@ class DuaGenAINavHostTest {
 
         assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount("Everything Hub", 1)
-        assertVisibleDescCount(HomeTab.Managed.label, 1)
+        assertVisibleDescCount("Plugins", 1)
+        // Agents opens from the Agents chats top bar, not from here (owner decision 23 Dec 2026).
+        assertVisibleDescCount(HomeTab.Managed.label, 0)
         assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         // The Dua | Work pill is absent.
         assertVisibleDescCount("Dua mode", 0)
