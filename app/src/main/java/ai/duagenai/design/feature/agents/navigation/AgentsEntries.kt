@@ -8,7 +8,6 @@ import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.WorkspaceTabs
 import ai.duagenai.design.nav.DuaNavigator
-import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +18,6 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
     openSignIn: () -> Unit,
-    tabDock: @Composable () -> Unit,
     agentsViewModel: AgentsViewModel,
     agentsRepository: AgentsRepository,
     conversationsRepository: ConversationsRepository,
@@ -30,7 +28,7 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
             onSignIn = openSignIn,
             onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
-            bottomBar = tabDock,
+            onBack = navigator::popBack,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             onManageAgent = { agentId, name ->
                 navigator.navigate(DuaNavKey.AgentWorkspace(agentId, name, WorkspaceTabs.HUB))

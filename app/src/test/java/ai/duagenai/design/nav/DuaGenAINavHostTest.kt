@@ -1640,6 +1640,23 @@ class DuaGenAINavHostTest {
         )
     }
 
+    /** Agents opens on top of Agents chats: it has a Back circle and no dock (owner decision 23 Dec 2026). */
+    @Test
+    fun agentsHasABackCircleAndNoDock() {
+        launch()
+        switchTo(HomeMode.Agent)
+        openAgentsFromTopBar()
+        assertEquals(DuaNavKey.Agents, currentKey())
+        for (tab in HomeTab.entries) {
+            assertEquals(0, compose.onAllNodesWithTag(homeDockTag(tab)).fetchSemanticsNodes().size)
+        }
+
+        compose.onNodeWithTag("agents_back").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
+        assertTabSelected(HomeTab.Chats.label)
+    }
+
     @Test
     fun theBottomNavSelectionIsHoistedAndMoves() {
         launch()

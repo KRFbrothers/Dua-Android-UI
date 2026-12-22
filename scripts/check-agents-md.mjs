@@ -1085,6 +1085,8 @@ claim("1", "the Agents screen has the Dua-Duet header, underline tabs and inline
   const screen = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsScreen.kt");
   const agents = read("AGENTS.md");
   const ok = screen.includes("private fun AgentsTopBar(")
+    && screen.includes('testTag("agents_back")') && !screen.includes("bottomBar")
+    && agents.includes("as this screen has no dock (owner decision 23 Dec 2026)")
     && screen.includes("private fun AgentsUnderlineTabs(")
     && screen.includes("DuaSearchField(")
     && screen.includes("onManage = { onManageAgent(agent.id, agent.name) }")
