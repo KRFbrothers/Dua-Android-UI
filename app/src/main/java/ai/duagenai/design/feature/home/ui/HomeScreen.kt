@@ -48,9 +48,7 @@ import ai.duagenai.design.core.ui.rememberDictation
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.graphics.Brush
 import ai.duagenai.design.core.data.taskNeedsOwner
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -1827,8 +1825,8 @@ internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase
 /**
  * The floating bottom dock, shaped as Dua-Duet `DuaBottomNavigation` and laid
  * out as the owner's Duet touch guide: a 58dp frosted capsule with the
- * Chats, Tasks and Canvases tabs, and Agents chats as its own 58dp pill
- * beside it. Each tab shows its name under the glyph ([DockTabContent]) and keeps it for
+ * Chats, Tasks and Canvases tabs, and Agents chats as its own 58dp circle
+ * beside it. The tabs are icons only (owner decision 22 Dec 2026) and keep their names for
  * TalkBack; the selected tab has a filled glyph in the accent ink on a `dockActive` pill.
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
@@ -1916,12 +1914,12 @@ internal fun HomeBottomNav(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        DockTabContent(
-                            tab = tab,
-                            label = tabLabel,
-                            active = active,
-                            tint = if (active) palette.accentText else palette.textSecondary,
-                        ) {
+                        Box {
+                            DockGlyph(
+                                tab = tab,
+                                active = active,
+                                tint = if (active) palette.accentText else palette.textSecondary,
+                            )
                             if (showDot) {
                                 // A 9dp accent dot with a 2dp theme-surface ring.
                                 Box(
@@ -1949,8 +1947,7 @@ internal fun HomeBottomNav(
         // node, and Agents chats is one of the dock's tabs.
         Box(
             modifier = Modifier
-                .height(sizes.dockHeight)
-                .widthIn(min = sizes.dockHeight)
+                .size(sizes.dockHeight)
                 .frostedChromeShadow(CircleShape)
                 .clip(CircleShape)
                 .background(if (agentsActive) palette.accentSoft else palette.bgGlass)
@@ -1967,46 +1964,13 @@ internal fun HomeBottomNav(
                     role = Role.Tab
                     this.selected = agentsActive
                     contentDescription = agentsLabel
-                }
-                .padding(horizontal = spacing.s12),
+                },
             contentAlignment = Alignment.Center,
         ) {
-            DockTabContent(
+            DockGlyph(
                 tab = HomeTab.Chats,
-                label = agentsLabel,
                 active = agentsActive,
                 tint = if (agentsActive) palette.accentText else palette.textSecondary,
-            )
-        }
-    }
-}
-
-/** The largest font scale at which a glyph and its label still fit the 58dp dock; above it only the glyph shows. */
-private const val DOCK_LABEL_MAX_FONT_SCALE = 1.3f
-
-/** A dock tab's glyph over its name. The tab node already carries the name, so the label adds no semantics. */
-@Composable
-private fun DockTabContent(
-    tab: HomeTab,
-    label: String,
-    active: Boolean,
-    tint: Color,
-    /** Drawn over the glyph: the unread or attention dot. */
-    badge: @Composable BoxScope.() -> Unit = {},
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
-            DockGlyph(tab = tab, active = active, tint = tint)
-            badge()
-        }
-        if (LocalDensity.current.fontScale <= DOCK_LABEL_MAX_FONT_SCALE) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = tint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clearAndSetSemantics {},
             )
         }
     }
