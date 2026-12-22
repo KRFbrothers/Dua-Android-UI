@@ -27,7 +27,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyMotion
-import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
@@ -39,6 +38,8 @@ import ai.duagenai.design.core.ui.DuaSmartOrbState
 import ai.duagenai.design.core.ui.DuaWaveFoldOrb
 import ai.duagenai.design.core.ui.HUB_ARTIFACT_LIMIT
 import ai.duagenai.design.core.ui.HubResolvedSection
+import ai.duagenai.design.core.ui.HubTaskStateIcon
+import ai.duagenai.design.core.ui.hubTaskStatus
 import ai.duagenai.design.core.ui.hubOpenTasks
 import ai.duagenai.design.core.ui.hubResolvedTasks
 import ai.duagenai.design.core.ui.ChatBar
@@ -55,13 +56,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -91,7 +86,6 @@ import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
-import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.ui.DuaMark
@@ -170,7 +164,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -2660,19 +2653,6 @@ private fun previewEverythingHubTasks(): List<DuaTask> = listOf(
 /** How far the read of the Everything Hub's tasks got. */
 enum class HubTasksLoad { Loading, Loaded, Failed }
 
-/** The icon and pill colours of one task state in the Everything Hub. */
-internal data class HubTaskStatus(val icon: ImageVector, val ink: Color, val fill: Color)
-
-/** Green only for a task that runs or is done; red for Failed, amber for Timed out, neutral for the rest. */
-internal fun hubTaskStatus(state: DuaTaskState, palette: TeamilyPalette): HubTaskStatus = when (state) {
-    DuaTaskState.Running -> HubTaskStatus(Icons.Outlined.Sync, palette.accentText, palette.accentSoft)
-    DuaTaskState.Completed -> HubTaskStatus(Icons.Outlined.CheckCircle, palette.accentText, palette.accentSoft)
-    DuaTaskState.Failed -> HubTaskStatus(Icons.Outlined.ErrorOutline, palette.dangerInk, palette.dangerSoft)
-    DuaTaskState.TimedOut -> HubTaskStatus(Icons.Outlined.Schedule, palette.warning, palette.warningSoft)
-    DuaTaskState.Queued -> HubTaskStatus(Icons.Outlined.RadioButtonUnchecked, palette.textSecondary, palette.surfaceRecessed)
-    DuaTaskState.Stopped -> HubTaskStatus(Icons.Outlined.Block, palette.textSecondary, palette.surfaceRecessed)
-}
-
 @Composable
 private fun EverythingHubTaskRow(
     task: DuaTask,
@@ -2698,14 +2678,7 @@ private fun EverythingHubTaskRow(
         verticalAlignment = Alignment.Top,
     ) {
         // The state's icon and colour, so a failed task never looks like a healthy one.
-        Icon(
-            imageVector = status.icon,
-            contentDescription = null,
-            tint = status.ink,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(18.dp),
-        )
+        HubTaskStateIcon(task.state, Modifier.padding(top = 2.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(5.dp),

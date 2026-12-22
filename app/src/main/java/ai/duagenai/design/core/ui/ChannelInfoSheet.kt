@@ -740,6 +740,7 @@ private fun ImportantTaskItem(
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
+    val status = hubTaskStatus(task.state, palette)
     val statusRes = when (task.state) {
         DuaTaskState.Queued -> R.string.channel_hub_status_queued
         DuaTaskState.Running -> R.string.channel_hub_status_running
@@ -761,18 +762,7 @@ private fun ImportantTaskItem(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(
-            modifier = Modifier.padding(top = 2.dp).size(18.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator(
-                progress = { if (task.state == DuaTaskState.Running) 0.65f else 1f },
-                strokeWidth = 2.dp,
-                color = palette.accent,
-                trackColor = palette.border,
-                modifier = Modifier.size(16.dp),
-            )
-        }
+        HubTaskStateIcon(task.state, Modifier.padding(top = 2.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -792,7 +782,7 @@ private fun ImportantTaskItem(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = palette.accentSoft,
+                    color = status.fill,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -802,14 +792,14 @@ private fun ImportantTaskItem(
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
-                                .background(palette.accent, CircleShape),
+                                .background(status.ink, CircleShape),
                         )
                         Text(
                             text = stringResource(statusRes),
                             fontFamily = TeamilySansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = HubSize12,
-                            color = palette.accentText,
+                            color = status.ink,
                         )
                     }
                 }

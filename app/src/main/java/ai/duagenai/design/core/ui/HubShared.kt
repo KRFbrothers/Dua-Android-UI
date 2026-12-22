@@ -3,6 +3,7 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -25,8 +26,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -80,6 +88,31 @@ internal fun hubOpenTasks(tasks: List<DuaTask>): List<DuaTask> =
 internal fun hubResolvedTasks(tasks: List<DuaTask>): List<DuaTask> =
     tasks.filter { it.state == DuaTaskState.Completed }
         .sortedByDescending { it.createdAtMs }
+
+/** The icon and pill colours of one task state in both hubs. */
+internal data class HubTaskStatus(val icon: ImageVector, val ink: Color, val fill: Color)
+
+/** Green only for a task that runs or is done; red for Failed, amber for Timed out, neutral for the rest. */
+internal fun hubTaskStatus(state: DuaTaskState, palette: TeamilyPalette): HubTaskStatus = when (state) {
+    DuaTaskState.Running -> HubTaskStatus(Icons.Outlined.Sync, palette.accentText, palette.accentSoft)
+    DuaTaskState.Completed -> HubTaskStatus(Icons.Outlined.CheckCircle, palette.accentText, palette.accentSoft)
+    DuaTaskState.Failed -> HubTaskStatus(Icons.Outlined.ErrorOutline, palette.dangerInk, palette.dangerSoft)
+    DuaTaskState.TimedOut -> HubTaskStatus(Icons.Outlined.Schedule, palette.warning, palette.warningSoft)
+    DuaTaskState.Queued -> HubTaskStatus(Icons.Outlined.RadioButtonUnchecked, palette.textSecondary, palette.surfaceRecessed)
+    DuaTaskState.Stopped -> HubTaskStatus(Icons.Outlined.Block, palette.textSecondary, palette.surfaceRecessed)
+}
+
+/** The 18dp state icon that leads a hub's task row; the pill beside it says the state in words. */
+@Composable
+internal fun HubTaskStateIcon(state: DuaTaskState, modifier: Modifier = Modifier) {
+    val status = hubTaskStatus(state, teamilyPalette())
+    Icon(
+        imageVector = status.icon,
+        contentDescription = null,
+        tint = status.ink,
+        modifier = modifier.size(18.dp).testTag("hub_task_state_${state.name.lowercase()}"),
+    )
+}
 
 /**
  * The collapsible "Resolved · N" section both hubs draw under All tasks: a 48dp header that expands or
