@@ -237,8 +237,10 @@ class HomeScreenTest {
         compose.onNodeWithTag("dua_home_top_pill").assertIsDisplayed()
         compose.onNodeWithTag("dua_home_center").assertIsDisplayed()
         compose.onNodeWithTag("dua_home_composer").assertIsDisplayed()
-        // The clean canvas has no greeting, Pulse or prompt chips.
-        compose.onNodeWithTag("home_greeting_title").assertDoesNotExist()
+        // The canvas has the greeting and the line into the Everything Hub, but no Pulse or prompt chips.
+        compose.onNodeWithTag("home_greeting_title").assertIsDisplayed()
+        compose.onNodeWithText("Fareed", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("home_open_hub").assertIsDisplayed()
         compose.onNodeWithTag("home_smart_prompts").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_morning_brief").assertDoesNotExist()
     }
@@ -257,7 +259,7 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        // The dock is icon-only (Dua-Duet), so the tab is found by its tag and name.
+        // The dock label adds no semantics of its own, so the tab is found by its tag and name.
         compose.onNodeWithTag(homeDockTag(HomeTab.Chats))
             .assertContentDescriptionEquals(compose.activity.getString(R.string.home_tab_chats))
             .assertIsDisplayed()

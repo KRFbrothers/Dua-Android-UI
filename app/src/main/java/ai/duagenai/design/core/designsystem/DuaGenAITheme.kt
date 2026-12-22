@@ -183,6 +183,8 @@ data class DuaGenAISpacing(
     val s108: Dp = 108.dp,
     /** 112dp — the chat list's bottom inset, clearing the floating dock. */
     val s112: Dp = 112.dp,
+    /** 146dp — the bottom inset of a snackbar on Dua home, clearing the composer and the floating dock. */
+    val s146: Dp = 146.dp,
 )
 
 /** The spacing scale for the current composition. */
