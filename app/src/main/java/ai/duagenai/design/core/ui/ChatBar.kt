@@ -207,7 +207,8 @@ fun ChatBar(
                     minHeightInLines = 1,
                     maxHeightInLines = 7,
                 ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                // The accent ink, not primary: primary is 2.6:1 on the dark glass.
+                cursorBrush = SolidColor(palette.accentText),
                 keyboardOptions = KeyboardOptions(
                     imeAction = if (isMultiLine) ImeAction.Default else ImeAction.Send,
                 ),

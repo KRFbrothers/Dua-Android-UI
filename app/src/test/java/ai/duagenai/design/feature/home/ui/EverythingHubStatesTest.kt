@@ -16,9 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -28,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -147,10 +152,12 @@ class EverythingHubStatesTest {
         }
         openHub()
         val inHub = hasAnyAncestor(hasTestTag("everything_hub_overlay"))
+        compose.onNode(hasContentDescription(string(R.string.voice_note_cd)) and inHub).assertExists()
         compose.onNode(hasSetTextAction() and inHub).performTextInput("What is left today?")
         compose.waitForIdle()
-        compose.onNodeWithContentDescription(string(R.string.everything_hub_voice_cd)).assertDoesNotExist()
-        compose.onNodeWithContentDescription(string(R.string.chat_send_cd)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasContentDescription(string(R.string.voice_note_cd)) and inHub).assertDoesNotExist()
+        compose.onNode(hasContentDescription(string(R.string.chat_send_cd)) and inHub)
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("What is left today?"), sent)
     }
@@ -247,6 +254,34 @@ class EverythingHubStatesTest {
         compose.waitForIdle()
         assertEquals(listOf("task:f", "artifact:a7", "search"), opened)
         compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+    }
+
+    @Test
+    fun theImportantHeaderSaysWhetherItIsExpanded() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, hubTasks = listOf(task("f", DuaTaskState.Failed, 1)))
+            }
+        }
+        openHub()
+        val header = compose.onNodeWithTag("everything_hub_important_header")
+        header.assert(hasStateDescription(string(R.string.home_section_expanded)))
+        compose.onNodeWithText("Task f").assertExists()
+        header.performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        header.assert(hasStateDescription(string(R.string.home_section_collapsed)))
+        compose.onNodeWithText("Task f").assertDoesNotExist()
+    }
+
+    /** The composer's capsule starts where the dock does (ChatBar insets its capsule 8dp). */
+    @Test
+    fun theComposerLinesUpWithTheDock() {
+        compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
+        compose.waitForIdle()
+        val capsuleLeft = compose.onNodeWithTag("dua_home_composer").getUnclippedBoundsInRoot().left + 8.dp
+        // The first tab sits 6dp inside the dock's capsule.
+        val dockLeft = compose.onNodeWithTag(homeDockTag(HomeTab.Dua)).getUnclippedBoundsInRoot().left - 6.dp
+        assertEquals(dockLeft.value, capsuleLeft.value, 0.5f)
     }
 
     @Test

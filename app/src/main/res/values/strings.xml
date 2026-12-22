@@ -1507,7 +1507,6 @@
         <item quantity="other">%1$d open</item>
     </plurals>
     <string name="everything_hub_ask_hint">Ask about Everything</string>
-    <string name="everything_hub_voice_cd">Voice input</string>
     <string name="everything_hub_state_running">Running</string>
     <string name="everything_hub_state_queued">Queued</string>
     <string name="everything_hub_state_completed">Resolved</string>

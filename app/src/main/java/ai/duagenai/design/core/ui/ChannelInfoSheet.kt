@@ -306,7 +306,7 @@ fun ChannelInfoContent(
                         .semantics { heading() }
                         .testTag("channel_hub_important_header"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 ) {
                     Text(
                         text = buildAnnotatedString {
@@ -327,7 +327,7 @@ fun ChannelInfoContent(
                             if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
                         ),
                         tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 }
 
@@ -759,13 +759,13 @@ private fun ImportantTaskItem(
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp)
             .testTag("channel_hub_task_${task.id}"),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         verticalAlignment = Alignment.Top,
     ) {
-        HubTaskStateIcon(task.state, Modifier.padding(top = 2.dp))
+        HubTaskStateIcon(task.state)
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.smd),
         ) {
             Text(
                 text = task.title,
@@ -778,7 +778,7 @@ private fun ImportantTaskItem(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 Surface(
                     shape = CircleShape,
