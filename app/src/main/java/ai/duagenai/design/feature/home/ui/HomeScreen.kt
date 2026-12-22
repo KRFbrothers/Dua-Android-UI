@@ -1578,6 +1578,7 @@ private fun AgentHomeList(
                         icon = {
                             PrototypeDoubleChatGlyph(
                                 tint = teamilyPalette().accentText,
+                                filled = false,
                                 modifier = Modifier.size(sizes.iconXxl),
                             )
                         },
