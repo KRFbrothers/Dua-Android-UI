@@ -453,7 +453,6 @@ fun DuaGenAINavHost(
                                 navigator = navigator,
                                 scope = scope,
                                 openSignIn = openSignIn,
-                                tabDock = tabDock,
                                 agentsViewModel = agentsViewModel,
                                 agentsRepository = agentsRepository,
                                 conversationsRepository = conversationsRepository,

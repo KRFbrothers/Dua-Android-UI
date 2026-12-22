@@ -113,8 +113,8 @@ fun AgentsScreen(
     onCreateAgent: () -> Unit = {},
     /** The top bar's search circle: opens Global search (canvas `Agents`). */
     onOpenSearch: () -> Unit = {},
-    /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
-    bottomBar: @Composable () -> Unit = {},
+    /** The top bar's Back circle: returns to the screen Agents was opened from. */
+    onBack: () -> Unit = {},
     /** Opens the agent's thread on the shared `chat/{chatId}?title=` route. */
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     /** A card's Manage circle: opens that agent's workspace (edit, delete, artifacts). */
@@ -210,19 +210,19 @@ fun AgentsScreen(
         start = spacing.lg,
         end = spacing.lg,
         top = spacing.xs,
-        bottom = spacing.s108,
+        bottom = spacing.xxl,
     )
 
-    // Dua-Duet `AgentsScreen` header (owner, 19 Dec 2026): the tab's large title with the search
+    // No dock here: Agents opens on top of Agents chats, so it has a Back circle (owner, 23 Dec 2026).
+    // Dua-Duet `AgentsScreen` header (owner, 19 Dec 2026): the tab's title with the search
     // circle and the Clay "+" on one row, the underline tabs and a hairline, then the
     // "Search agents" field with the filter circle. Flat canvas, no layered sheet.
     Scaffold(
         modifier = modifier,
         containerColor = palette.bgCanvas,
-        bottomBar = bottomBar,
         // The header applies its own `statusBarsPadding()`, so the Scaffold must
-        // not add the system-bar inset a second time. IME (and the nav bar when
-        // no dock is passed) are applied to the content below, not here.
+        // not add the system-bar inset a second time. IME and the nav bar are
+        // applied to the content below, not here.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
         val density = LocalDensity.current
@@ -253,6 +253,7 @@ fun AgentsScreen(
             ) {
                 AgentsTopBar(
                     title = stringResource(agentsTabLabelRes(selectedTabState)),
+                    onBack = onBack,
                     onOpenSearch = onOpenSearch,
                     onCreateAgent = onCreateAgent,
                 )
@@ -420,12 +421,13 @@ private fun agentsTabLabelRes(tab: AgentsTab): Int = when (tab) {
 }
 
 /**
- * The Agents top bar (Dua-Duet `AgentsScreen`): the selected tab's large title, the search
+ * The Agents top bar (Dua-Duet `AgentsScreen`): Back, the selected tab's title, the search
  * circle that opens Global search, and the green "+" that creates an agent.
  */
 @Composable
 private fun AgentsTopBar(
     title: String,
+    onBack: () -> Unit,
     onOpenSearch: () -> Unit,
     onCreateAgent: () -> Unit,
 ) {
@@ -437,15 +439,22 @@ private fun AgentsTopBar(
             .padding(horizontal = spacing.lg, vertical = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        DuaIconButton(
+            onClick = onBack,
+            contentDescription = stringResource(R.string.back),
+            modifier = Modifier.testTag("agents_back"),
+        ) {
+            Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+        }
         Text(
             text = title,
-            style = DuaGenAITextStyles.screenTitle,
+            style = DuaGenAITextStyles.innerTitle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = spacing.xs)
+                .padding(horizontal = spacing.s12)
                 .semantics { heading() }
                 .testTag("agents_title"),
         )
@@ -596,10 +605,9 @@ private fun AgentsEmptyState(noAgents: Boolean, onCreateAgent: () -> Unit) {
  * Bottom inset for the Agents search field and list.
  *
  * [AgentsScreen] zeroes [Scaffold] system-bar insets so the header can apply
- * `statusBarsPadding()` itself. The dock already consumes the navigation bar,
- * so stacking IME padding on top of the Scaffold inner bottom would leave a
- * gap above the keyboard. Taking the largest of the IME, the navigation bar
- * (for previews or a missing dock) and the Scaffold inner bottom lifts the
+ * `statusBarsPadding()` itself. The IME inset already covers the navigation
+ * bar, so adding the two up would leave a gap above the keyboard. Taking the
+ * largest of the IME, the navigation bar and the Scaffold inner bottom lifts the
  * search field and the last list items above the keyboard without that gap.
  */
 internal fun agentsContentBottomPx(

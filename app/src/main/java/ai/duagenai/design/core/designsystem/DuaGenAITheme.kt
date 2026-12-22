@@ -179,8 +179,6 @@ data class DuaGenAISpacing(
     val s15: Dp = 15.dp,
     /** 20dp — the Agents tab switcher's gap and a chat row's side padding. */
     val s20: Dp = 20.dp,
-    /** 108dp — the Agents list's bottom inset, clearing the floating dock. */
-    val s108: Dp = 108.dp,
     /** 112dp — the chat list's bottom inset, clearing the floating dock. */
     val s112: Dp = 112.dp,
     /** 146dp — the bottom inset of a snackbar on Dua home, clearing the composer and the floating dock. */

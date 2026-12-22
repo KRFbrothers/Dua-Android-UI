@@ -17,7 +17,7 @@ fun AgentsRoute(
     onCreateAgent: () -> Unit = {},
     /** The top bar's search circle: opens Global search. */
     onOpenSearch: () -> Unit = {},
-    bottomBar: @Composable () -> Unit = {},
+    onBack: () -> Unit = {},
     onOpenChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     /** A card's Manage circle: opens that agent's workspace. */
     onManageAgent: (agentId: String, name: String) -> Unit = { _, _ -> },
@@ -38,7 +38,7 @@ fun AgentsRoute(
         onRefresh = viewModel::refresh,
         onCreateAgent = onCreateAgent,
         onOpenSearch = onOpenSearch,
-        bottomBar = bottomBar,
+        onBack = onBack,
         onOpenChat = onOpenChat,
         onManageAgent = onManageAgent,
         selectedTab = uiState.selectedTab,
