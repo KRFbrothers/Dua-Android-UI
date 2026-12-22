@@ -1083,12 +1083,12 @@ class DuaGenAINavHostTest {
     }
 
 
-    /** Agents opens from the Dua home top bar's robot button (Duet touch guide 3), not the dock. */
+    /** Agents opens from the Agents chats top bar's robot button (owner decision 23 Dec 2026), not the dock. */
     private fun openAgentsFromTopBar() {
-        if (compose.onAllNodesWithTag("dua_home_top_agents").fetchSemanticsNodes().isEmpty()) {
-            switchTo(HomeMode.Dua)
+        if (compose.onAllNodesWithTag("chats_home_agents").fetchSemanticsNodes().isEmpty()) {
+            switchTo(HomeMode.Agent)
         }
-        compose.onAllNodesWithTag("dua_home_top_agents").onLast().performClick()
+        compose.onAllNodesWithTag("chats_home_agents").onLast().performClick()
         compose.waitForIdle()
     }
 
@@ -1357,25 +1357,27 @@ class DuaGenAINavHostTest {
         assertNotVisible(DUA_ASK_HINT)
         assertNoComposer()
 
-        // And its right button is the plus ("New chat"), not the gear.
-        assertVisibleDescCount("New chat", 1)
+        // And its right button is Agents, not a plus or the gear.
+        compose.onNodeWithTag("chats_home_agents").assertExists()
+        assertVisibleDescCount("New chat", 0)
         assertVisibleDescCount("Settings", 0)
     }
 
     /**
      * Chats home's header, as the canvas `Chats` screen: filter, search and
-     * plus in one row. No menu circle, no name pill, no toggle. The drawer
+     * Agents in one row. No menu circle, no name pill, no toggle. The drawer
      * opens by a swipe from the left edge.
      */
     @Test
-    fun chatsHomeHeaderIsFilterSearchAndPlusAndTheDrawerOpensBySwipe() {
+    fun chatsHomeHeaderIsFilterSearchAndAgentsAndTheDrawerOpensBySwipe() {
         launch()
         switchTo(HomeMode.Agent)
 
         assertNotVisible(APP_NAME_TEXT)
         assertNotVisible("Teamily AI")
         assertVisibleDescCount("Open menu", 0)
-        assertVisibleDescCount("New chat", 1)
+        compose.onNodeWithTag("chats_home_agents").assertExists()
+        assertVisibleDescCount("New chat", 0)
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
 
@@ -1392,19 +1394,17 @@ class DuaGenAINavHostTest {
     /** The Create button: the bottom bar's one clickable "Create" node. */
     private fun createButton() = compose.onNode(hasText(CREATE_AGENT_ACTION) and hasClickAction())
 
-    /** Agent home -> plus -> "Create Agent", the way a user does. */
+    /** Agents chats -> Agents -> its "+", the way a user does. */
     private fun openCreateAgent() {
         launch()
-        switchTo(HomeMode.Agent)
-        compose.onNodeWithContentDescription("New chat").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(CREATE_AGENT_TITLE).performClick()
+        openAgentsFromTopBar()
+        compose.onNodeWithContentDescription("New Agent").performClick()
         compose.waitForIdle()
     }
 
-    /** The plus menu's Create Agent opens the form; it no longer auto-creates "New Agent N". */
+    /** The Agents screen's "+" opens the form; it no longer auto-creates "New Agent N". */
     @Test
-    fun thePlusMenuCreateAgentOpensTheCreateAgentScreen() {
+    fun theAgentsPlusOpensTheCreateAgentScreen() {
         openCreateAgent()
 
         assertEquals(DuaNavKey.CreateAgent, currentKey())
@@ -1474,7 +1474,7 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.DEFAULT, AgentSilhouette.fromKey(null))
     }
 
-    /** Dua home's top bar (Duet touch guide): menu, Agents and profile (Settings), the centre and the dock with the Everything Hub. */
+    /** Dua home's top bar (Duet touch guide): menu, Plugins and profile (Settings), the centre and the dock with the Everything Hub. */
     @Test
     fun duaHomeHasTheNewTopBarTheCentreAndTheDock() {
         launch()
@@ -1482,7 +1482,9 @@ class DuaGenAINavHostTest {
 
         assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount("Everything Hub", 1)
-        assertVisibleDescCount(HomeTab.Managed.label, 1)
+        assertVisibleDescCount("Plugins", 1)
+        // Agents opens from the Agents chats top bar, not from here (owner decision 23 Dec 2026).
+        assertVisibleDescCount(HomeTab.Managed.label, 0)
         assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         // The Dua | Work pill is absent.
         assertVisibleDescCount("Dua mode", 0)
@@ -1502,10 +1504,10 @@ class DuaGenAINavHostTest {
         compose.onAllNodesWithTag(homeDockTag(HomeTab.Chats)).onLast().performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
-        // Chats home: filter, search and + in one row, Dua AI hero, Chats, dock. No menu circle.
+        // Chats home: filter, search and Agents in one row, Dua AI hero, Chats, dock. No menu circle.
         assertVisibleDescCount("Open menu", 0)
         assertNotVisible(APP_NAME_TEXT)
-        assertVisibleDescCount("New chat", 1)
+        compose.onNodeWithTag("chats_home_agents").assertExists()
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
@@ -1598,8 +1600,8 @@ class DuaGenAINavHostTest {
         assertEquals("agents screen ships no demo roster", 0, demoCount())
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
-        // Agents opened from the Dua home top bar, so Back lands on Dua home:
-        // the hero card lives on the Agents chats list.
+        // Agents opened from the Agents chats top bar, so Back lands there;
+        // the hero card lives on that list.
         switchTo(HomeMode.Agent)
 
         // Signed-out send in a thread: the sign-in sentence, not a canned reply.
@@ -5502,30 +5504,19 @@ class DuaGenAINavHostTest {
         assertTrue(compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().isNotEmpty())
     }
 
-    /** The Chats "+" menu opens the same fixed-list screen, so its New Group item hides with the flag. */
+    /** Dua home's plugin button opens the read-only sheet; signed out it asks for a sign-in, not "None configured". */
     @Test
-    fun thePlusMenuHasNoNewGroupWhenTheFlagIsOff() {
+    fun thePluginButtonOpensThePluginsSheet() {
         DuaFeatures.resetForTests()
         launch()
-        switchTo(HomeMode.Agent)
-        compose.onNodeWithContentDescription("New chat").performClick()
+        switchTo(HomeMode.Dua)
+        compose.onNodeWithTag("dua_home_top_plugins").performClick()
         compose.waitForIdle()
 
-        assertVisible(CREATE_AGENT_TITLE)
-        assertNotVisible("New Group")
-    }
-
-    @Test
-    fun thePlusMenuShowsNewGroupWhenTheFlagIsOn() {
-        launch()
-        switchTo(HomeMode.Agent)
-        compose.onNodeWithContentDescription("New chat").performClick()
-        compose.waitForIdle()
-        assertVisible("New Group")
-        compose.onNodeWithText("New Group").performClick()
-        compose.waitForIdle()
-
-        assertTrue(currentKey() is DuaNavKey.AgentNewGroup)
+        compose.onNodeWithText("Plugins").assertExists()
+        compose.onNodeWithText("Sign in to see the connected servers.").assertExists()
+        compose.onNodeWithText("None configured").assertDoesNotExist()
+        for (tool in BUILT_IN_TOOLS) compose.onNodeWithText(tool).assertExists()
     }
 
     /** The more-sheet has exactly Share, Clear Chat History and Delete agent. */

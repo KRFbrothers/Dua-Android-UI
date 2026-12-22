@@ -282,9 +282,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home top bar opens drawer, Agents and Settings`() {
+    fun `Dua home top bar opens drawer, Plugins and Settings`() {
         var drawerOpened = false
         var settingsOpened = false
+        var pluginsOpened = false
         val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
@@ -293,6 +294,7 @@ class HomeScreenTest {
                     mode = HomeMode.Dua,
                     userName = "Fareed",
                     onOpenDrawer = { drawerOpened = true },
+                    onOpenPlugins = { pluginsOpened = true },
                     onOpenSettings = { settingsOpened = true },
                     onSelectTab = { selected += it },
                 )
@@ -300,12 +302,13 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        // Agents sits in the right capsule, no longer in the dock.
-        compose.onNodeWithTag("dua_home_top_agents")
-            .assertContentDescriptionEquals(compose.activity.getString(R.string.home_tab_agents))
+        // Plugins sits in the right capsule; Agents moved to the Agents chats top bar (owner, 23 Dec 2026).
+        compose.onNodeWithTag("dua_home_top_agents").assertDoesNotExist()
+        compose.onNodeWithTag("dua_home_top_plugins")
+            .assertContentDescriptionEquals(compose.activity.getString(R.string.home_plugins))
             .assertIsDisplayed()
             .performClick()
-        assertEquals(listOf(HomeTab.Managed), selected)
+        assertTrue(pluginsOpened)
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))
             .assertIsDisplayed()
@@ -320,7 +323,7 @@ class HomeScreenTest {
         // No centre orb: the Everything Hub is in the dock (owner decision 22 Dec 2026).
         compose.onNodeWithTag("dua_home_top_pill").assertDoesNotExist()
         compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).performClick()
-        assertEquals(listOf(HomeTab.Managed, HomeTab.Hub), selected)
+        assertEquals(listOf(HomeTab.Hub), selected)
     }
 
     @Test

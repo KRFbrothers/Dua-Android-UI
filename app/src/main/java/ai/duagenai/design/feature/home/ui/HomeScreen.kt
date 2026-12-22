@@ -79,7 +79,6 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSheet
@@ -137,6 +136,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -191,7 +191,6 @@ import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.common.chatPreviewText
-import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -271,7 +270,7 @@ enum class HomeMode(val label: String) {
  * The home destinations (owner decision 22 Dec 2026): the dock capsule holds
  * Chats ([Dua]), the Everything Hub ([Hub], where the Tasks tab was) and
  * [Space]; the dock circle is Agents chats ([Chats]); [Managed] (Agents) is
- * the robot button in the Dua home top bar, not a dock tab.
+ * the robot button in the Agents chats top bar, not a dock tab.
  */
 enum class HomeTab(@param:StringRes val labelRes: Int) {
     /** The Dua AI home (greeting, composer), labelled "Chats". Same route as [Chats]; the mode tells them apart. */
@@ -282,7 +281,7 @@ enum class HomeTab(@param:StringRes val labelRes: Int) {
     Space(R.string.home_tab_space),
     /** The agent chats list, labelled "Agents chats": the dock's circle. */
     Chats(R.string.home_tab_chats),
-    /** The Agents screen, opened from the top bar's robot button. */
+    /** The Agents screen, opened from the Agents chats top bar's robot button. */
     Managed(R.string.home_tab_agents),
 }
 
@@ -323,9 +322,8 @@ fun HomeScreen(
     onOpenCreate: (String) -> Unit = {},
     /** Holding the Smart Pill orb on Dua home opens Voice Live. */
     onOpenVoiceLive: () -> Unit = {},
-    /** Header "+" menu. Every entry must DO something real today. */
-    onCreateAgent: () -> Unit = {},
-    onNewGroup: () -> Unit = {},
+    /** Dua home's plugin button: the connected servers and built-in tools. */
+    onOpenPlugins: () -> Unit = {},
     /** Agent-home conversation search query. Null handler keeps local state. */
     searchQuery: String = "",
     onSearchQueryChange: ((String) -> Unit)? = null,
@@ -458,7 +456,7 @@ fun HomeScreen(
                         DuaHomeTopBar(
                             userName = userName,
                             onOpenDrawer = onOpenDrawer,
-                            onOpenAgents = { onSelectTab(HomeTab.Managed) },
+                            onOpenPlugins = onOpenPlugins,
                             onOpenSettings = onOpenSettings,
                         )
                     }
@@ -497,15 +495,14 @@ fun HomeScreen(
                  * The reference's chat-list home: badge + "Dua Gen AI" · plus, then filter + Search, then the scrolling list (hero
                  * card, Pinned, Chats) with the floating dock drawn OVER it.
                  * No composer. */
-                // Chats top bar (canvas `Chats`): filter, search and the Brand Clay plus in one row.
+                // Chats top bar (canvas `Chats`): filter, search and Agents in one row.
                 // The sidebar opens by a swipe from the left edge (and from Dua home's menu).
                 ChatsHomeTopBar(
                     query = activeQuery,
                     onQueryChange = updateQuery,
                     filterActive = filterOn,
                     onOpenFilter = { filterSheetOpen = true },
-                    onCreateAgent = onCreateAgent,
-                    onNewGroup = onNewGroup,
+                    onOpenAgents = { onSelectTab(HomeTab.Managed) },
                     modifier = Modifier.padding(
                         start = spacing.homeGutter,
                         end = spacing.homeGutter,
@@ -653,14 +650,15 @@ fun HomeScreen(
 
 /**
  * Dua home's top bar, as the owner's Duet touch guide: the menu circle opens
- * the sidebar and the right capsule holds Agents and the profile, which opens
- * Settings. The Everything Hub is in the dock (owner decision 22 Dec 2026).
+ * the sidebar and the right capsule holds Plugins and the profile, which opens
+ * Settings. The Everything Hub is in the dock (owner decision 22 Dec 2026) and
+ * Agents opens from the Agents chats top bar (owner decision 23 Dec 2026).
  */
 @Composable
 private fun DuaHomeTopBar(
     userName: String,
     onOpenDrawer: () -> Unit,
-    onOpenAgents: () -> Unit,
+    onOpenPlugins: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val palette = teamilyPalette()
@@ -680,11 +678,16 @@ private fun DuaHomeTopBar(
 
         DuaTopBarCapsule(modifier = Modifier.align(Alignment.CenterEnd)) {
             DuaTopBarCapsuleButton(
-                contentDescription = stringResource(R.string.home_tab_agents),
-                onClick = onOpenAgents,
-                modifier = Modifier.testTag("dua_home_top_agents"),
+                contentDescription = stringResource(R.string.home_plugins),
+                onClick = onOpenPlugins,
+                modifier = Modifier.testTag("dua_home_top_plugins"),
             ) {
-                PrototypeAgentsGlyph(tint = ink, modifier = Modifier.size(sizes.iconBase))
+                Icon(
+                    imageVector = Icons.Outlined.Extension,
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(sizes.iconBase),
+                )
             }
             DuaTopBarCapsuleButton(
                 contentDescription = stringResource(R.string.dua_home_settings_cd),
@@ -873,14 +876,14 @@ private val DuaHomeCenterMaxWidth = 520.dp
 
 /**
  * Chats home's top bar (canvas `Chats`): a 48dp circular filter button, the
- * full-width pill search bar and the Dua Green "+" circle in one row. There is no
+ * full-width pill search bar and the Agents circle in one row. There is no
  * menu circle or name pill here; the sidebar opens by a swipe from the left
  * edge (`gesturesEnabled` in `DuaGenAINavHost`) and from Dua home's menu.
  *
  * FILTER — opens [HomeFilterSheetContent]; the active state (`filter != All`)
  * uses `brandSoft` / `onBrandSoft` and publishes `selected`.
  * SEARCH — live title/preview filter with a 48dp clear button when non-empty.
- * PLUS — opens the Create agent / New group menu.
+ * AGENTS — opens the Agents screen, whose own "+" creates an agent (owner decision 23 Dec 2026).
  */
 @Composable
 private fun ChatsHomeTopBar(
@@ -889,8 +892,7 @@ private fun ChatsHomeTopBar(
     onQueryChange: (String) -> Unit = {},
     filterActive: Boolean = false,
     onOpenFilter: () -> Unit = {},
-    onCreateAgent: () -> Unit = {},
-    onNewGroup: () -> Unit = {},
+    onOpenAgents: () -> Unit = {},
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -922,35 +924,12 @@ private fun ChatsHomeTopBar(
             outlined = true,
         )
 
-        // The Dua Green "+" circle opens the real-action menu.
-        var menuOpen by remember { mutableStateOf(false) }
-        Box {
-            DuaIconButton(
-                onClick = { menuOpen = true },
-                contentDescription = stringResource(R.string.home_new_chat_cd),
-                primary = true,
-            ) {
-                Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.create_agent_title)) },
-                    onClick = {
-                        menuOpen = false
-                        onCreateAgent()
-                    },
-                )
-                // Hidden (DuaFeatures.createGroup): New Group lists a fixed set of agents.
-                if (DuaFeatures.createGroup) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_new_group)) },
-                        onClick = {
-                            menuOpen = false
-                            onNewGroup()
-                        },
-                    )
-                }
-            }
+        DuaIconButton(
+            onClick = onOpenAgents,
+            contentDescription = stringResource(R.string.home_tab_agents),
+            modifier = Modifier.testTag("chats_home_agents"),
+        ) {
+            PrototypeAgentsGlyph(tint = palette.textPrimary, modifier = Modifier.size(sizes.iconBase))
         }
     }
 }
