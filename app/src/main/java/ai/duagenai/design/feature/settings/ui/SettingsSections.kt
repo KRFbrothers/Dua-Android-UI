@@ -221,7 +221,7 @@ internal data class ChannelRow(
  * channels and six unread messages on a device with no channel connected.
  */
 internal fun defaultChannels(): List<ChannelRow> = listOf(
-    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua AI", false),
+    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua Gen AI", false),
     ChannelRow("telegram", "Telegram", "Bot handle se messages", false),
     ChannelRow("slack", "Slack", "Workspace channels me mention", false),
     ChannelRow("email", "Email", "Agent ka apna inbox address", false),
@@ -314,7 +314,7 @@ internal fun SettingsDirectory(
         DirRow("AI & Agent Setup", "Runtimes", stringResource(R.string.runtimes_settings_subtitle), icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
         DirRow("AI & Agent Setup", "Skill Configuration", stringResource(R.string.skill_config_settings_subtitle), icon = Icons.Outlined.Build, onClick = onOpenSkills),
         if (DuaFeatures.noEffectSettings) DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage) else null,
-        if (DuaFeatures.channels) DirRow("AI & Agent Setup", "Channels for Dua AI", "Where Dua AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels) else null,
+        if (DuaFeatures.channels) DirRow("AI & Agent Setup", "Channels for Dua Gen AI", "Where Dua Gen AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels) else null,
         if (DuaFeatures.agentMailApiSites) DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi) else null,
         if (DuaFeatures.noEffectSettings) DirRow("Preferences & Security", "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }) else null,
         DirRow("Preferences & Security", "Task completion alerts", checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),

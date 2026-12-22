@@ -56,6 +56,16 @@ class AgentKindTest {
     }
 
     @Test
+    fun `the official agent is shown as Dua Gen AI unless the owner renamed it`() {
+        val official = parseAgents("""{"agents":[{"id":"dua-ai","name":"Dua AI","isOfficial":true}]}""").single()
+        val renamed = parseSingleAgent("""{"agent":{"id":"dua-ai","name":"Buddy","isOfficial":true}}""")
+        val other = parseSingleAgent("""{"agent":{"id":"agent_a","name":"Dua AI"}}""")
+        assertEquals("Dua Gen AI", official.name)
+        assertEquals("Buddy", renamed?.name)
+        assertEquals("Dua AI", other?.name)
+    }
+
+    @Test
     fun `only the account that may edit the official agent creates team agents`() {
         val friend = parseAgents("""{"agents":[{"id":"dua-ai","name":"Dua AI","isOfficial":true,"editable":false}]}""")
         val owner = parseAgents("""{"agents":[{"id":"dua-ai","name":"Dua AI","isOfficial":true,"editable":true}]}""")

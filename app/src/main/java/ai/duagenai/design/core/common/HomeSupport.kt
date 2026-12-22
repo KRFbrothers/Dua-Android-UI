@@ -7,11 +7,14 @@ import java.util.Locale
 import java.util.TimeZone
 import androidx.compose.runtime.compositionLocalOf
 
-/** Official pinned agent identity (Dua AI). Copy in UI reads from `strings.xml`. */
-internal const val DUA_AI_TITLE = "Dua AI"
+/**
+ * The official agent's shown name (owner decision 23 Dec 2026; it was "Dua AI", which code comments still say).
+ * Copy in UI reads from `strings.xml`.
+ */
+internal const val DUA_AI_TITLE = "Dua Gen AI"
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
 internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
-internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agent of Dua Gen AI"
+internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua Gen AI \u2014 the official agent of Dua"
 
 /**
  * Today shows the time, this year the day, older the date. A value that is not

@@ -62,7 +62,9 @@ internal fun nextActionsFromMemoryBody(body: String, sourceLabel: String = "Memo
             .removePrefix("[x]").removePrefix("[X]").removePrefix("[ ]")
             .trim()
         val agentSuffix = when {
+            // Written by the server, which still calls the agent "Dua AI"; both names count.
             rawText.endsWith("(Dua AI)", ignoreCase = true) -> rawText.length - "(Dua AI)".length
+            rawText.endsWith("(Dua Gen AI)", ignoreCase = true) -> rawText.length - "(Dua Gen AI)".length
             rawText.endsWith("(agent)", ignoreCase = true) -> rawText.length - "(agent)".length
             else -> -1
         }
