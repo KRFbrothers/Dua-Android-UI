@@ -374,7 +374,7 @@ val TeamilyLightPalette = TeamilyPalette(
     listDivider = DuagenAILine,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
-    // Muted surface (#EEF2EF) at 78%.
+    // Muted surface (#E7E5DE) at 78%.
     searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
     pillFill = DuagenAISurface,
     tabIndicator = DuagenAIGreen,

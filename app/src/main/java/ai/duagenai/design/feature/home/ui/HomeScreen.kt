@@ -418,7 +418,7 @@ fun HomeScreen(
         }
     }
 
-    // Layered look (canvas): Dua mode uses `bgCanvas` (#F6F8F5 / #1D2120) under a
+    // Layered look (canvas): Dua mode uses `bgCanvas` (#F2F1EC / #1D2120) under a
     // `bgSurface` (#FFFFFF / #282E2C) sheet per `Main.dc.html`; Agent mode keeps
     // `bgLayerBase` under `bgCanvas`.
     Box(
