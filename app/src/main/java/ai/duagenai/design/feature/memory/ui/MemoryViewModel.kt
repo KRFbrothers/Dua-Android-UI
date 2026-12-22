@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Memory list, search/category filter, refresh, create/delete/undo, and
@@ -59,6 +61,7 @@ class MemoryViewModel(
     private var collectJob: Job? = null
     private var pendingRestore: MemoryItem? = null
     private var serverQueryJob: Job? = null
+    private val pageEdits = Mutex()
 
     init {
         initialRepository?.let { bind(it) }
@@ -310,6 +313,26 @@ class MemoryViewModel(
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
                 }
             }
+        }
+    }
+
+    /**
+     * Saves one small change to page [id]'s body, such as a ticked next action. [edit] gets the page
+     * as last stored and returns the new body, or null when the change no longer fits it. Edits run
+     * one after another, so two quick ticks both stay. [onFinished] gets null once saved, else the
+     * reason: [changedMessage] or the server's.
+     */
+    fun editPageBody(id: String, changedMessage: String, edit: (MemoryItem) -> String?, onFinished: (String?) -> Unit) {
+        val repo = bound ?: return onFinished(changedMessage)
+        viewModelScope.launch {
+            val error = pageEdits.withLock {
+                val page = (repo.state.value as? MemoryLoadState.Loaded)?.memories?.firstOrNull { it.id == id }
+                when (val body = page?.let(edit)) {
+                    null -> changedMessage
+                    else -> (repo.updatePage(id, body = body) as? WriteResult.Failure)?.message
+                }
+            }
+            onFinished(error)
         }
     }
 
