@@ -116,6 +116,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
         val tasks by TaskAttention.tasks.collectAsStateWithLifecycle()
         val stateLabels = DuaTaskState.entries.associateWith { taskStateLabel(it) }
         val taskMeta = stringResource(R.string.search_meta_task)
+        val markReadFailed = stringResource(R.string.memory_mark_read_failed)
         val memoryMeta = stringResource(R.string.search_meta_memory)
         val threads = transcriptStore?.threads?.collectAsStateWithLifecycle()?.value.orEmpty()
         val chatSearch = remember(conversationsRepository) { RemoteChatSearch(scope, conversationsRepository::filter) }
@@ -223,6 +224,8 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                     )
                     SearchKind.Agent -> navigator.openChat(result.id, result.title)
                     SearchKind.Space -> if (!urlOpener.open(artifacts.firstOrNull { it.id == result.id }?.url)) {
+                        // Space opens this artifact's viewer.
+                        artifactsViewModel.requestOpenArtifact(result.id)
                         navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
                     }
                     SearchKind.Task -> {
@@ -230,7 +233,10 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                         TaskOpenRequest.request(result.id)
                         navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                     }
-                    SearchKind.Memory -> navigator.navigate(DuaNavKey.Memory, singleTop = true)
+                    SearchKind.Memory -> {
+                        memoryViewModel.openPage(result.id, markReadFailed)
+                        navigator.navigate(DuaNavKey.Memory, singleTop = true)
+                    }
                 }
             },
         )

@@ -23,6 +23,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +40,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -56,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,6 +112,9 @@ private val allOrder = listOf(
 
 /** How many rows a section on the All tab shows before "View all". */
 private const val ALL_PREVIEW_ROWS = 3
+
+/** How many rows Recent shows before a word is typed. */
+private const val RECENT_ROWS = 8
 
 /** Dua-Duet's leading circle and avatar size on a result row. */
 private val SEARCH_LEADING_SIZE = 34.dp
@@ -166,8 +172,8 @@ enum class SearchCommand { NewChat, VoiceLive, CreateAgent }
  * Global search, drawn as Dua-Duet `GlobalSearchSheet`: the header, the field
  * and the scope pills, then the results as Duet section headers
  * ("QUICK ACTIONS (3)") and rows. An empty field shows Quick actions and
- * Recent. A typed query on All shows up to three rows per kind with "View all",
- * which opens that scope; the matched text is highlighted. No match shows
+ * the first [RECENT_ROWS] chats, agents and artifacts as Recent.
+ * A typed query on All shows up to three rows per kind with "View all", which opens that scope; the matched text is highlighted. No match shows
  * Duet's empty state with Show all and Clear search. Filtering is local over
  * [results], which the caller builds from chats, agents, Space artifacts,
  * tasks and memories. While [load] is not Loaded an empty list shows the loading
@@ -190,7 +196,17 @@ fun SearchScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var scope by rememberSaveable { mutableStateOf(SearchScope.All) }
     val q = query.trim()
-    val shown = results.filter { it.matches(q, scope) }
+    val idle = q.isEmpty() && scope == SearchScope.All
+    val shown = remember(results, q, scope) { results.filter { it.matches(q, scope) } }
+    // Tasks, memories and single messages wait for a word or their pill, as Duet keeps them out of the idle list.
+    val recent = remember(results) {
+        results.filter {
+            it.kind != SearchKind.Task && it.kind != SearchKind.Memory && SearchScope.Messages !in it.scopes
+        }.take(RECENT_ROWS)
+    }
+    val counts = remember(results, q) {
+        if (q.isEmpty()) emptyMap<SearchScope, Int>() else SearchScope.entries.associateWith { option -> results.count { it.matches(q, option) } }
+    }
     // Back from an opened result or a rotation: the field keeps its text, so its search runs again.
     LaunchedEffect(Unit) { if (query.isNotBlank()) onQueryChange?.invoke(query) }
 
@@ -230,76 +246,84 @@ fun SearchScreen(
                 )
                 SearchScopePills(
                     selected = scope,
-                    counts = if (q.isEmpty()) emptyMap() else SearchScope.entries.associateWith { option -> results.count { it.matches(q, option) } },
+                    counts = counts,
                     onSelect = { scope = it },
                 )
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = space.lg, end = space.lg, bottom = space.xxl),
+                // The idle list and the All tab are short, so each is one item; a single tab can be long and draws row by row.
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().testTag("search_list"),
+                    contentPadding = PaddingValues(start = space.lg, end = space.lg, bottom = space.xxl),
                     verticalArrangement = Arrangement.spacedBy(space.smd),
                 ) {
-                    val idle = q.isEmpty() && scope == SearchScope.All
-                    // Tasks and memories wait for a word or their pill, as Duet keeps them out of the idle list.
-                    val recent = results.filter { it.kind != SearchKind.Task && it.kind != SearchKind.Memory }
                     if (load is ListLoad.Failed || (load == ListLoad.Loading && (if (idle) recent else shown).isEmpty())) {
-                        ListLoadStatus(
-                            load = load,
-                            loadingText = stringResource(R.string.search_loading),
-                            retryContentDescription = stringResource(R.string.search_retry_cd),
-                            onRetry = onRetry,
-                            onSignIn = onSignIn,
-                            tag = "search",
-                        )
+                        item {
+                            ListLoadStatus(
+                                load = load,
+                                loadingText = stringResource(R.string.search_loading),
+                                retryContentDescription = stringResource(R.string.search_retry_cd),
+                                onRetry = onRetry,
+                                onSignIn = onSignIn,
+                                tag = "search",
+                            )
+                        }
                     }
                     when {
-                        idle -> {
-                            SearchSectionHeader(
-                                title = stringResource(R.string.search_quick_commands),
-                                count = SearchCommand.entries.size,
-                                modifier = Modifier.testTag("search_section_Commands"),
-                            )
-                            SearchCommand.entries.forEach { command -> SearchCommandRow(command, onClick = { onCommand(command) }) }
-                            if (recent.isNotEmpty()) {
+                        idle -> item {
+                            Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
                                 SearchSectionHeader(
-                                    title = stringResource(R.string.search_recent),
-                                    count = recent.size,
-                                    modifier = Modifier.testTag("search_section_Recent"),
+                                    title = stringResource(R.string.search_quick_commands),
+                                    count = SearchCommand.entries.size,
+                                    modifier = Modifier.testTag("search_section_Commands"),
                                 )
-                                recent.forEach { result -> SearchRow(result, query = "", onClick = { onOpen(result) }) }
+                                SearchCommand.entries.forEach { command -> SearchCommandRow(command, onClick = { onCommand(command) }) }
+                                if (recent.isNotEmpty()) {
+                                    SearchSectionHeader(
+                                        title = stringResource(R.string.search_recent),
+                                        count = recent.size,
+                                        modifier = Modifier.testTag("search_section_Recent"),
+                                    )
+                                    recent.forEach { result -> SearchRow(result, query = "", onClick = { onOpen(result) }) }
+                                }
                             }
                         }
-                        shown.isEmpty() -> if (load == ListLoad.Loaded) SearchEmpty(
-                            query = q,
-                            onShowAll = if (scope != SearchScope.All) ({ scope = SearchScope.All }) else null,
-                            onClear = if (q.isNotEmpty()) ({
-                                query = ""
-                                onQueryChange?.invoke("")
-                            }) else null,
-                        )
-                        scope == SearchScope.All -> allOrder.forEach { section ->
-                            val inSection = shown.filter { section in it.scopes }
-                            if (inSection.isNotEmpty()) {
-                                // One Column per section, so its tag covers the header and its rows.
-                                Column(
-                                    Modifier.fillMaxWidth().testTag("search_section_${section.name}"),
-                                    verticalArrangement = Arrangement.spacedBy(space.sm),
-                                ) {
-                                    SearchSectionHeader(
-                                        title = scopeLabel(section),
-                                        count = inSection.size,
-                                        onViewAll = { scope = section },
-                                    )
-                                    inSection.take(ALL_PREVIEW_ROWS).forEach { result ->
-                                        SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
+                        shown.isEmpty() -> if (load == ListLoad.Loaded) {
+                            item {
+                                SearchEmpty(
+                                    query = q,
+                                    onShowAll = if (scope != SearchScope.All) ({ scope = SearchScope.All }) else null,
+                                    onClear = if (q.isNotEmpty()) ({
+                                        query = ""
+                                        onQueryChange?.invoke("")
+                                    }) else null,
+                                )
+                            }
+                        }
+                        scope == SearchScope.All -> item {
+                            Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                                allOrder.forEach { section ->
+                                    val inSection = shown.filter { section in it.scopes }
+                                    if (inSection.isNotEmpty()) {
+                                        // One Column per section, so its tag covers the header and its rows.
+                                        Column(
+                                            Modifier.fillMaxWidth().testTag("search_section_${section.name}"),
+                                            verticalArrangement = Arrangement.spacedBy(space.sm),
+                                        ) {
+                                            SearchSectionHeader(
+                                                title = scopeLabel(section),
+                                                count = inSection.size,
+                                                onViewAll = { scope = section },
+                                            )
+                                            inSection.take(ALL_PREVIEW_ROWS).forEach { result ->
+                                                SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                         else -> {
-                            SearchSectionHeader(title = scopeLabel(scope), count = shown.size)
-                            shown.forEach { result -> SearchRow(result, q, rowIcon(scope), onClick = { onOpen(result) }) }
+                            item { SearchSectionHeader(title = scopeLabel(scope), count = shown.size) }
+                            items(shown) { result -> SearchRow(result, q, rowIcon(scope), onClick = { onOpen(result) }) }
                         }
                     }
                 }
