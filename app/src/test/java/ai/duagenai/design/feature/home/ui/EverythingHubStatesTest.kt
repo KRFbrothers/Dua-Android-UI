@@ -1,0 +1,178 @@
+package ai.duagenai.design.feature.home.ui
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
+import ai.duagenai.design.core.designsystem.TeamilyLightPalette
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The Everything Hub tells the truth: Back closes it, a failed read is not "nothing urgent", a failed task is not green. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class EverythingHubStatesTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @After
+    fun clearTasks() = TaskAttention.clear()
+
+    private fun string(id: Int) = compose.activity.getString(id)
+
+    private fun openHub() {
+        compose.waitForIdle()
+        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+    }
+
+    @Test
+    fun thePhonesBackClosesTheHubAndKeepsTheApp() {
+        compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
+        openHub()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+        assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun theOpenHubSurvivesRecreation() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
+        openHub()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+    }
+
+    @Test
+    fun onlyAFinishedReadSaysNothingUrgent() {
+        var load by mutableStateOf(HubTasksLoad.Loading)
+        var retries = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    hubTasks = emptyList(),
+                    hubTasksLoad = load,
+                    onRetryHubTasks = { retries++ },
+                )
+            }
+        }
+        openHub()
+        val empty = string(R.string.everything_hub_important_empty)
+        compose.onNodeWithTag("everything_hub_tasks_loading").assertExists()
+        compose.onNodeWithText(empty).assertDoesNotExist()
+
+        load = HubTasksLoad.Failed
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_tasks_loading").assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.tasks_load_error)).assertExists()
+        compose.onNodeWithText(empty).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(R.string.everything_hub_tasks_retry_cd))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, retries)
+
+        load = HubTasksLoad.Loaded
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_tasks_error").assertDoesNotExist()
+        compose.onNodeWithText(empty).assertExists()
+    }
+
+    @Test
+    fun aFailedRefreshKeepsTheTasksAlreadyShown() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    hubTasks = listOf(DuaTask(id = "q", title = "Plan the week", state = DuaTaskState.Queued, createdAtMs = 1)),
+                    hubTasksLoad = HubTasksLoad.Failed,
+                )
+            }
+        }
+        openHub()
+        compose.onNodeWithTag("everything_hub_tasks_error").assertExists()
+        compose.onNodeWithText("Plan the week").assertExists()
+    }
+
+    @Test
+    fun tasksCountAsReadOnlyAfterAnUpdate() {
+        TaskAttention.clear()
+        assertFalse(TaskAttention.loaded.value)
+        TaskAttention.update(emptyList())
+        assertTrue(TaskAttention.loaded.value)
+        TaskAttention.clear()
+        assertFalse(TaskAttention.loaded.value)
+    }
+
+    @Test
+    fun theHubsSendButtonIsNamedSendOnceThereIsText() {
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua, onSendDuaMessage = { sent += it }) }
+        }
+        openHub()
+        val inHub = hasAnyAncestor(hasTestTag("everything_hub_overlay"))
+        compose.onNode(hasSetTextAction() and inHub).performTextInput("What is left today?")
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(string(R.string.everything_hub_voice_cd)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(R.string.chat_send_cd)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(listOf("What is left today?"), sent)
+    }
+
+    @Test
+    fun failedAndTimedOutAreNeverGreenAndEveryPillIsReadable() {
+        for (palette in listOf(TeamilyLightPalette, TeamilyDarkPalette)) {
+            val running = hubTaskStatus(DuaTaskState.Running, palette)
+            val failed = hubTaskStatus(DuaTaskState.Failed, palette)
+            val timedOut = hubTaskStatus(DuaTaskState.TimedOut, palette)
+            assertEquals(palette.dangerInk, failed.ink)
+            assertEquals(palette.warning, timedOut.ink)
+            for (bad in listOf(failed, timedOut)) {
+                assertNotEquals(running.ink, bad.ink)
+                assertNotEquals(running.fill, bad.fill)
+                assertNotEquals(running.icon, bad.icon)
+            }
+            for (state in DuaTaskState.entries) {
+                val status = hubTaskStatus(state, palette)
+                assertTrue("$state: ${contrast(status.ink, status.fill)}", contrast(status.ink, status.fill) >= 4.5f)
+            }
+        }
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+        return (light + 0.05f) / (dark + 0.05f)
+    }
+}

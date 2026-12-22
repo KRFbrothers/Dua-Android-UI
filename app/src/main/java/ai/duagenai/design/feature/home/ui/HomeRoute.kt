@@ -43,6 +43,8 @@ fun HomeRoute(
     pulseNeedsYouCount: Int = 0,
     /** All of the owner's tasks for the Everything Hub's Important list; null falls back to [pulseTasks]. */
     hubTasks: List<DuaTask>? = null,
+    hubTasksLoad: HubTasksLoad = HubTasksLoad.Loaded,
+    onRetryHubTasks: () -> Unit = {},
     /** The owner's artifacts for the Everything Hub's Artifacts row. */
     hubArtifacts: List<ArtifactItem> = emptyList(),
     onOpenTasks: () -> Unit = {},
@@ -84,6 +86,8 @@ fun HomeRoute(
         pulseTasks = pulseTasks,
         pulseNeedsYouCount = pulseNeedsYouCount,
         hubTasks = hubTasks,
+        hubTasksLoad = hubTasksLoad,
+        onRetryHubTasks = onRetryHubTasks,
         hubArtifacts = hubArtifacts,
         onOpenTasks = onOpenTasks,
         onPulseAction = onPulseAction,

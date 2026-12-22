@@ -6,12 +6,16 @@ import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.HomeRoute
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.home.ui.HubTasksLoad
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState
@@ -51,14 +55,19 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val tasksSource = remember { RemoteTasksDataSource() }
         val memoryState = memoryRepository?.state?.collectAsStateWithLifecycle()
         val firstMemoryTitle = (memoryState?.value as? MemoryUiState.Loaded)?.memories?.firstOrNull()?.title
-        LaunchedEffect(sessionToken) {
+        val tasksLoaded by TaskAttention.loaded.collectAsStateWithLifecycle()
+        var tasksLoadFailed by remember { mutableStateOf(false) }
+        var tasksLoadAttempt by remember { mutableIntStateOf(0) }
+        LaunchedEffect(sessionToken, tasksLoadAttempt) {
+            tasksLoadFailed = false
             if (signedIn) {
                 try {
                     TaskAttention.update(tasksSource.fetchAll())
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    // Keep the last tasks; the Tasks screen shows the error and Retry.
+                    // Keep the last tasks; the Everything Hub and the Tasks screen show the error and Retry.
+                    tasksLoadFailed = true
                 }
             }
         }
@@ -81,6 +90,13 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             pulseTasks = if (signedIn) pulse else emptyList(),
             pulseNeedsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
             hubTasks = if (signedIn) allTasks else emptyList(),
+            hubTasksLoad = when {
+                !signedIn -> HubTasksLoad.Loaded
+                tasksLoadFailed -> HubTasksLoad.Failed
+                tasksLoaded -> HubTasksLoad.Loaded
+                else -> HubTasksLoad.Loading
+            },
+            onRetryHubTasks = { tasksLoadAttempt++ },
             hubArtifacts = if (signedIn) artifactsTabState.artifacts else emptyList(),
             smartPromptMemoryTitle = if (signedIn) firstMemoryTitle else null,
             onOpenTasks = { onSelectTab(HomeTab.Tasks) },
