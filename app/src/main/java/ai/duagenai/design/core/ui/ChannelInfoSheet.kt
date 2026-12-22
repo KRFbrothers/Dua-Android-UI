@@ -106,10 +106,7 @@ sealed interface ChannelRulesState {
 }
 
 // Strict 7-step size scale for the Everything Channel Hub (12 / 13 / 14 / 15 / 16 / 17 / 26.sp).
-private val HubSize12 = 12.sp
 private val HubSize13 = 13.sp
-private val HubSize14 = 14.sp
-private val HubSize15 = 15.sp
 private val HubSize16 = 16.sp
 private val HubSize17 = 17.sp
 private val HubSize26 = 26.sp
