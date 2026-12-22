@@ -2,6 +2,8 @@ package ai.duagenai.design.feature.artifacts.ui
 
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.shape.CircleShape
+import ai.duagenai.design.core.ui.SpaceNewItemRequest
+import ai.duagenai.design.core.ui.SpaceNewItemSheet
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog

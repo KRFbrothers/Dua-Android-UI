@@ -672,7 +672,7 @@ internal fun TaskRunCircle(
         shape = CircleShape,
         // Stop is quiet: a muted circle with the strong edge and an ink square.
         color = if (running) MaterialTheme.colorScheme.surfaceVariant else palette.accentSoft,
-        border = if (running) BorderStroke(sizes.strokeThin, palette.borderStrong) else null,
+        border = if (running) BorderStroke(sizes.strokeThin, (palette.borderStrong ?: palette.border)) else null,
         modifier = modifier
             .size(sizes.touchTarget)
             .testTag(testTag)

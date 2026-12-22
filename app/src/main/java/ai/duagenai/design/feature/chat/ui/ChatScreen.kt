@@ -2290,7 +2290,7 @@ private fun ChatErrorBubble(
     val spacing = LocalDuaGenAISpacing.current
     val errorCd = stringResource(R.string.chat_bubble_cd, chatTitle)
     Surface(
-        shape = TeamilyShapes.row,
+        shape = TeamilyShapes.lg,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier

@@ -397,7 +397,7 @@ private fun SearchScopePills(
                 onClick = { onSelect(option) },
                 shape = CircleShape,
                 color = if (isSelected) palette.textPrimary else scheme.surface,
-                border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else palette.borderStrong),
+                border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else (palette.borderStrong ?: palette.border)),
                 modifier = Modifier
                     .height(sizes.chipHeight)
                     .semantics { this.selected = isSelected }

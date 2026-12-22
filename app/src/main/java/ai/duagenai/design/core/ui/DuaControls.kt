@@ -142,7 +142,7 @@ fun DuaSearchField(
         modifier = modifier.heightIn(min = sizes.touchTarget),
         shape = TeamilyShapes.capsule,
         color = if (outlined) palette.bgGlass else palette.searchFill,
-        border = BorderStroke(sizes.strokeThin, if (outlined) palette.borderStrong else palette.border),
+        border = BorderStroke(sizes.strokeThin, if (outlined) (palette.borderStrong ?: palette.border) else palette.border),
     ) {
         Row(
             modifier = Modifier

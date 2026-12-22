@@ -2086,6 +2086,7 @@ private fun MemoryUnreadHeader(unreadCount: Int, onMarkAllRead: (String) -> Unit
 }
 
 /** A memory's time as "5 min ago" from the server row time, else the server's own label. */
+@Composable
 private fun memoryUpdatedLabel(memory: MemoryItem): String {
     val time = memoryRelativeTime(memory)
     val known = memory.updatedAtMs > 0 || memory.createdAtMs > 0

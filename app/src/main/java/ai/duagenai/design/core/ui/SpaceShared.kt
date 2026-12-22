@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -265,6 +266,7 @@ internal object SpaceNewItemRequest {
 }
 
 /** The Space "+" sheet: upload a file, write a memory page, or ask Dua to make something. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SpaceNewItemSheet(
     onDismiss: () -> Unit,

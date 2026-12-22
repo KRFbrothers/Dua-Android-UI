@@ -296,7 +296,7 @@ internal fun TaskFilterChipsBar(
                     leadingIcon = { Icon(DuaIcons.Close, contentDescription = null, modifier = Modifier.size(sizes.iconChevron)) },
                     shape = CircleShape,
                     colors = chipColors,
-                    border = BorderStroke(sizes.strokeThin, palette.borderStrong),
+                    border = BorderStroke(sizes.strokeThin, (palette.borderStrong ?: palette.border)),
                     modifier = Modifier.height(sizes.chipHeight).testTag("tasks_chip_reset"),
                 )
             }
@@ -343,7 +343,7 @@ internal fun TaskFilterChipsBar(
                 leadingIcon = { TaskStateGlyph(state) },
                 shape = CircleShape,
                 colors = chipColors,
-                border = BorderStroke(sizes.strokeThin, if (selected) palette.accent.copy(alpha = 0.45f) else palette.borderStrong),
+                border = BorderStroke(sizes.strokeThin, if (selected) palette.accent.copy(alpha = 0.45f) else (palette.borderStrong ?: palette.border)),
                 modifier = Modifier.height(sizes.chipHeight).testTag("tasks_chip_status_${state.name.lowercase()}"),
             )
         }
