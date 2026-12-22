@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.shape.CircleShape
 import ai.duagenai.design.core.common.artifactTime
@@ -109,7 +110,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -2148,7 +2148,7 @@ internal fun ArtifactRevisionSheet(
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(
+                        DuaTextButton(
                             onClick = {
                                 if (!isEditing) {
                                     draftContent = shown.content
@@ -2319,9 +2319,9 @@ internal fun ArtifactRevisionSheet(
                                 }
                             }
                             if (idx > 0) {
-                                TextButton(
+                                DuaTextButton(
                                     onClick = {
-                                        if (isSubmitting) return@TextButton
+                                        if (isSubmitting) return@DuaTextButton
                                         isSubmitting = true
                                         errorText = null
                                         scope.launch {
@@ -2377,7 +2377,7 @@ internal fun ArtifactRevisionSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
+                DuaTextButton(onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
                     Text(
                         text = stringResource(R.string.action_cancel),
                         style = DuaGenAITextStyles.button,

@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.memory.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaTextField
@@ -41,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import ai.duagenai.design.core.ui.DuaDivider
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -188,7 +188,7 @@ fun MemoryPageScreen(
                                 }
                             }
                             if (!readOnly) {
-                                TextButton(
+                                DuaTextButton(
                                     onClick = { edit?.let(onSave) },
                                     enabled = edit != null && !saving,
                                     modifier = Modifier
@@ -266,7 +266,7 @@ fun MemoryPageScreen(
                         Text(
                             text = stringResource(R.string.memory_readonly_note),
                             style = DuaGenAITextStyles.eyebrow,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = teamilyPalette().accentText,
                             modifier = Modifier.padding(horizontal = spacing.xs),
                         )
                     }
@@ -574,7 +574,7 @@ private fun MemoryUpdatedSubbar(memory: MemoryItem, onOpenHistory: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        TextButton(
+        DuaTextButton(
             onClick = onOpenHistory,
             modifier = Modifier
                 .minTouchTarget()

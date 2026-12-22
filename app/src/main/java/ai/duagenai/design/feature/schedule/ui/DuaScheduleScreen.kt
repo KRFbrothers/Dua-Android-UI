@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.schedule.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.material.icons.outlined.Schedule
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -42,7 +43,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -234,8 +234,8 @@ fun DuaScheduleScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(load.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                            TextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
-                                Text(stringResource(R.string.schedule_retry), color = scheme.primary)
+                            DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+                                Text(stringResource(R.string.schedule_retry), color = teamilyPalette().accentText)
                             }
                         }
                         is ScheduleLoad.Loaded -> if (load.triggers.isEmpty()) {
@@ -352,7 +352,7 @@ private fun ScheduleTriggerEditor(
                     enabled = canSaveTrigger(prompt, cron) && !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_save"),
                 ) { Text(stringResource(R.string.automation_save), style = DuaGenAITextStyles.button) }
-                TextButton(onClick = onCancel, modifier = Modifier.minTouchTarget()) {
+                DuaTextButton(onClick = onCancel, modifier = Modifier.minTouchTarget()) {
                     Text(stringResource(R.string.automation_cancel), style = DuaGenAITextStyles.button)
                 }
             }
@@ -390,7 +390,7 @@ private fun ScheduleTriggerCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onRun != null) {
-                TextButton(
+                DuaTextButton(
                     onClick = onRun,
                     enabled = !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_run_${trigger.id}"),
@@ -398,11 +398,11 @@ private fun ScheduleTriggerCard(
                     Text(stringResource(R.string.automation_run), style = action, color = teamilyPalette().accentText)
                 }
             }
-            TextButton(onClick = onEdit, modifier = Modifier.minTouchTarget().testTag("automation_edit_${trigger.id}")) {
+            DuaTextButton(onClick = onEdit, modifier = Modifier.minTouchTarget().testTag("automation_edit_${trigger.id}")) {
                 Text(stringResource(R.string.automation_edit), style = action, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (onDelete != null) {
-                TextButton(
+                DuaTextButton(
                     onClick = onDelete,
                     enabled = !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_delete_${trigger.id}"),

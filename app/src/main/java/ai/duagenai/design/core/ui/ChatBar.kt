@@ -429,7 +429,7 @@ fun ChatBar(
                                 Icon(
                                     imageVector = Icons.Outlined.AttachFile,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = teamilyPalette().accentText,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(

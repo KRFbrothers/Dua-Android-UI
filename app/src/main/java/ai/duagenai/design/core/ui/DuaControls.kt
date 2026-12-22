@@ -69,6 +69,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -480,6 +481,27 @@ fun DuaButton(
     ) {
         ProvideTextStyle(DuaGenAITextStyles.pillLabel) { content() }
     }
+}
+
+/**
+ * The shared text-only button. Its label is the accent text colour: Material's default, the accent
+ * fill, is too dark to read on the dark theme's cards.
+ */
+@Composable
+fun DuaTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color = teamilyPalette().accentText,
+    content: @Composable RowScope.() -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+        content = content,
+    )
 }
 
 /**

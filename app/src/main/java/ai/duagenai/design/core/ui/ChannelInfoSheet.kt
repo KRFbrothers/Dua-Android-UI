@@ -68,7 +68,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -422,7 +421,7 @@ fun ChannelInfoContent(
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     if (artifacts.isNotEmpty() && onOpenArtifacts != null) {
-                        TextButton(
+                        DuaTextButton(
                             onClick = onOpenArtifacts,
                             modifier = Modifier.defaultMinSize(minHeight = sizes.touchTarget),
                         ) {
@@ -485,7 +484,7 @@ fun ChannelInfoContent(
                             color = scheme.error,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = onRetry, modifier = Modifier.testTag("channel_info_retry")) {
+                        DuaTextButton(onClick = onRetry, modifier = Modifier.testTag("channel_info_retry")) {
                             Text(stringResource(R.string.channel_info_retry))
                         }
                     }

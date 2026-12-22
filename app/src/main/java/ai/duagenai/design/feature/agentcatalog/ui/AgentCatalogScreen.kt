@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
@@ -66,7 +67,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -733,7 +733,7 @@ fun CreateAgentScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(
+                    DuaTextButton(
                         onClick = onCancel,
                         modifier = Modifier.sizeIn(minHeight = MinTouchTarget),
                     ) {

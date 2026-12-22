@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -63,7 +62,7 @@ internal fun AgentCatalogErrorRow(message: String, onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
         )
-        TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+        DuaTextButton(onClick = onRetry, modifier = Modifier.heightIn(min = MinTouchTarget)) {
             Text(stringResource(R.string.agent_catalog_retry))
         }
     }

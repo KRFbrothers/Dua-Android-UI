@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 
@@ -897,7 +898,7 @@ fun ComposerAgentModeSheet(
                     Icon(
                         imageVector = Icons.Outlined.Psychology,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = teamilyPalette().accentText,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(spacing.sm))

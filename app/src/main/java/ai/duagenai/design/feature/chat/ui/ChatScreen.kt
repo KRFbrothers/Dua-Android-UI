@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.material.icons.outlined.ErrorOutline
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
@@ -112,7 +113,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -122,7 +122,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -2190,7 +2189,7 @@ private fun AgentApprovalCard(
                     )
                 }
                 if (!approval.diff.isNullOrBlank()) {
-                    TextButton(
+                    DuaTextButton(
                         onClick = { showDiff = !showDiff },
                         modifier = Modifier
                             .minTouchTarget()
@@ -2331,14 +2330,12 @@ private fun ChatErrorBubble(
                     style = DuaGenAITextStyles.snippet,
                 )
                 if (onRetry != null) {
-                    TextButton(
+                    DuaTextButton(
                         onClick = onRetry,
                         modifier = Modifier
                             .minTouchTarget()
                             .heightIn(min = 48.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
+                        contentColor = MaterialTheme.colorScheme.error,
                     ) {
                         Text(
                             text = stringResource(R.string.chat_retry),
@@ -2503,7 +2500,7 @@ private fun MessageFeedbackBar(
                 contentDescription = stringResource(R.string.chat_feedback_up_cd),
                 tag = "chat_feedback_up",
                 enabled = !busy,
-                tint = if (rating == "up") scheme.primary else scheme.onSurfaceVariant,
+                tint = if (rating == "up") teamilyPalette().accentText else scheme.onSurfaceVariant,
                 onClick = { onFeedback("up") },
             )
             ChatActionPill(
@@ -2530,7 +2527,7 @@ private fun MessageFeedbackBar(
                 Icon(
                     imageVector = Icons.Outlined.PushPin,
                     contentDescription = stringResource(R.string.chat_action_pin),
-                    tint = scheme.primary,
+                    tint = teamilyPalette().accentText,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -2634,7 +2631,7 @@ private fun UserBubble(
                 Icon(
                     imageVector = if (msg.pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
                     contentDescription = stringResource(R.string.chat_message_more_cd),
-                    tint = if (msg.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (msg.pinned) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -2680,7 +2677,7 @@ private fun UserBubble(
                             )
                         }
                         if (onTranscribeAudio != null && audioTranscript.isNullOrBlank()) {
-                            TextButton(
+                            DuaTextButton(
                                 onClick = onTranscribeAudio,
                                 enabled = !transcribingAudio,
                                 modifier = Modifier.minTouchTarget(),
@@ -2711,10 +2708,10 @@ private fun UserBubble(
             }
         }
             if (onRetry != null) {
-                TextButton(
+                DuaTextButton(
                     onClick = onRetry,
                     modifier = Modifier.minTouchTarget().testTag("chat_retry_failed"),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    contentColor = MaterialTheme.colorScheme.error,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ErrorOutline,
@@ -2910,7 +2907,7 @@ private fun ChatTaskHistorySheet(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                 )
-                TextButton(
+                DuaTextButton(
                     onClick = onOpenAllTasks,
                     modifier = Modifier.minTouchTarget().heightIn(min = 48.dp),
                 ) {
@@ -3115,7 +3112,7 @@ private fun AgentSuggestionCard(
             Icon(
                 imageVector = Icons.Outlined.PersonAdd,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = teamilyPalette().accentText,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(12.dp))
@@ -3672,7 +3669,7 @@ private fun PinnedMessagesBanner(
             Icon(
                 imageVector = Icons.Outlined.PushPin,
                 contentDescription = null,
-                tint = scheme.primary,
+                tint = teamilyPalette().accentText,
                 modifier = Modifier.size(16.dp),
             )
             Text(
@@ -3838,7 +3835,7 @@ private fun PinnedMessagesSheet(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { onUnpin(msg) }, modifier = Modifier.minTouchTarget()) {
+                        DuaTextButton(onClick = { onUnpin(msg) }, modifier = Modifier.minTouchTarget()) {
                             Text(stringResource(R.string.chat_action_unpin))
                         }
                     }
@@ -4003,7 +4000,7 @@ private fun MemoryPickerSheet(
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
-                                        tint = scheme.primary,
+                                        tint = teamilyPalette().accentText,
                                     )
                                 }
                             }

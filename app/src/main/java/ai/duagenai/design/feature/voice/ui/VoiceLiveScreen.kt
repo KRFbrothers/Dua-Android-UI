@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.voice.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -377,7 +377,7 @@ fun VoiceLiveScreen(
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
-                    TextButton(
+                    DuaTextButton(
                         onClick = onOpenAppSettings,
                         modifier = Modifier
                             .minTouchTarget()
@@ -423,7 +423,7 @@ fun VoiceLiveScreen(
                                     Text(stringResource(R.string.voice_live_mic_permission_allow))
                                 }
                                 if (micPermission.denied) {
-                                    TextButton(
+                                    DuaTextButton(
                                         onClick = micPermission.openSettings,
                                         modifier = Modifier
                                             .minTouchTarget()

@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.feature.memory.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.MoreVert
@@ -85,7 +86,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -923,7 +923,7 @@ fun MemoryScreen(
                     ) {
                         Text(stringResource(R.string.action_delete), style = DuaGenAITextStyles.button)
                     }
-                    TextButton(
+                    DuaTextButton(
                         onClick = { detailFor = null },
                         modifier = Modifier.minTouchTarget(),
                     ) {
@@ -2074,7 +2074,7 @@ private fun MemoryUnreadHeader(unreadCount: Int, onMarkAllRead: (String) -> Unit
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        TextButton(
+        DuaTextButton(
             onClick = { onMarkAllRead(failedText) },
             modifier = Modifier
                 .minTouchTarget()
