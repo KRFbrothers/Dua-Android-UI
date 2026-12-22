@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -196,7 +198,7 @@ class EverythingHubStatesTest {
         val selected = mutableListOf<HomeTab>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, pulseNeedsYouCount = needsYou, onSelectTab = { selected += it })
+                HomeScreen(mode = HomeMode.Dua, needsYouCount = needsYou, onSelectTab = { selected += it })
             }
         }
         compose.waitForIdle()
@@ -244,6 +246,22 @@ class EverythingHubStatesTest {
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("task:f", "tasks", "task:d", "artifact:a7", "search"), opened)
+    }
+
+    /** Completed tasks are in the Resolved section, which is drawn only when there is one. */
+    @Test
+    fun theHubShowsTheResolvedSection() {
+        hub(tasks = listOf(task("q", DuaTaskState.Queued, 1), task("d", DuaTaskState.Completed, 2)))
+        compose.onNodeWithTag("everything_hub_resolved_section").performScrollTo()
+        compose.onNodeWithTag("everything_hub_resolved_section").assertIsDisplayed()
+        compose.onNodeWithText("Task d").assertExists()
+    }
+
+    @Test
+    fun theHubHidesResolvedWhenNoTaskIsResolved() {
+        hub(tasks = listOf(task("q", DuaTaskState.Queued, 1)))
+        compose.onNodeWithText("Task q").assertExists()
+        compose.onNodeWithTag("everything_hub_resolved_section").assertDoesNotExist()
     }
 
     @Test

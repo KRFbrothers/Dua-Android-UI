@@ -237,7 +237,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Other agent chat").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_center").assertIsDisplayed()
         compose.onNodeWithTag("dua_home_composer").assertIsDisplayed()
-        // The canvas has the greeting and the line into the Everything Hub, but no Pulse or prompt chips.
+        // The canvas has the greeting and the line into the Everything Hub, but no prompt chips.
         compose.onNodeWithTag("home_greeting_title").assertIsDisplayed()
         compose.onNodeWithText("Fareed", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("home_open_hub").assertIsDisplayed()

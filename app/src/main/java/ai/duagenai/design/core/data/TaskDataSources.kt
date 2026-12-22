@@ -126,7 +126,7 @@ object TaskAttention {
     private val _needsOwner = MutableStateFlow(false)
     val needsOwner: StateFlow<Boolean> = _needsOwner.asStateFlow()
 
-    /** The owner's tasks from the last load, for Dua home's Workspace Pulse ([pulseTasks]). */
+    /** The owner's tasks from the last load, for Dua home, the Everything Hub, search and channel info. */
     private val _tasks = MutableStateFlow<List<DuaTask>>(emptyList())
     val tasks: StateFlow<List<DuaTask>> = _tasks.asStateFlow()
 
@@ -140,35 +140,12 @@ object TaskAttention {
         _needsOwner.value = tasks.any(::taskNeedsOwner)
     }
 
-    /** Swaps in one task after a Start, Stop or Retry, so the dot and the Pulse follow it. */
-    fun replace(task: DuaTask) {
-        update(_tasks.value.map { if (it.id == task.id) task else it })
-    }
-
     fun clear() {
         _tasks.value = emptyList()
         _loaded.value = false
         _needsOwner.value = false
     }
 }
-
-/**
- * Dua home's Workspace Pulse (Dua-Duet `HomeScreen`): at most two open tasks, the ones that want the owner first
- * (Failed or Timed out, to retry), then Running, then Queued (to start); newest first within each. Completed and
- * Stopped tasks are not shown.
- */
-fun pulseTasks(tasks: List<DuaTask>, max: Int = 2): List<DuaTask> =
-    tasks.filter { it.state != DuaTaskState.Completed && it.state != DuaTaskState.Stopped }
-        .sortedWith(
-            compareBy<DuaTask> {
-                when (it.state) {
-                    DuaTaskState.Failed, DuaTaskState.TimedOut -> 0
-                    DuaTaskState.Running -> 1
-                    else -> 2
-                }
-            }.thenByDescending { it.createdAtMs },
-        )
-        .take(max)
 
 /** A task the owner has to start, or retry after a failure or a timeout. */
 fun taskNeedsOwner(task: DuaTask): Boolean =

@@ -449,7 +449,6 @@ fun DuaGenAINavHost(
                                 agentsViewModel = agentsViewModel,
                                 artifactsViewModel = artifactsViewModel,
                                 settingsViewModel = settingsViewModel,
-                                memoryRepository = memoryRepository,
                             )
                             agentsEntries(
                                 navigator = navigator,

@@ -19,13 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
-import ai.duagenai.design.core.data.MemoryRepository
-import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.core.data.pulseTasks
 import ai.duagenai.design.core.data.taskNeedsOwner
 import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -78,22 +74,16 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
-    /** Dua home's "Apply" smart prompt uses the first memory's title; null leaves it out. */
-    memoryRepository: MemoryRepository? = null,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
-        // Workspace Pulse: the owner's tasks, read again whenever Dua home opens (signed in only).
+        // The owner's tasks, read again whenever Dua home opens (signed in only), for the "tasks need you" line.
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val signedIn = sessionToken != null
         val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
-        val pulse = remember(allTasks) { pulseTasks(allTasks) }
-        val tasksSource = remember { RemoteTasksDataSource() }
-        val memoryState = memoryRepository?.state?.collectAsStateWithLifecycle()
-        val firstMemoryTitle = (memoryState?.value as? MemoryUiState.Loaded)?.memories?.firstOrNull()?.title
-        rememberOwnerTasksRead(sessionToken, tasksSource)
+        rememberOwnerTasksRead(sessionToken, remember { RemoteTasksDataSource() })
         HomeRoute(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
@@ -110,18 +100,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             userName = settingsState.profileName,
             hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             hasTasksAttention = tasksAttention,
-            pulseTasks = if (signedIn) pulse else emptyList(),
-            pulseNeedsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
-            smartPromptMemoryTitle = if (signedIn) firstMemoryTitle else null,
-            onPulseAction = if (signedIn) { task, action ->
-                val updated = when (action) {
-                    DuaTaskAction.Start -> tasksSource.start(task.id)
-                    DuaTaskAction.Continue -> tasksSource.continueTask(task.id)
-                    DuaTaskAction.Cancel -> tasksSource.cancel(task.id)
-                    DuaTaskAction.Retry -> tasksSource.retry(task.id)
-                }
-                TaskAttention.replace(updated)
-            } else null,
+            needsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
             onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
             onSignIn = openSignIn,

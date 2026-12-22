@@ -1164,20 +1164,17 @@ claim("6.19", "a channel's schedules are made on the Schedule screen with its co
   };
 });
 
-claim("6.19", "the Workspace Pulse is kept, fed from TaskAttention, but not drawn on Dua home", () => {
-  const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
+claim("6.19", "the Workspace Pulse and the prompt chips are deleted", () => {
+  const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const tasks = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
-  const entries = read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt");
   const agents = read("AGENTS.md");
-  const ok = pulse.includes("internal fun HomeWorkspacePulse(")
-    && tasks.includes("fun pulseTasks(") && tasks.includes("val tasks: StateFlow<List<DuaTask>>")
-    && entries.includes("TaskAttention.tasks") && entries.includes("pulseTasks(allTasks)")
-    && agents.includes("no longer draws the Duet Workspace Pulse or the prompt chips")
-    && !read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt").includes("HomeWorkspacePulse(");
+  const ok = !existsSync(join(ROOT, "app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt"))
+    && !home.includes("HomeWorkspacePulse(") && !home.includes("HomeSmartPrompts(") && !tasks.includes("fun pulseTasks(")
+    && agents.includes("has no Workspace Pulse and no prompt chips; their unused code is deleted");
   return {
     ok,
-    expected: "HomeWorkspacePulse in HomePulse.kt, fed by TaskAttention.tasks through pulseTasks in HomeEntries",
-    actual: ok ? "holds" : "the Workspace Pulse drifted from AGENTS.md",
+    expected: "no HomePulse.kt, HomeWorkspacePulse, HomeSmartPrompts or pulseTasks",
+    actual: ok ? "holds" : "Workspace Pulse or prompt chip code is back",
   };
 });
 
@@ -1199,20 +1196,6 @@ claim("6.19", "All tasks opens from the hub with Back and the shared DuaTopBar p
   };
 });
 
-claim("6.19", "Duet's smart prompt chips are kept but not drawn on Dua home", () => {
-  const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
-  const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
-  const agents = read("AGENTS.md");
-  const ok = pulse.includes("internal fun HomeSmartPrompts(") && pulse.includes("internal fun buildHomeSmartPrompts(")
-    && !home.includes("HomeSmartPrompts(")
-    && agents.includes("Duet's smart prompt chips are also kept but not drawn: `HomeSmartPrompts`");
-  return {
-    ok,
-    expected: "HomeSmartPrompts and buildHomeSmartPrompts in HomePulse.kt, not called from HomeScreen.kt",
-    actual: ok ? "holds" : "the smart prompt chips drifted from AGENTS.md",
-  };
-});
-
 claim("6.19", "All tasks has Active / Done, Today and search, and no status chips or sort menu", () => {
   const filters = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskFilters.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
@@ -1227,16 +1210,14 @@ claim("6.19", "All tasks has Active / Done, Today and search, and no status chip
   };
 });
 
-claim("6.19", "Tasks rows and groups follow Dua-Duet, and Pulse shares the run circle", () => {
+claim("6.19", "Tasks rows and groups follow Dua-Duet", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
-  const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
   const agents = read("AGENTS.md");
   const ok = ["internal fun buildTaskSections(", "private fun TaskGroupHeader(", "internal fun TaskRunCircle("].every((f) => screen.includes(f))
-    && pulse.includes("TaskRunCircle(") && !pulse.includes("private fun PulseActionCircle(")
     && agents.includes("The list follows Dua-Duet `buildTaskSections` and `TaskRowItem`");
   return {
     ok,
-    expected: "buildTaskSections, TaskGroupHeader and TaskRunCircle in DuaTasksScreen.kt; HomePulse.kt uses TaskRunCircle, no copy",
+    expected: "buildTaskSections, TaskGroupHeader and TaskRunCircle in DuaTasksScreen.kt",
     actual: ok ? "holds" : "the Tasks rows drifted from AGENTS.md",
   };
 });

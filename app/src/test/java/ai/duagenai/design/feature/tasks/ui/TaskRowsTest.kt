@@ -92,4 +92,43 @@ class TaskRowsTest {
         compose.waitForIdle()
         assertEquals(listOf("q" to DuaTaskAction.Start, "f" to DuaTaskAction.Continue), calls)
     }
+
+    @Test
+    fun theRunCircleStopsARunningTaskAndRetriesAFailedOne() {
+        val calls = mutableListOf<Pair<String, DuaTaskAction>>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksRoute(
+                    load = {
+                        listOf(
+                            task("r", DuaTaskState.Running, 2, "Check mails"),
+                            task("f", DuaTaskState.Failed, 1, "Draft reply"),
+                        )
+                    },
+                    onAction = { t, action ->
+                        calls += t.id to action
+                        t
+                    },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Stop Check mails").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Retry Draft reply").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(listOf("r" to DuaTaskAction.Cancel, "f" to DuaTaskAction.Retry), calls)
+    }
+
+    @Test
+    fun withoutAnActionHandlerATaskHasNoRunCircle() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksRoute(load = { listOf(task("q", DuaTaskState.Queued, 1, "Plan the trip")) })
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Plan the trip").assertExists()
+        compose.onNodeWithTag("task_run_button_q").assertDoesNotExist()
+    }
 }

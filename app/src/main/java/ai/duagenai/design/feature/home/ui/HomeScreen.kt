@@ -86,7 +86,6 @@ import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
-import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
@@ -341,14 +340,8 @@ fun HomeScreen(
     hasUnreadSpace: Boolean = false,
     /** Whether a task waits for the owner ([ai.duagenai.design.core.data.TaskAttention]): a dot on the Everything Hub. */
     hasTasksAttention: Boolean = false,
-    /** Dua home's Workspace Pulse: at most two open tasks ([ai.duagenai.design.core.data.pulseTasks]). */
-    pulseTasks: List<DuaTask> = emptyList(),
     /** How many tasks wait for the owner; above 0 the line under the greeting reads "2 tasks need you". */
-    pulseNeedsYouCount: Int = 0,
-    /** Start, Stop or Retry from a Pulse card; null (signed out) shows no circle. A failure shows a snackbar. */
-    onPulseAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
-    /** The first memory's title, for the "Apply" smart prompt chip; null leaves it out. */
-    smartPromptMemoryTitle: String? = null,
+    needsYouCount: Int = 0,
     @Suppress("UNUSED_PARAMETER")
     userPhotoPath: String? = null,
     /** The profile name; its first word fills the Dua home greeting when present. */
@@ -442,7 +435,7 @@ fun HomeScreen(
                 ) {
                     DuaHomeCenter(
                         userName = userName,
-                        needsYouCount = pulseNeedsYouCount,
+                        needsYouCount = needsYouCount,
                         onOpenHub = { onSelectTab(HomeTab.Hub) },
                         modifier = Modifier.fillMaxSize(),
                     )
