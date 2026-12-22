@@ -1798,7 +1798,7 @@ private fun ArtifactsNoMatch(
             Spacer(Modifier.height(spacing.lg))
             Text(
                 // A search that matched nothing names the QUERY; a type filter
-                // names the TYPE. Saying "no Link artifact" when the user typed
+                // names the TYPE. Saying "no Link canvas" when the user typed
                 // a search term would be the wrong reason.
                 text = if (query.isNotBlank()) {
                     stringResource(R.string.artifacts_no_match_query, query.trim())

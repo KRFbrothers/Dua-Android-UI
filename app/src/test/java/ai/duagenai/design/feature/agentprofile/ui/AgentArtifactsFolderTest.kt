@@ -59,7 +59,7 @@ class AgentArtifactsFolderTest {
     @Test
     fun listsTheAgentsArtifactsAndFiltersByType() {
         screen(listOf(doc, code))
-        compose.onNodeWithText("2 artifacts by Dua AI").assertIsDisplayed()
+        compose.onNodeWithText("2 canvases by Dua AI").assertIsDisplayed()
         compose.onNodeWithText("Release Notes.md").assertIsDisplayed()
         compose.onNodeWithText("Code").performClick()
         compose.onNodeWithText("Release Notes.md").assertDoesNotExist()
@@ -70,7 +70,7 @@ class AgentArtifactsFolderTest {
     @Test
     fun emptyAndErrorStatesAndNew() {
         screen(emptyList())
-        compose.onNodeWithText("No artifacts yet.").assertIsDisplayed()
+        compose.onNodeWithText("No canvases yet.").assertIsDisplayed()
         compose.onNodeWithTag("agent_artifacts_new").performClick()
         assertEquals(1, news)
     }

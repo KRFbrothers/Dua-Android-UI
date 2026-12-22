@@ -455,11 +455,11 @@ private const val MEMORY_PROJECT_ITEM = "Q3 launch is the current priority"
  * own strings are the assertion target; the snackbar's Undo is what proves the
  * delete is reversible.
  */
-private const val ARTIFACT_DELETE_DIALOG_TITLE = "Delete artifact?"
+private const val ARTIFACT_DELETE_DIALOG_TITLE = "Delete canvas?"
 private const val ARTIFACT_DELETE_CONFIRM = "Delete"
 private const val ARTIFACT_DELETE_CANCEL = "Cancel"
 private const val ARTIFACT_UNDO = "Undo"
-private const val ARTIFACT_DELETED_SNACK = "Artifact deleted"
+private const val ARTIFACT_DELETED_SNACK = "Canvas deleted"
 
 /**
  * The long-press context menu's three actions (this fix).
@@ -471,7 +471,7 @@ private const val ARTIFACT_DELETED_SNACK = "Artifact deleted"
 private const val MENU_OPEN_IMAGE = "Open Brand Hero Banner"
 private const val MENU_OPEN_NEW_TAB_IMAGE = "Open Brand Hero Banner in new tab"
 private const val MENU_OPEN_NEW_TAB_NOTES = "Open Meeting Notes in new tab"
-private const val MENU_OPEN_NEW_TAB_HELPER = "No link for this artifact"
+private const val MENU_OPEN_NEW_TAB_HELPER = "No link for this canvas"
 private const val MENU_SHARE_IMAGE = "Share Brand Hero Banner"
 private const val MENU_DELETE_IMAGE = "Delete Brand Hero Banner"
 
@@ -2402,7 +2402,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // The panel names the filter and offers the way out — never a blank area.
-        assertVisibleSubstring("Koi Link artifact nahi mila")
+        assertVisibleSubstring("Koi Link canvas nahi mila")
         assertVisible(ARTIFACTS_NO_MATCH_CLEAR)
         assertNotVisible(ARTIFACTS_FIRST_ITEM)
 
@@ -4648,7 +4648,7 @@ class DuaGenAINavHostTest {
         assertTrue("Memory must surface an ApiError", memoriesError is ApiError)
         assertEquals(
             "the Artifacts label must survive",
-            "Artifacts request: the server is unavailable.",
+            "Canvases request: the server is unavailable.",
             (artifactsError as ApiError).userMessage,
         )
         assertEquals(
@@ -4861,7 +4861,7 @@ class DuaGenAINavHostTest {
         val message = (result as WriteResult.Failure).message
         assertEquals(
             "the failure must be the feature's own sentence",
-            "Artifact delete nahi ho paya.",
+            "Canvas delete nahi ho paya.",
             message,
         )
         assertTrue("the raw exception text must not leak", !message.contains("boom"))
@@ -4895,7 +4895,7 @@ class DuaGenAINavHostTest {
             loaded.artifacts.none { it.id == "art_refused" },
         )
         assertEquals(
-            "Artifact save nahi ho paya.",
+            "Canvas save nahi ho paya.",
             (result as WriteResult.Failure).message,
         )
     }
@@ -4925,7 +4925,7 @@ class DuaGenAINavHostTest {
 
         // The row is still there, and the screen says the delete failed.
         assertVisible(ARTIFACTS_IMAGE_ITEM)
-        assertVisible("Artifact delete nahi ho paya.")
+        assertVisible("Canvas delete nahi ho paya.")
         assertNotVisible(ARTIFACT_DELETED_SNACK)
         assertNotVisible(ARTIFACT_UNDO)
     }
@@ -4992,7 +4992,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // The restore failed, and the screen says so instead of pretending.
-        assertVisible("Artifact restore nahi ho paya.")
+        assertVisible("Canvas restore nahi ho paya.")
         assertNotVisible(ARTIFACTS_IMAGE_ITEM)
     }
 
