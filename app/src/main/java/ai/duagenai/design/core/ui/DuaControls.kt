@@ -66,7 +66,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.border
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -919,8 +918,9 @@ fun DuaAlertDialog(
 }
 
 /**
- * Shared modal bottom sheet with 28dp top corners, a hairline edge and a tonal
- * grabber. [containerColor] is only for the settings sheet, which sits on canvas.
+ * Shared modal bottom sheet with 28dp top corners and a tonal grabber. It has no border: one on
+ * [modifier] stays at the top of the screen while the sheet slides down, a stray line over the page.
+ * [containerColor] is only for the settings sheet, which sits on canvas.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -934,10 +934,9 @@ fun DuaSheet(
     },
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, MaterialTheme.colorScheme.outlineVariant)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.border(border, TeamilyShapes.sheetTop),
+        modifier = modifier,
         sheetState = sheetState,
         shape = TeamilyShapes.sheetTop,
         containerColor = containerColor,
