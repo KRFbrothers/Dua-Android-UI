@@ -63,6 +63,8 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import ai.duagenai.design.core.ui.Monogram
 import ai.duagenai.design.core.ui.DuaMenuCircle
 import ai.duagenai.design.core.ui.DuaProfileMonogram
@@ -2213,6 +2215,19 @@ private data class EverythingHubArtifact(
 )
 
 /**
+ * How far the Everything Hub scrolls, in px, to fold its header: [collapsePx], or all of [maxScroll] when the
+ * content is shorter than that, so the header can always finish folding.
+ */
+internal fun hubCollapseRange(collapsePx: Int, maxScroll: Int): Int = minOf(collapsePx, maxScroll)
+
+/** Where a scroll that stops at [scroll] settles: the nearer end of [range], or null when the header is at rest. */
+internal fun hubSettleTarget(scroll: Int, range: Int): Int? = when {
+    scroll <= 0 || scroll >= range -> null
+    scroll * 2 < range -> 0
+    else -> range
+}
+
+/**
  * Everything Hub view matching `01_home_dua_mode_light/code.html` (`.view-hub`):
  * frosted Back/Search circles, scroll-morphing Dua Orb + "Everything" title,
  * collapsible Important section (the top tasks that need the owner) with status pills & mini doc preview cards,
@@ -2250,9 +2265,23 @@ private fun EverythingHubOverlay(
     var importantExpanded by remember { mutableStateOf(true) }
 
     // Continuous 0..1 collapse progress matching .morph-header in code.html.
-    val collapsePx = with(androidx.compose.ui.platform.LocalDensity.current) { 110.dp.toPx() }
+    val collapsePx = with(androidx.compose.ui.platform.LocalDensity.current) { 110.dp.roundToPx() }
     val collapse by remember(collapsePx) {
-        derivedStateOf { (scrollState.value / collapsePx).coerceIn(0f, 1f) }
+        derivedStateOf {
+            val range = hubCollapseRange(collapsePx, scrollState.maxValue)
+            if (range <= 0) 0f else (scrollState.value.toFloat() / range).coerceIn(0f, 1f)
+        }
+    }
+    // The header rests open or folded, never half way.
+    val reduceMotion = rememberReduceMotion()
+    LaunchedEffect(scrollState, collapsePx, reduceMotion) {
+        snapshotFlow { scrollState.isScrollInProgress to scrollState.maxValue }.collect { (scrolling, max) ->
+            val target = if (scrolling) null else hubSettleTarget(scrollState.value, hubCollapseRange(collapsePx, max))
+            // Its own job: a drag cancels the settle, not this collector.
+            if (target != null) {
+                launch { if (reduceMotion) scrollState.scrollTo(target) else scrollState.animateScrollTo(target) }
+            }
+        }
     }
 
     Box(
@@ -2264,6 +2293,7 @@ private fun EverythingHubOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .testTag("everything_hub_scroll")
                 .verticalScroll(scrollState)
                 .navigationBarsPadding()
                 .padding(horizontal = spacing.homeGutter)
@@ -2469,20 +2499,23 @@ private fun EverythingHubOverlay(
         // Top floating scrim + Back/Search circles + shared-element morphing Orb/Title -> frosted pill
         val hubScope = rememberCoroutineScope()
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val pillAlpha = ((collapse - 0.35f) / 0.65f).coerceIn(0f, 1f)
+        // The orb reaches the pill first and the title follows, so they never cross; the pill fades in last.
+        val orbCollapse = (collapse / 0.6f).coerceIn(0f, 1f)
+        val pillAlpha = ((collapse - 0.75f) / 0.25f).coerceIn(0f, 1f)
         val pillScale = 0.92f + 0.08f * pillAlpha
-        val orbTxPx = with(density) { (-44f * collapse).dp.toPx() }
-        val orbTyPx = with(density) { (-54f * collapse).dp.toPx() }
+        val orbTxPx = with(density) { (-44f * orbCollapse).dp.toPx() }
+        val orbTyPx = with(density) { (-54f * orbCollapse).dp.toPx() }
         val titleTxPx = with(density) { (16f * collapse).dp.toPx() }
         val titleTyPx = with(density) { (-112f * collapse).dp.toPx() }
-        val morphOrbSize = androidx.compose.ui.unit.lerp(78.dp, 28.dp, collapse)
+        val morphOrbSize = androidx.compose.ui.unit.lerp(78.dp, 28.dp, orbCollapse)
         val morphTitleScale = 1f - 0.32f * collapse
 
+        // The fade behind the header shrinks with it, so the first section is not dimmed.
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .height(176.dp)
+                .height(androidx.compose.ui.unit.lerp(176.dp, 96.dp, collapse))
                 .background(
                     Brush.verticalGradient(
                         0f to palette.bgCanvas.copy(alpha = 0.90f),
@@ -2491,6 +2524,12 @@ private fun EverythingHubOverlay(
                         1f to Color.Transparent,
                     ),
                 ),
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(176.dp),
         ) {
             // Back and Search frosted circles (always pinned on top corners)
             Row(
