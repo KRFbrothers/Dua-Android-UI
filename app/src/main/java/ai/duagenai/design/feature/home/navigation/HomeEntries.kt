@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.home.navigation
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.data.fetchAgentConnectors
+import ai.duagenai.design.core.ui.ComposerMcpSheet
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
@@ -25,6 +28,8 @@ import ai.duagenai.design.core.auth.TokenStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -63,6 +68,42 @@ private fun rememberOwnerTasksRead(sessionToken: String?, tasksSource: RemoteTas
     return OwnerTasksRead(load) { attempt++ }
 }
 
+/**
+ * Dua home's Plugins: the same read-only sheet as the chat's Connectors, with the servers read when it opens.
+ * It says so while they load, when the read fails and when signed out, instead of "None configured".
+ */
+@Composable
+private fun PluginsSheet(signedIn: Boolean, onDismiss: () -> Unit) {
+    var connectors by remember { mutableStateOf<List<String>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(signedIn) {
+        if (!signedIn) return@LaunchedEffect
+        failed = false
+        try {
+            connectors = fetchAgentConnectors()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    ComposerMcpSheet(
+        title = stringResource(R.string.home_plugins),
+        connectors = connectors.orEmpty(),
+        emptyNote = stringResource(
+            when {
+                !signedIn -> R.string.plugins_sign_in
+                failed -> R.string.plugins_load_failed
+                connectors == null -> R.string.plugins_loading
+                else -> R.string.mcp_none_configured
+            },
+        ),
+        mcpEnabled = true,
+        onToggleMcp = {},
+        onDismiss = onDismiss,
+    )
+}
+
 /** Registers Dua home and the Everything Hub, the dock's middle tab, which draws the shared [tabDock]. */
 internal fun EntryProviderScope<NavKey>.homeEntries(
     navigator: DuaNavigator,
@@ -84,6 +125,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val signedIn = sessionToken != null
         val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
         rememberOwnerTasksRead(sessionToken, remember { RemoteTasksDataSource() })
+        var pluginsOpen by rememberSaveable { mutableStateOf(false) }
         HomeRoute(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
@@ -104,9 +146,9 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
             onSignIn = openSignIn,
-            onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
-            onNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup()) },
+            onOpenPlugins = { pluginsOpen = true },
         )
+        if (pluginsOpen) PluginsSheet(signedIn = signedIn, onDismiss = { pluginsOpen = false })
     }
     entry<DuaNavKey.Hub> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()

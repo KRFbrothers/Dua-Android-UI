@@ -75,8 +75,8 @@ object DuaFeatures {
         private set
 
     /**
-     * The "New Group" entry points (agent profile action and the Chats + menu). Hidden: the screen
-     * they open lists a fixed set of agents, not the owner's real ones.
+     * The "New Group" entry point (the agent profile action). Hidden: the screen
+     * it opens lists a fixed set of agents, not the owner's real ones.
      */
     var createGroup: Boolean = false
         private set

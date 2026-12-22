@@ -1022,10 +1022,12 @@ claim("6.19", "HomeTab is the owner's five destinations and chat Explore more op
     && !read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt").includes("fun AgentCatalogScreen(")
     && read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/navigation/AgentCatalogEntries.kt").includes("navigator.popBack()")
     && agents.includes("the ready-made agent catalog screen and the Agents tab's ready-made section are deleted")
-    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Everything Hub, Space and Agents chats, and Agents in the Dua home top bar");
+    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Everything Hub, Space and Agents chats, and Agents in the Agents chats top bar")
+    && home.includes("onOpenAgents = { onSelectTab(HomeTab.Managed) },") && home.includes('testTag("chats_home_agents")')
+    && home.includes('testTag("dua_home_top_plugins")') && !home.includes("dua_home_top_agents");
   return {
     ok,
-    expected: "HomeTab is Dua, Hub, Space, Chats, Managed, Explore more opens the Agents tab, and the catalog screen is gone",
+    expected: "HomeTab is Dua, Hub, Space, Chats, Managed, Agents opens from Agents chats, Plugins is on Dua home, Explore more opens the Agents tab, and the catalog screen is gone",
     actual: ok ? "holds" : "HomeTab is " + (tabs.join(", ") || "not found") + " or Explore more routing drifted",
   };
 });

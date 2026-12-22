@@ -790,7 +790,10 @@ fun ComposerSkillsSheet(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ComposerMcpSheet(
+    title: String = "MCP Tools",
     connectors: List<String> = ADK_MCP_SERVERS,
+    /** Shown in place of the server chips when [connectors] is empty. */
+    emptyNote: String = stringResource(R.string.mcp_none_configured),
     mcpEnabled: Boolean,
     onToggleMcp: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -804,7 +807,7 @@ fun ComposerMcpSheet(
         ),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        SheetColumn(title = "MCP Tools") {
+        SheetColumn(title = title) {
             // The switch changes nothing on the server yet, so it is hidden for now and the
             // chips show at full strength (DuaFeatures.mcpToggle, owner decision 14 Dec 2026).
             val showToggle = DuaFeatures.mcpToggle
@@ -826,7 +829,7 @@ fun ComposerMcpSheet(
                 )
                 if (connectors.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.mcp_none_configured),
+                        text = emptyNote,
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),

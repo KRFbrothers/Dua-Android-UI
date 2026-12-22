@@ -357,7 +357,7 @@
     <string name="create_agent_generating">Likh raha hoon…</string>
     <string name="create_agent_generate_failed">Prompt nahi ban paya. Dobara try karo.</string>
     <string name="create_agent_prompt_label">Agent ka prompt (badal sakte ho)</string>
-    <string name="mcp_servers_label">ADK_MCP_SERVERS</string>
+    <string name="mcp_servers_label">Connected servers</string>
     <string name="mcp_none_configured">None configured</string>
     <string name="mcp_builtin_tools">Built-in tools</string>
     <string name="artifacts_filter_by_type">Filter by type</string>
@@ -463,7 +463,6 @@
     <string name="storage_used_of_total">%1$s of %2$s</string>
     <string name="storage_percent_used">%1$d%% used</string>
     <string name="storage_clear_cache_body">Clearing the cache removes temporary files. Your chats, memories and artifacts are not affected.</string>
-    <string name="menu_new_group">New Group</string>
     <string name="home_tap_to_open">Tap to open chat</string>
     <string name="home_last_message_failed">Last message failed. Tap to retry.</string>
     <string name="home_section_expanded">Expanded</string>
@@ -706,7 +705,10 @@
     <string name="home_tab_space_updates">%1$s, New updates</string>
     <string name="home_tab_hub_attention">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
-    <string name="home_new_chat_cd">New chat</string>
+    <string name="home_plugins">Plugins</string>
+    <string name="plugins_loading">Loading connected servers…</string>
+    <string name="plugins_load_failed">Could not load the connected servers.</string>
+    <string name="plugins_sign_in">Sign in to see the connected servers.</string>
     <string name="home_hero_cd">%1$s, %2$s</string>
     <string name="home_verified_cd">Verified</string>
     <!-- Sidebar TalkBack -->

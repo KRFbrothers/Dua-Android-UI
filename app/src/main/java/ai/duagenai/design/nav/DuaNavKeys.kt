@@ -145,7 +145,7 @@ sealed interface DuaNavKey : NavKey {
  * The home tab [key] belongs to, or null when [key] is not one of the tab
  * destinations. Artifact and Memory are both Space destinations,
  * and Tasks (All tasks) belongs to the Everything Hub that opens it;
- * Agents ([HomeTab.Managed]) opens from the Dua home top bar.
+ * Agents ([HomeTab.Managed]) opens from the Agents chats top bar.
  * [DuaNavKey.Home] is shared by Dua and Chats; [DuaNavigator.selectedTab]
  * picks Dua from the mode.
  */
