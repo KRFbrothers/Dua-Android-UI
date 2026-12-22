@@ -4,6 +4,8 @@ import ai.duagenai.design.core.data.ChannelRule
 import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextEquals
@@ -40,6 +42,7 @@ class ChannelInfoSheetTest {
         onRetry: () -> Unit = {},
         schedules: List<AgentTriggerItem>? = null,
         onManageSchedules: (() -> Unit)? = null,
+        tasks: List<DuaTask> = emptyList(),
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -51,6 +54,7 @@ class ChannelInfoSheetTest {
                     onRetry = onRetry,
                     schedules = schedules,
                     onManageSchedules = onManageSchedules,
+                    tasks = tasks,
                 )
             }
         }
@@ -132,5 +136,21 @@ class ChannelInfoSheetTest {
     fun noScheduleActionHidesTheSchedulesPart() {
         content(ChannelRulesState.Loaded(emptyList()))
         compose.onNodeWithTag("channel_info_manage_schedules").assertDoesNotExist()
+    }
+
+    /** The Channel Hub draws its open tasks with the shared state icon, so Failed does not look like Running. */
+    @Test
+    fun openTasksUseTheirOwnStateIcon() {
+        content(
+            ChannelRulesState.Loaded(emptyList()),
+            tasks = listOf(
+                DuaTask(id = "f", title = "Draft reply", state = DuaTaskState.Failed, createdAtMs = 1),
+                DuaTask(id = "r", title = "Check mails", state = DuaTaskState.Running, createdAtMs = 2),
+            ),
+        )
+        // The clickable row merges its children, so the icon's own tag is in the unmerged tree.
+        compose.onNodeWithTag("hub_task_state_failed", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("hub_task_state_running", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("hub_task_state_completed", useUnmergedTree = true).assertDoesNotExist()
     }
 }
