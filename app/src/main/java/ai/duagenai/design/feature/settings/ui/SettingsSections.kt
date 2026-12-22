@@ -310,20 +310,23 @@ internal fun SettingsDirectory(
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val needle = query.trim().lowercase()
 
+    val groupAi = stringResource(R.string.settings_group_ai)
+    val groupPreferences = stringResource(R.string.settings_group_preferences)
+    val groupProfile = stringResource(R.string.settings_group_profile)
     val rows = listOfNotNull(
         // Rows whose screens are only a demo are hidden for now (DuaFeatures, owner decision 14 Dec 2026).
-        if (DuaFeatures.demoConnectors) DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors) else null,
-        DirRow("AI & Agent Setup", "Runtimes", stringResource(R.string.runtimes_settings_subtitle), icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
-        DirRow("AI & Agent Setup", "Skill Configuration", stringResource(R.string.skill_config_settings_subtitle), icon = Icons.Outlined.Build, onClick = onOpenSkills),
-        if (DuaFeatures.noEffectSettings) DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage) else null,
-        if (DuaFeatures.channels) DirRow("AI & Agent Setup", "Channels for Dua Gen AI", "Where Dua Gen AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels) else null,
-        if (DuaFeatures.agentMailApiSites) DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi) else null,
-        if (DuaFeatures.noEffectSettings) DirRow("Preferences & Security", "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }) else null,
-        DirRow("Preferences & Security", "Task completion alerts", checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),
-        if (DuaFeatures.noEffectSettings) DirRow("Preferences & Security", "Message folding", trailing = folding, onClick = { folding = if (folding == "Off") "On" else "Off" }) else null,
-        DirRow("Profile & Device", "Appearance", trailing = themeLabel, icon = Icons.Filled.DarkMode, onClick = onOpenAppearance),
-        if (DuaFeatures.storage) DirRow("Profile & Device", "Storage", trailing = storageLabel, icon = Icons.Outlined.Storage, onClick = onOpenStorage) else null,
-        DirRow("Profile & Device", "Notifications", trailing = notificationsLabel, icon = Icons.Outlined.Notifications, onClick = onOpenNotifications),
+        if (DuaFeatures.demoConnectors) DirRow(groupAi, stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors) else null,
+        DirRow(groupAi, stringResource(R.string.runtimes_title), stringResource(R.string.runtimes_settings_subtitle), icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
+        DirRow(groupAi, stringResource(R.string.settings_row_skill_config), stringResource(R.string.skill_config_settings_subtitle), icon = Icons.Outlined.Build, onClick = onOpenSkills),
+        if (DuaFeatures.noEffectSettings) DirRow(groupAi, "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage) else null,
+        if (DuaFeatures.channels) DirRow(groupAi, "Channels for Dua Gen AI", "Where Dua Gen AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels) else null,
+        if (DuaFeatures.agentMailApiSites) DirRow(groupAi, "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi) else null,
+        if (DuaFeatures.noEffectSettings) DirRow(groupPreferences, "Show Link Previews", checked = linkPreviews, onClick = { linkPreviews = !linkPreviews }) else null,
+        DirRow(groupPreferences, stringResource(R.string.settings_row_task_alerts), checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),
+        if (DuaFeatures.noEffectSettings) DirRow(groupPreferences, "Message folding", trailing = folding, onClick = { folding = if (folding == "Off") "On" else "Off" }) else null,
+        DirRow(groupProfile, stringResource(R.string.appearance_title), trailing = themeLabel, icon = Icons.Filled.DarkMode, onClick = onOpenAppearance),
+        if (DuaFeatures.storage) DirRow(groupProfile, "Storage", trailing = storageLabel, icon = Icons.Outlined.Storage, onClick = onOpenStorage) else null,
+        DirRow(groupProfile, stringResource(R.string.notifications_title), trailing = notificationsLabel, icon = Icons.Outlined.Notifications, onClick = onOpenNotifications),
         // THE one Sign out in the app. Signed out there is nothing to end,
         // so the row is absent and Settings → Sign in is the way in.
         if (signedIn) {
@@ -1080,9 +1083,9 @@ internal fun SkillConfigScreen(
 
     val selectedCategoryIndex = if (DuaFeatures.skillConfigMcp) selectedCategory else selectedCategory.coerceAtMost(2)
     val categories = buildList {
-        add("All")
-        add(if (load == ListLoad.Loaded) "Personas (${skills.size})" else "Personas")
-        add("Built-in (${DEFAULT_ADK_TOOLS.size})")
+        add(stringResource(R.string.skills_tab_all))
+        add(if (load == ListLoad.Loaded) stringResource(R.string.skills_tab_personas_count, skills.size) else stringResource(R.string.skills_tab_personas))
+        add(stringResource(R.string.skills_tab_built_in, DEFAULT_ADK_TOOLS.size))
         if (DuaFeatures.skillConfigMcp) add("MCP Servers (${mcpServers.size})")
     }
 

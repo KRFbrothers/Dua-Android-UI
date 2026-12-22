@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.me.navigation
 
+import ai.duagenai.design.R
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel
@@ -11,6 +12,7 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -27,7 +29,7 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
             ProfileListKinds.CHATS -> {
                 val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(
-                    title = "Chats",
+                    title = stringResource(R.string.search_scope_chats),
                     rows = profileChatRows(homeState.conversations),
                     onBack = navigator::popBack,
                     onOpenRow = { row -> navigator.openChat(row.id, row.title) },
@@ -36,7 +38,7 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
             ProfileListKinds.AGENTS -> {
                 val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(
-                    title = "Agents",
+                    title = stringResource(R.string.search_scope_agents),
                     rows = profileAgentRows(agentsState.agents),
                     onBack = navigator::popBack,
                     onOpenRow = { row -> navigator.openChat(row.id, row.title) },
@@ -45,7 +47,7 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
             else -> {
                 val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(
-                    title = "Artifacts",
+                    title = stringResource(R.string.search_scope_artifacts),
                     rows = profileArtifactRows(artifactsState.artifacts),
                     onBack = navigator::popBack,
                     onOpenRow = { row ->

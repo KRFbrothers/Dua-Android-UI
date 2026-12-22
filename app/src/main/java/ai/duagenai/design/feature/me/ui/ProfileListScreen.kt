@@ -32,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.heightIn
@@ -316,7 +316,7 @@ internal fun PublicProfileScreen(
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.settings_title))
+                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings_title))
             }
         }
         Column(

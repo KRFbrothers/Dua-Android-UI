@@ -120,7 +120,7 @@
     <string name="profile_plan_free">DUA GEN AI FREE</string>
     <string name="profile_stat_chats">CHATS</string>
     <string name="profile_stat_agents">AGENTS</string>
-    <string name="profile_stat_artifacts">ARTIFACTS</string>
+    <string name="profile_stat_artifacts">CANVASES</string>
     <string name="profile_camera_denied">Camera permission is needed to take a photo</string>
     <string name="profile_camera_unavailable">No camera app found on this device</string>
     <string name="profile_photo_failed">Couldn\'t load that photo</string>
@@ -364,10 +364,10 @@
     <string name="mcp_builtin_tools">Built-in tools</string>
     <string name="artifacts_filter_by_type">Filter by type</string>
     <string name="artifacts_open_in_new_tab">Open in new tab</string>
-    <string name="artifacts_no_link">No link for this artifact</string>
+    <string name="artifacts_no_link">No link for this canvas</string>
     <string name="action_delete">Delete</string>
-    <string name="artifacts_no_match">Koi %1$s artifact nahi mila</string>
-    <string name="artifacts_clear_filter">Filter hata kar saari artifacts dekhein.</string>
+    <string name="artifacts_no_match">Koi %1$s canvas nahi mila</string>
+    <string name="artifacts_clear_filter">Filter hata kar saare canvases dekhein.</string>
     <string name="artifacts_empty_title">Nothing in Space yet</string>
     <string name="artifacts_empty_body">Pages, docs and slides that Dua makes for you will show up here.</string>
     <string name="meta_separator">" · "</string>
@@ -411,10 +411,10 @@
     <string name="artifacts_tag_agent">Agent</string>
     <string name="artifacts_no_match_query">\u201c%1$s\u201d se kuch nahi mila</string>
     <string name="artifacts_clear_filter_action">Clear filter</string>
-    <string name="artifacts_delete_title">Delete artifact?</string>
+    <string name="artifacts_delete_title">Delete canvas?</string>
     <string name="artifacts_delete_body">\u201c%1$s\u201d hamesha ke liye hat jayegi.</string>
-    <string name="artifacts_deleted">Artifact deleted</string>
-    <string name="artifacts_undo_failed">Artifact restore nahi ho paya.</string>
+    <string name="artifacts_deleted">Canvas deleted</string>
+    <string name="artifacts_undo_failed">Canvas restore nahi ho paya.</string>
     <string name="artifacts_retry">Retry</string>
     <string name="artifacts_sign_in">Sign in</string>
     <string name="artifacts_action_open">Open</string>
@@ -464,7 +464,7 @@
     <string name="storage_used_label">USED</string>
     <string name="storage_used_of_total">%1$s of %2$s</string>
     <string name="storage_percent_used">%1$d%% used</string>
-    <string name="storage_clear_cache_body">Clearing the cache removes temporary files. Your chats, memories and artifacts are not affected.</string>
+    <string name="storage_clear_cache_body">Clearing the cache removes temporary files. Your chats, memories and canvases are not affected.</string>
     <string name="home_tap_to_open">Tap to open chat</string>
     <string name="home_last_message_failed">Last message failed. Tap to retry.</string>
     <string name="home_section_expanded">Expanded</string>
@@ -486,7 +486,7 @@
     <string name="runtimes_not_reported">Status report nahi hota</string>
     <string name="runtimes_recheck">Dobara check karo</string>
     <string name="runtimes_api_title">Node API</string>
-    <string name="runtimes_api_subtitle">Chats, agents, artifacts, memory</string>
+    <string name="runtimes_api_subtitle">Chats, agents, canvases, memory</string>
     <string name="runtimes_engine_title">Python engine</string>
     <string name="runtimes_engine_subtitle">Dua Gen AI agent chat</string>
     <string name="runtimes_python_title">Python</string>
@@ -565,7 +565,7 @@
     <string name="mcp_dialog_confirm">Add Server</string>
     <string name="create_document_banao">Banao</string>
     <string name="create_document_writing">Likh raha hai…</string>
-    <string name="create_document_save_hint">Banao dabane par yeh page Artifacts mein save hoga.</string>
+    <string name="create_document_save_hint">Banao dabane par yeh page Canvases mein save hoga.</string>
     <string name="create_website_sign_in">Page save karne ke liye pehle sign in karo.</string>
     <string name="create_website_failed">Page nahi bani. Kuch save nahi hua.</string>
     <string name="create_website_step_topic">Topic aur sections likho</string>
@@ -633,10 +633,10 @@
     <string name="agent_overview_edit_profile">Edit profile</string>
     <string name="agent_overview_view_public_profile">View public profile</string>
     <string name="agent_overview_pick_up">Pick up where %1$s left off</string>
-    <string name="agent_artifacts_title">Artifacts</string>
+    <string name="agent_artifacts_title">Canvases</string>
     <string name="agent_artifacts_subtitle">Everything this agent created</string>
-    <string name="agent_artifacts_empty">No artifacts yet.</string>
-    <string name="agent_artifacts_new">Make a new artifact in chat</string>
+    <string name="agent_artifacts_empty">No canvases yet.</string>
+    <string name="agent_artifacts_new">Make a new canvas in chat</string>
     <string name="agent_artifacts_files">Files</string>
     <string name="agent_artifacts_retry">Try again</string>
     <string name="agent_artifacts_filter_all">All</string>
@@ -644,10 +644,10 @@
     <string name="agent_artifacts_filter_code">Code</string>
     <string name="agent_artifacts_filter_web">Web</string>
     <string name="agent_artifacts_filter_images">Images</string>
-    <string name="agent_artifacts_new_prompt">Help me make a new artifact.</string>
+    <string name="agent_artifacts_new_prompt">Help me make a new canvas.</string>
     <plurals name="agent_artifacts_count">
-        <item quantity="one">%1$d artifact by %2$s</item>
-        <item quantity="other">%1$d artifacts by %2$s</item>
+        <item quantity="one">%1$d canvas by %2$s</item>
+        <item quantity="other">%1$d canvases by %2$s</item>
     </plurals>
     <string name="agent_api_title">Agent API</string>
     <string name="agent_api_subtitle">How websites, programs and other agents reach %1$s, and what happened there</string>
@@ -782,10 +782,10 @@
     <string name="channel_icon_home">Home</string>
     <string name="channel_icon_music">Music</string>
     <string name="channel_icon_bolt">Automation</string>
-    <string name="channel_color_clay">Clay</string>
-    <string name="channel_color_ember">Ember</string>
+    <string name="channel_color_clay">Green</string>
+    <string name="channel_color_ember">Brown</string>
     <string name="channel_color_blue">Blue</string>
-    <string name="channel_color_green">Green</string>
+    <string name="channel_color_green">Mint</string>
     <string name="channel_color_violet">Violet</string>
     <string name="channel_color_pink">Pink</string>
     <string name="channel_color_gray">Gray</string>
@@ -873,11 +873,20 @@
     <string name="connectors_all_apps">All apps</string>
     <string name="connectors_oauth_note">Koi asli OAuth nahi hota; app sirf list me judta hai.</string>
     <string name="settings_sign_out_title">Sign out?</string>
-    <string name="settings_sign_out_body">Aap Dua Gen AI se sign out ho jayenge. Aapke chats, memories aur artifacts safe rahenge — dobara sign in karke wahi sab milega.</string>
+    <string name="settings_sign_out_body">Aap Dua Gen AI se sign out ho jayenge. Aapke chats, memories aur canvases safe rahenge — dobara sign in karke wahi sab milega.</string>
     <string name="skills_config_title">Tool &amp; Skill Configuration</string>
     <string name="skills_search_hint">Search tools, skills, or MCP…</string>
     <string name="skills_search_cd">Search skills and tools</string>
     <string name="skills_clear_search_cd">Clear search</string>
+    <string name="settings_group_ai">AI &amp; Agent Setup</string>
+    <string name="settings_group_preferences">Preferences &amp; Security</string>
+    <string name="settings_group_profile">Profile &amp; Device</string>
+    <string name="settings_row_skill_config">Skill Configuration</string>
+    <string name="settings_row_task_alerts">Task completion alerts</string>
+    <string name="skills_tab_all">All</string>
+    <string name="skills_tab_personas">Personas</string>
+    <string name="skills_tab_personas_count">Personas (%1$d)</string>
+    <string name="skills_tab_built_in">Built-in (%1$d)</string>
     <string name="skills_personas_section">Specialized Personas</string>
     <string name="skills_loading">Loading skills</string>
     <string name="skills_retry_cd">Retry loading skills</string>
@@ -895,7 +904,7 @@
     <string name="artifacts_revisions_cd">View revisions for %1$s</string>
     <string name="artifacts_action_rename">Rename</string>
     <string name="artifacts_rename_cd">Rename %1$s</string>
-    <string name="artifacts_rename_title">Rename artifact</string>
+    <string name="artifacts_rename_title">Rename canvas</string>
     <string name="artifacts_rename_label">Name</string>
     <string name="artifacts_rename_save">Save</string>
     <string name="artifacts_content_title">Content, version %1$d</string>
@@ -942,7 +951,7 @@
     <string name="memory_clear_filters">Clear filters</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_clear_cache_title">Clear cache?</string>
-    <string name="settings_clear_cache_body">This frees up temporary files. Your chats, memories and artifacts stay put.</string>
+    <string name="settings_clear_cache_body">This frees up temporary files. Your chats, memories and canvases stay put.</string>
     <string name="settings_clear">Clear</string>
     <string name="chat_bubble_cd">%1$s bubble</string>
     <string name="chat_typing_cd">Agent is typing</string>
@@ -1009,7 +1018,7 @@
     <string name="imagine_generating">Bana raha hai…</string>
     <string name="imagine_failed">Image nahi ban paayi. Dobara try karo.</string>
     <string name="imagine_sign_in">Image banane ke liye pehle sign in karo.</string>
-    <string name="imagine_save_hint">Image Artifacts mein apne aap save hoti hai. Imagine abhi sirf owner ke liye hai.</string>
+    <string name="imagine_save_hint">Image Canvases mein apne aap save hoti hai. Imagine abhi sirf owner ke liye hai.</string>
     <string name="imagine_open_library">Library mein dekho</string>
     <string name="image_alt_prompt">Is prompt se banayi hui image: %1$s</string>
     <string name="image_alt_title">Image: %1$s</string>
@@ -1072,7 +1081,7 @@
     <string name="search_scope_all">All</string>
     <string name="search_scope_chats">Chats</string>
     <string name="search_scope_agents">Agents</string>
-    <string name="search_scope_artifacts">Artifacts</string>
+    <string name="search_scope_artifacts">Canvases</string>
     <string name="search_scope_files">Files</string>
     <string name="search_scope_docs">Docs</string>
     <string name="search_scope_media">Media</string>
@@ -1201,11 +1210,11 @@
     <!-- Make screen -->
     <string name="make_title">Make</string>
     <string name="make_templates">Templates</string>
-    <string name="make_artifacts">Artifacts</string>
-    <string name="make_artifacts_empty">No artifacts yet. Tap + to make one.</string>
-    <string name="make_artifacts_filtered">No artifacts match the search or filters set in Space.</string>
-    <string name="make_artifacts_loading">Loading your artifacts</string>
-    <string name="make_artifacts_retry_cd">Retry loading artifacts</string>
+    <string name="make_artifacts">Canvases</string>
+    <string name="make_artifacts_empty">No canvases yet. Tap + to make one.</string>
+    <string name="make_artifacts_filtered">No canvases match the search or filters set in Space.</string>
+    <string name="make_artifacts_loading">Loading your canvases</string>
+    <string name="make_artifacts_retry_cd">Retry loading canvases</string>
     <string name="make_new_artifact_cd">Make something new</string>
     <string name="make_template_use_cd">Use template: %1$s</string>
     <string name="make_template_weekly_title">Weekly plan</string>
@@ -1333,7 +1342,7 @@
     <string name="settings_delete_account_title">Delete Account</string>
     <string name="settings_delete_account_subtitle">Permanently delete your account and all data</string>
     <string name="settings_delete_account_confirm_title">Delete your account permanently?</string>
-    <string name="settings_delete_account_confirm_body">This erases your chats, agents, memories and artifacts permanently. Type DELETE MY ACCOUNT below to confirm.</string>
+    <string name="settings_delete_account_confirm_body">This erases your chats, agents, memories and canvases permanently. Type DELETE MY ACCOUNT below to confirm.</string>
     <string name="settings_delete_account_hint">Type DELETE MY ACCOUNT</string>
     <string name="settings_delete_account_action">Delete Permanently</string>
     <string name="settings_delete_account_failed">Could not delete account. Check your connection or server settings.</string>
@@ -1346,7 +1355,7 @@
     <string name="create_video_failed">Could not generate video. Try again.</string>
     <string name="artifacts_action_download">Download</string>
     <string name="artifacts_download_started">Download started</string>
-    <string name="artifacts_download_failed">No downloadable file for this artifact.</string>
+    <string name="artifacts_download_failed">No downloadable file for this canvas.</string>
     <string name="memory_deleted_toast">Memory page deleted</string>
     <string name="memory_undo_failed_toast">Could not undo memory delete</string>
     <!-- Phase 2A: 50 MB File Upload, Workflows & Run History, Voice Note Record/Play/Transcribe -->
@@ -1407,7 +1416,7 @@
     </plurals>
     <string name="chat_select_cancel_cd">Cancel selection</string>
     <string name="chat_message_more_cd">Message actions</string>
-    <string name="realtime_artifacts_updated">Space updated with a new artifact</string>
+    <string name="realtime_artifacts_updated">Space updated with a new canvas</string>
     <!-- Space Phase 1 -->
     <string name="artifacts_tag_user">User</string>
     <string name="artifacts_bookmark_failed">Bookmark save nahi hua. Dobara try karo.</string>
@@ -1434,7 +1443,7 @@
     <string name="memory_mark_all_read_failed">Memories read mark nahi ho payi. Dobara try karo.</string>
     <!-- Space audit fixes (14 Dec 2026) -->
     <string name="space_owner_only_title">Space sirf owner ke liye hai</string>
-    <string name="space_owner_only_body">Artifacts aur Memory Dua Gen AI owner ki private jagah hai. Aapke chats aur groups pehle jaise chalte rahenge.</string>
+    <string name="space_owner_only_body">Canvases aur Memory Dua Gen AI owner ki private jagah hai. Aapke chats aur groups pehle jaise chalte rahenge.</string>
     <string name="memory_mark_read_failed">Memory read mark nahi ho payi. Dobara try karo.</string>
     <string name="memory_retry">Retry</string>
     <string name="memory_sign_in">Sign in</string>

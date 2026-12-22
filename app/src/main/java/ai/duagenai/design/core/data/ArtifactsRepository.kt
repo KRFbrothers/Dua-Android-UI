@@ -105,7 +105,7 @@ internal fun parseArtifactObject(o: JSONObject): ArtifactItem? {
     return withArtifactV2Fields(
         ArtifactItem(
             id = id,
-            title = o.optString("title", "").ifBlank { "Untitled artifact" },
+            title = o.optString("title", "").ifBlank { "Untitled canvas" },
             type = o.optString("type", "").ifBlank { "File" },
             timestamp = o.optString("timestamp", ""),
             sizeBytes = o.optLong("sizeBytes", 0L),
@@ -224,7 +224,7 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
      * returns the stored row. A null field is left unchanged. Throws on failure.
      */
     suspend fun update(id: String, title: String? = null, saved: Boolean? = null): ArtifactItem =
-        throw ApiError(status = 503, retryable = true, userMessage = "Artifact update abhi available nahi hai.")
+        throw ApiError(status = 503, retryable = true, userMessage = "Canvas update abhi available nahi hai.")
 
     /** True when [getArtifacts] searches and filters on the server, so a filter change reloads page 1. */
     val supportsServerQuery: Boolean get() = false
@@ -307,7 +307,7 @@ class InMemoryArtifactsDataSource(
 
     override suspend fun fetch(): List<ArtifactItem> {
         if (loadDelayMs > 0) delay(loadDelayMs)
-        if (failOnLoad) throw IllegalStateException("Artifacts load nahi ho paye.")
+        if (failOnLoad) throw IllegalStateException("Canvases load nahi ho paye.")
         return items.toList()
     }
 
@@ -326,7 +326,7 @@ class InMemoryArtifactsDataSource(
 
     override suspend fun update(id: String, title: String?, saved: Boolean?): ArtifactItem {
         val index = items.indexOfFirst { it.id == id }
-        if (index < 0) throw ApiError(status = 404, retryable = false, userMessage = "Artifact nahi mila.")
+        if (index < 0) throw ApiError(status = 404, retryable = false, userMessage = "Canvas nahi mila.")
         val current = items[index]
         val next = current.copy(title = title ?: current.title, saved = saved ?: current.saved)
         items[index] = next
@@ -417,9 +417,9 @@ class RemoteArtifactsDataSource(
     override suspend fun fetch(): List<ArtifactItem> = withContext(Dispatchers.IO) {
         // requestOrThrow, not request: it throws a typed [ApiError], so the
         // failure the repository puts in [ArtifactsUiState.Error] is the curated
-        // userMessage ("Artifacts request: the server is unavailable.") instead
-        // of the raw "Artifacts request failed: HTTP 500" string.
-        val body = client.requestOrThrow("GET", baseUrl, label = "Artifacts request")
+        // userMessage ("Canvases request: the server is unavailable.") instead
+        // of the raw "Canvases request failed: HTTP 500" string.
+        val body = client.requestOrThrow("GET", baseUrl, label = "Canvases request")
         parseArtifacts(body)
     }
 
@@ -454,7 +454,7 @@ class RemoteArtifactsDataSource(
         // requestOrThrow so a refused write reaches WriteResult.Failure with a
         // typed ApiError, which BaseRemoteRepository.writeFailureMessage shows
         // verbatim; a plain request() would only carry a raw status string.
-        val response = client.requestOrThrow("POST", baseUrl, payload, label = "Artifacts request")
+        val response = client.requestOrThrow("POST", baseUrl, payload, label = "Canvases request")
         // The response is the SERVER's copy of the row, and it is what the list
         // must show: the server may have assigned a different id, normalised the
         // timestamp, or filled in a url. Discarding it (the old behaviour) meant
@@ -473,7 +473,7 @@ class RemoteArtifactsDataSource(
         client.requestOrThrow(
             "DELETE",
             "$baseUrl/${encodePathSegment(id)}",
-            label = "Artifacts request",
+            label = "Canvases request",
         )
         Unit
     }
@@ -487,16 +487,16 @@ class RemoteArtifactsDataSource(
             "PUT",
             "$baseUrl/${encodePathSegment(id)}",
             payload,
-            label = "Artifacts request",
+            label = "Canvases request",
         )
         val o = runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
-            ?: throw ApiError.forMalformedResponse("Artifacts request")
+            ?: throw ApiError.forMalformedResponse("Canvases request")
         val stored = o.optString("id", "").takeIf { it.isNotBlank() }
-            ?: throw ApiError.forMalformedResponse("Artifacts request")
+            ?: throw ApiError.forMalformedResponse("Canvases request")
         withArtifactV2Fields(
             ArtifactItem(
                 id = stored,
-                title = o.optString("title", "").ifBlank { title ?: "Untitled artifact" },
+                title = o.optString("title", "").ifBlank { title ?: "Untitled canvas" },
                 type = o.optString("type", "").ifBlank { "File" },
                 timestamp = o.optString("timestamp", ""),
                 sizeBytes = o.optLong("sizeBytes", 0L),
@@ -530,9 +530,9 @@ class RemoteArtifactsDataSource(
             ),
         )
         parseCursorPage(
-            client.requestOrThrow("GET", url, label = "Artifacts request"),
+            client.requestOrThrow("GET", url, label = "Canvases request"),
             key = "artifacts",
-            label = "Artifacts request",
+            label = "Canvases request",
         ) { parseArtifactObject(it) }
     }
 
@@ -552,7 +552,7 @@ class RemoteArtifactsDataSource(
                 "PATCH",
                 "$baseUrl/${encodePathSegment(id)}",
                 payload,
-                label = "Artifacts request",
+                label = "Canvases request",
             )
         } catch (e: ApiError) {
             // A server from before Space Phase 1 has no PATCH route (405), and a
@@ -564,15 +564,15 @@ class RemoteArtifactsDataSource(
             throw e
         }
         val o = runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
-            ?: throw ApiError.forMalformedResponse("Artifacts request")
-        parseArtifactObject(o) ?: throw ApiError.forMalformedResponse("Artifacts request")
+            ?: throw ApiError.forMalformedResponse("Canvases request")
+        parseArtifactObject(o) ?: throw ApiError.forMalformedResponse("Canvases request")
     }
 
     override suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> = withContext(Dispatchers.IO) {
         val body = client.requestOrThrow(
             "GET",
             "$baseUrl/${encodePathSegment(artifactId)}/versions",
-            label = "Artifact versions request",
+            label = "Canvas versions request",
         )
         parseArtifactVersions(body, artifactId)
     }
@@ -581,11 +581,11 @@ class RemoteArtifactsDataSource(
         val body = client.requestOrThrow(
             "GET",
             "$baseUrl/${encodePathSegment(artifactId)}/file",
-            label = "Artifact file request",
+            label = "Canvas file request",
         )
         runCatching { JSONObject(body.trim()).optString("url") }.getOrNull()
             ?.takeIf { it.startsWith("https://") }
-            ?: throw ApiError.forMalformedResponse("Artifact file request")
+            ?: throw ApiError.forMalformedResponse("Canvas file request")
     }
 
     override suspend fun reviseArtifact(
@@ -599,7 +599,7 @@ class RemoteArtifactsDataSource(
             "POST",
             "$baseUrl/${encodePathSegment(artifactId)}/revise",
             payload,
-            label = "Artifact revision request",
+            label = "Canvas revision request",
         )
         parseArtifactRevision(response, artifactId)
     }
@@ -613,7 +613,7 @@ class RemoteArtifactsDataSource(
             "POST",
             "$baseUrl/${encodePathSegment(artifactId)}/edit",
             payload,
-            label = "Artifact edit request",
+            label = "Canvas edit request",
         )
         parseArtifactRevision(response, artifactId)
     }
@@ -627,7 +627,7 @@ class RemoteArtifactsDataSource(
             "POST",
             "$baseUrl/${encodePathSegment(artifactId)}/restore",
             payload,
-            label = "Artifact restore request",
+            label = "Canvas restore request",
         )
         parseArtifactRevision(response, artifactId)
     }
@@ -637,7 +637,7 @@ class RemoteArtifactsDataSource(
         // The live service wraps the list: `{"artifacts":[...]}`. A bare array
         // is still accepted (see [unwrapList]), and a 200 carrying
         // `{"error":"..."}` becomes an ApiError instead of an empty grid.
-        val array = unwrapList(body, key = "artifacts", label = "Artifacts request")
+        val array = unwrapList(body, key = "artifacts", label = "Canvases request")
         val out = ArrayList<ArtifactItem>(array.length())
         for (i in 0 until array.length()) {
             // PER-ITEM ISOLATION.
@@ -687,7 +687,7 @@ class RemoteArtifactsDataSource(
     }
 
     private fun parseArtifactVersions(body: String, fallbackArtifactId: String): List<ArtifactVersionItem> {
-        val array = unwrapList(body, key = "versions", label = "Artifact versions request")
+        val array = unwrapList(body, key = "versions", label = "Canvas versions request")
         val out = ArrayList<ArtifactVersionItem>(array.length())
         for (i in 0 until array.length()) {
             val o = array.optJSONObject(i) ?: continue
@@ -715,7 +715,7 @@ class RemoteArtifactsDataSource(
             withArtifactV2Fields(
                 ArtifactItem(
                     id = id,
-                    title = artObj.optString("title", "Untitled artifact"),
+                    title = artObj.optString("title", "Untitled canvas"),
                     type = artObj.optString("type", "File"),
                     timestamp = artObj.optString("timestamp", ""),
                     sizeBytes = artObj.optLong("sizeBytes", 0L),
@@ -724,7 +724,7 @@ class RemoteArtifactsDataSource(
                 artObj,
             )
         } else {
-            ArtifactItem(id = fallbackArtifactId, title = "Artifact", type = "File", timestamp = "", sizeBytes = 0L)
+            ArtifactItem(id = fallbackArtifactId, title = "Canvas", type = "File", timestamp = "", sizeBytes = 0L)
         }
         val verId = verObj.optString("id", "").takeIf { it.isNotBlank() } ?: java.util.UUID.randomUUID().toString()
         val version = ArtifactVersionItem(
@@ -791,16 +791,16 @@ class ArtifactsRepository(
     override fun withId(item: ArtifactItem, id: String): ArtifactItem = item.copy(id = id)
 
     /** The message used when an exception carries none of its own. */
-    override val errorFallback: String = "Artifacts load nahi ho paye."
+    override val errorFallback: String = "Canvases load nahi ho paye."
 
     /** Shown when a new artifact could not be saved. */
-    override val addFailureFallback: String = "Artifact save nahi ho paya."
+    override val addFailureFallback: String = "Canvas save nahi ho paya."
 
     /** Shown when an artifact could not be deleted. */
-    override val deleteFailureFallback: String = "Artifact delete nahi ho paya."
+    override val deleteFailureFallback: String = "Canvas delete nahi ho paya."
 
     /** Shown when a rename or bookmark could not be saved. */
-    val updateFailureFallback: String = "Artifact update nahi ho paya."
+    val updateFailureFallback: String = "Canvas update nahi ho paya."
 
     private val _pendingOpenId = MutableStateFlow<String?>(null)
 

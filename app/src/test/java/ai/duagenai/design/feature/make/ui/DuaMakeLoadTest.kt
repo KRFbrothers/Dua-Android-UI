@@ -49,15 +49,15 @@ class DuaMakeLoadTest {
     fun loadingIsNotEmpty() {
         screen(ListLoad.Loading)
         compose.onNodeWithTag("make_artifacts_loading").assertExists()
-        compose.onNodeWithText("No artifacts yet. Tap + to make one.").assertDoesNotExist()
+        compose.onNodeWithText("No canvases yet. Tap + to make one.").assertDoesNotExist()
     }
 
     @Test
     fun anErrorOffersRetry() {
         screen(ListLoad.Failed("no network"))
         compose.onNodeWithText("no network").assertExists()
-        compose.onNodeWithText("No artifacts yet. Tap + to make one.").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Retry loading artifacts").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("No canvases yet. Tap + to make one.").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Retry loading canvases").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, retries)
     }
@@ -65,12 +65,12 @@ class DuaMakeLoadTest {
     @Test
     fun loadedAndEmptySaysWhy() {
         screen(ListLoad.Loaded)
-        compose.onNodeWithText("No artifacts yet. Tap + to make one.").assertExists()
+        compose.onNodeWithText("No canvases yet. Tap + to make one.").assertExists()
     }
 
     @Test
     fun aSpaceFilterIsNamed() {
         screen(ListLoad.Loaded, filtered = true)
-        compose.onNodeWithText("No artifacts match the search or filters set in Space.").assertExists()
+        compose.onNodeWithText("No canvases match the search or filters set in Space.").assertExists()
     }
 }
