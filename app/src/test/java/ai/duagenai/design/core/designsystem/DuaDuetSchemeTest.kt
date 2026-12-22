@@ -17,12 +17,12 @@ class DuaDuetSchemeTest {
         val s = DuaGenAITheme.lightScheme(TeamilyLightPalette)
         assertEquals(Color(0xFF17201B), s.secondary)
         assertEquals(Color(0xFFFFFFFF), s.onSecondary)
-        assertEquals(Color(0xFFE3EAE6), s.secondaryContainer)
+        assertEquals(Color(0xFFDCDAD2), s.secondaryContainer)
         assertEquals(Color(0xFF0A6B6B), s.tertiary)
         assertEquals(Color(0xFFFFFFFF), s.onTertiary)
-        assertEquals(Color(0xFFEEF2EF), s.surfaceVariant)
+        assertEquals(Color(0xFFE7E5DE), s.surfaceVariant)
         assertEquals(Color(0xFF7A867E), s.outline)
-        assertEquals(Color(0xFFE3EAE6), s.outlineVariant)
+        assertEquals(Color(0xFFDCDAD2), s.outlineVariant)
         assertEquals(Color(0xFFB3261E), s.error)
         assertEquals(Color(0xFFF9DEDC), s.errorContainer)
         assertEquals(Color(0xFFB3261E), s.onErrorContainer)
@@ -57,8 +57,8 @@ class DuaDuetSchemeTest {
 
     @Test
     fun searchFill_matchesDuaDuetSearchField() {
-        // Search field fill: muted surface at 78% (#EEF2EF light, #323B36 dark).
-        assertEquals(Color(0xFFEEF2EF).copy(alpha = 0.78f), TeamilyLightPalette.searchFill)
+        // Search field fill: muted surface at 78% (#E7E5DE light, #323B36 dark).
+        assertEquals(Color(0xFFE7E5DE).copy(alpha = 0.78f), TeamilyLightPalette.searchFill)
         assertEquals(Color(0xFF323B36).copy(alpha = 0.78f), TeamilyDarkPalette.searchFill)
     }
 }

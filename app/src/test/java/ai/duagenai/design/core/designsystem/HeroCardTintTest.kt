@@ -86,14 +86,14 @@ class HeroCardTintTest {
     @Test
     fun lightPalette_matchesPaperAndClayTokens() {
         val p = TeamilyLightPalette
-        assertEquals(Color(0xFFF6F8F5), p.bgCanvas)
+        assertEquals(Color(0xFFF2F1EC), p.bgCanvas)
         assertEquals(Color(0xFFFFFFFF), p.bgSurface)
-        assertEquals(Color(0xFFEEF2EF), p.bgElevated)
-        assertEquals(Color(0xFFEEF2EF), p.bgLayerBase)
+        assertEquals(Color(0xFFE7E5DE), p.bgElevated)
+        assertEquals(Color(0xFFE7E5DE), p.bgLayerBase)
         assertEquals(Color(0xBDFFFFFF), p.bgGlass)
         assertEquals(Color(0xFF182B23), p.textPrimary)
         assertEquals(Color(0xFF59625D), p.textSecondary)
-        assertEquals(Color(0xFFE3EAE6), p.border)
+        assertEquals(Color(0xFFDCDAD2), p.border)
         assertEquals(Color(0xFF7A867E), p.borderStrong)
         assertEquals(Color(0xFF087C45), p.accent)
         assertEquals(Color(0xFFDDF3E5), p.accentSoft)

@@ -24,9 +24,9 @@ val DuagenAIGreenOn        = Color(0xFFFFFFFF)
 val DuagenAIGreenSoft      = Color(0xFFDDF3E5)
 val DuagenAIGreenInk       = Color(0xFF066A3B)
 
-// Hero card / muted surface tint (#EEF2EF), kept separate from DuagenAIGreenSoft
+// Hero card / muted surface tint (#E7E5DE), kept separate from DuagenAIGreenSoft
 // so nav bar pill and hero card diverge.
-val DuagenAIHeroCard      = Color(0xFFEEF2EF)
+val DuagenAIHeroCard      = Color(0xFFE7E5DE)
 
 // Hero card fill in the DARK theme (muted #323B36).
 val DuagenAIHeroFill      = Color(0xFF323B36)
@@ -39,11 +39,11 @@ val DuagenAIPrimaryGradient = Brush.linearGradient(
     colors = listOf(DuagenAIGreen, DuagenAIMint),
 )
 
-// Canvas / surfaces (Dua Warm 5 Light #F6F8F5 + crisp #FFFFFF floating chrome)
-val DuagenAICanvas         = Color(0xFFF6F8F5)
+// Canvas / surfaces (warm off-white Light #F2F1EC + crisp #FFFFFF floating chrome)
+val DuagenAICanvas         = Color(0xFFF2F1EC)
 val DuagenAISurface        = Color(0xFFFFFFFF)
-val DuagenAISurfaceLow     = Color(0xFFEEF2EF)
-val DuagenAILayerBase      = Color(0xFFEEF2EF)
+val DuagenAISurfaceLow     = Color(0xFFE7E5DE)
+val DuagenAILayerBase      = Color(0xFFE7E5DE)
 /** Frosted floating composer/dock: white at 74% (rgba(255,255,255,0.74)). */
 val DuagenAIGlass          = Color(0xBDFFFFFF)
 /** Reduced-blur fallback glass: white at 92% (rgba(255,255,255,0.92)). */
@@ -52,11 +52,11 @@ val DuagenAIGlassSafe      = Color(0xEBFFFFFF)
 val DuagenAIGlassA11y      = Color(0xF5FFFFFF)
 /** Selected chrome pill overlay on light glass (rgba(227,234,230,0.80)). */
 val DuagenAIChromeActive   = Color(0xCCE3EAE6)
-/** Diagonal 145deg specular glass rim (light): start/end. */
-val DuagenAIGlassRimStart  = Color(0xF2FFFFFF)
-val DuagenAIGlassRimEnd    = Color(0xE6E3EAE6)
-/** Soft floating chrome shadow (light): rgba(24,43,35,0.08). */
-val DuagenAIChromeShadowLight = Color(0x14182B23)
+/** Diagonal 145deg warm-neutral glass rim (light): start/end, a crisp edge on the off-white canvas. */
+val DuagenAIGlassRimStart  = Color(0xE6D8D6CE)
+val DuagenAIGlassRimEnd    = Color(0xF2CCCAC0)
+/** Soft floating chrome shadow (light): rgba(24,43,35,0.14). */
+val DuagenAIChromeShadowLight = Color(0x24182B23)
 
 // Light orb tokens (dua-interactive-prototype-v2.html)
 val DuagenAIOrbBright      = Color(0xFF34A86B)
@@ -75,8 +75,8 @@ val DuagenAIInk2           = Color(0xFF59625D)
 val DuagenAIInkLede        = Color(0xFF444746)
 val DuagenAIInkSubtle      = Color(0xFF59625D)
 
-// Lines (hairline #E3EAE6 + borderStrong #7A867E)
-val DuagenAILine           = Color(0xFFE3EAE6)
+// Lines (warm hairline #DCDAD2 + borderStrong #7A867E)
+val DuagenAILine           = Color(0xFFDCDAD2)
 val DuagenAILineStrong     = Color(0xFF7A867E)
 val DuagenAILineOnFill     = Color(0xFF7A867E)
 
