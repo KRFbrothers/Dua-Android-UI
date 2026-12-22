@@ -115,7 +115,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
 
     override val notificationManager: DuaNotificationManager by lazy {
-        DuaNotificationManager(appContext, settingsStore)
+        DuaNotificationManager(appContext)
     }
 
     override val accountDataSource: RemoteAccountDataSource by lazy { RemoteAccountDataSource() }

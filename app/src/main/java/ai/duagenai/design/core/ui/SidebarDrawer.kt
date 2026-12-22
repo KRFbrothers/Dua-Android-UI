@@ -37,25 +37,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.FlightTakeoff
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Tag
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.HorizontalDivider
@@ -90,7 +76,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -708,7 +693,7 @@ private fun NewChannelRow(onClick: () -> Unit) {
     }
 }
 
-/** The icon keys the New channel picker offers, in its order (each has a [channelIcon] and a label). */
+/** The icon keys the New channel picker offers, in its order (each has a [channelIconRes] and a label). */
 val CHANNEL_ICON_KEYS: List<String> = listOf(
     "chat", "mail", "code", "design", "plan", "task", "work", "travel", "money", "learn", "health", "home", "music", "bolt",
 )
@@ -769,26 +754,6 @@ internal fun channelIconRes(key: String): Int = when (key) {
     "music" -> DuaIcons.topicMusic
     "bolt", "automation" -> DuaIcons.topicBolt
     else -> DuaIcons.topicFolder
-}
-
-/** The app's icon for a channel's `icon` key (`dua_chat_channels.icon`); an unknown key is a `#` tag. */
-internal fun channelIcon(key: String): ImageVector = when (key) {
-    "everything" -> Icons.Outlined.Layers
-    "chat" -> Icons.Outlined.ChatBubbleOutline
-    "mail", "email", "inbox" -> Icons.Outlined.MailOutline
-    "code", "coding" -> Icons.Outlined.Code
-    "design", "palette" -> Icons.Outlined.Palette
-    "plan", "planning", "calendar", "schedule" -> Icons.Outlined.CalendarMonth
-    "task", "tasks" -> Icons.Outlined.TaskAlt
-    "work" -> Icons.Outlined.WorkOutline
-    "travel", "trip" -> Icons.Outlined.FlightTakeoff
-    "money", "finance" -> Icons.Outlined.Payments
-    "learn", "study", "book" -> Icons.Outlined.MenuBook
-    "health" -> Icons.Outlined.FavoriteBorder
-    "home" -> Icons.Outlined.Home
-    "music" -> Icons.Outlined.MusicNote
-    "bolt", "automation" -> Icons.Outlined.Bolt
-    else -> Icons.Outlined.Tag
 }
 
 /** The token tint for a channel's `color` key (Dua-Backend `CHANNEL_COLORS`); an unknown key is muted ink. */

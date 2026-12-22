@@ -1,10 +1,5 @@
 package ai.duagenai.design.core.model
 
-data class BackendConfig(
-    val realtimeEnabled: Boolean = false,
-    val passwordResetEnabled: Boolean = true,
-)
-
 data class AccountProfile(
     val id: String = "",
     val email: String = "",

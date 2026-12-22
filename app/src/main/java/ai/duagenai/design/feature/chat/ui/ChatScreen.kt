@@ -276,7 +276,7 @@ import ai.duagenai.design.core.ui.DuaIcons
 /**
  * The conversation the @Preview frames render.
  *
- * It is one of Home's `ChatRow.chatId` values: both screens turn it into a cube
+ * It is one of Home's chat ids: both screens turn it into a cube
  * with `CubeCatalog.forEntity`, so the row's avatar and this thread's avatar are
  * the same value by construction rather than by agreement.
  *

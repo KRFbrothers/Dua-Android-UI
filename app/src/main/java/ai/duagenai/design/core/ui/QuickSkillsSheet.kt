@@ -93,7 +93,7 @@ class SkillCatalogState(
         private set
     var busySlugs by mutableStateOf<Set<String>>(emptySet())
         private set
-    /** A one-shot message for the snackbar, cleared by [consumeMessage]. */
+    /** Why the last Add or next page failed. No screen shows it yet. */
     var message by mutableStateOf<String?>(null)
         private set
 
@@ -108,9 +108,6 @@ class SkillCatalogState(
     /** Skills that are installed and switched on: the "selected" count. */
     val selectedCount: Int get() = installed?.count { it.enabled } ?: items.count { it.installed }
 
-    /** Installed rows, enabled or not: the Installed tab's count. */
-    val installedCount: Int get() = installed?.size ?: items.count { it.installed }
-
     val canLoadMore: Boolean get() = nextOffset != null && !loading && !loadingMore && error == null
 
     fun isAdded(slug: String): Boolean {
@@ -124,16 +121,6 @@ class SkillCatalogState(
 
     fun onQueryChange(value: String) {
         query = value
-    }
-
-    fun selectCategory(value: String) {
-        if (value == category) return
-        category = value
-        reload()
-    }
-
-    fun consumeMessage() {
-        message = null
     }
 
     /** Loads page one for the current query and category, dropping any older request. */

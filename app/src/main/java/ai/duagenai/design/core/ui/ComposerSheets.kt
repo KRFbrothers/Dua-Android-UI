@@ -220,42 +220,6 @@ fun ComposerPlusSheet(
     onAllAutomations = onAllAutomations,
 )
 
-/** Alias for plural naming [QuickActionsSheet] */
-@Composable
-fun QuickActionsSheet(
-    onOpenSkills: () -> Unit,
-    onOpenMcp: () -> Unit,
-    onDismiss: () -> Unit,
-    onOpenCreate: (String) -> Unit = {},
-    onUpload: () -> Unit = onDismiss,
-    onPhotos: () -> Unit = onDismiss,
-    onCamera: () -> Unit = onDismiss,
-    onVideos: () -> Unit = onDismiss,
-    onVoiceCall: () -> Unit = onDismiss,
-    onVoiceNote: () -> Unit = onDismiss,
-    onAutomate: (String) -> Unit = { onDismiss() },
-    onContext: (String) -> Unit = { onDismiss() },
-    onAttachMemory: (() -> Unit)? = null,
-    onExploreMore: () -> Unit = onDismiss,
-    onAllAutomations: () -> Unit = onDismiss,
-) = QuickActionSheet(
-    onOpenSkills = onOpenSkills,
-    onOpenMcp = onOpenMcp,
-    onDismiss = onDismiss,
-    onOpenCreate = onOpenCreate,
-    onUpload = onUpload,
-    onPhotos = onPhotos,
-    onCamera = onCamera,
-    onVideos = onVideos,
-    onVoiceCall = onVoiceCall,
-    onVoiceNote = onVoiceNote,
-    onAutomate = onAutomate,
-    onContext = onContext,
-    onAttachMemory = onAttachMemory,
-    onExploreMore = onExploreMore,
-    onAllAutomations = onAllAutomations,
-)
-
 @Composable
 fun QuickActionSheetContent(
     onOpenSkills: () -> Unit,

@@ -124,7 +124,6 @@ fun LoginScreen(
 
     val emptyErrorText = stringResource(R.string.login_token_error_empty)
     val invalidErrorText = stringResource(R.string.login_token_error_invalid)
-    val savedToastText = stringResource(R.string.login_token_saved_toast)
     val clearedToastText = stringResource(R.string.login_token_cleared_toast)
 
     Scaffold(

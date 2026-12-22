@@ -14,7 +14,6 @@ data class ConversationItem(
     val createdAt: String = "",
     val updatedAt: String = "",
 ) : Identifiable {
-    fun toChatRow(): ChatRow = ChatRow(chatId = id, name = title)
 }
 
 data class ConversationAgentItem(

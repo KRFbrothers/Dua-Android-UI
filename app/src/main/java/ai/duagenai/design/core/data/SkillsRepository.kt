@@ -249,8 +249,6 @@ class SkillsRepository(
 
     val skillsSource: SkillsDataSource get() = source as SkillsDataSource
 
-    suspend fun fetchForAgent(agentId: String): List<SkillItem> = skillsSource.fetch(agentId)
-
     suspend fun update(item: SkillItem): WriteResult = try {
         val updated = skillsSource.update(item)
         val current = (state.value as? SkillsUiState.Loaded)?.skills.orEmpty()

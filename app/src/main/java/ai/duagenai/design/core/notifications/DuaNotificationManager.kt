@@ -1,7 +1,6 @@
 package ai.duagenai.design.core.notifications
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
@@ -28,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -41,7 +39,6 @@ import kotlinx.coroutines.launch
  */
 class DuaNotificationManager(
     context: Context,
-    private val settingsRepository: SettingsRepository? = null,
     private val demoDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) {
     private val appContext: Context = context.applicationContext ?: context
@@ -69,12 +66,6 @@ class DuaNotificationManager(
     ) {
         cachedNotifications = notifications
         cachedMutedAgents = mutedAgentIds
-    }
-
-    suspend fun refreshPreferences() {
-        val repo = settingsRepository ?: return
-        cachedNotifications = repo.notifications.first()
-        cachedMutedAgents = repo.mutedAgents.first()
     }
 
     fun postChatReply(

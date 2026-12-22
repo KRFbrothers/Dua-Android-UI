@@ -9,7 +9,6 @@ import org.json.JSONObject
 import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.model.AccountProfile
 import ai.duagenai.design.core.model.AccountSessionSnapshot
-import ai.duagenai.design.core.model.BackendConfig
 import ai.duagenai.design.core.model.RealtimeConfig
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -270,36 +269,6 @@ class RemoteAccountDataSource(
         deleted
     }
 
-    /** Registers a device push token (FCM). */
-    suspend fun registerDevice(
-        token: String,
-        platform: String = "android",
-        deviceName: String = "Android Device",
-    ): Boolean = withContext(Dispatchers.IO) {
-        val payload = JSONObject().apply {
-            put("token", token.trim())
-            put("platform", platform)
-            put("deviceName", deviceName)
-        }.toString()
-        val body = client.requestOrThrow(
-            method = "POST",
-            url = ApiConfig.url("/api/devices/register"),
-            body = payload,
-            label = "Register device",
-        )
-        body.isNotBlank()
-    }
-
-    /** Unregisters a device push token. */
-    suspend fun unregisterDevice(token: String): Boolean = withContext(Dispatchers.IO) {
-        client.requestOrThrow(
-            method = "DELETE",
-            url = ApiConfig.url("/api/devices/${encodePathSegment(token.trim())}"),
-            label = "Unregister device",
-        )
-        true
-    }
-
     /** Fetches system notifications. */
     suspend fun fetchNotifications(): List<NotificationItem> = withContext(Dispatchers.IO) {
         val body = client.requestOrThrow(
@@ -343,21 +312,5 @@ class RemoteAccountDataSource(
             label = "Mark notification read",
         )
         true
-    }
-
-    /** Fetches backend configuration and feature flags. */
-    suspend fun fetchConfig(): BackendConfig = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            method = "GET",
-            url = ApiConfig.url("/api/config"),
-            label = "Config",
-        )
-        val root = runCatching { JSONObject(body) }.getOrNull()
-        val realtimeObj = root?.optJSONObject("realtime")
-        val realtimeEnabled = realtimeObj?.optBoolean("enabled", false) ?: false
-        BackendConfig(
-            realtimeEnabled = realtimeEnabled,
-            passwordResetEnabled = true,
-        )
     }
 }
