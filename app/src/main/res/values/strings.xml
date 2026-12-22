@@ -1494,6 +1494,8 @@
     <string name="everything_hub_back_cd">Back to home</string>
     <string name="everything_hub_search_cd">Search tasks</string>
     <string name="everything_hub_important_empty">Nothing urgent right now.</string>
+    <string name="everything_hub_tasks_loading">Loading your tasks</string>
+    <string name="everything_hub_tasks_retry_cd">Try loading your tasks again</string>
     <string name="everything_hub_open_tasks">Open tasks list</string>
     <string name="everything_hub_see_all">See all</string>
     <string name="everything_hub_files">Files</string>

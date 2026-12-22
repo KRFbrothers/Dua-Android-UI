@@ -129,8 +129,13 @@ object TaskAttention {
     private val _tasks = MutableStateFlow<List<DuaTask>>(emptyList())
     val tasks: StateFlow<List<DuaTask>> = _tasks.asStateFlow()
 
+    /** Whether [tasks] has been read since sign-in: an empty list means "no tasks" only when this is true. */
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     fun update(tasks: List<DuaTask>) {
         _tasks.value = tasks
+        _loaded.value = true
         _needsOwner.value = tasks.any(::taskNeedsOwner)
     }
 
@@ -141,6 +146,7 @@ object TaskAttention {
 
     fun clear() {
         _tasks.value = emptyList()
+        _loaded.value = false
         _needsOwner.value = false
     }
 }

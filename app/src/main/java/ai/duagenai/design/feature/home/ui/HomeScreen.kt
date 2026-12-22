@@ -27,6 +27,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyMotion
+import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
@@ -54,7 +55,13 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -84,10 +91,12 @@ import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -161,6 +170,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -350,6 +360,10 @@ fun HomeScreen(
      * Stopped), like the Channel Hub. Null (tests, previews) falls back to [pulseTasks].
      */
     hubTasks: List<DuaTask>? = null,
+    /** Whether [hubTasks] has been read, so the hub never says "Nothing urgent" about a list it could not load. */
+    hubTasksLoad: HubTasksLoad = HubTasksLoad.Loaded,
+    /** Reads the hub's tasks again after a failure. */
+    onRetryHubTasks: () -> Unit = {},
     /** The Everything Hub's Artifacts row: the owner's artifacts, newest first as the Space list returns them. */
     hubArtifacts: List<ArtifactItem> = emptyList(),
     /** The Pulse's All tasks opens the Tasks tab. */
@@ -442,7 +456,9 @@ fun HomeScreen(
                 /* ================= DUA MODE (Dua Warm 5 + Frosted Sage Glass) =================
                  * Clean open canvas between the floating frosted top bar and bottom composer + dock.
                  * Tap the top-center 50dp Dua Orb to open Everything Hub (01_home_dua_mode_light). */
-                var showEverythingHub by remember { mutableStateOf(false) }
+                var showEverythingHub by rememberSaveable { mutableStateOf(false) }
+                // The hub is an overlay, not a nav entry, so the phone's Back has to close it here.
+                BackHandler(enabled = showEverythingHub) { showEverythingHub = false }
                 Box(
                     Modifier
                         .weight(1f)
@@ -521,6 +537,8 @@ fun HomeScreen(
                         }
                         EverythingHubOverlay(
                             tasks = hubOpenTasks,
+                            tasksLoad = hubTasksLoad,
+                            onRetryTasks = onRetryHubTasks,
                             resolvedTasks = hubResolvedTasks,
                             needsYouCount = pulseNeedsYouCount,
                             artifacts = hubArtifactCards,
@@ -2128,6 +2146,8 @@ private fun EverythingHubOverlay(
     artifacts: List<EverythingHubArtifact> = emptyList(),
     /** Completed tasks for the Resolved section, shared with the Channel Hub; empty hides the section. */
     resolvedTasks: List<DuaTask> = emptyList(),
+    tasksLoad: HubTasksLoad = HubTasksLoad.Loaded,
+    onRetryTasks: () -> Unit = {},
 ) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
@@ -2172,11 +2192,14 @@ private fun EverythingHubOverlay(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = palette.textPrimary,
                     )
-                    Text(
-                        text = "· ${needsYouCount.coerceAtLeast(tasks.size)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.textSecondary,
-                    )
+                    // No count for a list that is not read yet: "0" would be a guess.
+                    if (tasksLoad == HubTasksLoad.Loaded || tasks.isNotEmpty()) {
+                        Text(
+                            text = "· ${needsYouCount.coerceAtLeast(tasks.size)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.textSecondary,
+                        )
+                    }
                     Icon(
                         imageVector = if (importantExpanded) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowRight,
                         contentDescription = null,
@@ -2185,7 +2208,13 @@ private fun EverythingHubOverlay(
                     )
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = importantExpanded) {
-                    if (tasks.isEmpty()) {
+                    if (tasks.isEmpty() && tasksLoad == HubTasksLoad.Loading) {
+                        ListLoadingState(
+                            contentDescription = stringResource(R.string.everything_hub_tasks_loading),
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "everything_hub_tasks_loading",
+                        )
+                    } else if (tasks.isEmpty() && tasksLoad == HubTasksLoad.Loaded) {
                         Text(
                             text = stringResource(R.string.everything_hub_important_empty),
                             style = MaterialTheme.typography.bodyMedium,
@@ -2197,6 +2226,17 @@ private fun EverythingHubOverlay(
                             modifier = Modifier.padding(top = spacing.xs),
                             verticalArrangement = Arrangement.spacedBy(spacing.md),
                         ) {
+                            // Tasks from an earlier load stay below the error.
+                            if (tasksLoad == HubTasksLoad.Failed) {
+                                ListErrorState(
+                                    message = stringResource(R.string.tasks_load_error),
+                                    onRetry = onRetryTasks,
+                                    retryContentDescription = stringResource(R.string.everything_hub_tasks_retry_cd),
+                                    signInContentDescription = stringResource(R.string.action_sign_in),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    testTag = "everything_hub_tasks_error",
+                                )
+                            }
                             tasks.forEach { task ->
                                 EverythingHubTaskRow(
                                     task = task,
@@ -2558,7 +2598,9 @@ private fun EverythingHubOverlay(
                     ) {
                         Icon(
                             imageVector = if (query.isBlank()) Icons.Outlined.Mic else Icons.AutoMirrored.Outlined.Send,
-                            contentDescription = stringResource(R.string.everything_hub_voice_cd),
+                            contentDescription = stringResource(
+                                if (query.isBlank()) R.string.everything_hub_voice_cd else R.string.chat_send_cd,
+                            ),
                             tint = palette.textPrimary,
                             modifier = Modifier.size(sizes.iconBase),
                         )
@@ -2615,12 +2657,29 @@ private fun previewEverythingHubTasks(): List<DuaTask> = listOf(
     ),
 )
 
+/** How far the read of the Everything Hub's tasks got. */
+enum class HubTasksLoad { Loading, Loaded, Failed }
+
+/** The icon and pill colours of one task state in the Everything Hub. */
+internal data class HubTaskStatus(val icon: ImageVector, val ink: Color, val fill: Color)
+
+/** Green only for a task that runs or is done; red for Failed, amber for Timed out, neutral for the rest. */
+internal fun hubTaskStatus(state: DuaTaskState, palette: TeamilyPalette): HubTaskStatus = when (state) {
+    DuaTaskState.Running -> HubTaskStatus(Icons.Outlined.Sync, palette.accentText, palette.accentSoft)
+    DuaTaskState.Completed -> HubTaskStatus(Icons.Outlined.CheckCircle, palette.accentText, palette.accentSoft)
+    DuaTaskState.Failed -> HubTaskStatus(Icons.Outlined.ErrorOutline, palette.dangerInk, palette.dangerSoft)
+    DuaTaskState.TimedOut -> HubTaskStatus(Icons.Outlined.Schedule, palette.warning, palette.warningSoft)
+    DuaTaskState.Queued -> HubTaskStatus(Icons.Outlined.RadioButtonUnchecked, palette.textSecondary, palette.surfaceRecessed)
+    DuaTaskState.Stopped -> HubTaskStatus(Icons.Outlined.Block, palette.textSecondary, palette.surfaceRecessed)
+}
+
 @Composable
 private fun EverythingHubTaskRow(
     task: DuaTask,
     onClick: () -> Unit,
 ) {
     val palette = teamilyPalette()
+    val status = hubTaskStatus(task.state, palette)
     val stateLabel = when (task.state) {
         ai.duagenai.design.core.model.DuaTaskState.Running -> stringResource(R.string.everything_hub_state_running)
         ai.duagenai.design.core.model.DuaTaskState.Queued -> stringResource(R.string.everything_hub_state_queued)
@@ -2638,60 +2697,15 @@ private fun EverythingHubTaskRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        // State glyph matching .task-item in code.html
-        Canvas(
+        // The state's icon and colour, so a failed task never looks like a healthy one.
+        Icon(
+            imageVector = status.icon,
+            contentDescription = null,
+            tint = status.ink,
             modifier = Modifier
                 .padding(top = 2.dp)
                 .size(18.dp),
-        ) {
-            val strokeWidth = 2.dp.toPx()
-            val inset = strokeWidth / 2f
-            val arcSize = androidx.compose.ui.geometry.Size(size.width - strokeWidth, size.height - strokeWidth)
-            when (task.state) {
-                ai.duagenai.design.core.model.DuaTaskState.Completed -> {
-                    drawCircle(
-                        color = palette.accentText,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth),
-                        radius = (size.minDimension - strokeWidth) / 2f,
-                    )
-                    val check = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(size.width * 0.31f, size.height * 0.51f)
-                        lineTo(size.width * 0.45f, size.height * 0.65f)
-                        lineTo(size.width * 0.70f, size.height * 0.38f)
-                    }
-                    drawPath(
-                        path = check,
-                        color = palette.accentText,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(
-                            width = strokeWidth,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                            join = androidx.compose.ui.graphics.StrokeJoin.Round,
-                        ),
-                    )
-                }
-                ai.duagenai.design.core.model.DuaTaskState.Running -> {
-                    drawArc(
-                        color = palette.accentText,
-                        startAngle = -60f,
-                        sweepAngle = 250f,
-                        useCenter = false,
-                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                        size = arcSize,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(
-                            width = strokeWidth,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                        ),
-                    )
-                }
-                else -> {
-                    drawCircle(
-                        color = palette.textSecondary,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth),
-                        radius = (size.minDimension - strokeWidth) / 2f,
-                    )
-                }
-            }
-        }
+        )
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -2711,7 +2725,7 @@ private fun EverythingHubTaskRow(
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(palette.accentSoft)
+                        .background(status.fill)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -2720,12 +2734,12 @@ private fun EverythingHubTaskRow(
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(palette.accent),
+                            .background(status.ink),
                     )
                     Text(
                         text = stateLabel,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = palette.accentText,
+                        color = status.ink,
                     )
                 }
             }
