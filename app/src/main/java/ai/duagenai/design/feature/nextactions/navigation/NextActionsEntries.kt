@@ -5,7 +5,6 @@ import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.nextactions.ui.NextActionsScreen
 import ai.duagenai.design.feature.nextactions.ui.nextActionsFromMemoryBody
-import ai.duagenai.design.feature.nextactions.ui.sampleNextActions
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.getValue
@@ -30,7 +29,7 @@ internal fun EntryProviderScope<NavKey>.nextActionsEntries(
         val signedIn = sessionToken != null
         val liveActions = remember(signedIn, memoryState?.nextActionsPage) {
             if (!signedIn) {
-                sampleNextActions
+                emptyList()
             } else {
                 memoryState?.nextActionsPage?.let { page ->
                     nextActionsFromMemoryBody(page.body.ifBlank { page.summary }, page.title)
@@ -39,7 +38,7 @@ internal fun EntryProviderScope<NavKey>.nextActionsEntries(
         }
         NextActionsScreen(
             actions = liveActions,
-            isSample = !signedIn,
+            isSample = false,
             onBack = navigator::popBack,
             onAdd = { navigator.openNewDuaChat(initialMessage = addPrompt) },
         )
