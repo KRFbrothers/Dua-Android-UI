@@ -1,7 +1,10 @@
 package ai.duagenai.design.feature.me.ui
 
+import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
+import java.util.Date
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -34,5 +37,24 @@ class ProfileListRowsTest {
         assertEquals(listOf("artifact-1", "artifact-2"), rows.map { it.id })
         assertEquals(listOf("Launch plan", "Dashboard"), rows.map { it.title })
         assertEquals(listOf("Document", "Webpage"), rows.map { it.subtitle })
+        assertEquals(listOf("Today", "Yesterday"), rows.map { it.meta })
+    }
+
+    /** "Just now" is saved with a canvas and never changes: a nine-day-old one still said it. */
+    @Test
+    fun aCanvasShowsWhenItWasMadeNotItsStoredJustNow() {
+        val now = Date(1_797_962_400_000L) // 2026-12-22T18:00:00Z
+        val utc = TimeZone.getTimeZone("UTC")
+        fun time(createdAt: String, stored: String = "Just now") = artifactTime(
+            ArtifactItem(id = "a", title = "Snapshot", type = "Document", timestamp = stored, sizeBytes = 1, createdAt = createdAt),
+            now,
+            utc,
+        )
+
+        assertEquals("13 Dec", time("2026-12-13T03:30:00.123456+00:00"))
+        assertEquals("5:55 PM", time("2026-12-22T17:55:00+00:00"))
+        assertEquals("30 Nov 2025", time("2025-11-30T10:00:00+00:00"))
+        assertEquals("", time(""))
+        assertEquals("Yesterday", time("", stored = "Yesterday"))
     }
 }

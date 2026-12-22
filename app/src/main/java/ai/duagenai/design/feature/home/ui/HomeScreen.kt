@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
+import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -2047,7 +2048,7 @@ private fun ArtifactItem.toEverythingHubArtifact(metaSeparator: String): Everyth
     tag = kind.ifBlank { type }.uppercase().take(12),
     caption = preview.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty(),
     title = title,
-    meta = type + (if (timestamp.isNotBlank()) metaSeparator else "") + timestamp,
+    meta = listOf(type, artifactTime(this)).filter { it.isNotBlank() }.joinToString(metaSeparator),
 )
 
 private data class EverythingHubArtifact(

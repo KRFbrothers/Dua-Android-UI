@@ -814,7 +814,7 @@ fun MemoryScreen(
                         }
                         Spacer(Modifier.width(spacing.sm))
                         Text(
-                            text = memory.timestamp,
+                            text = memoryRelativeTime(memory),
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
