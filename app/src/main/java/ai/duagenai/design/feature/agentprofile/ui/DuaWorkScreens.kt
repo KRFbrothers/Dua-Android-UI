@@ -324,16 +324,6 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** Small green agent badge on an avatar's bottom-right, ringed in [ring]. */
-@Composable
-private fun AgentBadgeDot(size: Dp, c: AgentColors, ring: Color, modifier: Modifier = Modifier) {
-    Box(modifier.size(size + 3.dp).clip(CircleShape).background(ring), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(size).clip(CircleShape).background(c.badge), contentAlignment = Alignment.Center) {
-            AgentIcon("robot", size * 0.7f, c.badgeInk, strokeWidth = 2f)
-        }
-    }
-}
-
 /**
  * Layout-neutral 48dp tap target (review fix): [visual] is drawn exactly as
  * before, the click + its semantics sit on a ≥48dp box centred on it

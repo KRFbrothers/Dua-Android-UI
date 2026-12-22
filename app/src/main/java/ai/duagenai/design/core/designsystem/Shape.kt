@@ -31,10 +31,7 @@ val DuagenAIMaterialShapes = Shapes(
  */
 object DuagenAIShapeTokens {
 
-    // --- Dua Warm 5 named radii --------------------------------------------
-    /** Inline code chips: 6dp. */
-    val inlineCode = RoundedCornerShape(6.dp)
-
+    // --- Dua Warm named radii ----------------------------------------------
     /** Status badges: 7dp. */
     val statusBadge = RoundedCornerShape(7.dp)
 
@@ -57,8 +54,6 @@ object DuagenAIShapeTokens {
     val sheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
     // --- Chat bubbles (legacy aliases) -------------------------------------
-    val chatBubbleMe = RoundedCornerShape(20.dp)
-
     val chatBubbleAgent = RoundedCornerShape(20.dp)
 
     // --- Task detail sheet -------------------------------------------------

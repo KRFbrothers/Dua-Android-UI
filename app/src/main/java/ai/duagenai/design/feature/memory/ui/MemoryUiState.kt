@@ -137,8 +137,7 @@ fun memoryTopics(memories: List<MemoryItem>): List<MemoryTopicCount> =
 /**
  * One-time side effects. A [Deleted] snackbar's Undo is decided by the route
  * (it is the host of [androidx.compose.material3.SnackbarHostState]) and comes
- * back as [MemoryViewModel.undoDelete] — the same contract `deleteWithUndo`
- * had, without the ViewModel holding a snackbar host.
+ * back as [MemoryViewModel.undoDelete], so the ViewModel holds no snackbar host.
  */
 sealed interface MemoryUiEvent {
     data class Deleted(val message: String, val undoLabel: String = "Undo") : MemoryUiEvent

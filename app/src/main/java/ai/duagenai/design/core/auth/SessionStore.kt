@@ -493,10 +493,6 @@ object TokenStore {
         access
     }
 
-    /** Reads the token directly from [EncryptedSharedPreferences]. */
-    fun readEncryptedToken(context: Context): String? =
-        EncryptedTokenStore.readToken(context)
-
     /** Clears the token from both [EncryptedSharedPreferences] and in-memory state. */
     fun clearEncryptedToken(context: Context) {
         EncryptedTokenStore.clearToken(context)

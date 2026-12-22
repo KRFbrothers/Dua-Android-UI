@@ -1,9 +1,6 @@
 package ai.duagenai.design.core.data
 
 
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -561,57 +558,4 @@ fun isOfficialAgentId(id: String?): Boolean = id == OFFICIAL_AGENT_ID
 // ---------------------------------------------------------------------------
 // Write feedback — delete + undo + failure flow
 // ---------------------------------------------------------------------------
-
-/**
- * Deletes [item] and reports the outcome, offering Undo only when it worked.
- *
- * Call this from the screen's coroutine scope; it suspends for as long as the
- * snackbar is on screen (that is how `showSnackbar` works), which is also what
- * makes the Undo decision possible.
- *
- * @param item the row the user confirmed deleting.
- * @param snackbarHostState the screen's host — the same one every other
- *   snackbar on that screen uses, so the surfaces stay consistent.
- * @param deletedMessage the success text, e.g. `"Artifact deleted"`.
- * @param undoFailedMessage shown when the delete worked but re-adding the item
- *   did not, e.g. `"Artifact restore nahi ho paya."`.
- */
-suspend fun <T : Identifiable, S> BaseRemoteRepository<T, S>.deleteWithUndo(
-    item: T,
-    snackbarHostState: SnackbarHostState,
-    deletedMessage: String,
-    undoFailedMessage: String,
-) {
-    when (val result = delete(item.id)) {
-        is WriteResult.Success -> {
-            // The row is really gone, so Undo is a real offer.
-            val snackbar = snackbarHostState.showSnackbar(
-                message = deletedMessage,
-                actionLabel = "Undo",
-                duration = SnackbarDuration.Short,
-            )
-            if (snackbar == SnackbarResult.ActionPerformed) {
-                val restored = restore(item)
-                if (restored is WriteResult.Failure) {
-                    snackbarHostState.showSnackbar(
-                        message = undoFailedMessage,
-                        duration = SnackbarDuration.Long,
-                    )
-                }
-            }
-        }
-
-        is WriteResult.Failure -> {
-            // Nothing was deleted, so there is nothing to undo — say so plainly
-            // and keep the row on screen. `result.message` is already the
-            // repository's safe sentence (see BaseRemoteRepository).
-            snackbarHostState.showSnackbar(
-                message = result.message,
-                duration = SnackbarDuration.Long,
-            )
-            // The message has been shown, so the published error is stale now.
-            clearWriteError()
-        }
-    }
-}
 

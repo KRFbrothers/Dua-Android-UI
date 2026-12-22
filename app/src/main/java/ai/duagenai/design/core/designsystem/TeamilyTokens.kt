@@ -466,8 +466,6 @@ object TeamilyShapes {
     val lg = RoundedCornerShape(16.dp)
     /** The card radius, 22dp — pinned agent, Memory and Artifact cards. */
     val card = DuagenAIShapeTokens.card
-    /** User chat bubble: an 18dp pill, no tail. */
-    val userBubble = DuagenAIShapeTokens.chatBubbleMe
     /** Bottom sheets and the side drawer. */
     val sheet = RoundedCornerShape(28.dp)
     /** Dialog panel corner radius. */
@@ -490,7 +488,6 @@ object TeamilyShapes {
 /** Icon strokes — `--nv-icon-stroke` 1.75 and `--nv-icon-stroke-strong` 2.25 (active / current). */
 object TeamilyStroke {
     val icon: Dp = 1.75.dp
-    val iconStrong: Dp = 2.25.dp
 }
 
 /**
@@ -499,31 +496,14 @@ object TeamilyStroke {
  * 32 / (2 * sqrt(300 * 1)) = 0.9238.
  */
 object TeamilyMotion {
-    const val durationExtraSmall = 70
     const val durationSmall = 140
-    const val durationBase = 240
     const val durationLarge = 320
-    const val durationExtraLarge = 480
 
     // Motion tokens (6 Dec 2026).
     /** `state-change`: a press, a toggle, ease-out. */
     const val durationStateChange = 120
-    /** `tab-switch`: a tab or segment indicator slide. */
-    const val durationTabSwitch = 180
-    /** `surface-enter`: a sheet or expanding section opening. */
-    const val durationSurfaceEnter = 220
-    /** `surface-exit`: a sheet or section closing. */
-    const val durationSurfaceExit = 150
-    /** `cubic-bezier(0.2, 0, 0, 1)`, used by tab-switch and surface-enter. */
-    val easeStandard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    /** `cubic-bezier(0.3, 0, 1, 1)`, used by surface-exit. */
-    val easeStandardExit = CubicBezierEasing(0.3f, 0f, 1f, 1f)
-    /** `--nv-ease-enter` cubic-bezier(.2,.2,.2,1). */
-    val easeEnter = CubicBezierEasing(0.2f, 0.2f, 0.2f, 1f)
     /** `--nv-ease-change` cubic-bezier(.4,.1,.2,1). */
     val easeChange = CubicBezierEasing(0.4f, 0.1f, 0.2f, 1f)
-    /** `--nv-ease-exit` cubic-bezier(.6,.1,.7,.7). */
-    val easeExit = CubicBezierEasing(0.6f, 0.1f, 0.7f, 0.7f)
     const val springStiffness = 300f
     const val springDampingRatio = 0.9238f
     fun <T> standardSpring(): SpringSpec<T> =
@@ -568,31 +548,13 @@ object TeamilyMarks {
     val wellPinLight = Color(0xFFD9DCF6)
     val wellPinInkDark = Color(0xFFA8B0F0)
     val wellPinInkLight = Color(0xFF2A2F7A)
-    val needsYouDark = Color(0xFFE0A04A)
-    val needsYouLight = Color(0xFFC47A22)
     val scrimDark = Color(0xA8000000)
     val scrimLight = Color(0x99000000)
     val dashedDark = Color(0xFF4B5750)
     val dashedLight = Color(0xFFC9D5CD)
 
-    /** Agent-home search pill 1dp edge. */
-    val searchEdge = Color(0xFF323A36)
-
-    /** Pale disc behind the hero's bot head. */
-    val heroAvatarFill = Color(0xFFF3E8EE)
-
-    /** Group-cluster avatar ring. Same hex as the light online ring. */
-    val clusterRing = Color(0xFF1D2220)
-
     val assistantSlides = Color(0xFFE07A3D)
     val assistantTravel = Color(0xFF2DD4BF)
-
-    /** Dua home "Make something new" accents from the canvas home. */
-    val homeDocument = Color(0xFF2563B8)
-    val homeSheet = Color(0xFF167A52)
-    val homeWeb = Color(0xFF5B45C0)
-    val homeDesign = Color(0xFFB8431F)
-    val homeBoard = Color(0xFFA8690A)
 
     /** Create-tile product colours from the HTML set. */
     val tileWebsite = Color(0xFF4285F4)
@@ -614,9 +576,6 @@ object TeamilyMarks {
     val supabase = Color(0xFF3ECF8E)
     val microsoft = Color(0xFF0078D4)
     val twitter = Color(0xFF1DA1F2)
-
-    /** "Pro" chip on a create tile. */
-    val proBadge = Color(0xFF2E7D32)
 }
 
 /**

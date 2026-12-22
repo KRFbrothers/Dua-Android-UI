@@ -742,7 +742,7 @@ fun MemoryScreen(
                         pendingDeleteId = null
                         // The ONE delete + undo + failure flow, shared with
                         // Artifacts: the ViewModel deletes and the route shows
-                        // the snackbar / Undo. Same contract as deleteWithUndo.
+                        // the snackbar, with Undo only when the delete worked.
                         onDelete(memory, "Memory deleted", "Memory restore nahi ho payi.")
                     },
                 ) {
@@ -1068,20 +1068,6 @@ internal fun MemoryCreateSheetContent(
             Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurface)
         }
     }
-}
-
-/**
- * True when [item] matches [query].
- *
- * Matches the title, the summary and the category, case-insensitively — so any
- * of the ways a user might think of a memory finds it.
- */
-private fun matchesMemoryScreenQuery(item: MemoryItem, query: String): Boolean {
-    val q = query.trim().lowercase()
-    if (q.isEmpty()) return true
-    return item.title.lowercase().contains(q) ||
-        item.summary.lowercase().contains(q) ||
-        item.category.lowercase().contains(q)
 }
 
 /**

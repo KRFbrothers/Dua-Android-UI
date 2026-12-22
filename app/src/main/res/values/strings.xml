@@ -508,7 +508,6 @@
     <string name="login_token_paste">Paste</string>
     <string name="login_token_clear_field">Clear</string>
     <string name="login_token_save_action">Save Token &amp; Sign In</string>
-    <string name="login_token_saved_toast">Token encrypted and saved for API requests</string>
     <string name="login_token_cleared_toast">Stored token cleared</string>
     <string name="login_token_error_empty">Please enter a valid non-empty user token.</string>
     <string name="login_token_error_invalid">Token cannot contain line breaks.</string>

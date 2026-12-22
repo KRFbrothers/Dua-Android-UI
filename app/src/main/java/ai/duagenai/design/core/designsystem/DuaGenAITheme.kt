@@ -24,7 +24,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -230,10 +229,6 @@ data class DuaGenAISizes(
     val avatarCard: Dp = 48.dp,
 
     /* ---- Controls ---- */
-    /** 38dp — a mode-toggle cell and the Agents "Chat" capsule. */
-    val controlChip: Dp = 38.dp,
-    /** 40dp — an outlined pill button on a list card ("Chat", "Create"), inside a 48dp target. */
-    val pillButton: Dp = 40.dp,
     /** 32dp — the selected pill of the Space segmented control and view toggle. */
     val segmentPill: Dp = 36.dp,
     /** 44dp — the drawn track of a segmented control, inside its 48dp touch box. */
@@ -261,34 +256,16 @@ data class DuaGenAISizes(
     /** 6dp light / 10dp dark — the expanded Smart Pill's lift (Dua-Duet `DuaSmartPillFab`). */
     val pillShadow: Dp = 6.dp,
     val pillShadowDark: Dp = 10.dp,
-    /** Dua-Duet `DuaFloatingTopBar`: 3dp lift under the menu circle. */
-    val topBarMenuShadow: Dp = 3.dp,
-    /** Dua-Duet `DuaFloatingTopBar`: 34dp live orb in the centre circle. */
-    val topBarOrb: Dp = 34.dp,
-    /** Dua-Duet `DuaFloatingTopBar`: 38dp profile initial in the right capsule. */
-    val topBarAvatar: Dp = 38.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
     /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
     val heroMax: Dp = 75.dp,
-    /** 56dp — a top app bar's height (Layout & Spacing). */
-    val topAppBar: Dp = 56.dp,
-    /** 96dp — bottom padding so scrolling content clears the floating dock. */
-    val dockContentPadding: Dp = 96.dp,
 
     /* ---- Strokes ---- */
-    /** 0.5dp — a hairline border or divider. */
-    val strokeHairline: Dp = 0.5.dp,
     /** 1dp — a standard border, and the verified tick's stroke. */
     val strokeThin: Dp = 1.dp,
     /** 2dp — a filter glyph bar. */
     val strokeBar: Dp = 2.dp,
-    /** 2.5dp — the Agents tab switcher's underline. */
-    val strokeBarThick: Dp = 2.5.dp,
-
-    /* ---- Corner radii that are not in [TeamilyShapes] ---- */
-    /** 28dp — the Agents search field's radius (a capsule at its 48dp height). */
-    val radiusField: Dp = 28.dp,
 
     /* ---- Elevation ---- */
 
@@ -393,13 +370,6 @@ object DuaGenAITextStyles {
             fontWeight = FontWeight.SemiBold,
         )
 
-    /** The dock's tab label. */
-    val navLabel: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
-        )
-
     /** A big number on a stat tile. */
     val statNumber: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.headlineMedium.copy(
@@ -421,21 +391,6 @@ object DuaGenAITextStyles {
      * named for what they are, not for where they are used, so another screen
      * can pick them up.
      * ------------------------------------------------------------------ */
-
-    /** The app name in the top bar: 20/24 bold, tight tracking. */
-    val appTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.headlineMedium.copy(
-            fontSize = 20.sp,
-            lineHeight = 24.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.01).em,
-        )
-
-    /** A search field's placeholder: 16/22 regular. */
-    val searchPlaceholder: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontSize = 16.sp,
-        )
 
     /** The title on the one filled hero card: 17.5/22 bold. */
     val heroTitle: TextStyle
@@ -459,18 +414,6 @@ object DuaGenAITextStyles {
             fontWeight = FontWeight.Normal,
             fontSize = 16.sp,
             lineHeight = 22.sp,
-        )
-
-    /**
-     * A drawer row's label: 17/26 regular.
-     *
-     * Starts from bodyLarge so the 26sp line height stays what the drawer
-     * already rendered; [chatRowTitle] is 16/22 and would tighten the rows.
-     */
-    val drawerRow: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontWeight = FontWeight.Normal,
-            fontSize = 17.sp,
         )
 
     /** A chat row's timestamp: 12/22 regular. */
@@ -536,19 +479,6 @@ object DuaGenAITextStyles {
     /** A segmented control's tab label: 15/26. Weight is set by the caller. */
     val tabLabel: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 15.sp,
-        )
-
-    /**
-     * The text a search field actually edits: 15/22.
-     *
-     * Distinct from [tabLabel] because this call site started from
-     * `bodyMedium` (22sp line height) while the bare labels next to it started
-     * from `LocalTextStyle`, which MaterialTheme sets to `bodyLarge` (26sp).
-     * Keeping one role for both would silently add 4sp of leading to the field.
-     */
-    val fieldText: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
             fontSize = 15.sp,
         )
 

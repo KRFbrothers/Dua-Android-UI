@@ -35,7 +35,7 @@ class NotificationSyncWorker(
         val container = (applicationContext as? DuaGenAIApplication)?.containerOrNull
         val settingsStore = container?.settingsStore ?: SettingsStore(applicationContext)
         val notificationManager = container?.notificationManager
-            ?: DuaNotificationManager(applicationContext, settingsStore)
+            ?: DuaNotificationManager(applicationContext)
         val accountDataSource = container?.accountDataSource ?: RemoteAccountDataSource()
 
         val ok = syncUnreadNotifications(

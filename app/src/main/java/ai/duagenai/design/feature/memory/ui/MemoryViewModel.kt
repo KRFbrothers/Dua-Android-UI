@@ -418,7 +418,7 @@ class MemoryViewModel(
     /**
      * Deletes [item] after the screen's confirmation dialog. A success emits
      * [MemoryUiEvent.Deleted] so the route can offer Undo; a failure emits a
-     * snackbar and no undo. Same contract as `deleteWithUndo`.
+     * snackbar and no undo.
      */
     fun delete(item: MemoryItem, deletedMessage: String, undoFailedMessage: String) {
         val repo = bound ?: return
