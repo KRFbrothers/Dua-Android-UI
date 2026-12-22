@@ -7,6 +7,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -60,24 +62,38 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.DismissibleDrawerSheet
+import androidx.compose.material3.DismissibleNavigationDrawer
+import androidx.compose.material3.DrawerDefaults
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -87,7 +103,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /* ============================================================================
  *  Dua Gen AI — Sidebar drawer (canvas `Sidebar`)
@@ -101,9 +120,9 @@ import androidx.compose.ui.unit.dp
  *
  *  No chat history and no search here (owner decision, 10 Dec 2026): chats
  *  live on the Chats tab, and Global search opens from the tabs' search
- *  circles. Me is the avatar in the footer, not a row. The sheet is
- *  `surface-card` with rounded right corners; there is no close X (scrim,
- *  swipe and system Back close it).
+ *  circles. Me is the avatar in the footer, not a row. The sheet
+ *  lies on the canvas behind the screen ([SidebarHost]); there is no close X
+ *  (the screen's visible strip, a swipe and system Back close it).
  * ==========================================================================*/
 
 /**
@@ -129,10 +148,124 @@ private fun drawerRows(): List<DrawerDestination> = DrawerDestination.entries.fi
 /** The drawer's width cap (approved design: 300dp, home strip visible beside it). */
 val DRAWER_MAX_WIDTH = 300.dp
 
+/** How far the open sidebar shrinks the screen, as Claude Duet does. */
+private const val SIDEBAR_SCREEN_SCALE = 0.96f
+
+/** The pushed screen's corner radius when the sidebar is fully open. */
+private val SidebarScreenCorner = 28.dp
+
+/** How far left the sheet starts, so it slides in slower than the screen moves. */
+private val SidebarParallax = 48.dp
+
 /**
- * The drawer sheet. Rendered inside
- * [androidx.compose.material3.ModalNavigationDrawer], which supplies the scrim
- * and the open/close animation.
+ * The Sidebar behind the app (owner decision 23 Dec 2026, Claude Duet): the screen follows the finger to the
+ * side as a dimmed card with a hairline, and the sheet is uncovered under it. The strip of the screen that stays
+ * in view, a swipe back and system Back close it.
+ *
+ * [DismissibleNavigationDrawer] moves the screen and owns the gesture. It draws the sheet over the screen, so the
+ * sheet is clipped to the part the screen has uncovered.
+ */
+@Composable
+fun SidebarHost(
+    drawerState: DrawerState,
+    gesturesEnabled: Boolean,
+    drawerContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
+    val scrim = DrawerDefaults.scrimColor
+    val hairline = MaterialTheme.colorScheme.outline
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var sheetWidth by remember { mutableIntStateOf(0) }
+
+    // 0 closed, 1 open. Read only while drawing, so a drag does not recompose the screen.
+    fun openFraction(): Float {
+        val offset = drawerState.currentOffset
+        return if (sheetWidth == 0 || offset.isNaN()) 0f else (1f + offset / sheetWidth).coerceIn(0f, 1f)
+    }
+
+    DismissibleNavigationDrawer(
+        modifier = modifier.fillMaxSize().background(palette.bgCanvas),
+        drawerState = drawerState,
+        gesturesEnabled = gesturesEnabled,
+        drawerContent = {
+            Box(
+                Modifier
+                    .onSizeChanged { sheetWidth = it.width }
+                    .clipToBounds()
+                    .graphicsLayer {
+                        val offset = drawerState.currentOffset
+                        if (!offset.isNaN()) {
+                            val shift = -offset - SidebarParallax.toPx() * (1f - openFraction())
+                            translationX = if (rtl) -shift else shift
+                        }
+                    },
+            ) {
+                drawerContent()
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val open = openFraction()
+                        val scale = 1f - (1f - SIDEBAR_SCREEN_SCALE) * open
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f)
+                        clip = open > 0f
+                        shape = RoundedCornerShape(SidebarScreenCorner * open)
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        val open = openFraction()
+                        if (open > 0f) {
+                            drawRect(color = scrim, alpha = open)
+                            // Half of the stroke falls outside the clip, so it is drawn twice as wide.
+                            drawRoundRect(
+                                color = hairline,
+                                alpha = open,
+                                cornerRadius = CornerRadius(SidebarScreenCorner.toPx() * open),
+                                style = Stroke(sizes.strokeThin.toPx() * 2),
+                            )
+                        }
+                    },
+            ) {
+                content()
+            }
+            if (drawerState.isOpen) {
+                val closeCd = stringResource(R.string.drawer_close_cd)
+                // Over the strip of the screen still in view: it takes the taps, and a drag on it still closes.
+                Box(
+                    Modifier
+                        .layout { measurable, constraints ->
+                            val width = (constraints.maxWidth - sheetWidth).coerceAtLeast(0)
+                            val strip = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+                            layout(strip.width, strip.height) { strip.place(0, 0) }
+                        }
+                        .clickable(
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Button,
+                        ) { scope.launch { drawerState.close() } }
+                        .semantics { contentDescription = closeCd },
+                )
+            }
+        }
+    }
+    // Added only while open, so it comes before the screens' own Back.
+    if (drawerState.isOpen) {
+        BackHandler { scope.launch { drawerState.close() } }
+    }
+}
+
+/**
+ * The drawer sheet. Rendered inside [SidebarHost], which supplies the gesture and the open/close animation.
  *
  * @param signedIn whether a session exists; read out on the settings circle
  *   ("Settings, Signed in" / "Settings, Not signed in").
@@ -162,7 +295,7 @@ fun SidebarDrawer(
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
 
-    ModalDrawerSheet(
+    DismissibleDrawerSheet(
         // Capped first, then filling: on a phone the home screen stays
         // visible as a strip beside the sheet, and a narrow multi-window pane
         // still uses the whole window.
@@ -170,7 +303,6 @@ fun SidebarDrawer(
             .widthIn(max = DRAWER_MAX_WIDTH)
             .fillMaxWidth(),
         drawerContainerColor = palette.bgCanvas,
-        drawerShape = DrawerShape,
     ) {
         Box(Modifier.fillMaxHeight()) {
             Column(Modifier.fillMaxHeight().navigationBarsPadding()) {
@@ -302,9 +434,6 @@ fun SidebarDrawer(
         }
     }
 }
-
-/** Canvas `aside`: square on the left edge, `sheet-radius` on the right. */
-private val DrawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
 
 /** One row (canvas `dw-srow`): outline icon, label, and a "Soon" chip on coming-soon rows. */
 @Composable

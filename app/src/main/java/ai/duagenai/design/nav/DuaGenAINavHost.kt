@@ -7,6 +7,7 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.core.ui.NewChannelDialog
 import ai.duagenai.design.core.ui.SidebarDrawer
+import ai.duagenai.design.core.ui.SidebarHost
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsRepository
@@ -63,7 +64,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -331,11 +331,10 @@ fun DuaGenAINavHost(
             LocalLayoutDirection provides layoutDirection,
             LocalProfileLook provides settingsState.profileLook,
         ) {
-            ModalNavigationDrawer(
+            SidebarHost(
                 modifier = modifier,
                 drawerState = drawerState,
-                gesturesEnabled = drawerState.isOpen ||
-                    (mode == HomeMode.Agent && navigator.currentKey == DuaNavKey.Home),
+                gesturesEnabled = drawerState.isOpen || navigator.currentKey == DuaNavKey.Home,
                 drawerContent = {
                     SidebarDrawer(
                         signedIn = sessionToken != null,
