@@ -10,8 +10,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -175,5 +177,53 @@ class HomePulseTest {
         compose.waitForIdle()
         assertEquals(1, opened)
         compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+    }
+
+    /** The Home Everything Hub lists the owner's resolved (Completed) tasks in the Channel Hub's Resolved section. */
+    @Test
+    fun theEverythingHubShowsResolvedTasksAndOpensTasksFromOne() {
+        var opened = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    hubTasks = listOf(
+                        task("q", DuaTaskState.Queued, 1, "Plan the week"),
+                        task("d", DuaTaskState.Completed, 2, "Send the invoice"),
+                    ),
+                    onOpenTasks = { opened++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+        compose.onNodeWithTag("everything_hub_resolved_section").performScrollTo()
+        compose.onNodeWithTag("everything_hub_resolved_section").assertIsDisplayed()
+        compose.onNodeWithText("Send the invoice").assertExists()
+        compose.onNodeWithTag("everything_hub_resolved_d").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, opened)
+        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+    }
+
+    /** Without resolved tasks (here the Pulse fallback, hubTasks null) the Everything Hub draws no Resolved section. */
+    @Test
+    fun theEverythingHubHidesResolvedWhenNoTaskIsResolved() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    pulseTasks = listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")),
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+        compose.onNodeWithText("Plan the week").assertExists()
+        compose.onNodeWithTag("everything_hub_resolved_section").assertDoesNotExist()
     }
 }
