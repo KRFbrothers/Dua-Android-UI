@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="392.8"
+    android:viewportHeight="392.8">
+    <path
+        android:pathData="M76.6 117.9l14.3-.3 14.3-.2 14.3-.2h14.3 14.3 14.3l14.3 .2 14.3 .2 14.3 .3 14.3 .3 14.3 .2 14.3 .2 14.3 .2h14.3 14.3l14.3-.2 14.3-.2 14.3-.3 14.3-.3 14.3-.3 14.3-.4 14.3-.2 14.2-.3 14.3-.1 .1 14.3 .1 14.4 .2 14.3 .2 14.3 .3 14.4 .3 14.3 .2 14.3 .2 14.4 .1 14.3 .1 14.3v14.3l-.1 14.4 -.1 14.3 -.1 14.3 -.1 14.4 -.1 14.3 -.1 14.3 -.1 14.4v14.3 14.3 14.4 14.3h-14.2l-14.2-.1h-14.2l-14.1-.1 -14.2-.1 -14.2-.1 -14.2-.1 -14.2-.1 -14.2-.1 -14.1-.2 -14.2-.2 -14.2-.2 -14.2-.2 -14.2-.2 -14.2-.1 -14.1-.2h-14.2 -14.2l-14.2 .1 -14.2 .1 -14.2 .1 -14.1 .2 -14.2 .1 -14.2 .1 -.1-14.2 -.1-14.2 -.3-14.2 -.3-14.3 -.4-14.2 -.5-14.2 -.5-14.2 -.5-14.2 -.5-14.2 -.4-14.2 -.4-14.2 -.2-14.2 -.1-14.2v-14.2l.1-14.2 .1-14.2 .2-14.3 .2-14.2 .1-14.2v-14.2 -14.2l-.2-14.2"
+        android:strokeWidth="26"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M80.0 208.0 L94.2 207.9 L108.3 207.7 L122.5 207.9 L136.7 208.4 L150.8 209.0 L165.0 209.3 L179.2 208.9 L193.3 208.0 L207.5 206.9 L221.7 206.2 L235.8 206.4 L250.0 207.4 L264.2 208.4 L278.3 209.0 L292.5 209.0 L306.7 208.4 L320.8 207.9 L335.0 207.7 L349.2 207.8 L363.3 208.2 L377.5 208.3 L391.7 208.2 L405.8 208.0 L420.0 208.0"
+        android:strokeWidth="26"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M162.7 67.0 L163.0 70.0 L164.5 84.2 L165.4 98.4 L165.7 112.7 L167.2 126.9 L168.9 141.0 L169.6 155.3 L169.7 156.6"
+        android:strokeWidth="26"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M336.4 73.4 L336.4 75.0 L336.3 90.8 L332.4 106.4 L334.3 122.4 L332.0 138.1 L330.9 153.9 L330.8 156.7"
+        android:strokeWidth="26"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

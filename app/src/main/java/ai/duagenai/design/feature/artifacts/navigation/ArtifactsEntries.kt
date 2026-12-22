@@ -18,6 +18,7 @@ internal fun EntryProviderScope<NavKey>.artifactsEntries(
     tabDock: @Composable () -> Unit,
     memoryViewModel: MemoryViewModel,
     artifactsViewModel: ArtifactsViewModel,
+    openDrawer: () -> Unit = {},
 ) {
     entry<DuaNavKey.Artifacts> {
         val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
@@ -27,7 +28,7 @@ internal fun EntryProviderScope<NavKey>.artifactsEntries(
             bottomBar = tabDock,
             onNew = { navigator.openNewDuaChat() },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
+            onOpenDrawer = openDrawer,
             onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             memoryUnreadCount = memoryState.unreadCount,

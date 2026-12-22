@@ -3,7 +3,7 @@
     <string name="app_name">Dua Gen AI</string>
     <!-- Official agent (Dua AI) -->
     <string name="dua_ai_title">Dua AI</string>
-    <string name="dua_ai_hero_subtitle">The official agent of Dua Gen AI</string>
+    <string name="dua_ai_hero_subtitle">The official agent of Dua</string>
     <!-- Hero card's right-aligned timestamp, 1:1 with the reference. -->
     <string name="dua_ai_pinned_subtitle">I\'m Dua AI — the official agent of Dua Gen AI</string>
     <!-- Honest empty states: no demo rows stand in for real data -->
@@ -32,15 +32,9 @@
     <string name="home_pulse_step">• %1$s</string>
     <string name="home_pulse_start_cd">Start %1$s</string>
     <string name="home_pulse_stop_cd">Stop %1$s</string>
-    <string name="home_prompt_next_steps">Next steps: \"%1$s\"</string>
-    <string name="home_prompt_apply">Apply \"%1$s\"</string>
-    <string name="home_prompt_plan_today">Plan today\'s top 3 priorities</string>
-    <string name="home_prompt_notes_to_tasks">Turn recent notes into tasks</string>
-    <string name="home_prompt_review_memory">Review pinned Memory Space</string>
     <string name="home_pulse_retry_cd">Retry %1$s</string>
     <string name="dua_home_composer_hint">Message Dua</string>
     <string name="dua_home_settings_cd">Open settings and profile</string>
-    <string name="dua_home_pill_cd">Open Dua AI</string>
     <string name="dua_home_avatar_fallback">D</string>
     <string name="dua_home_greeting_morning">Good morning</string>
     <string name="dua_home_greeting_morning_named">Good morning, %1$s</string>
@@ -52,6 +46,7 @@
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
     <string name="settings_search">Search settings</string>
+    <string name="skill_config_settings_subtitle">Manage enabled tools &amp; prompts</string>
     <string name="settings_sign_out_row_subtitle">Aap is device se sign out ho jayenge</string>
     <string name="settings_search_action">Search</string>
     <string name="settings_edit_profile_subtitle">Name, about, username and photo</string>
@@ -88,6 +83,7 @@
     <string name="chat_agent_mode_auto_summary">Automatically picks the best mode</string>
     <string name="chat_agent_mode_instant_summary">Quick, direct replies</string>
     <string name="chat_agent_mode_agentic_summary">Plans and completes tasks autonomously</string>
+    <string name="chat_prompts_chip">Prompts</string>
     <string name="chat_agent_mode_cd">Agent mode</string>
     <string name="chat_thinking_level_cd">Thinking level</string>
     <string name="chat_mention_tag">@%1$s</string>
@@ -168,6 +164,7 @@
     <string name="chat_team_step_skipped">Skipped</string>
     <string name="chat_request_timeout">The reply took too long. Tap Retry.</string>
     <string name="chat_retry">Retry</string>
+    <string name="chat_not_sent_retry">Not sent · Tap to retry</string>
     <string name="chat_reply_empty">Dua sent an empty reply. Tap Retry.</string>
     <string name="chat_reply_interrupted">The reply stopped before it finished. Please try again.</string>
     <string name="chat_reply_failed">Something went wrong with this reply. Tap Retry.</string>
@@ -196,6 +193,11 @@
     <string name="voice_live_ready">Tap Start to talk to Dua AI.</string>
     <string name="voice_live_start">Start</string>
     <string name="voice_live_paused">Paused</string>
+    <string name="voice_live_video_label">Video</string>
+    <string name="voice_live_add_label">Add</string>
+    <string name="voice_live_mute_label">Mute</string>
+    <string name="voice_live_unmute_label">Unmute</string>
+    <string name="voice_live_end_label">End</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
     <string name="voice_live_add_cd">Add context</string>
     <string name="voice_live_mic_cd">Microphone toggle</string>
@@ -282,7 +284,7 @@
     <string name="home_no_match_hint">Try a different search or clear the filter.</string>
     <string name="home_empty_chats_body">Chats you start will appear here.</string>
     <string name="home_empty_chats_action">Start a chat</string>
-    <string name="agents_empty_body">Agents you add will show up here.</string>
+    <string name="agents_empty_body">Make an agent for a job you repeat, like reviewing PRs or writing a weekly digest.</string>
     <string name="agents_mode_label">Mode: %1$s</string>
     <!-- Agents tab redesign: switcher, search, cards, empty states -->
     <string name="agents_tab_agents">Agents</string>
@@ -295,9 +297,10 @@
     <string name="agents_sort_newest">Newest first</string>
     <string name="agents_sort_name">Name A to Z</string>
     <string name="agents_chat_action">Chat</string>
+    <string name="agents_settings_action">Settings</string>
     <string name="agents_chat_cd">Chat with %1$s</string>
     <string name="agents_manage_cd">Manage %1$s</string>
-    <string name="agents_empty_action">Create an agent</string>
+    <string name="agents_empty_action">New agent</string>
     <string name="agents_no_results_title">No agents match</string>
     <string name="agents_no_results_body">Try another name, or clear the search.</string>
     <string name="agents_teams_empty_title">No agent teams yet</string>
@@ -327,7 +330,6 @@
     <string name="automation_last_run">Last run: %1$s</string>
     <string name="automation_status_active">Active</string>
     <string name="automation_status_paused">Paused</string>
-    <string name="automation_switch_cd">Schedule on ya off: %1$s</string>
     <string name="automation_notice_saved">Schedule save ho gaya</string>
     <string name="automation_notice_deleted">Schedule hata diya</string>
     <string name="automation_notice_ran">Run shuru ho gaya</string>
@@ -367,8 +369,8 @@
     <string name="action_delete">Delete</string>
     <string name="artifacts_no_match">Koi %1$s artifact nahi mila</string>
     <string name="artifacts_clear_filter">Filter hata kar saari artifacts dekhein.</string>
-    <string name="artifacts_empty_title">Abhi koi artifact nahi hai</string>
-    <string name="artifacts_empty_body">Artifacts yahan dikhengi — jo files, pages aur decks Dua aur Agent banayenge.</string>
+    <string name="artifacts_empty_title">Nothing in Space yet</string>
+    <string name="artifacts_empty_body">Pages, docs and slides that Dua makes for you will show up here.</string>
     <string name="meta_separator">" · "</string>
     <string name="artifacts_revisions_title">%1$s · Revisions</string>
     <string name="artifacts_current_type">Current Type: %1$s · %2$s</string>
@@ -382,10 +384,17 @@
     <string name="artifacts_pane_memory">Memory</string>
     <string name="artifacts_search_hint">Search by name</string>
     <string name="space_screen_title">Space</string>
-    <string name="space_new_cd">New chat from Space</string>
+    <string name="space_new_cd">New item</string>
+    <string name="space_new_close_cd">Close</string>
+    <string name="space_new_upload_body">Photo, PDF or document from your phone</string>
+    <string name="space_new_memory_title">New memory page</string>
+    <string name="space_new_memory_body">Write a note Dua can remember</string>
+    <string name="space_make_title">Make with Dua</string>
+    <string name="space_new_make_body">Ask Dua to build a page, deck or doc</string>
     <string name="space_notifications_cd">Notifications</string>
     <string name="space_notifications_title">Notifications</string>
-    <string name="space_notifications_empty">No notifications yet</string>
+    <string name="space_notifications_empty">You\'re all caught up</string>
+    <string name="space_notifications_empty_body">Updates from Dua and your agents will show up here.</string>
     <string name="space_notifications_error">Notifications load nahi ho payi.</string>
     <!-- Notifications inbox (Stitch "Notifications") -->
     <string name="notifications_mark_all_read_cd">Mark all notifications as read</string>
@@ -401,7 +410,6 @@
     <string name="artifacts_filter_clear">Clear</string>
     <string name="artifacts_filter_done">Done</string>
     <string name="artifacts_tag_agent">Agent</string>
-    <string name="artifacts_created">Created %1$s</string>
     <string name="artifacts_no_match_query">\u201c%1$s\u201d se kuch nahi mila</string>
     <string name="artifacts_clear_filter_action">Clear filter</string>
     <string name="artifacts_delete_title">Delete artifact?</string>
@@ -490,15 +498,9 @@
     <string name="runtimes_chromium_title">Chromium</string>
     <string name="runtimes_chromium_subtitle">Browser automation, screenshots</string>
     <!-- Token Login & EncryptedSharedPreferences UI -->
-    <string name="login_screen_title">Token Login</string>
-    <string name="login_screen_heading">Welcome to Dua</string>
-    <string name="login_screen_subtitle">Sign in to keep your chats, agents and Space in sync.</string>
-    <string name="login_feature_chat_title">Dua AI in every chat</string>
-    <string name="login_feature_chat_body">Ask, plan and get tasks done in your channels.</string>
-    <string name="login_feature_space_title">Agents, Tasks &amp; Space</string>
-    <string name="login_feature_space_body">Your agents, canvases and memory in one place.</string>
-    <string name="login_feature_private_title">Private to you</string>
-    <string name="login_feature_private_body">Your session is encrypted on this phone.</string>
+    <string name="login_screen_title">Sign in</string>
+    <string name="login_screen_heading">Sign in to Dua</string>
+    <string name="login_screen_subtitle">Pick how you want to sign in. You can change it later in Settings.</string>
     <string name="login_section_token">API BEARER TOKEN</string>
     <string name="login_token_label">User Token</string>
     <string name="login_token_placeholder">Paste bearer token (e.g. eyJhbGci…)</string>
@@ -518,7 +520,8 @@
     <string name="login_status_scheme">EncryptedSharedPreferences · AES-256-GCM</string>
     <string name="login_status_header_preview">Authorization: Bearer %1$s</string>
     <string name="login_clear_stored_token">Clear Stored Token</string>
-    <string name="login_email_action">Sign in with email</string>
+    <string name="login_email_action">Continue with Email</string>
+    <string name="login_advanced">Advanced: sign in with an API token</string>
     <string name="settings_token_login_title">Token Login</string>
     <string name="settings_token_login_subtitle">Store a user bearer token in EncryptedSharedPreferences.</string>
     <string name="settings_token_manage_subtitle">Update or clear the encrypted API bearer token.</string>
@@ -686,7 +689,7 @@
     <string name="agent_new_group_tab_agents">Agents</string>
     <string name="action_retry">Retry</string>
     <string name="action_sign_in">Sign in</string>
-    <string name="conversations_loading_cd">Loading conversations</string>
+    <string name="conversations_loading_cd">Loading your chats…</string>
     <string name="conversations_retry_cd">Retry loading conversations</string>
     <string name="conversations_sign_in_cd">Sign in to load conversations</string>
     <string name="agents_loading_cd">Loading agents</string>
@@ -732,6 +735,26 @@
     <string name="channel_info_delete_rule_cd">Delete rule: %1$s</string>
     <string name="channel_info_delete_failed">The rule could not be deleted. Try again.</string>
     <string name="channel_info_everything_note">Everything takes any request. Dua answers here and follows the matching channel\'s rules.</string>
+    <string name="channel_hub_back_cd">Close channel hub</string>
+    <string name="channel_hub_search_cd">Search</string>
+    <string name="channel_hub_important">Important</string>
+    <string name="channel_hub_important_empty">All caught up. Open tasks that need attention will appear here.</string>
+    <string name="channel_hub_all_tasks">All tasks</string>
+    <string name="channel_hub_artifacts">Artifacts</string>
+    <string name="channel_hub_see_all">See all %1$d</string>
+    <string name="channel_hub_artifacts_empty">No artifacts saved yet.</string>
+    <string name="channel_hub_ask_hint">Ask about %1$s</string>
+    <string name="channel_hub_status_queued">Queued</string>
+    <string name="channel_hub_status_running">Running</string>
+    <string name="channel_hub_status_failed">Failed</string>
+    <string name="channel_hub_status_timed_out">Timed out</string>
+    <string name="channel_hub_status_ready">Ready for review</string>
+    <string name="channel_hub_status_stopped">Stopped</string>
+    <string name="channel_hub_collapse_cd">Collapse important tasks</string>
+    <string name="channel_hub_expand_cd">Expand important tasks</string>
+    <string name="channel_hub_resolved">Resolved</string>
+    <string name="channel_hub_collapse_resolved_cd">Collapse resolved tasks</string>
+    <string name="channel_hub_expand_resolved_cd">Expand resolved tasks</string>
     <string name="new_channel_title">New channel</string>
     <string name="new_channel_change_icon">Change icon</string>
     <string name="new_channel_preview_cd">%1$s icon, %2$s. Tap to change the icon</string>
@@ -780,9 +803,8 @@
     <string name="memory_scope_cd">%1$s %2$s</string>
     <string name="memory_delete_cd">Delete %1$s</string>
     <string name="memory_card_cd">Memory: %1$s</string>
-    <string name="memory_topics_all">All topics</string>
+    <string name="memory_topics_all">All</string>
     <string name="memory_topics_all_cd">Topic: all</string>
-    <string name="memory_topic_chip">%1$s (%2$d)</string>
     <string name="memory_topic_cd">Topic: %1$s</string>
     <string name="memory_badge_new">New</string>
     <string name="memory_badge_updated">Updated</string>
@@ -886,22 +908,12 @@
     <string name="memory_search_placeholder">Search topics</string>
     <string name="memory_filters_cd">Filter memories</string>
     <string name="memory_filters_title">Filters</string>
-    <string name="memory_filters_topic">Topics</string>
     <string name="memory_view_list">List view</string>
     <string name="memory_view_overview">Overview</string>
-    <string name="memory_group_other">Other</string>
-    <plurals name="memory_group_cd">
-        <item quantity="one">%1$s, %2$d memory</item>
-        <item quantity="other">%1$s, %2$d memories</item>
-    </plurals>
-    <string name="memory_group_expanded">Expanded</string>
-    <string name="memory_group_collapsed">Collapsed</string>
     <string name="memory_card_profile">My Profile</string>
-    <string name="memory_card_profile_sub">Your work &amp; life profile</string>
+    <string name="memory_card_profile_sub">Read-only</string>
     <string name="memory_card_actions">Next Actions</string>
     <string name="memory_card_actions_sub">What to do next</string>
-    <string name="memory_card_artifacts">My Artifacts</string>
-    <string name="memory_card_artifacts_sub">Everything your agents made</string>
     <string name="memory_delete_body">\"%1$s\" hamesha ke liye hat jayegi.</string>
     <string name="language_title">Language</string>
     <string name="language_note_replies">App aur agent replies isi language me honge.</string>
@@ -910,8 +922,13 @@
     <string name="channels_note_intro">Woh jagah jahan se Dua AI tak baat pahunchti hai.</string>
     <string name="channels_note_unverified">Switch is device ki state badalta hai. Koi asli channel verify nahi hota.</string>
     <string name="memory_delete_title">Delete memory?</string>
+    <plurals name="memory_card_actions_open">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
+    <string name="memory_updated_at">Updated %1$s</string>
+    <string name="memory_more_cd">More for %1$s</string>
     <string name="memory_forget">Forget</string>
-    <string name="memory_forget_cd">Forget %1$s</string>
     <string name="memory_forget_menu_cd">Forget option %1$s</string>
     <string name="memory_forget_title">Forget memory?</string>
     <string name="memory_forget_body">\"%1$s\" — Dua ye bhool jayega.</string>
@@ -955,6 +972,7 @@
     <string name="team_templates_empty">No team templates yet.</string>
     <string name="team_templates_load_failed">Team templates load nahi ho paye.</string>
     <string name="team_create">Create</string>
+    <string name="team_use_template">Use template</string>
     <string name="team_create_cd">Create team %1$s</string>
     <string name="team_agents_cd">Agents (%1$d): %2$s</string>
     <string name="team_agents_more">+%1$d</string>
@@ -1115,7 +1133,6 @@
     <!-- Tasks screen (Dua AI tasks) -->
     <string name="tasks_title">Tasks</string>
     <string name="tasks_search_cd">Search workspace and commands</string>
-    <string name="tasks_open_space_cd">Open Space</string>
     <string name="tasks_filter_today">Today</string>
     <string name="tasks_scope_all">All tasks</string>
     <string name="tasks_scope_cd">Choose which tasks to show</string>
@@ -1164,7 +1181,9 @@
     <string name="tasks_new_sheet_details_label">Details (optional)</string>
     <string name="tasks_new_sheet_details_hint">Context, steps or what done looks like</string>
     <string name="tasks_new_sheet_create">Create task</string>
-    <string name="tasks_empty">No tasks yet. Add one below.</string>
+    <string name="tasks_empty">Ask Dua to do something for you, or add a task in the box below.</string>
+    <string name="tasks_empty_title">No tasks yet</string>
+    <string name="tasks_empty_action">Ask Dua</string>
     <string name="tasks_retry">Try again</string>
     <string name="tasks_load_error">Couldn\u2019t load your tasks.</string>
     <string name="tasks_status_queued">Queued</string>
@@ -1182,7 +1201,7 @@
     <string name="make_templates">Templates</string>
     <string name="make_artifacts">Artifacts</string>
     <string name="make_artifacts_empty">No artifacts yet. Tap + to make one.</string>
-    <string name="make_new_artifact_cd">New artifact</string>
+    <string name="make_new_artifact_cd">Make something new</string>
     <string name="make_template_use_cd">Use template: %1$s</string>
     <string name="make_template_weekly_title">Weekly plan</string>
     <string name="make_template_weekly_body">Turn your calendar and tasks into a plan for the week.</string>
@@ -1201,7 +1220,8 @@
     <string name="computers_missing_title">Missing a computer?</string>
     <string name="computers_missing_body">Make sure the Dua helper is running on that computer and linked to this account, then tap Check again. A computer that is not linked yet needs Add a computer and a new code.</string>
     <string name="computers_missing_ok">Got it</string>
-    <string name="computers_empty">No computer linked yet.</string>
+    <string name="computers_empty">No computers linked</string>
+    <string name="computers_empty_body">Link a computer so Dua can work with the folders you choose to share.</string>
     <string name="computers_on">On · %1$s</string>
     <string name="computers_off">Off · %1$s</string>
     <string name="computers_checked">Checked at %1$s · </string>
@@ -1237,7 +1257,8 @@
     <string name="schedule_load_error">Schedules could not load.</string>
     <string name="schedule_toggle_error">Could not change this schedule. Try again.</string>
     <string name="schedule_retry">Try again</string>
-    <string name="schedule_empty">No Dua AI schedules yet. Tap New schedule to add one, like a Morning brief at 11:00 AM.</string>
+    <string name="schedule_empty">No schedules yet</string>
+    <string name="schedule_empty_body">Have Dua run a task on a schedule, like a daily summary at 9 AM.</string>
     <string name="schedule_untitled">Dua AI schedule</string>
     <string name="schedule_when_none">No time set</string>
     <string name="schedule_when_daily">Every day, %1$s</string>
@@ -1363,7 +1384,6 @@
     <string name="chat_action_delete">Delete</string>
     <string name="chat_copied">Copied message</string>
     <string name="chat_copied_short">Copied</string>
-    <string name="chat_regenerate">Regenerate</string>
     <string name="chat_saved_to_space">Saved to Space</string>
     <string name="chat_save_space_failed">Could not save to Space</string>
     <plurals name="chat_pinned_banner">
@@ -1468,4 +1488,25 @@
     </plurals>
     <string name="smart_pill_cd">%1$s. Tap to open, hold to speak</string>
     <string name="smart_pill_action_voice">Speak to Dua</string>
+    <!-- Everything Hub (01 · Home — Dua Mode) -->
+    <string name="everything_hub_open">Everything Hub</string>
+    <string name="everything_hub_title">Everything</string>
+    <string name="everything_hub_back_cd">Back to home</string>
+    <string name="everything_hub_search_cd">Search tasks</string>
+    <string name="everything_hub_important">Important</string>
+    <string name="everything_hub_important_empty">Nothing urgent right now.</string>
+    <string name="everything_hub_all_tasks">All tasks</string>
+    <string name="everything_hub_open_tasks">Open tasks list</string>
+    <string name="everything_hub_artifacts">Artifacts</string>
+    <string name="everything_hub_see_all">See all</string>
+    <string name="everything_hub_files">Files</string>
+    <string name="everything_hub_plugins">Plugins</string>
+    <string name="everything_hub_ask_hint">Ask about Everything</string>
+    <string name="everything_hub_voice_cd">Voice input</string>
+    <string name="everything_hub_state_running">Running</string>
+    <string name="everything_hub_state_queued">Queued</string>
+    <string name="everything_hub_state_completed">Resolved</string>
+    <string name="everything_hub_state_failed">Failed</string>
+    <string name="everything_hub_state_stopped">Stopped</string>
+    <string name="everything_hub_state_timed_out">Timed out</string>
 </resources>

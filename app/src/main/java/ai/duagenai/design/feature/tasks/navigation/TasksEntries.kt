@@ -21,7 +21,6 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit = {},
     openDrawer: () -> Unit = {},
-    onOpenSpace: () -> Unit = {},
     userName: String = "",
 ) {
     entry<DuaNavKey.Tasks> {
@@ -34,7 +33,7 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
             bottomBar = tabDock,
             onOpenDrawer = openDrawer,
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
-            onOpenSpace = onOpenSpace,
+            onAskDua = { navigator.openNewDuaChat() },
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             userName = userName,
             load = if (sessionToken != null) tasksSource::fetchAll else null,

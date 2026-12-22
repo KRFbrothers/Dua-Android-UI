@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -50,7 +51,7 @@ fun Modifier.teamilyPressScale(
  * The small "Demo" label on sample data that is not live yet (drawer history,
  * agent home chats, Agents, the plan label and the offline canned
  * reply). A capsule outline in M3 theme roles only (`outlineVariant`
- * edge, `onSurfaceVariant` ink, `labelSmall` Inter), so it adds no new colour
+ * edge, `onSurfaceVariant` ink, `labelSmall` Lato), so it adds no new colour
  * and follows light/dark on its own. The text is `R.string.demo_label`.
  */
 @Composable
@@ -93,4 +94,42 @@ fun rememberReduceMotion(): Boolean {
             1f,
         ) == 0f
     }
+}
+
+/**
+ * Diagonal 145deg specular rim border for floating frosted sage glass chrome
+ * (`dua_warm_5_design_system.md`). Switches automatically with the active theme.
+ */
+@Composable
+fun frostedGlassBorder(
+    width: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.strokeThin,
+): androidx.compose.foundation.BorderStroke {
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+        colors = if (dark) {
+            listOf(DuagenAIGlassRimStartDark, DuagenAIGlassRimEndDark)
+        } else {
+            listOf(DuagenAIGlassRimStart, DuagenAIGlassRimEnd)
+        },
+    )
+    return androidx.compose.foundation.BorderStroke(width, brush)
+}
+
+/**
+ * Soft ambient shadow for floating frosted sage glass chrome (top bar, composer,
+ * bottom dock), tinted per theme (`dua_warm_5_design_system.md`).
+ */
+@Composable
+fun Modifier.frostedChromeShadow(
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
+    elevation: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.chromeShadow,
+): Modifier {
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val tint = if (dark) DuagenAIChromeShadowDark else DuagenAIChromeShadowLight
+    return this.shadow(
+        elevation = elevation,
+        shape = shape,
+        ambientColor = tint,
+        spotColor = tint,
+    )
 }

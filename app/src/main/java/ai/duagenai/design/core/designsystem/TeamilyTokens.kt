@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
- * Aibo Paper-Minimalist + Brand Clay semantic palette.
+ * Dua Warm 5 + Frosted Glass semantic palette.
  *
  * Raw color tokens live in Color.kt; this file maps them to shared component
  * roles. Screens read the palette through [teamilyPalette] and use theme roles.
- * Light uses warm paper and neutral surfaces; dark uses warm charcoal and ember.
- * The frosted dock and composer use the translucent glass tokens.
+ * Light uses soft sage-white canvas and neutral surfaces; dark uses warm dark
+ * slate-green with emerald highlights. Floating chrome uses translucent glass.
  * ==========================================================================*/
 
 data class TeamilyPalette(
@@ -31,6 +31,10 @@ data class TeamilyPalette(
     val bgLayerBase: Color,
     /** Translucent fill of the floating Dua AI composer. */
     val bgGlass: Color,
+    /** Reduced-blur fallback fill for floating chrome (92% opacity). */
+    val bgGlassSafe: Color,
+    /** Reduced-transparency / accessibility fill for floating chrome (96% opacity). */
+    val bgGlassA11y: Color,
     val bgCanvasTop: Color,
     val bgCanvasBottom: Color,
     val bgCanvasGradient: Brush,
@@ -65,7 +69,6 @@ data class TeamilyPalette(
     /** 1dp edge on the chat header pill, the composer and the scroll-down button. */
     val chromeEdge: Color,
     /** The composer's "Auto" agent-mode chip fill. */
-    val composerChip: Color,
     /** Agents tab header band: title, tabs and search. */
     val listHeader: Color,
     /** Agents tab canvas below the header divider. */
@@ -98,16 +101,12 @@ data class TeamilyPalette(
     val segmentTrack: Color,
     /** Space Memory canvas, and the round fill behind a memory row's page glyph (none in light). */
     val memoryCanvas: Color,
-    /** The four Memory shortcut cards' tiles (Profile, Next Actions, Artifacts, Meetings). */
+    /** The Memory shortcut cards' tiles (Profile, Next Actions, Meetings). */
     val memoryTileProfile: Color,
     val memoryTileActions: Color,
-    val memoryTileArtifacts: Color,
     val memoryTileMeetings: Color,
-    /** Glyph on a white-ink tile, and on a light tile (Next Actions; Meetings in dark). */
-    val memoryTileInk: Color,
+    /** Glyph on a light tile (Next Actions; Meetings in dark). */
     val memoryTileInkDark: Color,
-    /** Memory topic group header (chevron, label, count). */
-    val memorySection: Color,
     /** Sidebar divider (above HISTORY). */
     val drawerDivider: Color,
     val bottomnavBg: Color,
@@ -125,6 +124,13 @@ data class TeamilyPalette(
     val navTabFill: Color,
     /** Brand-tinted active pill for the floating dock. */
     val chromeActive: Color,
+    /** Fill of the selected tab inside the floating dock. */
+    val dockActive: Color,
+    /** `status-amber`: needs input, due soon, a saved star. */
+    val warning: Color,
+    val warningSoft: Color,
+    /** The violet of an image artifact's letter tile. */
+    val violet: Color,
     /** Action orb fill; paired with [onAction] for send and voice controls. */
     val actionBlack: Color,
     val onAction: Color,
@@ -183,6 +189,8 @@ data class TeamilyPalette(
 val TeamilyDarkPalette = TeamilyPalette(
     bgLayerBase = DuagenAILayerBaseDark,
     bgGlass = DuagenAIGlassDark,
+    bgGlassSafe = DuagenAIGlassSafeDark,
+    bgGlassA11y = DuagenAIGlassA11yDark,
     // Warm charcoal canvas.
     bgCanvas = DuagenAILayerBaseDark,
     bgCanvasTop = DuagenAILayerBaseDark,
@@ -226,7 +234,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Chat composer and header pill, approved Chat design.
     composerBg = DuagenAIGlassDark,
     chromeEdge = DuagenAISurfaceDarkHighest,
-    composerChip = DuagenAISurfaceDarkHigh,
     listHeader = DuagenAILayerBaseDark,
     listCanvas = DuagenAILayerBaseDark,
     listDivider = DuagenAISurfaceDarkHigh,
@@ -244,13 +251,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     segmentTrack = DuagenAISurfaceDarkHighest,
     bookmarkOn = Color(0xFFF5B200),
     memoryCanvas = DuagenAILayerBaseDark,
-    memoryTileProfile = Color(0xFF00B4D8),
-    memoryTileActions = Color(0xFFFFD100),
-    memoryTileArtifacts = Color(0xFF9D4EDD),
+    memoryTileProfile = Color(0xFF3EC0EA),
+    memoryTileActions = Color(0xFFF6C945),
     memoryTileMeetings = DuagenAIGreenDark,
-    memoryTileInk = Color(0xFFFFFFFF),
-    memoryTileInkDark = DuagenAIGreenDarkOn,
-    memorySection = DuagenAIInk2Dark,
+    memoryTileInkDark = DuagenAIInk,
     drawerDivider = DuagenAISurfaceDarkHighest,
     avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     bottomnavBg = DuagenAIGlassDark,
@@ -267,7 +271,11 @@ val TeamilyDarkPalette = TeamilyPalette(
     navSelected = DuagenAIGreenDarkSoft,
     navSelectedContent = DuagenAIGreenDarkInk,
     navTabFill = DuagenAISurfaceDarkHighest,
-    chromeActive = DuagenAIGreenDarkSoft,
+    chromeActive = DuagenAIChromeActiveDarkGlass,
+    dockActive = DuagenAIGreenDarkSoft,
+    warning = DuagenAIWarningDark,
+    warningSoft = DuagenAIWarningDarkSoft,
+    violet = DuagenAIVioletDark,
     actionBlack = DuagenAIActionBlackDark,
     onAction = DuagenAIActionBlack,
     accent = DuagenAIGreenDark,
@@ -296,8 +304,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     tileCyan = Color(0xFF3EC0EA),
     tileYellow = Color(0xFFF6C945),
     tileViolet = Color(0xFF9A7BFF),
-    tileMint = DuagenAIMint,
-    tileInk = DuagenAIGreenDarkOn,
+    tileMint = DuagenAITileMint,
+    tileInk = DuagenAIActionBlack,
     tileBrown = Color(0xFF926343),
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
@@ -306,9 +314,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     atmosphereDeep = DuagenAIBrandSoftDark,
     atmosphereStop = 0.48f,
     toolActive = DuagenAIGreenDark,
-    notificationDot = DuagenAIMint,
-    // Dark --nv-notification-outline = #141816 ring.
-    notificationOutline = DuagenAILayerBaseDark,
+    notificationDot = DuagenAIGreenDarkInk,
+    notificationOutline = DuagenAISurfaceDarkHighest,
     // Matches the dark header (= canvas).
     avatarOnlineRing = DuagenAILayerBaseDark,
     restingShadowAmbient = Color(0x55000000),
@@ -321,6 +328,8 @@ val TeamilyDarkPalette = TeamilyPalette(
 val TeamilyLightPalette = TeamilyPalette(
     bgLayerBase = DuagenAILayerBase,
     bgGlass = DuagenAIGlass,
+    bgGlassSafe = DuagenAIGlassSafe,
+    bgGlassA11y = DuagenAIGlassA11y,
     // Warm paper is the screen background; neutral-0 remains the card surface.
     bgCanvas = DuagenAICanvas,
     bgCanvasTop = DuagenAICanvas,
@@ -360,13 +369,12 @@ val TeamilyLightPalette = TeamilyPalette(
     // Frosted chat composer and header pill.
     composerBg = DuagenAIGlass,
     chromeEdge = DuagenAILine,
-    composerChip = DuagenAISurfaceLow,
     listHeader = DuagenAICanvas,
     listCanvas = DuagenAICanvas,
     listDivider = DuagenAILine,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
-    // Dua-Duet DuaSearchField: LightSurfaceMuted (#ECEAE7) at 78%.
+    // Muted surface (#EEF2EF) at 78%.
     searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
     pillFill = DuagenAISurface,
     tabIndicator = DuagenAIGreen,
@@ -378,13 +386,10 @@ val TeamilyLightPalette = TeamilyPalette(
     segmentTrack = DuagenAILayerBase,
     bookmarkOn = Color(0xFFF5B200),
     memoryCanvas = DuagenAICanvas,
-    memoryTileProfile = Color(0xFF00B4D8),
-    memoryTileActions = Color(0xFFFFD100),
-    memoryTileArtifacts = Color(0xFF9D4EDD),
+    memoryTileProfile = Color(0xFF3EC0EA),
+    memoryTileActions = Color(0xFFF6C945),
     memoryTileMeetings = DuagenAIGreen,
-    memoryTileInk = Color(0xFFFFFFFF),
-    memoryTileInkDark = DuagenAIGreenOn,
-    memorySection = DuagenAIInk2,
+    memoryTileInkDark = DuagenAIInk,
     drawerDivider = DuagenAILine,
     avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
     bottomnavBg = DuagenAIGlass,
@@ -400,7 +405,11 @@ val TeamilyLightPalette = TeamilyPalette(
     navSelected = DuagenAIGreenSoft,
     navSelectedContent = DuagenAIGreenInk,
     navTabFill = DuagenAISurfaceLow,
-    chromeActive = DuagenAIGreenSoft,
+    chromeActive = DuagenAIChromeActive,
+    dockActive = DuagenAIDockActive,
+    warning = DuagenAIWarning,
+    warningSoft = DuagenAIWarningSoft,
+    violet = DuagenAIViolet,
     actionBlack = DuagenAIActionBlack,
     onAction = DuagenAIOnActionLight,
     accent = DuagenAIGreen,
@@ -425,8 +434,8 @@ val TeamilyLightPalette = TeamilyPalette(
     tileCyan = Color(0xFF3EC0EA),
     tileYellow = Color(0xFFF6C945),
     tileViolet = Color(0xFF9A7BFF),
-    tileMint = DuagenAIMint,
-    tileInk = DuagenAIGreenOn,
+    tileMint = DuagenAITileMint,
+    tileInk = DuagenAIActionBlack,
     tileBrown = Color(0xFF926343),
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
@@ -435,7 +444,7 @@ val TeamilyLightPalette = TeamilyPalette(
     atmosphereDeep = DuagenAIGreenSoft,
     atmosphereStop = 0.52f,
     toolActive = DuagenAIGreenInk,
-    notificationDot = DuagenAIMint,
+    notificationDot = DuagenAIGreen,
     notificationOutline = DuagenAISurface,
     avatarOnlineRing = DuagenAICanvas,
     restingShadowAmbient = Color(0x0A000000),
@@ -449,29 +458,27 @@ val TeamilyLightPalette = TeamilyPalette(
 object TeamilyShapes {
     /** 4dp — a small tag on a Space artifact row ("Agent", the type). */
     val tag = RoundedCornerShape(4.dp)
-    /** Aibo primary action button corners. */
-    val button = RoundedCornerShape(10.dp)
     /** `--nv-radius-xs` 8px. */
     val xs = RoundedCornerShape(8.dp)
     /** `--nv-radius-md` 12px. */
     val md = RoundedCornerShape(12.dp)
     /** `--nv-radius-lg` 16px. */
     val lg = RoundedCornerShape(16.dp)
-    /** `--nv-radius-xl` 20px — pinned agent, Memory and Artifact cards. */
-    val card = RoundedCornerShape(20.dp)
+    /** The card radius, 22dp — pinned agent, Memory and Artifact cards. */
+    val card = DuagenAIShapeTokens.card
     /** User chat bubble: an 18dp pill, no tail. */
     val userBubble = DuagenAIShapeTokens.chatBubbleMe
     /** Bottom sheets and the side drawer. */
-    val sheet = RoundedCornerShape(24.dp)
+    val sheet = RoundedCornerShape(28.dp)
     /** Dialog panel corner radius. */
     val dialog = RoundedCornerShape(28.dp)
     /** Modal bottom sheet top-corner radius. */
     val sheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     /** Grouped settings list: a single row, and the first, middle and last row of a stack. */
-    val segmentSingle = RoundedCornerShape(24.dp)
-    val segmentFirst = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+    val segmentSingle = RoundedCornerShape(22.dp)
+    val segmentFirst = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
     val segmentMiddle = RoundedCornerShape(6.dp)
-    val segmentLast = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    val segmentLast = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
     /** Composer field. Kept at 32dp so the dock and chat bar keep their height. */
     val composer = RoundedCornerShape(32.dp)
     /** `--nv-radius-3xl` 32px. */
@@ -613,12 +620,12 @@ object TeamilyMarks {
 }
 
 /**
- * Colours of the Dua wave-fold orb and its Smart Pill (ported from the Dua-Duet
- * prototype). The orb is a lit glass sphere, so it needs more Clay steps than
- * [TeamilyPalette] carries; they live here so `core/ui` never inlines a hex.
+ * Colours of the Dua wave-fold orb and its Smart Pill. The orb is a lit glass
+ * sphere, so it needs dedicated emerald/mint steps; they live here so
+ * `core/ui` never inlines a hex.
  *
- * [pillEdge] is the expanded pill's 1dp border: 3.02:1 on the light canvas
- * (#9A8F7F) and 3.34:1 on the dark one (#696964), the WCAG 1.4.11 UI floor.
+ * [pillEdge] is the expanded pill's 1dp border (#7A867E in both themes),
+ * meeting the WCAG 1.4.11 UI non-text floor.
  */
 data class DuaOrbPalette(
     val deepCore: Color,
@@ -636,14 +643,14 @@ data class DuaOrbPalette(
 )
 
 val DuaOrbLightPalette = DuaOrbPalette(
-    deepCore = Color(0xFFB84E2C),
-    primaryGlass = DuagenAIGreen,
-    luminousHighlight = Color(0xFFF3A27B),
+    deepCore = DuagenAIOrbDeep,
+    primaryGlass = DuagenAIOrbMid,
+    luminousHighlight = DuagenAIOrbBright,
     caustic = DuagenAICanvas,
-    dotFront = Color(0xFFFFFCF7),
-    dotBack = Color(0xFFFFCEAE),
-    approvalAccent = Color(0xFFA8472A),
-    ringColor = Color(0xFFA8472A),
+    dotFront = DuagenAIOrbDotLight,
+    dotBack = DuagenAIOrbDotSoft,
+    approvalAccent = DuagenAIGreenInk,
+    ringColor = DuagenAIGreenInk,
     pillSepRing = DuagenAICanvas,
     badgeBorder = DuagenAICanvas,
     pillEdge = DuagenAILineStrong,
@@ -651,12 +658,12 @@ val DuaOrbLightPalette = DuaOrbPalette(
 )
 
 val DuaOrbDarkPalette = DuaOrbPalette(
-    deepCore = Color(0xFF9A4224),
-    primaryGlass = Color(0xFFE57E48),
-    luminousHighlight = DuagenAIMint,
-    caustic = DuagenAICanvas,
-    dotFront = Color(0xFFFFFCF7),
-    dotBack = Color(0xFFFFCEAE),
+    deepCore = DuagenAIOrbDeepDark,
+    primaryGlass = DuagenAIOrbMidDark,
+    luminousHighlight = DuagenAIOrbBrightDark,
+    caustic = DuagenAIInkDark,
+    dotFront = DuagenAIOrbDotLightDark,
+    dotBack = DuagenAIOrbDotSoftDark,
     approvalAccent = DuagenAIMint,
     ringColor = DuagenAIMint,
     pillSepRing = DuagenAIActionBlack,

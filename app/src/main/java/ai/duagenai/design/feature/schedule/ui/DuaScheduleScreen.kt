@@ -1,11 +1,13 @@
 package ai.duagenai.design.feature.schedule.ui
 
+import androidx.compose.material.icons.outlined.Schedule
+import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaCard
@@ -23,22 +25,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -57,7 +55,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -130,36 +127,54 @@ fun DuaScheduleScreen(
     val closeEditor: () -> Unit = { editing = "" }
     BackHandler(enabled = editing.isNotEmpty(), onBack = closeEditor)
     val goBack: () -> Unit = if (editing.isNotEmpty()) closeEditor else onBack
-    Box(modifier.fillMaxSize().background(palette.bgLayerBase)) {
+    val newSchedule: () -> Unit = {
+        if (canEdit) {
+            prompt = ""
+            cron = ""
+            editing = NEW_TRIGGER
+        } else {
+            onNewSchedule()
+        }
+    }
+    Box(modifier.fillMaxSize().background(palette.bgCanvas)) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
+            Row(
                 Modifier
                     .widthIn(max = MaxContentWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.lg, vertical = spacing.sm),
-                contentAlignment = Alignment.Center,
+                    .padding(horizontal = spacing.lg, vertical = spacing.smd),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(
                     onClick = goBack,
                     contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.align(Alignment.CenterStart),
                 ) {
                     Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface)
                 }
                 Text(
                     stringResource(R.string.schedule_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = DuaGenAITextStyles.innerTitle,
                     color = scheme.onBackground,
+                    modifier = Modifier.weight(1f).padding(horizontal = spacing.s12),
                 )
+                if (editing.isEmpty()) {
+                    DuaIconButton(
+                        onClick = newSchedule,
+                        contentDescription = stringResource(R.string.schedule_new),
+                        primary = true,
+                        modifier = Modifier.testTag("schedule_new"),
+                    ) {
+                        Icon(DuaIcons.Add, contentDescription = null)
+                    }
+                }
             }
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(palette.bgCanvas, TeamilyShapes.sheetTop)
                     .navigationBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -173,12 +188,14 @@ fun DuaScheduleScreen(
                         .testTag("schedule_list"),
                     verticalArrangement = Arrangement.spacedBy(spacing.s12),
                 ) {
-                    Text(
-                        stringResource(R.string.schedule_upcoming),
-                        style = DuaGenAITextStyles.eyebrow,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    if (triggers.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.schedule_upcoming).uppercase(),
+                            style = DuaGenAITextStyles.eyebrow,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
                     if (message != null) {
                         Text(
                             text = message,
@@ -208,12 +225,7 @@ fun DuaScheduleScreen(
                             onCancel = closeEditor,
                         )
                     } else when (load) {
-                        ScheduleLoad.Demo -> Text(
-                            stringResource(R.string.schedule_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.testTag("schedule_empty"),
-                        )
+                        ScheduleLoad.Demo -> ScheduleEmpty(newSchedule)
                         ScheduleLoad.Loading -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(Modifier.testTag("schedule_loading"))
                         }
@@ -227,60 +239,36 @@ fun DuaScheduleScreen(
                             }
                         }
                         is ScheduleLoad.Loaded -> if (load.triggers.isEmpty()) {
-                            Text(
-                                stringResource(R.string.schedule_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                                modifier = Modifier.testTag("schedule_empty"),
-                            )
+                            ScheduleEmpty(newSchedule)
                         } else {
-                            DuaCard(Modifier.fillMaxWidth()) {
-                                Column {
-                                    load.triggers.forEachIndexed { index, trigger ->
-                                        if (index > 0) DuaDivider()
-                                        if (canEdit) {
-                                            ScheduleTriggerCard(
-                                                trigger = trigger,
-                                                busy = busy,
-                                                onToggle = { onToggleTrigger(trigger, !trigger.enabled) },
-                                                onRun = onRun?.let { run -> { run(trigger) } },
-                                                onEdit = {
-                                                    prompt = trigger.prompt
-                                                    cron = trigger.cronExpr.orEmpty()
-                                                    editing = trigger.id
-                                                },
-                                                onDelete = onDelete?.let { delete -> { delete(trigger) } },
-                                            )
-                                        } else {
-                                            DuaSwitchRow(
-                                                title = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
-                                                summary = cronSummaryText(trigger.cronExpr),
-                                                checked = trigger.enabled,
-                                                onCheckedChange = { onToggleTrigger(trigger, it) },
-                                            )
-                                        }
+                            load.triggers.forEach { trigger ->
+                                DuaCard(Modifier.fillMaxWidth()) {
+                                    if (canEdit) {
+                                        ScheduleTriggerCard(
+                                            trigger = trigger,
+                                            busy = busy,
+                                            onToggle = { onToggleTrigger(trigger, !trigger.enabled) },
+                                            onRun = onRun?.let { run -> { run(trigger) } },
+                                            onEdit = {
+                                                prompt = trigger.prompt
+                                                cron = trigger.cronExpr.orEmpty()
+                                                editing = trigger.id
+                                            },
+                                            onDelete = onDelete?.let { delete -> { delete(trigger) } },
+                                        )
+                                    } else {
+                                        DuaSwitchRow(
+                                            title = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
+                                            summary = cronSummaryText(trigger.cronExpr),
+                                            checked = trigger.enabled,
+                                            onCheckedChange = { onToggleTrigger(trigger, it) },
+                                        )
                                     }
                                 }
                             }
                         }
                     }
                     if (editing.isEmpty()) {
-                        DuaButton(
-                            onClick = {
-                                if (canEdit) {
-                                    prompt = ""
-                                    cron = ""
-                                    editing = NEW_TRIGGER
-                                } else {
-                                    onNewSchedule()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().testTag("schedule_new"),
-                        ) {
-                            Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(spacing.xs))
-                            Text(stringResource(R.string.schedule_new))
-                        }
                         Text(
                             stringResource(if (load == ScheduleLoad.Demo) R.string.schedule_demo_notice else R.string.schedule_live_notice),
                             style = MaterialTheme.typography.bodyMedium,
@@ -292,6 +280,19 @@ fun DuaScheduleScreen(
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(spacing.lg))
     }
+}
+
+/** No schedules yet: the clock, what a schedule does and New schedule. */
+@Composable
+private fun ScheduleEmpty(onNew: () -> Unit) {
+    DuaEmptyState(
+        title = stringResource(R.string.schedule_empty),
+        body = stringResource(R.string.schedule_empty_body),
+        actionLabel = stringResource(R.string.schedule_new),
+        onAction = onNew,
+        icon = { DuaEmptyIcon(Icons.Outlined.Schedule) },
+        modifier = Modifier.testTag("schedule_empty"),
+    )
 }
 
 /** The new-schedule form: prompt, preset chips and the five-field cron line. */
@@ -374,7 +375,6 @@ private fun ScheduleTriggerCard(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val title = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) }
-    val switchCd = stringResource(R.string.automation_switch_cd, title)
     Column(Modifier.fillMaxWidth().testTag("automation_${trigger.id}")) {
         DuaSwitchRow(
             title = title,
@@ -382,46 +382,24 @@ private fun ScheduleTriggerCard(
             checked = trigger.enabled,
             onCheckedChange = { if (!busy) onToggle() },
         )
+        DuaDivider(Modifier.padding(horizontal = spacing.lg))
+        // Text actions; the switch above already says on or off.
+        val action = DuaGenAITextStyles.filterChip.copy(fontWeight = FontWeight.SemiBold)
         Row(
-            Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            Modifier.padding(horizontal = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(
-                    if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (trigger.enabled) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                },
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(
-                        if (trigger.enabled) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        },
-                    )
-                    .padding(horizontal = spacing.sm, vertical = spacing.xxs)
-                    .semantics { contentDescription = switchCd },
-            )
             if (onRun != null) {
-                DuaButton(
+                TextButton(
                     onClick = onRun,
                     enabled = !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_run_${trigger.id}"),
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(spacing.xxs))
-                    Text(stringResource(R.string.automation_run), style = DuaGenAITextStyles.button)
+                    Text(stringResource(R.string.automation_run), style = action, color = teamilyPalette().accentText)
                 }
             }
             TextButton(onClick = onEdit, modifier = Modifier.minTouchTarget().testTag("automation_edit_${trigger.id}")) {
-                Text(stringResource(R.string.automation_edit), style = DuaGenAITextStyles.button)
+                Text(stringResource(R.string.automation_edit), style = action, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (onDelete != null) {
                 TextButton(
@@ -429,7 +407,7 @@ private fun ScheduleTriggerCard(
                     enabled = !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_delete_${trigger.id}"),
                 ) {
-                    Text(stringResource(R.string.automation_delete), style = DuaGenAITextStyles.button)
+                    Text(stringResource(R.string.automation_delete), style = action, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -438,7 +416,7 @@ private fun ScheduleTriggerCard(
                 text = stringResource(R.string.automation_last_run, trigger.lastRunAt),
                 style = DuaGenAITextStyles.snippet,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = spacing.lg),
+                modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, bottom = spacing.s12),
             )
         }
     }

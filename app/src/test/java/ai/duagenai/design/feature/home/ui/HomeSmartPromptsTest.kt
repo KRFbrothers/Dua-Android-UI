@@ -1,8 +1,6 @@
 package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.model.DuaTask
-import ai.duagenai.design.core.model.DuaTaskState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -55,15 +53,13 @@ class HomeSmartPromptsTest {
     }
 
     @Test
-    fun tappingAChipSendsItsPromptToANewDuaThread() {
+    fun tappingAChipSendsItsPrompt() {
         val sent = mutableListOf<String>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    pulseTasks = listOf(DuaTask(id = "q", title = "Draft reply", state = DuaTaskState.Queued, createdAtMs = 1)),
-                    smartPromptMemoryTitle = "Morning routine",
-                    onSendDuaMessage = { sent += it },
+                HomeSmartPrompts(
+                    prompts = build("Draft reply", "Morning routine"),
+                    onPrompt = { sent += it },
                 )
             }
         }
@@ -75,10 +71,10 @@ class HomeSmartPromptsTest {
     }
 
     @Test
-    fun signedOutHomeShowsTheFallbackChips() {
+    fun withNothingOpenTheFallbackChipsAreDrawn() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua)
+                HomeSmartPrompts(prompts = build(null, null), onPrompt = {})
             }
         }
         compose.onNodeWithTag("home_smart_prompts").assertExists()

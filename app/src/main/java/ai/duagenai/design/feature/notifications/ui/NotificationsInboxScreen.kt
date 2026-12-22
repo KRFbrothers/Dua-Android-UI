@@ -1,5 +1,9 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -30,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -119,12 +122,11 @@ fun NotificationsInboxScreen(
             }
             Text(
                 stringResource(R.string.space_notifications_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = DuaGenAITextStyles.innerTitle,
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = space.md),
+                modifier = Modifier.weight(1f).padding(horizontal = space.s12),
             )
             DuaIconButton(
                 onClick = { list?.filter { it.isUnread }?.map { it.id }?.toSet()?.let(::markReadLocally) },
@@ -179,11 +181,11 @@ fun NotificationsInboxScreen(
                     val shown = if (filter == NotificationFilter.Unread) list.filter { it.isUnread } else list
                     val (todayRows, earlierRows) = shown.partition { it.isFrom(today) }
                     if (shown.isEmpty()) {
-                        Text(
-                            stringResource(R.string.space_notifications_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = space.xs).testTag("notifications_empty"),
+                        DuaEmptyState(
+                            title = stringResource(R.string.space_notifications_empty),
+                            body = stringResource(R.string.space_notifications_empty_body),
+                            icon = { DuaEmptyIcon(Icons.Outlined.Notifications) },
+                            modifier = Modifier.testTag("notifications_empty"),
                         )
                     }
                     listOf(R.string.notifications_today to todayRows, R.string.notifications_earlier to earlierRows)
@@ -191,8 +193,8 @@ fun NotificationsInboxScreen(
                         .forEach { (label, rows) ->
                             Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
                                 Text(
-                                    stringResource(label),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    stringResource(label).uppercase(),
+                                    style = DuaGenAITextStyles.eyebrow,
                                     color = scheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = space.xs),
                                 )
@@ -239,7 +241,7 @@ private fun NotificationRow(item: NotificationItem, time: String, onClick: () ->
             Icon(
                 Icons.Outlined.Notifications,
                 contentDescription = null,
-                tint = if (unread) scheme.primary else scheme.onSurfaceVariant,
+                tint = if (unread) teamilyPalette().accentText else scheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -247,8 +249,8 @@ private fun NotificationRow(item: NotificationItem, time: String, onClick: () ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = DuaGenAITextStyles.pillLabel,
+                    fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -275,7 +277,7 @@ private fun NotificationRow(item: NotificationItem, time: String, onClick: () ->
                 }
             }
             if (item.body.isNotBlank()) {
-                Text(item.body, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                Text(item.body, style = DuaGenAITextStyles.filterChip, color = scheme.onSurfaceVariant)
             }
         }
     }

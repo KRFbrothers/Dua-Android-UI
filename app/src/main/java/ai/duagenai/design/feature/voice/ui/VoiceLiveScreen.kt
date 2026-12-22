@@ -1,5 +1,12 @@
 package ai.duagenai.design.feature.voice.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +69,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -171,7 +177,7 @@ fun VoiceLiveScreen(
                 }
                 Text(
                     text = stringResource(R.string.voice_live_title),
-                    style = DuaGenAITextStyles.rowTitle.copy(fontWeight = FontWeight.Bold),
+                    style = DuaGenAITextStyles.innerTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -220,10 +226,13 @@ fun VoiceLiveScreen(
             }
 
             // Center Visualizer & Headline
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            // A short screen gets a half-size orb, so the headline and Start stay in view.
+            val orbScale = if (maxHeight < CompactVoiceHeight) 0.5f else 1f
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -233,7 +242,7 @@ fun VoiceLiveScreen(
                 // mic is muted or not yet allowed.
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(160.dp),
+                    modifier = Modifier.size(168.dp * orbScale),
                 ) {
                     Box(
                         modifier = Modifier
@@ -245,7 +254,13 @@ fun VoiceLiveScreen(
                     )
                     Box(
                         modifier = Modifier
-                            .size(112.dp)
+                            .size(140.dp * orbScale)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(112.dp * orbScale)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
@@ -259,7 +274,7 @@ fun VoiceLiveScreen(
                                 Box(
                                     modifier = Modifier
                                         .width(4.dp)
-                                        .height(h * barScale)
+                                        .height(h * barScale * orbScale)
                                         .clip(CircleShape)
                                         .background(
                                             if (i % 2 == 0) {
@@ -274,7 +289,7 @@ fun VoiceLiveScreen(
                     }
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(24.dp * orbScale))
 
                 // Headline ("Hi Fareed, what's the plan?" or default greeting)
                 val headline = if (userName.isNotBlank()) {
@@ -285,12 +300,7 @@ fun VoiceLiveScreen(
 
                 Text(
                     text = headline,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = TeamilySansFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 28.sp,
-                        lineHeight = 36.sp,
-                    ),
+                    style = DuaGenAITextStyles.screenTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
@@ -427,33 +437,35 @@ fun VoiceLiveScreen(
                     }
                 }
             }
+            }
 
-            // Bottom control dock : one outlined surface capsule with
-            // add, camera, the captions wave, mic and the red end button.
+            // Bottom control dock: one white 36dp panel with labelled controls and the red End.
             Surface(
-                shape = CircleShape,
+                shape = VoiceDockShape,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .align(Alignment.CenterHorizontally)
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 Row(
-                    modifier = Modifier.padding(4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // 1. Add context
+                    VoiceDockItem(label = stringResource(R.string.voice_live_add_label)) {
                     DuaIconButton(
                         onClick = { /* Add context action */ },
                         contentDescription = stringResource(R.string.voice_live_add_cd),
                     ) {
                         Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
+                    }
 
                     // 2. Camera toggle
+                    VoiceDockItem(label = stringResource(R.string.voice_live_video_label), active = isCameraOn) {
                     DuaIconButton(
                         onClick = onCameraToggle,
                         contentDescription = stringResource(R.string.voice_live_camera_cd),
@@ -465,40 +477,13 @@ fun VoiceLiveScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-
-                    // 3. The speaking wave: a primaryContainer capsule whose
-                    // bars breathe while the mic is live.
-                    Box(
-                        modifier = Modifier
-                            .height(44.dp)
-                            .width(88.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val waveScale = if (micActive) pulseScale else 0.65f
-                        val waveColor = if (micActive) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            listOf(12.dp, 20.dp, 15.dp).forEach { h ->
-                                Box(
-                                    modifier = Modifier
-                                        .width(3.dp)
-                                        .height(h * waveScale)
-                                        .clip(CircleShape)
-                                        .background(waveColor),
-                                )
-                            }
-                        }
                     }
 
-                    // 4. Mic mute / permission toggle
+                    // 3. Mic mute / permission toggle
+                    VoiceDockItem(
+                        label = stringResource(if (isMicMuted) R.string.voice_live_unmute_label else R.string.voice_live_mute_label),
+                        active = true,
+                    ) {
                     DuaIconButton(
                         onClick = {
                             if (!micPermission.granted) {
@@ -508,6 +493,7 @@ fun VoiceLiveScreen(
                             }
                         },
                         contentDescription = stringResource(R.string.voice_live_mic_cd),
+                        selected = true,
                     ) {
                         Icon(
                             if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
@@ -517,12 +503,18 @@ fun VoiceLiveScreen(
                         )
                     }
 
-                    // 5. End: the red circle
+                    }
+
+                    // 4. End: the red circle
+                    VoiceDockItem(
+                        label = stringResource(R.string.voice_live_end_label),
+                        labelColor = MaterialTheme.colorScheme.error,
+                    ) {
                     val endCd = stringResource(R.string.voice_live_end_cd)
                     Box(
                         modifier = Modifier
                             .minTouchTarget()
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.error)
                             .clickable(role = Role.Button, onClick = onBack)
@@ -536,9 +528,35 @@ fun VoiceLiveScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                    }
                 }
             }
         }
+    }
+}
+
+/** Below this height the voice orb is drawn at half size. */
+private val CompactVoiceHeight = 420.dp
+
+private val VoiceDockShape = RoundedCornerShape(36.dp)
+
+/** One dock control with its short label under it. The control itself carries the TalkBack name. */
+@Composable
+private fun VoiceDockItem(
+    label: String,
+    active: Boolean = false,
+    labelColor: Color = if (active) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
+    control: @Composable () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        control()
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = labelColor,
+            maxLines = 1,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }
 

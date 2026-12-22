@@ -2,69 +2,68 @@ package ai.duagenai.design.core.designsystem
 
 import ai.duagenai.design.R
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
 /* ============================================================================
- * Typography from Dua-Duet `ui/theme/Type.kt` (`DuaTypeScale`, `DuaTypography`):
- * Inter for UI text, Newsreader for the large display and headline roles.
- * Both are SIL Open Font License 1.1 upstream releases; their license texts
- * ship in `assets/licenses/`. Dua-Duet sets `labelSmall` in a JetBrains Mono
- * file modified by a third party, which is not brought here, so `labelSmall`
- * uses Inter Medium at the same size.
+ * Typography of the "Dua app design (Dua Warm)" system: Lato for every role,
+ * no serif. The design names six roles (headlineMedium, titleLarge,
+ * titleMedium, bodyLarge, bodyMedium, labelMedium); the other M3 slots sit
+ * between them. Lato 2.015 is licensed under the SIL Open Font License 1.1,
+ * its text ships in `assets/licenses/lato-OFL.txt`.
  * ==========================================================================*/
 
-/** Inter 400 / 500 / 600 / 700 plus 400 and 500 italic from `res/font`. */
+/** Lato 400 / 500 / 700 / 900 from `res/font`. A 600 role draws with the 700 file. */
 val TeamilySansFontFamily: FontFamily = FontFamily(
-    Font(R.font.inter, FontWeight.Normal, FontStyle.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium, FontStyle.Normal),
-    Font(R.font.inter_semibold, FontWeight.SemiBold, FontStyle.Normal),
-    Font(R.font.inter_bold, FontWeight.Bold, FontStyle.Normal),
-    Font(R.font.inter_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.inter_medium_italic, FontWeight.Medium, FontStyle.Italic),
+    Font(R.font.lato_regular, FontWeight.Normal),
+    Font(R.font.lato_medium, FontWeight.Medium),
+    Font(R.font.lato_bold, FontWeight.Bold),
+    Font(R.font.lato_black, FontWeight.Black),
 )
 
-/** Newsreader 400 / 500 / 600 / 700 plus 400 and 600 italic from `res/font`. */
-val TeamilySerifFontFamily: FontFamily = FontFamily(
-    Font(R.font.newsreader, FontWeight.Normal, FontStyle.Normal),
-    Font(R.font.newsreader_medium, FontWeight.Medium, FontStyle.Normal),
-    Font(R.font.newsreader_semibold, FontWeight.SemiBold, FontStyle.Normal),
-    Font(R.font.newsreader_bold, FontWeight.Bold, FontStyle.Normal),
-    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.newsreader_semibold_italic, FontWeight.SemiBold, FontStyle.Italic),
+/**
+ * Lato's own metrics put extra font padding above the glyphs on Android, so text
+ * sits low inside chips, pills and buttons. Every role starts from this base: no
+ * font padding, glyphs centred in the full line height.
+ */
+private val LatoBase = TextStyle(
+    fontFamily = TeamilySansFontFamily,
+    fontWeight = FontWeight.Normal,
+    letterSpacing = 0.sp,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.None,
+    ),
 )
 
-/** Dua-Duet `DuaTypeScale`: text-xs through text-4xl. */
-object TeamilyTypeScale {
-    val xs = TextStyle(fontFamily = TeamilySansFontFamily, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp)
-    val sm = TextStyle(fontFamily = TeamilySansFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp)
-    val base = TextStyle(fontFamily = TeamilySansFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp)
-    val lg = TextStyle(fontFamily = TeamilySansFontFamily, fontWeight = FontWeight.Medium, fontSize = 18.sp, lineHeight = 28.sp)
-    val xl = TextStyle(fontFamily = TeamilySansFontFamily, fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 28.sp)
-    val xl2 = TextStyle(fontFamily = TeamilySansFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp)
-    val xl3 = TextStyle(fontFamily = TeamilySerifFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp)
-    val xl4 = TextStyle(fontFamily = TeamilySerifFontFamily, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.6).sp)
-}
-
-/** The M3 type scale, role for role as Dua-Duet `DuaTypography`. */
+/** The M3 type scale. Roles the design names carry its exact numbers. */
 val TeamilyTypography: Typography = Typography(
-    displayLarge = TeamilyTypeScale.xl4.copy(fontSize = 42.sp, lineHeight = 46.sp),
-    displayMedium = TeamilyTypeScale.xl4,
-    displaySmall = TeamilyTypeScale.xl3.copy(fontWeight = FontWeight.Medium),
-    headlineLarge = TeamilyTypeScale.xl3,
-    headlineMedium = TeamilyTypeScale.xl2.copy(letterSpacing = (-0.4).sp),
-    headlineSmall = TeamilyTypeScale.xl.copy(fontWeight = FontWeight.SemiBold),
-    titleLarge = TeamilyTypeScale.xl.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
-    titleMedium = TeamilyTypeScale.base.copy(fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
-    titleSmall = TeamilyTypeScale.sm.copy(fontWeight = FontWeight.SemiBold),
-    bodyLarge = TeamilyTypeScale.base.copy(lineHeight = 23.sp),
-    bodyMedium = TeamilyTypeScale.sm,
-    bodySmall = TeamilyTypeScale.xs,
-    labelLarge = TeamilyTypeScale.sm.copy(fontWeight = FontWeight.Medium),
-    labelMedium = TeamilyTypeScale.xs.copy(fontWeight = FontWeight.Medium),
-    labelSmall = TeamilyTypeScale.xs.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+    displayLarge = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 42.sp, lineHeight = 46.sp, letterSpacing = (-0.6).sp),
+    displayMedium = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.6).sp),
+    displaySmall = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
+    headlineLarge = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
+    // Design: section and sheet hero.
+    headlineMedium = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.4).sp),
+    // Design: sheet and dialog titles, the same size as a screen header.
+    headlineSmall = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+    // Design: screen and section headers.
+    titleLarge = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+    // Design: card and task titles.
+    titleMedium = LatoBase.copy(fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp),
+    titleSmall = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    // Design: chat bubbles.
+    bodyLarge = LatoBase.copy(fontSize = 15.sp, lineHeight = 22.sp),
+    // Design: card subtitles and suggestions.
+    bodyMedium = LatoBase.copy(fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = LatoBase.copy(fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = LatoBase.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+    // Design: timestamps, badges and status.
+    labelMedium = LatoBase.copy(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    labelSmall = LatoBase.copy(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
 )

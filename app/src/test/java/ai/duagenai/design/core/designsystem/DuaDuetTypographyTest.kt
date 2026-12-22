@@ -5,44 +5,53 @@ import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Pins the type roles ported from Dua-Duet `ui/theme/Type.kt` (`DuaTypography`). */
+/** Pins the type roles of the "Dua app design (Dua Warm)" system: Lato everywhere, no serif. */
 class DuaDuetTypographyTest {
 
     private val t = TeamilyTypography
 
     @Test
-    fun displayAndHeadlineLarge_useNewsreader() {
-        assertEquals(TeamilySerifFontFamily, t.displayLarge.fontFamily)
-        assertEquals(42.sp, t.displayLarge.fontSize)
-        assertEquals(46.sp, t.displayLarge.lineHeight)
-        assertEquals(TeamilySerifFontFamily, t.displayMedium.fontFamily)
-        assertEquals(36.sp, t.displayMedium.fontSize)
-        assertEquals(FontWeight.Bold, t.displayMedium.fontWeight)
-        assertEquals(TeamilySerifFontFamily, t.displaySmall.fontFamily)
-        assertEquals(FontWeight.Medium, t.displaySmall.fontWeight)
-        assertEquals(TeamilySerifFontFamily, t.headlineLarge.fontFamily)
-        assertEquals(30.sp, t.headlineLarge.fontSize)
-        assertEquals(FontWeight.SemiBold, t.headlineLarge.fontWeight)
-    }
-
-    @Test
-    fun uiRoles_useInter() {
+    fun everyRole_usesLato() {
         listOf(
+            t.displayLarge, t.displayMedium, t.displaySmall, t.headlineLarge,
             t.headlineMedium, t.headlineSmall, t.titleLarge, t.titleMedium, t.titleSmall,
             t.bodyLarge, t.bodyMedium, t.bodySmall, t.labelLarge, t.labelMedium, t.labelSmall,
         ).forEach { assertEquals(TeamilySansFontFamily, it.fontFamily) }
     }
 
     @Test
-    fun uiRoles_matchDuaDuetSizes() {
-        assertEquals(24.sp, t.headlineMedium.fontSize)
+    fun displayRoles_keepTheirSizes() {
+        assertEquals(42.sp, t.displayLarge.fontSize)
+        assertEquals(46.sp, t.displayLarge.lineHeight)
+        assertEquals(FontWeight.SemiBold, t.displayLarge.fontWeight)
+        assertEquals(36.sp, t.displayMedium.fontSize)
+        assertEquals(40.sp, t.displayMedium.lineHeight)
+        assertEquals(FontWeight.SemiBold, t.displayMedium.fontWeight)
+        assertEquals(30.sp, t.displaySmall.fontSize)
+        assertEquals(36.sp, t.displaySmall.lineHeight)
+        assertEquals(FontWeight.SemiBold, t.displaySmall.fontWeight)
+    }
+
+    @Test
+    fun namedRoles_matchTheDesign() {
+        assertEquals(28.sp, t.headlineMedium.fontSize)
+        assertEquals(34.sp, t.headlineMedium.lineHeight)
+        assertEquals(FontWeight.SemiBold, t.headlineMedium.fontWeight)
         assertEquals(20.sp, t.titleLarge.fontSize)
+        assertEquals(26.sp, t.titleLarge.lineHeight)
         assertEquals(FontWeight.SemiBold, t.titleLarge.fontWeight)
         assertEquals(16.sp, t.titleMedium.fontSize)
         assertEquals(22.sp, t.titleMedium.lineHeight)
-        assertEquals(16.sp, t.bodyLarge.fontSize)
-        assertEquals(23.sp, t.bodyLarge.lineHeight)
+        assertEquals(15.sp, t.bodyLarge.fontSize)
+        assertEquals(22.sp, t.bodyLarge.lineHeight)
         assertEquals(14.sp, t.bodyMedium.fontSize)
+        assertEquals(20.sp, t.bodyMedium.lineHeight)
+        assertEquals(12.sp, t.labelMedium.fontSize)
+        assertEquals(FontWeight.Medium, t.labelMedium.fontWeight)
+    }
+
+    @Test
+    fun otherUiRoles_keepTheirSizes() {
         assertEquals(12.sp, t.bodySmall.fontSize)
         assertEquals(14.sp, t.labelLarge.fontSize)
         assertEquals(FontWeight.Medium, t.labelLarge.fontWeight)

@@ -125,7 +125,7 @@ class SidebarAndChipsTest {
         compose.onNodeWithText("Your main channel").assertExists()
         compose.onNodeWithText("Email checker").assertExists()
         compose.onNodeWithText("Important mails only").assertExists()
-        compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("Work")
+        compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("WORK")
         compose.onNodeWithText("Design").assertExists()
         compose.onNodeWithText("Coding").assertExists()
         // The rows sit below the channels in the same LazyColumn.

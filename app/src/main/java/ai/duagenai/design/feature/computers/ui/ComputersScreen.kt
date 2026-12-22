@@ -1,7 +1,12 @@
 package ai.duagenai.design.feature.computers.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.DuaEmptyIcon
+import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.ui.DuaAlertDialog
@@ -58,7 +63,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import java.text.DateFormat
@@ -97,34 +101,23 @@ fun ComputersScreen(
     var showMissingHelp by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize().background(scheme.background).testTag("computers_screen")) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            // Dua-Duet `ComputerScreen` top row: Close, the large title, Refresh.
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.s12),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HeaderCircle(
-                    icon = DuaIcons.Close,
-                    contentDescription = stringResource(R.string.computers_close_cd),
-                    onClick = onBack,
-                    tag = "computers_close_button",
-                )
-                Text(
-                    stringResource(R.string.dua_bar_computers),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = scheme.onBackground,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    textAlign = TextAlign.Center,
-                )
-                HeaderCircle(
-                    icon = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.computers_refresh_cd),
-                    onClick = onCheckAgain,
-                    tag = "computers_refresh_button",
-                    enabled = uiState !is ComputersUiState.SignedOut && uiState !is ComputersUiState.Loading,
-                )
-            }
+            DuaSubScreenTopBar(
+                title = stringResource(R.string.dua_bar_computers),
+                onBack = onBack,
+                backTestTag = "computers_close_button",
+                backContentDescription = stringResource(R.string.computers_close_cd),
+                backIcon = DuaIcons.Close,
+                action = {
+                    DuaIconButton(
+                        onClick = onCheckAgain,
+                        contentDescription = stringResource(R.string.computers_refresh_cd),
+                        enabled = uiState !is ComputersUiState.SignedOut && uiState !is ComputersUiState.Loading,
+                        modifier = Modifier.align(Alignment.CenterEnd).testTag("computers_refresh_button"),
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null)
+                    }
+                },
+            )
             Column(
                 Modifier
                     .fillMaxSize()
@@ -243,27 +236,37 @@ private fun ComputerList(
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
+    if (state.computers.isEmpty()) {
+        DuaEmptyState(
+            title = stringResource(R.string.computers_empty),
+            body = stringResource(R.string.computers_empty_body),
+            actionLabel = stringResource(R.string.computers_add),
+            onAction = { if (!state.busy) onAdd() },
+            actionTestTag = "add_computer_button",
+            icon = { DuaEmptyIcon(Icons.Outlined.Computer) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = space.xxl),
+        )
+        LinkText(stringResource(R.string.computers_missing), onMissing)
+        Note(stringResource(R.string.computers_privacy))
+        return
+    }
     Text(
         stringResource(R.string.computers_yours),
         style = MaterialTheme.typography.bodyMedium,
         color = scheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = space.xs).semantics { heading() },
     )
-    if (state.computers.isEmpty()) {
-        Note(stringResource(R.string.computers_empty))
-    } else {
-        state.computers.forEach { computer ->
-            val folders = pluralStringResource(R.plurals.computers_folders, computer.folders.size, computer.folders.size)
-            val status = stringResource(if (computer.online) R.string.computers_on else R.string.computers_off, folders)
-            ComputerCard(
-                title = computer.name,
-                status = status,
-                online = computer.online,
-                enabled = !state.busy,
-                onClick = { onComputer(computer) },
-                modifier = Modifier.testTag("computers_card_${computer.id}"),
-            )
-        }
+    state.computers.forEach { computer ->
+        val folders = pluralStringResource(R.plurals.computers_folders, computer.folders.size, computer.folders.size)
+        val status = stringResource(if (computer.online) R.string.computers_on else R.string.computers_off, folders)
+        ComputerCard(
+            title = computer.name,
+            status = status,
+            online = computer.online,
+            enabled = !state.busy,
+            onClick = { onComputer(computer) },
+            modifier = Modifier.testTag("computers_card_${computer.id}"),
+        )
     }
     val checkedAt = remember(state.checkedAtMillis) {
         DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(state.checkedAtMillis))
@@ -333,33 +336,6 @@ private fun LinkText(text: String, onClick: () -> Unit) {
     )
 }
 
-/** A 48dp circle in the top row (Dua-Duet Close and Refresh). */
-@Composable
-private fun HeaderCircle(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    tag: String,
-    enabled: Boolean = true,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    Box(
-        Modifier
-            .size(sizes.touchTarget)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .testTag(tag)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 /**
  * One Dua-Duet computer card: a muted 22dp card with the icon (and an on/off dot when
  * [online] is set), the name, an optional status line and a chevron.
@@ -403,7 +379,7 @@ private fun ComputerCard(
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xxs)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = DuaGenAITextStyles.cardTitle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (status != null) {
                     Text(status, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

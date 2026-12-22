@@ -45,10 +45,10 @@ class NotificationsInboxScreenTest {
     @Test
     fun groupsTodayAndEarlierWithTheUnreadCount() {
         screen()
-        compose.onNodeWithText("Today").assertIsDisplayed()
+        compose.onNodeWithText("TODAY").assertIsDisplayed()
         compose.onNodeWithText("Unread · 2").assertIsDisplayed()
         compose.onNodeWithText("09:15").assertIsDisplayed()
-        compose.onNodeWithText("Earlier").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("EARLIER").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("2026-12-05").performScrollTo().assertIsDisplayed()
     }
 

@@ -80,6 +80,8 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             hasTasksAttention = tasksAttention,
             pulseTasks = if (signedIn) pulse else emptyList(),
             pulseNeedsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
+            hubTasks = if (signedIn) allTasks else emptyList(),
+            hubArtifacts = if (signedIn) artifactsTabState.artifacts else emptyList(),
             smartPromptMemoryTitle = if (signedIn) firstMemoryTitle else null,
             onOpenTasks = { onSelectTab(HomeTab.Tasks) },
             onPulseAction = if (signedIn) { task, action ->

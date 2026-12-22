@@ -1,11 +1,11 @@
 package ai.duagenai.design.feature.nextactions.ui
 
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.TeamilySerifFontFamily
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.BorderStroke
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Surface
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -53,8 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import ai.duagenai.design.core.ui.DuaIcons
 
@@ -84,33 +83,22 @@ fun NextActionsScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // Dua-Duet `MemoryDetailHeader`: a 48dp Back circle, the title centred in the serif face.
+        // A 48dp Back circle, the title beside it and the green "+".
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = space.s12, vertical = space.smd),
+            Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val backCd = stringResource(R.string.back)
-            Surface(
+            DuaIconButton(
                 onClick = onBack,
-                shape = CircleShape,
-                color = scheme.background,
-                modifier = Modifier
-                    .size(LocalDuaGenAISizes.current.touchTarget)
-                    .testTag("next_actions_back")
-                    .semantics { contentDescription = backCd },
+                contentDescription = stringResource(R.string.back),
+                modifier = Modifier.testTag("next_actions_back"),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface)
-                }
+                Icon(DuaIcons.Back, contentDescription = null)
             }
             Text(
                 stringResource(R.string.next_actions_title),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TeamilySerifFontFamily,
-                    fontWeight = FontWeight.Medium,
-                ),
+                style = DuaGenAITextStyles.innerTitle,
                 color = scheme.onSurface,
-                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -177,18 +165,28 @@ fun NextActionsScreen(
                         Text(
                             stringResource(
                                 if (due == NextActionDue.Today) R.string.next_actions_today else R.string.next_actions_upcoming,
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
+                            ).uppercase(),
+                            style = DuaGenAITextStyles.eyebrow,
                             color = scheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = space.xs),
                         )
-                        // Dua-Duet `NextActionsDetailScreen`: one muted card per action.
-                        rows.forEach { action ->
-                            ActionRow(
-                                action = action,
-                                checked = done[action.id] == true,
-                                onCheckedChange = { done[action.id] = it },
-                            )
+                        // One muted card per group, its actions split by hairlines.
+                        Surface(
+                            shape = TeamilyShapes.card,
+                            color = scheme.surfaceVariant,
+                            border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column {
+                                rows.forEachIndexed { index, action ->
+                                    if (index > 0) DuaDivider(Modifier.padding(start = ACTION_TEXT_INSET))
+                                    ActionRow(
+                                        action = action,
+                                        checked = done[action.id] == true,
+                                        onCheckedChange = { done[action.id] = it },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -231,21 +229,20 @@ fun NextActionsScreen(
     }
 }
 
+/** Where a row's text starts, so the hairline between rows lines up with it. */
+private val ACTION_TEXT_INSET = 48.dp
+
 @Composable
 private fun ActionRow(action: NextAction, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
-    val shape = MaterialTheme.shapes.large
-    // Dua-Duet `NextActionsDetailScreen` row: a muted card, a circle or tick, the title
-    // (struck through when done) and the grey line under it.
+    // A circle or tick, the title (struck through when done) and the grey line under it.
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
-            .clip(shape)
-            .background(scheme.surfaceVariant, shape)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .padding(space.s14)
+            .padding(horizontal = space.lg, vertical = space.s14)
             .testTag("next_action_${action.id}"),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(space.s12),
@@ -259,13 +256,13 @@ private fun ActionRow(action: NextAction, checked: Boolean, onCheckedChange: (Bo
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
             Text(
                 action.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = if (checked) scheme.onSurfaceVariant else scheme.onSurface,
                 textDecoration = if (checked) TextDecoration.LineThrough else null,
             )
             Text(
                 action.source,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )
         }

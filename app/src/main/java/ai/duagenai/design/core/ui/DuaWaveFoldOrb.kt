@@ -231,8 +231,8 @@ fun DuaWaveFoldOrb(
                     colorStops = arrayOf(
                         0.0f to Color.Transparent,
                         0.82f to Color.Transparent,
-                        0.937f to activePalette.caustic.copy(alpha = 0.16f),
-                        1.0f to activePalette.caustic.copy(alpha = 0.42f),
+                        0.93f to activePalette.caustic.copy(alpha = 0.18f),
+                        1.0f to activePalette.caustic.copy(alpha = 0.50f),
                     ),
                     center = Offset(cx, cy),
                     radius = orbR,
@@ -270,15 +270,16 @@ fun DuaWaveFoldOrb(
                     end = Offset(cx + orbR, cy + orbR),
                 )
 
+                val softHaloAlpha = activePalette.ambientBaseAlpha * 0.55f
                 val haloBrush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to activePalette.primaryGlass.copy(alpha = activePalette.ambientBaseAlpha),
-                        0.58f to activePalette.primaryGlass.copy(alpha = activePalette.ambientBaseAlpha),
-                        0.84f to activePalette.luminousHighlight.copy(alpha = activePalette.ambientBaseAlpha * 0.25f),
+                        0.0f to activePalette.primaryGlass.copy(alpha = softHaloAlpha),
+                        0.58f to activePalette.primaryGlass.copy(alpha = softHaloAlpha * 0.85f),
+                        0.84f to activePalette.luminousHighlight.copy(alpha = softHaloAlpha * 0.25f),
                         1.0f to Color.Transparent,
                     ),
                     center = Offset(cx, cy),
-                    radius = orbR * 1.34f,
+                    radius = orbR * 1.28f,
                 )
 
                 val orbClipPath = Path().apply {
@@ -297,9 +298,9 @@ fun DuaWaveFoldOrb(
                 val voiceStrokeWidth = 1.6.dp.toPx()
                 val sepStrokeWidth = 1.6.dp.toPx()
                 val holdStrokeWidth = 2.dp.toPx()
-                val dotFloor = if (isCompact) 0.65.dp.toPx() else 0.85.dp.toPx()
-                val dotCap = 1.85.dp.toPx()
-                val baseDotPx = max(dotFloor, min(dotCap, orbR * (if (isCompact) 0.034f else 0.028f)))
+                val dotFloor = if (isCompact) 0.55.dp.toPx() else 0.72.dp.toPx()
+                val dotCap = 1.45.dp.toPx()
+                val baseDotPx = max(dotFloor, min(dotCap, orbR * (if (isCompact) 0.030f else 0.024f)))
                 val specularR = max(0.85.dp.toPx(), orbR * 0.028f)
                 val badgeR = max(4.dp.toPx(), orbR * 0.20f)
                 val badgeBorderExtra = 1.6.dp.toPx()

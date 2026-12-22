@@ -23,7 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua home's Workspace Pulse (Dua-Duet `HomeScreen`): which tasks show, the header, and Start / Stop / Retry. */
+/** The Workspace Pulse (Dua-Duet `HomeScreen`), which the clean Dua home no longer draws: which tasks show, the header, and Start / Stop / Retry. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class HomePulseTest {
@@ -61,20 +61,20 @@ class HomePulseTest {
         assertFalse(TaskAttention.needsOwner.value)
     }
 
-    private fun home(
+    private fun pulse(
         tasks: List<DuaTask>,
         needsYou: Int = 0,
         onOpenTasks: () -> Unit = {},
-        onAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
+        onAction: ((DuaTask, DuaTaskAction) -> Unit)? = null,
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    pulseTasks = tasks,
-                    pulseNeedsYouCount = needsYou,
+                HomeWorkspacePulse(
+                    tasks = tasks,
+                    needsYouCount = needsYou,
+                    busyTaskIds = emptySet(),
                     onOpenTasks = onOpenTasks,
-                    onPulseAction = onAction,
+                    onAction = onAction,
                 )
             }
         }
@@ -83,15 +83,14 @@ class HomePulseTest {
 
     @Test
     fun noOpenTasksShowsNoPulse() {
-        home(emptyList())
+        pulse(emptyList())
         compose.onNodeWithTag("home_workspace_pulse_section").assertDoesNotExist()
-        compose.onNodeWithTag("home_greeting_title").assertExists()
     }
 
     @Test
     fun theHeaderCountsTasksThatNeedYouAndAllTasksOpensTasks() {
         var opened = 0
-        home(listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")), needsYou = 1, onOpenTasks = { opened++ })
+        pulse(listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")), needsYou = 1, onOpenTasks = { opened++ })
         compose.onNodeWithText("NEEDS YOU (1)").assertExists()
         compose.onNodeWithText("Plan the week").assertExists()
         compose.onNodeWithTag("home_pulse_view_all_tasks").performSemanticsAction(SemanticsActions.OnClick)
@@ -101,14 +100,14 @@ class HomePulseTest {
 
     @Test
     fun withNothingWaitingTheHeaderSaysWorkspacePulse() {
-        home(listOf(task("r", DuaTaskState.Running, 1)))
+        pulse(listOf(task("r", DuaTaskState.Running, 1)))
         compose.onNodeWithText("WORKSPACE PULSE").assertExists()
     }
 
     @Test
     fun theCircleStartsAQueuedTaskAndStopsARunningOne() {
         val calls = mutableListOf<Pair<String, DuaTaskAction>>()
-        home(
+        pulse(
             listOf(
                 task("q", DuaTaskState.Queued, 1, "Plan the week"),
                 task("r", DuaTaskState.Running, 2, "Check mails"),
@@ -125,7 +124,7 @@ class HomePulseTest {
     @Test
     fun theCircleRetriesAFailedTask() {
         val calls = mutableListOf<Pair<String, DuaTaskAction>>()
-        home(listOf(task("f", DuaTaskState.Failed, 1, "Draft reply")), onAction = { t, a -> calls += t.id to a })
+        pulse(listOf(task("f", DuaTaskState.Failed, 1, "Draft reply")), onAction = { t, a -> calls += t.id to a })
         compose.onNodeWithContentDescription("Retry Draft reply").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("f" to DuaTaskAction.Retry), calls)
@@ -133,13 +132,13 @@ class HomePulseTest {
 
     @Test
     fun signedOutCardsHaveNoCircle() {
-        home(listOf(task("q", DuaTaskState.Queued, 1)))
+        pulse(listOf(task("q", DuaTaskState.Queued, 1)))
         compose.onNodeWithTag("home_pulse_run_q").assertDoesNotExist()
     }
 
     @Test
     fun aCardOpensToShowWhatDuaWrote() {
-        home(listOf(task("f", DuaTaskState.Failed, 1, "Draft reply").copy(error = "Mail server timed out", steps = listOf("Read inbox"))))
+        pulse(listOf(task("f", DuaTaskState.Failed, 1, "Draft reply").copy(error = "Mail server timed out", steps = listOf("Read inbox"))))
         // The clickable card merges its children, so the details' own tag is in the unmerged tree.
         compose.onNodeWithTag("home_pulse_details_f", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("home_pulse_task_card_0").performSemanticsAction(SemanticsActions.OnClick)
@@ -149,11 +148,32 @@ class HomePulseTest {
         compose.onNodeWithText("• Read inbox").assertExists()
     }
 
+    /** The clean Dua home draws no Pulse or chips; its open tasks are in the Everything Hub behind the orb. */
     @Test
-    fun aFailedActionShowsASnackbar() {
-        home(listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")), onAction = { _, _ -> error("Task could not start") })
-        compose.onNodeWithContentDescription("Start Plan the week").performSemanticsAction(SemanticsActions.OnClick)
+    fun theCleanHomeKeepsOpenTasksInTheEverythingHub() {
+        var opened = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    pulseTasks = listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")),
+                    pulseNeedsYouCount = 1,
+                    onOpenTasks = { opened++ },
+                )
+            }
+        }
         compose.waitForIdle()
-        compose.onNodeWithText("Task could not start").assertExists()
+        compose.onNodeWithTag("home_workspace_pulse_section").assertDoesNotExist()
+        compose.onNodeWithTag("home_smart_prompts").assertDoesNotExist()
+        compose.onNodeWithText("Plan the week").assertDoesNotExist()
+
+        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+        compose.onNodeWithText("Plan the week").assertExists()
+        compose.onNodeWithText("All tasks").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, opened)
+        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
     }
 }

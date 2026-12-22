@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.login.ui
 
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.network.ApiError
@@ -11,8 +14,6 @@ import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.R
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Delete
@@ -39,11 +38,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.VpnKey
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.vector.ImageVector
 import ai.duagenai.design.core.ui.DuaMark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -115,6 +111,10 @@ fun LoginScreen(
     var showTokenPlaintext by rememberSaveable { mutableStateOf(false) }
     var validationError by rememberSaveable { mutableStateOf<String?>(null) }
     var showEmailDialog by rememberSaveable { mutableStateOf(false) }
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
+    var googleBusy by remember { mutableStateOf(false) }
+    var googleError by rememberSaveable { mutableStateOf<String?>(null) }
+    val signInWithGoogle = rememberGoogleSignIn(accountDataSource, onSignedIn = onAuthenticated)
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -149,23 +149,24 @@ fun LoginScreen(
                     .fillMaxSize()
                     .verticalScroll(scroll),
             ) {
-                // Dua-Duet `AuthScreen`: the mark in a white circle, the serif title and
-                // subtitle, the muted card of what Dua does, then the Clay sign-in pill.
+                // The mark on a green tile, the title and line, then Google and email. The
+                // developer token waits under Advanced.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.gutter, vertical = spacing.lg),
+                        .padding(horizontal = spacing.gutter)
+                        .padding(top = 96.dp, bottom = spacing.lg),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing.s20),
                 ) {
                     Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, teamilyPalette().border),
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(72.dp).testTag("login_logo"),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(64.dp).testTag("login_logo"),
                     ) {
-                        Box(contentAlignment = Alignment.Center) { DuaMark(size = 44.dp) }
+                        Box(contentAlignment = Alignment.Center) {
+                            DuaMark(size = 36.dp, tint = MaterialTheme.colorScheme.onPrimary)
+                        }
                     }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -173,65 +174,82 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.login_screen_heading),
-                            style = MaterialTheme.typography.displaySmall,
+                            style = DuaGenAITextStyles.heroHeading,
                             color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.testTag("login_heading"),
                         )
                         Text(
                             text = stringResource(R.string.login_screen_subtitle),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
+                            modifier = Modifier.widthIn(max = 280.dp),
                         )
                     }
-                    Surface(
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth().testTag("login_features"),
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = spacing.s20),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(spacing.s12),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(spacing.s12),
+                        DuaButton(
+                            onClick = {
+                                googleBusy = true
+                                googleError = null
+                                signInWithGoogle { failure ->
+                                    googleBusy = false
+                                    googleError = failure
+                                }
+                            },
+                            enabled = !googleBusy,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("login_google_button"),
                         ) {
-                            LoginFeatureRow(
-                                icon = Icons.Outlined.AutoAwesome,
-                                title = stringResource(R.string.login_feature_chat_title),
-                                subtitle = stringResource(R.string.login_feature_chat_body),
+                            Text(text = stringResource(R.string.sign_in_google), style = DuaGenAITextStyles.cardTitle)
+                        }
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            onClick = { showEmailDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("login_email_button"),
+                        ) {
+                            Text(text = stringResource(R.string.login_email_action), style = DuaGenAITextStyles.cardTitle)
+                        }
+                        val googleFailure = googleError
+                        if (googleFailure != null) {
+                            Text(
+                                text = googleFailure,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("login_google_error"),
                             )
-                            LoginFeatureRow(
-                                icon = Icons.Outlined.Layers,
-                                title = stringResource(R.string.login_feature_space_title),
-                                subtitle = stringResource(R.string.login_feature_space_body),
+                        }
+                        TextButton(
+                            onClick = { advancedOpen = !advancedOpen },
+                            modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("login_advanced_toggle"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.login_advanced),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            LoginFeatureRow(
-                                icon = Icons.Outlined.Lock,
-                                title = stringResource(R.string.login_feature_private_title),
-                                subtitle = stringResource(R.string.login_feature_private_body),
+                            Icon(
+                                imageVector = if (advancedOpen) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
-                    Button(
-                        onClick = { showEmailDialog = true },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("login_email_button"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.login_email_action),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
                 }
 
-                // The developer token: a muted 22dp card under the sign-in pill.
-                Column(
+                // The developer token: a muted 22dp card, shown under Advanced.
+                if (advancedOpen) Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
@@ -507,27 +525,53 @@ fun LoginScreen(
     }
 }
 
-/** One line of Dua-Duet `AuthScreen`'s feature card: an icon in a white circle, title and line. */
+/**
+ * Google sign-in, shared by [LoginScreen] and [AccountSignInDialog]. The returned call reports
+ * a failure message, or null when the user cancelled; [onSignedIn] runs on success.
+ */
 @Composable
-private fun LoginFeatureRow(icon: ImageVector, title: String, subtitle: String) {
-    val spacing = LocalDuaGenAISpacing.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, teamilyPalette().border),
-            modifier = Modifier.size(40.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(18.dp))
+private fun rememberGoogleSignIn(
+    accountDataSource: RemoteAccountDataSource,
+    onSignedIn: () -> Unit,
+): ((String?) -> Unit) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val noConnectionText = stringResource(R.string.sign_in_no_connection)
+    val googleFailedText = stringResource(R.string.sign_in_google_failed)
+    val googleNotConfiguredText = stringResource(R.string.sign_in_google_not_configured)
+    val googleNoAccountText = stringResource(R.string.sign_in_google_no_account)
+    return { onResult ->
+        scope.launch {
+            try {
+                val google = GoogleSignIn.requestIdToken(context)
+                val token = accountDataSource.googleSignIn(google.idToken, google.rawNonce)
+                TokenStore.saveEncryptedToken(context, token)
+                // Google sign-in: the Google picture becomes the profile photo and keeps
+                // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
+                val photoUrl = google.photoUrl
+                if (photoUrl != null) {
+                    val store = SettingsStore(context.applicationContext)
+                    GoogleSignIn.downloadPhoto(photoUrl)?.let {
+                        store.saveProfilePhoto(it)
+                        store.setGooglePhotoUrl(photoUrl)
+                    }
+                }
+                onSignedIn()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: GoogleSignInException.Cancelled) {
+                onResult(null)
+            } catch (e: GoogleSignInException.NoAccount) {
+                onResult(googleNoAccountText)
+            } catch (e: GoogleSignInException.NotConfigured) {
+                onResult(googleNotConfiguredText)
+            } catch (e: GoogleSignInException) {
+                onResult(googleFailedText)
+            } catch (e: ApiError) {
+                onResult(e.userMessage)
+            } catch (_: Exception) {
+                onResult(noConnectionText)
             }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -548,45 +592,9 @@ internal fun AccountSignInDialog(
     val noConnectionText = stringResource(R.string.sign_in_no_connection)
     val resetSentText = stringResource(R.string.sign_in_reset_sent)
     val resetFailedText = stringResource(R.string.sign_in_reset_failed)
-    val googleFailedText = stringResource(R.string.sign_in_google_failed)
-    val googleNotConfiguredText = stringResource(R.string.sign_in_google_not_configured)
-    val googleNoAccountText = stringResource(R.string.sign_in_google_no_account)
     SignInDialog(
         onDismiss = onDismiss,
-        onGoogle = { onResult ->
-            scope.launch {
-                try {
-                    val google = GoogleSignIn.requestIdToken(context)
-                    val token = accountDataSource.googleSignIn(google.idToken, google.rawNonce)
-                    TokenStore.saveEncryptedToken(context, token)
-                    // Google sign-in: the Google picture becomes the profile photo and keeps
-                    // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
-                    val photoUrl = google.photoUrl
-                    if (photoUrl != null) {
-                        val store = SettingsStore(context.applicationContext)
-                        GoogleSignIn.downloadPhoto(photoUrl)?.let {
-                            store.saveProfilePhoto(it)
-                            store.setGooglePhotoUrl(photoUrl)
-                        }
-                    }
-                    onDismiss()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: GoogleSignInException.Cancelled) {
-                    onResult(null)
-                } catch (e: GoogleSignInException.NoAccount) {
-                    onResult(googleNoAccountText)
-                } catch (e: GoogleSignInException.NotConfigured) {
-                    onResult(googleNotConfiguredText)
-                } catch (e: GoogleSignInException) {
-                    onResult(googleFailedText)
-                } catch (e: ApiError) {
-                    onResult(e.userMessage)
-                } catch (_: Exception) {
-                    onResult(noConnectionText)
-                }
-            }
-        },
+        onGoogle = rememberGoogleSignIn(accountDataSource, onSignedIn = onDismiss),
         onSubmit = { email, password, onResult ->
             scope.launch {
                 try {

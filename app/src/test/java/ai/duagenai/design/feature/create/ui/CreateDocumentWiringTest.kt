@@ -59,6 +59,8 @@ class CreateDocumentWiringTest {
                 }
             }
 
+            compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
+            compose.waitForIdle()
             compose.onNodeWithTag("login_token_input")
                 .performScrollTo()
                 .performTextInput("Bearer   dua_secret_token_987654321  ")
@@ -101,6 +103,8 @@ class CreateDocumentWiringTest {
             }
         }
 
+        compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("login_token_input")
             .performScrollTo()
             .performTextInput("secret")

@@ -15,36 +15,53 @@ import androidx.compose.ui.unit.dp
 // ===========================================================================
 
 /**
- * M3 ke 5 shape slots, Dua-Duet `DuaShapes` (ui/theme/Theme.kt) jaise:
- * 4 / 6 / 10 / 16 / 22dp. `DuaGenAITheme` inhe `MaterialTheme.shapes` banata hai.
+ * M3 shape slots aligned with `dua_warm_5_design_system.md`:
+ * xs 6dp / sm 7dp / md 12dp / lg 20dp / xl 22dp (the design's card radius).
  */
 val DuagenAIMaterialShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(7.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(22.dp),
 )
 
 /**
- * DuagenAI ke custom shape tokens — M3 slots se bahar wale cases.
- *
- * Ye `MaterialTheme.shapes` ka hissa nahi hain (M3 me unki jagah nahi hai),
- * isliye inhe directly reference karo:
- *
- *     Surface(shape = DuagenAIShapeTokens.chatBubbleMe) { ... }
+ * Custom shape tokens outside the 5 M3 slots (`dua_warm_5_design_system.md`).
  */
 object DuagenAIShapeTokens {
 
-    // --- Chat bubbles ------------------------------------------------------
-    // Approved Chat design: no tail.
-    // User ka bubble ek 18dp pill hai.
-    val chatBubbleMe = RoundedCornerShape(18.dp)
+    // --- Dua Warm 5 named radii --------------------------------------------
+    /** Inline code chips: 6dp. */
+    val inlineCode = RoundedCornerShape(6.dp)
 
-    // Agent ka message ek 24dp outlined card hai.
-    val chatBubbleAgent = RoundedCornerShape(24.dp)
+    /** Status badges: 7dp. */
+    val statusBadge = RoundedCornerShape(7.dp)
+
+    /** Icon tiles and thumbnails: 12dp. */
+    val iconTile = RoundedCornerShape(12.dp)
+
+    /** Standard cards: 22dp (`--radius-card`). */
+    val card = RoundedCornerShape(22.dp)
+
+    /** Result rows in Global search and schedule rows in Channel info: 16dp. */
+    val row = RoundedCornerShape(16.dp)
+
+    /** Code blocks and form fields: 14dp (`--radius-code`). */
+    val field = RoundedCornerShape(14.dp)
+
+    /** Chat bubbles (both user and assistant): 20dp. */
+    val chatBubble = RoundedCornerShape(20.dp)
+
+    /** Bottom sheet top corners: 28dp (`--radius-sheet`). */
+    val sheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+    // --- Chat bubbles (legacy aliases) -------------------------------------
+    val chatBubbleMe = RoundedCornerShape(20.dp)
+
+    val chatBubbleAgent = RoundedCornerShape(20.dp)
 
     // --- Dua home ----------------------------------------------------------
-    // Workspace Pulse task card (Dua-Duet `HomePulseTaskCard`): 18dp corners.
-    val pulseCard = RoundedCornerShape(18.dp)
+    // Workspace Pulse task card: the card radius.
+    val pulseCard = card
 }

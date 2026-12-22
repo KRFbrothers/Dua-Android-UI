@@ -29,8 +29,16 @@ class DuaOrbPaletteTest {
 
     @Test
     fun orb_glass_isTheBrandClay() {
-        assertTrue(DuaOrbLightPalette.primaryGlass == DuagenAIGreen)
-        // Dark orb highlight is Ember (#FFA359), as in Dua-Duet `DuaWaveFoldOrb.kt` DarkOrbPalette.
-        assertTrue(DuaOrbDarkPalette.luminousHighlight == DuagenAIMint)
+        assertTrue(DuaOrbLightPalette.luminousHighlight == DuagenAIOrbBright)
+        assertTrue(DuaOrbLightPalette.primaryGlass == DuagenAIOrbMid)
+        assertTrue(DuaOrbLightPalette.deepCore == DuagenAIOrbDeep)
+        assertTrue(DuaOrbLightPalette.dotBack == DuagenAIOrbDotSoft)
+        assertTrue(DuaOrbLightPalette.dotFront == DuagenAIOrbDotLight)
+        // Dark orb highlight is orbBright (#5BD190).
+        assertTrue(DuaOrbDarkPalette.luminousHighlight == DuagenAIOrbBrightDark)
+        assertTrue(DuaOrbDarkPalette.primaryGlass == DuagenAIOrbMidDark)
+        assertTrue(DuaOrbDarkPalette.deepCore == DuagenAIOrbDeepDark)
+        assertTrue(DuaOrbDarkPalette.dotBack == DuagenAIOrbDotSoftDark)
+        assertTrue(DuaOrbDarkPalette.dotFront == DuagenAIOrbDotLightDark)
     }
 }

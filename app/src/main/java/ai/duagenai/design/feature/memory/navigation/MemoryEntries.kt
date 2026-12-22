@@ -13,6 +13,7 @@ internal fun EntryProviderScope<NavKey>.memoryEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit,
     memoryViewModel: MemoryViewModel,
+    openDrawer: () -> Unit = {},
 ) {
     entry<DuaNavKey.Memory> {
         MemoryRoute(
@@ -21,7 +22,8 @@ internal fun EntryProviderScope<NavKey>.memoryEntries(
             bottomBar = tabDock,
             onSelectArtifact = navigator::openArtifacts,
             onNew = { navigator.openNewDuaChat() },
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
+            onOpenDrawer = openDrawer,
+            onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
         )
     }

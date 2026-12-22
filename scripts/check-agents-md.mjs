@@ -1056,20 +1056,20 @@ claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDraw
   };
 });
 
-claim("1", "the Space shell has the Dua-Duet header with the search circle", () => {
+claim("1", "the Space shell has the menu, title and new-item header", () => {
   const shell = read("app/src/main/java/ai/duagenai/design/core/ui/SpaceShared.kt");
   const agents = read("AGENTS.md");
-  const ok = shell.includes("space_global_search_button")
+  const ok = shell.includes("space_new_button") && !shell.includes("space_global_search_button")
     && !shell.includes("DuaCollapsingTopBar")
     && !shell.includes("DuaCollapsingLargeTitle")
-    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt").includes("Dua-Duet `ArtifactGridCard`")
+    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt").includes("private fun ArtifactTypeTile(")
     && agents.includes("Artifact rows and grid cards follow Dua-Duet `ArtifactListRow`")
     && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt").includes("Dua-Duet `MemorySpaceItemCard`")
     && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
     && agents.includes("whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026)");
   return {
     ok,
-    expected: "SpaceShell draws the Duet header with space_global_search_button and no collapsing title",
+    expected: "SpaceShell draws the header with space_new_button, no search circle and no collapsing title",
     actual: ok ? "holds" : "the Space header drifted from AGENTS.md",
   };
 });
@@ -1164,7 +1164,7 @@ claim("6.19", "a channel's schedules are made on the Schedule screen with its co
   };
 });
 
-claim("6.19", "Dua home shows the Workspace Pulse from TaskAttention", () => {
+claim("6.19", "the Workspace Pulse is kept, fed from TaskAttention, but not drawn on Dua home", () => {
   const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
   const tasks = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
   const entries = read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt");
@@ -1172,7 +1172,8 @@ claim("6.19", "Dua home shows the Workspace Pulse from TaskAttention", () => {
   const ok = pulse.includes("internal fun HomeWorkspacePulse(")
     && tasks.includes("fun pulseTasks(") && tasks.includes("val tasks: StateFlow<List<DuaTask>>")
     && entries.includes("TaskAttention.tasks") && entries.includes("pulseTasks(allTasks)")
-    && agents.includes("Under the tagline Dua home shows the Duet Workspace Pulse");
+    && agents.includes("no longer draws the Duet Workspace Pulse or the prompt chips")
+    && !read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt").includes("HomeWorkspacePulse(");
   return {
     ok,
     expected: "HomeWorkspacePulse in HomePulse.kt, fed by TaskAttention.tasks through pulseTasks in HomeEntries",
@@ -1196,16 +1197,16 @@ claim("6.19", "Tasks uses the Dua-Duet top bar built from the shared DuaTopBar p
   };
 });
 
-claim("6.19", "Dua home shows Duet's smart prompt chips under the Pulse", () => {
+claim("6.19", "Duet's smart prompt chips are kept but not drawn on Dua home", () => {
   const pulse = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt");
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const agents = read("AGENTS.md");
   const ok = pulse.includes("internal fun HomeSmartPrompts(") && pulse.includes("internal fun buildHomeSmartPrompts(")
-    && home.includes("onPrompt = onSendDuaMessage")
-    && agents.includes("Under the Pulse sit Duet's smart prompt chips");
+    && !home.includes("HomeSmartPrompts(")
+    && agents.includes("Duet's smart prompt chips are also kept but not drawn: `HomeSmartPrompts`");
   return {
     ok,
-    expected: "HomeSmartPrompts and buildHomeSmartPrompts in HomePulse.kt, sent through onSendDuaMessage",
+    expected: "HomeSmartPrompts and buildHomeSmartPrompts in HomePulse.kt, not called from HomeScreen.kt",
     actual: ok ? "holds" : "the smart prompt chips drifted from AGENTS.md",
   };
 });
@@ -1284,13 +1285,13 @@ claim("1", "Global search covers tasks and memories", () => {
 claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/computers/ui/ComputersScreen.kt");
   const agents = read("AGENTS.md");
-  const ok = screen.includes("private fun HeaderCircle(") && screen.includes("private fun ComputerCard(")
+  const ok = screen.includes("computers_close_button") && screen.includes("private fun ComputerCard(")
     && screen.includes("computers_refresh_button") && screen.includes("R.string.computers_missing")
-    && !screen.includes("DuaCard(") && !screen.includes("DuaIconButton(")
+    && !screen.includes("DuaCard(")
     && agents.includes("follows Dua-Duet `ComputerScreen` (owner decision 20 Dec 2026)");
   return {
     ok,
-    expected: "HeaderCircle (Close, Refresh), ComputerCard and Missing something in ComputersScreen.kt, no DuaCard or Back circle",
+    expected: "Close and Refresh buttons, ComputerCard and Missing something in ComputersScreen.kt, no DuaCard or Back circle",
     actual: ok ? "holds" : "the Computers screen drifted from AGENTS.md",
   };
 });
@@ -1357,7 +1358,7 @@ claim("1", "A memory page has the Dua-Duet detail header and updated strip", () 
   const page = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryPageScreen.kt");
   const agents = read("AGENTS.md");
   const ok = page.includes("private fun MemoryDetailHeader(") && page.includes("private fun MemoryUpdatedSubbar(")
-    && page.includes("TeamilySerifFontFamily") && !page.includes("DuaSubScreenTopBar(")
+    && !page.includes("TeamilySerifFontFamily") && !page.includes("DuaSubScreenTopBar(")
     && page.includes("if (readOnly) MemoryReadOnlyBody(memory)") && page.includes("internal fun memoryPageSections(")
     && agents.includes("follow Dua-Duet `MyProfileDetailScreen` (`MemoryReadOnlyBody`)")
     && agents.includes("A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`) is being moved to Dua-Duet `MemoryDetailScreens`");
@@ -1372,7 +1373,7 @@ claim("1", "Next Actions follows Dua-Duet NextActionsDetailScreen", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/nextactions/ui/NextActionsScreen.kt");
   const agents = read("AGENTS.md");
   const ok = screen.includes("Icons.Outlined.RadioButtonUnchecked") && screen.includes("next_actions_caught_up")
-    && screen.includes("TeamilySerifFontFamily") && !screen.includes("DuaCard(") && !screen.includes("Checkbox(")
+    && !screen.includes("TeamilySerifFontFamily") && !screen.includes("DuaCard(") && !screen.includes("Checkbox(")
     && agents.includes("Next Actions (`NextActionsScreen` in `feature/nextactions/ui/NextActionsScreen.kt`) follows Dua-Duet `NextActionsDetailScreen`");
   return {
     ok,
@@ -1386,14 +1387,14 @@ claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
   const agents = read("AGENTS.md");
   const start = catalog.indexOf("private fun TeamTemplateCard(");
   const card = start >= 0 ? catalog.slice(start, catalog.indexOf("private fun TeamAgentStack(")) : "";
-  const ok = card.includes("team_roster_toggle_") && card.includes("Icons.Outlined.Forum") && card.includes("MaterialTheme.shapes.extraLarge")
+  const ok = card.includes("team_roster_toggle_") && card.includes("R.string.team_use_template") && card.includes("MaterialTheme.shapes.extraLarge")
     && !card.includes("DuaCard(") && !card.includes("DuaButton(")
     && catalog.includes("private fun TeamCategoryStrip(") && /TeamCategoryStrip\(\s*categories = categories,/.test(catalog)
     && agents.includes("Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`)")
     && agents.includes("lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard`");
   return {
     ok,
-    expected: "TeamTemplateCard is a muted 22dp card with a Create pill and the roster toggle, no DuaCard or DuaButton",
+    expected: "TeamTemplateCard is a muted 22dp card with a Use template pill and the roster toggle, no DuaCard or DuaButton",
     actual: ok ? "holds" : "the team card drifted from AGENTS.md",
   };
 });
@@ -1403,9 +1404,9 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
   const agents = read("AGENTS.md");
   const user = chat.slice(chat.indexOf("private fun UserBubble("), chat.indexOf("private fun VoiceNoteRecorderBar("));
   const agent = chat.slice(chat.indexOf("private fun AgentBubble("), chat.indexOf("private fun MessageFeedbackBar("));
-  const ok = chat.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else MaterialTheme.shapes.extraLarge")
-    && !user.includes("Icons.Rounded.Check") && agent.includes("color = MaterialTheme.colorScheme.surfaceVariant")
-    && agent.includes("MaterialTheme.shapes.extraLarge")
+  const ok = chat.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble")
+    && !user.includes("Icons.Rounded.Check") && agent.includes("color = palette.bgSurface")
+    && agent.includes("shape = DuagenAIShapeTokens.chatBubble")
     && agents.includes("a user message is Duet `UserChatBubble`")
     && chat.slice(chat.indexOf("private fun TypingBubble("), chat.indexOf("private fun ThoughtCard(")).includes("DuaTextShimmer(")
     && !chat.includes("LinearWavyProgressIndicator(")
@@ -1416,7 +1417,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)");
   return {
     ok,
-    expected: "UserBubble is a capsule or 22dp card with no tick; AgentBubble is a muted 22dp card",
+    expected: "UserBubble is a capsule or 20dp card with no tick; AgentBubble is a white 20dp card",
     actual: ok ? "holds" : "the chat bubbles drifted from AGENTS.md",
   };
 });
@@ -1435,15 +1436,15 @@ claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () 
   };
 });
 
-claim("1", "Sign-in screen follows Dua-Duet AuthScreen", () => {
+claim("1", "Sign-in screen follows the Dua app design", () => {
   const login = read("app/src/main/java/ai/duagenai/design/feature/login/ui/LoginScreen.kt");
   const agents = read("AGENTS.md");
-  const ok = login.includes("private fun LoginFeatureRow(") && login.includes("\"login_email_button\"")
+  const ok = login.includes("\"login_google_button\"") && login.includes("\"login_advanced_toggle\"") && login.includes("\"login_email_button\"")
     && !login.includes("login_email_row")
-    && agents.includes("follows Dua-Duet `AuthScreen` (owner decision 20 Dec 2026)");
+    && agents.includes("`feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026)");
   return {
     ok,
-    expected: "LoginScreen has LoginFeatureRow and the login_email_button pill, no login_email_row",
+    expected: "LoginScreen has the Google and email pills and the Advanced toggle, no login_email_row",
     actual: ok ? "holds" : "the sign-in screen drifted from AGENTS.md",
   };
 });

@@ -6,6 +6,8 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.model.AgentLook
 import ai.duagenai.design.core.data.SettingsStore
@@ -34,6 +36,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -94,6 +100,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
@@ -108,8 +115,9 @@ import androidx.compose.ui.semantics.selected
 // ===========================================================================
 
 /**
- * The search pill, as Dua-Duet `DuaSearchField`: `searchFill` (the muted
- * surface at 78%), the 1dp `border` hairline, an 18dp search glyph, body-md
+ * The search pill of the Dua Warm design: `searchFill` (the muted surface at
+ * 78%), the 1dp `border` hairline ([outlined] swaps in the surface and the strong
+ * border, for the Agent chats top bar), an 18dp search glyph, body-md
  * text, and a clear button once there is a query. At least 48dp tall.
  */
 @Composable
@@ -122,18 +130,19 @@ fun DuaSearchField(
     clearTestTag: String? = null,
     /** Extra modifier for the text input itself, such as a focus requester. */
     inputModifier: Modifier = Modifier,
+    outlined: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     val clearCd = stringResource(R.string.home_search_clear_cd)
     val textStyle = MaterialTheme.typography.bodyMedium
+    val palette = teamilyPalette()
     Surface(
         modifier = modifier.heightIn(min = sizes.touchTarget),
-        // Dua-Duet `DuaSearchField`: muted fill at 78% and the hairline border.
         shape = TeamilyShapes.capsule,
-        color = teamilyPalette().searchFill,
-        border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
+        color = if (outlined) palette.bgGlass else palette.searchFill,
+        border = BorderStroke(sizes.strokeThin, if (outlined) (palette.borderStrong ?: palette.border) else palette.border),
     ) {
         Row(
             modifier = Modifier
@@ -197,7 +206,7 @@ fun DuaSearchField(
 
 /**
  * Shared 48 x 28dp switch track with a 24dp thumb. On uses the theme's primary
- * color with a `surface` thumb; off uses `outlineVariant` with a `surface` thumb.
+ * color, off uses the strong `outline`; the thumb is `on-accent` in both.
  *
  * With [onCheckedChange] it is its own toggle (role Switch, [contentDescription]
  * as its label, 48dp target). With null it only draws, for a row that owns the
@@ -215,7 +224,7 @@ fun DuaSwitch(
     val reduceMotion = rememberReduceMotion()
     val duration = if (reduceMotion) 0 else TeamilyMotion.durationStateChange
     val track by animateColorAsState(
-        if (checked) scheme.primary else scheme.outlineVariant,
+        if (checked) scheme.primary else scheme.outline,
         animationSpec = tween(duration),
         label = "duaSwitchTrack",
     )
@@ -257,7 +266,7 @@ fun DuaSwitch(
                 .size(SwitchThumbSize)
                 .shadow(1.dp, CircleShape)
                 .clip(CircleShape)
-                .background(scheme.surface),
+                .background(scheme.onPrimary),
         )
     }
 }
@@ -327,8 +336,8 @@ data class DuaSegment(
 
 /**
  * The segmented control (`tabs-segmented`): a CircleShape neutral track
- * with the selected cell on a crisp `surface` pill. Text segments share the width; icon segments are 32dp
- * circles. The control is 48dp tall so every cell keeps a 48dp target.
+ * with the selected cell on a crisp `surface` pill. Text segments share the width; icon segments are 36dp
+ * circles. The track draws 44dp tall inside a 48dp box, so every cell keeps a 48dp target.
  *
  * Each cell is selectable with [role] and its segment's description, so a
  * screen reader hears "<description>, <role>, selected".
@@ -351,12 +360,18 @@ fun DuaSegmentedControl(
         modifier = modifier.height(sizes.touchTarget),
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .wrapContentHeight(Alignment.CenterVertically, unbounded = true)
+                .height(sizes.segmentTrack)
+                .clip(CircleShape)
+                .background(track),
+        )
         Row(
             modifier = Modifier
                 .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
                 .height(sizes.touchTarget)
-                .clip(CircleShape)
-                .background(track)
                 .padding(horizontal = spacing.xs)
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
@@ -375,7 +390,7 @@ fun DuaSegmentedControl(
                             .size(sizes.segmentPill)
                             .activePill(active)
                             .clip(CircleShape)
-                            .background(if (active) palette.bgSurface else track),
+                            .background(if (active) palette.segmentOn else track),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -399,14 +414,14 @@ fun DuaSegmentedControl(
                                 .height(sizes.segmentPill)
                                 .activePill(active)
                                 .clip(CircleShape)
-                                .background(if (active) palette.bgSurface else track)
+                                .background(if (active) palette.segmentOn else track)
                                 .padding(horizontal = spacing.smd),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = segment.label,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                 ),
                                 color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -428,10 +443,10 @@ private fun Modifier.activePill(active: Boolean): Modifier =
 enum class DuaButtonVariant { Primary, Tonal, Outline, Destructive }
 
 /**
- * The shared text button styles. [DuaButtonVariant.Primary] uses Brand Clay with
- * Brand Ink content and 10dp corners; tonal and outline variants remain pills.
+ * The shared text button styles, all pills with a semibold label.
+ * [DuaButtonVariant.Primary] is the accent fill with `on-accent` text,
  * [DuaButtonVariant.Tonal] is a tonal action, [DuaButtonVariant.Outline] is a
- * surface button with brand text, and [DuaButtonVariant.Destructive] uses the
+ * surface button with ink text and the strong border, and [DuaButtonVariant.Destructive] uses the
  * `status-error` fill with `on-error` text for a destructive dialog action. Disabled
  * colours stay the Material defaults. The touch target is at least 48dp
  * because Material's [Button] enforces it.
@@ -449,29 +464,29 @@ fun DuaButton(
     val (container, ink) = when (variant) {
         DuaButtonVariant.Primary -> scheme.primary to scheme.onPrimary
         DuaButtonVariant.Tonal -> scheme.primaryContainer to scheme.onPrimaryContainer
-        DuaButtonVariant.Outline -> scheme.surface to scheme.primary
+        DuaButtonVariant.Outline -> scheme.surface to scheme.onSurface
         DuaButtonVariant.Destructive -> scheme.error to scheme.onError
     }
     Button(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        shape = if (variant == DuaButtonVariant.Primary) TeamilyShapes.button else TeamilyShapes.capsule,
+        shape = TeamilyShapes.capsule,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
-        border = if (variant == DuaButtonVariant.Primary || variant == DuaButtonVariant.Destructive) null else BorderStroke(sizes.strokeThin, scheme.outline),
-        contentPadding = when (variant) {
-            DuaButtonVariant.Primary -> PaddingValues(horizontal = 24.dp, vertical = 10.dp)
-            DuaButtonVariant.Tonal -> PaddingValues(horizontal = 20.dp, vertical = 8.dp)
-            DuaButtonVariant.Outline -> PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-            DuaButtonVariant.Destructive -> PaddingValues(horizontal = 20.dp, vertical = 8.dp)
-        },
-        content = content,
-    )
+        border = if (variant == DuaButtonVariant.Outline) BorderStroke(sizes.strokeThin, scheme.outline) else null,
+        contentPadding = PaddingValues(
+            horizontal = if (variant == DuaButtonVariant.Primary) 24.dp else 20.dp,
+            vertical = 10.dp,
+        ),
+    ) {
+        ProvideTextStyle(DuaGenAITextStyles.pillLabel) { content() }
+    }
 }
 
 /**
- * Shared chip styles use the semantic palette for selected and unselected
- * states. An optional [icon] is drawn before the label.
+ * The design's filter chip: a 40dp pill, white with the strong border at rest and
+ * accent-soft with an accent edge when selected. An optional [icon] is drawn before
+ * the label.
  *
  * With [onClick] null it is a static tag. With [onClick] it is selectable with
  * [role] (a filter is a [Role.Checkbox], a tab row a [Role.Tab]), or a plain
@@ -495,25 +510,36 @@ fun DuaChip(
         role == Role.Button -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).clickable(role = role, onClick = onClick)
         else -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).selectable(selected = selected, role = role, onClick = onClick)
     }
+    val palette = teamilyPalette()
+    val tappable = onClick != null
     Surface(
         modifier = modifier.then(interaction),
         shape = TeamilyShapes.capsule,
-        color = if (selected) scheme.primaryContainer else scheme.surfaceVariant,
-        border = if (selected) null else BorderStroke(sizes.strokeThin, scheme.outline),
+        color = if (selected) palette.accentSoft else palette.bgSurface,
+        border = BorderStroke(
+            sizes.strokeThin,
+            when {
+                selected -> scheme.primary
+                tappable -> scheme.outline
+                else -> scheme.outlineVariant
+            },
+        ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = if (selected) 16.dp else 14.dp, vertical = spacing.sm),
+            modifier = Modifier
+                .then(if (tappable) Modifier.heightIn(min = sizes.chipHeight) else Modifier)
+                .padding(horizontal = if (tappable) 14.dp else spacing.md, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                Icon(icon, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(spacing.xs))
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = if (tappable) DuaGenAITextStyles.filterChip else MaterialTheme.typography.bodySmall,
                 color = when {
-                    selected -> scheme.onPrimaryContainer
+                    selected -> palette.accentText
                     icon != null || onClick != null -> scheme.onSurface
                     else -> scheme.onSurfaceVariant
                 },
@@ -593,7 +619,7 @@ private fun decodeAvatarPicture(value: String?): ImageBitmap? = runCatching {
 
 /**
  * The shared list card container: a
- * 20dp-rounded surface with a 1dp outline ("My Profile"). It draws only the
+ * 22dp-rounded surface with a hairline edge ("My Profile"). It draws only the
  * container; the row or column inside is the caller's. With [onClick] the
  * whole card is one button.
  */
@@ -604,7 +630,7 @@ fun DuaCard(
     content: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, scheme.outline)
+    val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, scheme.outlineVariant)
     if (onClick != null) {
         Surface(
             onClick = onClick,
@@ -626,7 +652,7 @@ fun DuaCard(
 }
 
 /**
- * The shared text box: a canvas fill, a hairline outline that becomes a 2dp brand ring on
+ * The shared text box: a surface fill, a strong outline that becomes a 2dp brand ring on
  * focus, a brand cursor, `radius-code` corners, and a 2dp error outline with its message in [supportingText].
  * Every screen uses this instead of a raw `OutlinedTextField`; the colours are not parameters.
  */
@@ -649,7 +675,7 @@ fun DuaTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     /** Only for a pill composer or search; a form field keeps the default `radius-code`. */
-    shape: Shape = TeamilyShapes.md,
+    shape: Shape = DuagenAIShapeTokens.field,
 ) {
     val scheme = MaterialTheme.colorScheme
     OutlinedTextField(
@@ -671,12 +697,12 @@ fun DuaTextField(
         minLines = minLines,
         shape = shape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = scheme.background,
-            unfocusedContainerColor = scheme.background,
-            disabledContainerColor = scheme.background,
-            errorContainerColor = scheme.background,
+            focusedContainerColor = scheme.surface,
+            unfocusedContainerColor = scheme.surface,
+            disabledContainerColor = scheme.surface,
+            errorContainerColor = scheme.surface,
             focusedBorderColor = scheme.primary,
-            unfocusedBorderColor = DuaGenAITheme.colors.hairline,
+            unfocusedBorderColor = scheme.outline,
             errorBorderColor = scheme.error,
             cursorColor = scheme.primary,
         ),
@@ -684,11 +710,10 @@ fun DuaTextField(
 }
 
 /**
- * A 44dp round icon button: Brand Clay with Brand Ink when [primary] ("Add"),
- * otherwise the neutral secondary-container circle with a 1dp outline
- * ("Filter"). [selected] paints the brand-soft fill and publishes `selected`.
- * [content] draws the glyph in [LocalContentColor]. The circle stays 44dp and
- * the touch box is 48dp via [minTouchTarget].
+ * The design's one round icon button, 48dp: the accent fill when [primary] ("Add"),
+ * otherwise a glass circle. [muted] swaps the glass for the flat muted fill, for a
+ * filter circle beside a search field. [selected] paints the brand-soft fill and
+ * publishes `selected`. [content] draws the glyph in [LocalContentColor].
  */
 @Composable
 fun DuaIconButton(
@@ -698,21 +723,26 @@ fun DuaIconButton(
     primary: Boolean = false,
     selected: Boolean = false,
     enabled: Boolean = true,
+    muted: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
     val (fill, ink) = when {
         primary -> scheme.primary to scheme.onPrimary
-        selected -> scheme.primaryContainer to scheme.onPrimaryContainer
-        else -> teamilyPalette().bgSurface to scheme.onSurface
+        selected -> palette.accentSoft to palette.accentText
+        muted -> scheme.surfaceVariant to scheme.onSurface
+        else -> palette.bgGlass to scheme.onSurface
     }
+    val useGlass = !primary && !selected && !muted
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
             .minTouchTarget()
             .size(sizes.controlButton)
+            .then(if (useGlass) Modifier.frostedChromeShadow(CircleShape) else Modifier)
             .alpha(if (enabled) 1f else 0.38f)
             .semantics {
                 this.contentDescription = contentDescription
@@ -720,7 +750,12 @@ fun DuaIconButton(
             },
         shape = CircleShape,
         color = fill,
-        border = if (primary || selected) null else BorderStroke(sizes.strokeThin, teamilyPalette().chromeEdge),
+        border = when {
+            primary -> null
+            selected -> BorderStroke(sizes.strokeThin, palette.accent.copy(alpha = 0.45f))
+            muted -> BorderStroke(sizes.strokeThin, palette.border)
+            else -> frostedGlassBorder(sizes.strokeThin)
+        },
     ) {
         Box(contentAlignment = Alignment.Center) {
             CompositionLocalProvider(LocalContentColor provides ink) { content() }
@@ -766,10 +801,12 @@ fun DuaBadgedAvatar(
 }
 
 /**
- * Shared empty state for a screen with no content. It uses a tonal icon tile, a
- * title, body text and, when [actionLabel] is given, one tonal button. The one empty
- * state for every list screen; never show it while the list is still loading.
+ * Shared empty state for a screen with no content: a 72dp accent-soft circle with
+ * the glyph, a title, body text and, when [actionLabel] is given, the accent call to
+ * action with an optional outlined second one. The one empty state for every list
+ * screen; never show it while the list is still loading.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DuaEmptyState(
     title: String,
@@ -778,6 +815,9 @@ fun DuaEmptyState(
     icon: (@Composable () -> Unit)? = null,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
+    actionTestTag: String? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Column(
@@ -790,42 +830,56 @@ fun DuaEmptyState(
         if (icon != null) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(TeamilyShapes.md)
-                    .background(teamilyPalette().navTabFill),
+                    .size(LocalDuaGenAISizes.current.emptyIconCircle)
+                    .clip(CircleShape)
+                    .background(teamilyPalette().accentSoft),
                 contentAlignment = Alignment.Center,
             ) { icon() }
             Spacer(Modifier.height(spacing.lg))
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = DuaGenAITextStyles.innerTitle,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(spacing.xs))
+        Spacer(Modifier.height(spacing.smd))
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 270.dp),
         )
         if (actionLabel != null) {
-            Spacer(Modifier.height(spacing.lg))
-            DuaButton(onClick = onAction, variant = DuaButtonVariant.Tonal) {
-                Text(text = actionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(spacing.xxl))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.s12, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(spacing.smd),
+            ) {
+                DuaButton(
+                    onClick = onAction,
+                    modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier,
+                ) {
+                    Text(text = actionLabel, style = DuaGenAITextStyles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (secondaryActionLabel != null) {
+                    DuaButton(onClick = onSecondaryAction, variant = DuaButtonVariant.Outline) {
+                        Text(text = secondaryActionLabel, style = DuaGenAITextStyles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }
 }
 
-/** The glyph slot of [DuaEmptyState] for a plain vector icon, tinted `text-secondary`. */
+/** The glyph slot of [DuaEmptyState] for a plain vector icon, tinted `accent-brand-text`. */
 @Composable
 fun DuaEmptyIcon(imageVector: ImageVector) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = teamilyPalette().accentText,
         modifier = Modifier.size(28.dp),
     )
 }
@@ -876,11 +930,11 @@ fun DuaSheet(
     sheetState: SheetState = rememberModalBottomSheetState(),
     containerColor: Color = MaterialTheme.colorScheme.surface,
     dragHandle: (@Composable () -> Unit)? = {
-        BottomSheetDefaults.DragHandle(color = teamilyPalette().navTabFill)
+        BottomSheetDefaults.DragHandle(color = teamilyPalette().border)
     },
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, MaterialTheme.colorScheme.outline)
+    val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, MaterialTheme.colorScheme.outlineVariant)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier.border(border, TeamilyShapes.sheetTop),
@@ -907,7 +961,7 @@ fun DuaDivider(modifier: Modifier = Modifier) {
 
 /**
  * The user's own face at 32dp: the photo or chosen look when there is one,
- * otherwise the name's first letter in a tonal circle.
+ * otherwise the name's first letter on the mint tile.
  * Shared by the Dua home top bar and the Sidebar footer.
  */
 @Composable
@@ -916,14 +970,13 @@ internal fun DuaMeAvatar(photoPath: String?, userName: String) {
     if (photoPath == null && LocalProfileLook.current == null && initial != null) {
         val palette = teamilyPalette()
         Box(
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(palette.primarySoft),
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(palette.tileMint),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = initial,
-                style = DuaGenAITextStyles.navLabel,
-                fontWeight = FontWeight.Bold,
-                color = palette.accentText,
+                style = DuaGenAITextStyles.pillLabel,
+                color = palette.tileInk,
             )
         }
         return

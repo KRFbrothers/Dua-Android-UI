@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -96,7 +97,7 @@ import androidx.compose.ui.unit.dp
  *    channels (Dua-Duet `ChannelsDrawerSheet`): the Everything card, then the
  *      other channels on a branch line, ungrouped first, then each group
  *    Tasks, Make, Computers (Computers is back, owner decision 18 Dec 2026)
- *    footer: Me avatar · settings circle · Clay "Chat" pill (new chat)
+ *    footer: Me avatar · green "Chat" pill (new chat) · settings circle
  *
  *  No chat history and no search here (owner decision, 10 Dec 2026): chats
  *  live on the Chats tab, and Global search opens from the tabs' search
@@ -232,12 +233,12 @@ fun SidebarDrawer(
                     }
                 }
 
-                /* ---------- footer: Me · settings · new chat ---------- */
+                /* ---------- footer: Me · new chat · settings ---------- */
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = spacing.lg, end = spacing.lg, top = spacing.s12, bottom = spacing.xxl),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // Not plain "Me": the closed drawer stays composed, and the top bar
@@ -247,6 +248,7 @@ fun SidebarDrawer(
                         onClick = { onSelect(DrawerDestination.Me) },
                         shape = CircleShape,
                         color = palette.bgSurface,
+                        border = BorderStroke(sizes.strokeThin, palette.border),
                         modifier = Modifier
                             .size(sizes.touchTarget)
                             .testTag("drawer_me")
@@ -256,19 +258,7 @@ fun SidebarDrawer(
                             DuaMeAvatar(photoPath = userPhotoPath, userName = userName)
                         }
                     }
-                    // One TalkBack label, e.g. "Settings, Not signed in".
-                    val settingsLabel = stringResource(
-                        if (signedIn) R.string.drawer_settings_signed_in_cd else R.string.drawer_settings_signed_out_cd,
-                    )
-                    DuaIconButton(onClick = onOpenProfile, contentDescription = settingsLabel) {
-                        Icon(
-                            Icons.Outlined.Settings,
-                            contentDescription = null,
-                            modifier = Modifier.size(sizes.iconLg),
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    // Dua-Duet `drawer_chat_pill`: the Clay "Chat" pill starts a new chat.
+                    // The green "Chat" pill in the middle starts a new chat.
                     val newChatCd = stringResource(R.string.drawer_new_chat_cd)
                     Surface(
                         onClick = { onSelect(DrawerDestination.NewChat) },
@@ -276,7 +266,7 @@ fun SidebarDrawer(
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
-                            .height(sizes.touchTarget)
+                            .height(DrawerChatPillHeight)
                             .testTag("drawer_chat_pill")
                             .semantics(mergeDescendants = true) { contentDescription = newChatCd },
                     ) {
@@ -296,6 +286,17 @@ fun SidebarDrawer(
                                 maxLines = 1,
                             )
                         }
+                    }
+                    // One TalkBack label, e.g. "Settings, Not signed in".
+                    val settingsLabel = stringResource(
+                        if (signedIn) R.string.drawer_settings_signed_in_cd else R.string.drawer_settings_signed_out_cd,
+                    )
+                    DuaIconButton(onClick = onOpenProfile, contentDescription = settingsLabel) {
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(sizes.iconLg),
+                        )
                     }
                 }
             }
@@ -347,9 +348,14 @@ private fun DrawerNavItem(
 }
 
 /** Channel tiles and the Everything card, as Dua-Duet `ChannelsDrawerSheet` draws them. */
-private val ChannelTileSize = 34.dp
+private val DrawerChatPillHeight = 58.dp
+private val EverythingTileSize = 34.dp
+private val ChannelTileSize = 32.dp
 private val ChannelTileIconSize = 18.dp
 private val ChannelBranchWidth = 22.dp
+
+/** How much of a channel's own colour fills its tile. */
+private const val CHANNEL_TILE_ALPHA = 0.16f
 
 /**
  * The channel tree: the Everything card (tap folds the other channels away; the chat circle opens it), then
@@ -395,7 +401,7 @@ private fun ChannelsTree(
                         shape = TeamilyChannelTileShape,
                         color = scheme.primary,
                         contentColor = scheme.onPrimary,
-                        modifier = Modifier.size(ChannelTileSize),
+                        modifier = Modifier.size(EverythingTileSize),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(Icons.Outlined.Layers, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
@@ -461,7 +467,7 @@ private fun ChannelsTree(
     }
 }
 
-private val TeamilyChannelTileShape = RoundedCornerShape(12.dp)
+private val TeamilyChannelTileShape = RoundedCornerShape(10.dp)
 
 /** A group name on the branch line, above that group's channels. */
 @Composable
@@ -470,8 +476,8 @@ private fun ChannelGroupLabel(group: String) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         ChannelBranchConnector(lineColor = teamilyPalette().border, tick = false, isLast = false)
         Text(
-            text = group,
-            style = MaterialTheme.typography.labelMedium,
+            text = group.uppercase(),
+            style = DuaGenAITextStyles.sectionLabel,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -482,7 +488,7 @@ private fun ChannelGroupLabel(group: String) {
     }
 }
 
-/** One channel on the branch line (Dua-Duet sub-channel row): bordered icon tile, title, subtitle. */
+/** One channel on the branch line : the icon on a soft tile in the channel's colour, title, subtitle. */
 @Composable
 private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
@@ -504,13 +510,12 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
         ) {
             Surface(
                 shape = TeamilyChannelTileShape,
-                color = scheme.surface,
-                border = BorderStroke(1.dp, palette.border),
+                color = channelTint(channel.color).copy(alpha = CHANNEL_TILE_ALPHA),
                 modifier = Modifier.size(ChannelTileSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        channelIcon(channel.icon),
+                        painter = painterResource(channelIconRes(channel.icon)),
                         contentDescription = null,
                         tint = channelTint(channel.color),
                         modifier = Modifier.size(ChannelTileIconSize),
@@ -520,7 +525,7 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -539,7 +544,7 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
     }
 }
 
-/** Dua-Duet `drawer_new_channel_button`: the last branch, a Clay "+" and "New channel". */
+/** Dua-Duet `drawer_new_channel_button`: the last branch, a "+" tile and "New channel". */
 @Composable
 private fun NewChannelRow(onClick: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
@@ -553,19 +558,23 @@ private fun NewChannelRow(onClick: () -> Unit) {
                 .sizeIn(minHeight = LocalDuaGenAISizes.current.touchTarget)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = spacing.s12, vertical = spacing.s12),
+                .padding(horizontal = spacing.md, vertical = spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
-            Icon(
-                DuaIcons.Add,
-                contentDescription = null,
-                tint = palette.accentText,
-                modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
-            )
+            Surface(
+                shape = TeamilyChannelTileShape,
+                color = palette.accentSoft,
+                contentColor = palette.accentText,
+                modifier = Modifier.size(ChannelTileSize),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
+                }
+            }
             Text(
                 text = stringResource(R.string.drawer_new_channel),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -609,6 +618,30 @@ internal fun channelColorLabel(key: String): Int = when (key) {
     "pink" -> R.string.channel_color_pink
     "gray" -> R.string.channel_color_gray
     else -> R.string.channel_color_clay
+}
+
+/**
+ * Dua Warm 5 vector drawable resource for a channel's `icon` key (`dua_chat_channels.icon`).
+ * Backed by the imported 32 Topic & Channel icons in [DuaIcons].
+ */
+@androidx.annotation.DrawableRes
+internal fun channelIconRes(key: String): Int = when (key) {
+    "everything" -> DuaIcons.topicAllChannels
+    "chat" -> DuaIcons.topicMascot
+    "mail", "email", "inbox" -> DuaIcons.topicEmail
+    "code", "coding" -> DuaIcons.topicCodeWindow
+    "design", "palette" -> DuaIcons.topicPalette
+    "plan", "planning", "calendar", "schedule" -> DuaIcons.topicCalendar
+    "task", "tasks" -> DuaIcons.topicChecklist
+    "work" -> DuaIcons.topicBriefcase
+    "travel", "trip" -> DuaIcons.topicPlane
+    "money", "finance" -> DuaIcons.topicDollarSign
+    "learn", "study", "book" -> DuaIcons.topicBook
+    "health" -> DuaIcons.topicHeart
+    "home" -> DuaIcons.topicHome
+    "music" -> DuaIcons.topicMusic
+    "bolt", "automation" -> DuaIcons.topicBolt
+    else -> DuaIcons.topicFolder
 }
 
 /** The app's icon for a channel's `icon` key (`dua_chat_channels.icon`); an unknown key is a `#` tag. */

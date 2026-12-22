@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -151,7 +153,7 @@ internal fun TasksFilterHeader(
             ) {
                 Text(
                     text = stringResource(scopeLabel(scope)),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                     color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -268,6 +270,9 @@ internal fun TaskFilterChipsBar(
     val palette = teamilyPalette()
     val customStates = states != DEFAULT_TASK_STATES
     val chipColors = FilterChipDefaults.filterChipColors(
+        containerColor = palette.bgSurface,
+        labelColor = palette.textPrimary,
+        iconColor = palette.textSecondary,
         selectedContainerColor = palette.accentSoft,
         selectedLabelColor = palette.accentText,
         selectedLeadingIconColor = palette.accentText,
@@ -287,11 +292,12 @@ internal fun TaskFilterChipsBar(
                 FilterChip(
                     selected = false,
                     onClick = onReset,
-                    label = { Text(stringResource(R.string.tasks_reset)) },
+                    label = { Text(stringResource(R.string.tasks_reset), style = DuaGenAITextStyles.filterChip) },
                     leadingIcon = { Icon(DuaIcons.Close, contentDescription = null, modifier = Modifier.size(sizes.iconChevron)) },
                     shape = CircleShape,
-                    border = BorderStroke(sizes.strokeThin, palette.border),
-                    modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("tasks_chip_reset"),
+                    colors = chipColors,
+                    border = BorderStroke(sizes.strokeThin, (palette.borderStrong ?: palette.border)),
+                    modifier = Modifier.height(sizes.chipHeight).testTag("tasks_chip_reset"),
                 )
             }
         }
@@ -303,14 +309,23 @@ internal fun TaskFilterChipsBar(
                 label = {
                     Text(
                         stringResource(R.string.tasks_sort_label, stringResource(sortLabel(sort))),
-                        fontWeight = FontWeight.Medium,
+                        style = DuaGenAITextStyles.filterChip,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 },
                 leadingIcon = { Icon(Icons.Rounded.SwapVert, contentDescription = null, modifier = Modifier.size(sizes.iconChevron)) },
                 shape = CircleShape,
-                colors = chipColors,
-                border = BorderStroke(sizes.strokeThin, if (moved) palette.accentText else palette.border),
-                modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("tasks_sort_cycle_chip"),
+                // The list is always sorted by something, so this chip always looks picked.
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = palette.accentSoft,
+                    labelColor = palette.accentText,
+                    iconColor = palette.accentText,
+                    selectedContainerColor = palette.accentSoft,
+                    selectedLabelColor = palette.accentText,
+                    selectedLeadingIconColor = palette.accentText,
+                ),
+                border = BorderStroke(sizes.strokeThin, palette.accent.copy(alpha = 0.45f)),
+                modifier = Modifier.height(sizes.chipHeight).testTag("tasks_sort_cycle_chip"),
             )
         }
         DuaTaskState.entries.forEach { state ->
@@ -318,12 +333,18 @@ internal fun TaskFilterChipsBar(
             FilterChip(
                 selected = selected,
                 onClick = { onQuickToggleState(state) },
-                label = { Text(taskStateLabel(state)) },
+                label = {
+                    Text(
+                        taskStateLabel(state),
+                        style = DuaGenAITextStyles.filterChip,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                },
                 leadingIcon = { TaskStateGlyph(state) },
                 shape = CircleShape,
                 colors = chipColors,
-                border = BorderStroke(sizes.strokeThin, if (selected) palette.accentText else palette.border),
-                modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("tasks_chip_status_${state.name.lowercase()}"),
+                border = BorderStroke(sizes.strokeThin, if (selected) palette.accent.copy(alpha = 0.45f) else (palette.borderStrong ?: palette.border)),
+                modifier = Modifier.height(sizes.chipHeight).testTag("tasks_chip_status_${state.name.lowercase()}"),
             )
         }
     }

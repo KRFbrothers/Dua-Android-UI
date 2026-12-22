@@ -113,7 +113,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home Smart Pill orb opens Dua AI on tap and Voice Live on hold`() {
+    fun `Dua home composer opens Dua AI from plus and Voice Live from the mic`() {
         var chat = 0
         var voice = 0
         compose.setContent {
@@ -127,31 +127,26 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        val orb = compose.onNodeWithTag("home_smart_pill_orb").assertIsDisplayed()
-        orb.performClick()
+        compose.onNodeWithContentDescription("Attach").assertIsDisplayed().performClick()
         compose.waitForIdle()
         assertEquals(1, chat)
         assertEquals(0, voice)
 
-        orb.performTouchInput {
-            down(center)
-            advanceEventTime(600)
-            up()
-        }
+        compose.onNodeWithContentDescription("Voice message").assertIsDisplayed().performClick()
         compose.waitForIdle()
         assertEquals(1, chat)
         assertEquals(1, voice)
     }
 
     @Test
-    fun `Chats home has no Smart Pill orb`() {
+    fun `Chats home has no Dua orb`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(mode = HomeMode.Agent)
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag("home_smart_pill_orb").assertDoesNotExist()
+        compose.onNodeWithTag("dua_home_top_pill").assertDoesNotExist()
     }
 
     @Test
@@ -222,7 +217,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home renders the Dua-Duet centre in dark mode without agent chats`() {
+    fun `Dua home renders the clean canvas in dark mode without agent chats`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
                 HomeScreen(
@@ -239,17 +234,12 @@ class HomeScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Other agent chat").assertDoesNotExist()
-        compose.onNodeWithTag("home_smart_pill_orb").assertIsDisplayed()
-        // The greeting carries the first name; the hour picks morning, afternoon or evening.
-        val greetings = listOf(
-            R.string.dua_home_greeting_morning_named,
-            R.string.dua_home_greeting_afternoon_named,
-            R.string.dua_home_greeting_evening_named,
-        ).map { compose.activity.getString(it, "Fareed") }
-        val shown = compose.onNodeWithTag("home_greeting_title").fetchSemanticsNode()
-            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
-        assertTrue("greeting \"$shown\" must be one of $greetings", shown in greetings)
-        compose.onNodeWithText(compose.activity.getString(R.string.dua_home_tagline)).assertIsDisplayed()
+        compose.onNodeWithTag("dua_home_top_pill").assertIsDisplayed()
+        compose.onNodeWithTag("dua_home_center").assertIsDisplayed()
+        compose.onNodeWithTag("dua_home_composer").assertIsDisplayed()
+        // The clean canvas has no greeting, Pulse or prompt chips.
+        compose.onNodeWithTag("home_greeting_title").assertDoesNotExist()
+        compose.onNodeWithTag("home_smart_prompts").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_morning_brief").assertDoesNotExist()
     }
 
@@ -277,10 +267,9 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `Dua home top bar opens drawer, Dua AI, Agents and Settings`() {
+    fun `Dua home top bar opens drawer, Everything Hub, Agents and Settings`() {
         var drawerOpened = false
         var settingsOpened = false
-        var duaOpened = false
         val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
@@ -290,19 +279,11 @@ class HomeScreenTest {
                     userName = "Fareed",
                     onOpenDrawer = { drawerOpened = true },
                     onOpenSettings = { settingsOpened = true },
-                    onOpenDuaAiChat = { duaOpened = true },
                     onSelectTab = { selected += it },
                 )
             }
         }
         compose.waitForIdle()
-
-        // Duet touch guide: the centre pill (2) opens Dua AI.
-        compose.onNodeWithTag("dua_home_top_pill")
-            .assertContentDescriptionEquals(compose.activity.getString(R.string.dua_home_pill_cd))
-            .assertIsDisplayed()
-            .performClick()
-        assertTrue(duaOpened)
 
         // Agents (3) sits in the right capsule, no longer in the dock.
         compose.onNodeWithTag("dua_home_top_agents")
@@ -320,6 +301,14 @@ class HomeScreenTest {
             .assertIsDisplayed()
             .performClick()
         assertTrue(settingsOpened)
+
+        // The centre orb opens the Everything Hub over home, so it is tapped last.
+        compose.onNodeWithTag("dua_home_top_pill")
+            .assertContentDescriptionEquals(compose.activity.getString(R.string.everything_hub_open))
+            .assertIsDisplayed()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_overlay").assertIsDisplayed()
     }
 
     @Test

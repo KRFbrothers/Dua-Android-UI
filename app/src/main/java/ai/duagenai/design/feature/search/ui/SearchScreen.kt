@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.search.ui
 
+import androidx.compose.foundation.layout.height
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -32,7 +35,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Checklist
@@ -226,7 +228,7 @@ fun SearchScreen(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(start = space.lg, end = space.lg, bottom = space.xxl),
-                    verticalArrangement = Arrangement.spacedBy(space.sm),
+                    verticalArrangement = Arrangement.spacedBy(space.smd),
                 ) {
                     when {
                         q.isEmpty() && scope == SearchScope.All -> {
@@ -330,7 +332,7 @@ private fun SearchSheetHeader(matches: Int?, onClose: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.search_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = DuaGenAITextStyles.innerTitle,
                 color = palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -365,8 +367,8 @@ private fun SearchSheetHeader(matches: Int?, onClose: () -> Unit) {
 }
 
 /**
- * Dua-Duet scope pills: one 48dp pill per [SearchScope], the picked one in the
- * action ink; once a word is typed each pill but All shows its match count.
+ * One 40dp pill per [SearchScope] in a 48dp touch target, the picked one in ink on
+ * canvas; once a word is typed each pill but All shows its match count.
  */
 @Composable
 private fun SearchScopePills(
@@ -394,31 +396,31 @@ private fun SearchScopePills(
             Surface(
                 onClick = { onSelect(option) },
                 shape = CircleShape,
-                color = if (isSelected) scheme.secondary else scheme.surfaceVariant,
-                border = BorderStroke(sizes.strokeThin, if (isSelected) scheme.secondary else palette.border),
+                color = if (isSelected) palette.textPrimary else scheme.surface,
+                border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else (palette.borderStrong ?: palette.border)),
                 modifier = Modifier
-                    .heightIn(min = sizes.touchTarget)
+                    .height(sizes.chipHeight)
                     .semantics { this.selected = isSelected }
                     .testTag("global_search_scope_${option.name.lowercase()}"),
             ) {
                 Row(
-                    Modifier.padding(horizontal = space.s14, vertical = space.smd),
+                    Modifier.padding(horizontal = space.s14),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(space.xs),
                 ) {
                     Text(
                         scopeLabel(option),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        style = DuaGenAITextStyles.filterChip.copy(
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                         ),
-                        color = if (isSelected) scheme.onSecondary else palette.textPrimary,
+                        color = if (isSelected) palette.bgCanvas else palette.textPrimary,
                         maxLines = 1,
                     )
                     if (count != null) {
                         Text(
                             count.toString(),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (isSelected) scheme.onSecondary else palette.textSecondary,
+                            color = if (isSelected) palette.bgCanvas else palette.textSecondary,
                         )
                     }
                 }
@@ -450,7 +452,7 @@ private fun SearchSectionHeader(
     ) {
         Text(
             stringResource(R.string.search_section_header, title.uppercase(), count),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            style = DuaGenAITextStyles.eyebrow,
             color = palette.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -471,7 +473,7 @@ private fun SearchSectionHeader(
     }
 }
 
-/** A Quick actions row: Dua-Duet `QuickCommandItem` drawn as a [SearchRowShell] with the Clay circle. */
+/** A Quick actions row: Dua-Duet `QuickCommandItem` drawn as a [SearchRowShell] with the soft green circle. */
 @Composable
 private fun SearchCommandRow(command: SearchCommand, onClick: () -> Unit) {
     val palette = teamilyPalette()
@@ -484,7 +486,6 @@ private fun SearchCommandRow(command: SearchCommand, onClick: () -> Unit) {
         title = AnnotatedString(stringResource(label)),
         subtitle = AnnotatedString(stringResource(hint)),
         onClick = onClick,
-        trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
         modifier = Modifier.testTag("search_cmd_${command.name}"),
         leading = { LeadingCircle(icon, tint = palette.accentText, background = palette.accentSoft) },
     )
@@ -556,7 +557,7 @@ private fun SearchRowShell(
         shape = TeamilyShapes.lg,
         color = palette.bgCanvas,
         border = BorderStroke(sizes.strokeThin, palette.border),
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 60.dp),
     ) {
         Row(
             Modifier.padding(horizontal = space.s12, vertical = space.md),
@@ -567,7 +568,7 @@ private fun SearchRowShell(
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    style = DuaGenAITextStyles.pillLabel,
                     color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -635,24 +636,21 @@ private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() ->
     ) {
         Surface(
             shape = CircleShape,
-            color = palette.surfaceRecessed,
-            border = BorderStroke(sizes.strokeThin, palette.border),
-            modifier = Modifier.size(56.dp),
+            color = palette.accentSoft,
+            modifier = Modifier.size(sizes.emptyIconCircle),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SearchOff, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(26.dp))
-            }
+            Box(contentAlignment = Alignment.Center) { DuaEmptyIcon(Icons.Rounded.SearchOff) }
         }
         Text(
             if (query.isEmpty()) stringResource(R.string.search_empty_none) else stringResource(R.string.search_empty_for, query),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = DuaGenAITextStyles.innerTitle,
             color = palette.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             stringResource(R.string.search_empty_body),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = palette.textSecondary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(space.smd)) {
