@@ -7,7 +7,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
@@ -31,7 +30,6 @@ object DuaIcons {
     val ChevronDown: ImageVector = Icons.Outlined.KeyboardArrowDown
     val Send: ImageVector = Icons.AutoMirrored.Outlined.Send
     val Search: ImageVector = Icons.Outlined.Search
-    val History: ImageVector = Icons.Outlined.History
     val MoreHoriz: ImageVector = Icons.Outlined.MoreHoriz
 
     // --- UI Controls (11) ---

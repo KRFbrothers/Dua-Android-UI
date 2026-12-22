@@ -5308,8 +5308,8 @@ class DuaGenAINavHostTest {
     fun duaAgentThreadHeaderWorkspaceOpensTheWorkspace() {
         openAgentThread()
         assertVisibleDescCount("Verified", 1)
-        // The header's 3-dot button (Dua Warm ChatTopBar) opens the agent workspace.
-        assertVisibleDescCount("Open agent workspace", 1)
+        // The header's 3-dot button (Dua Warm ChatTopBar) has Task history and the workspace.
+        assertVisibleDescCount("More options", 1)
         clickVisibleText(DUA_AI_TITLE)
         assertEquals(DuaNavKey.AgentProfile(AGENT_CHAT_ID, DUA_AI_TITLE), currentKey())
         compose.onNodeWithContentDescription("Open agent workspace").performClick()

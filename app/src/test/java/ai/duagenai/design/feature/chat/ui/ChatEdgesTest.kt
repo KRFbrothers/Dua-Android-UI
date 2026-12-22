@@ -3,21 +3,29 @@ package ai.duagenai.design.feature.chat.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.AgentChatHeaderPill
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The chat's top bar, messages and composer share the 16dp screen gutter. */
 @RunWith(AndroidJUnit4::class)
@@ -73,7 +81,68 @@ class ChatEdgesTest {
 
     @Test
     fun theTopBarButtonsDoNotTouch() {
-        val gap = described(R.string.chat_task_history_cd).left - described(R.string.chat_search_cd).right
+        val gap = described(R.string.tasks_detail_more_cd).left - described(R.string.chat_search_cd).right
         assertDp(8f, gap)
+    }
+}
+
+/** On a 363dp phone the Everything chat's name read "Ever...": three buttons took its room. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w363dp-h800dp")
+class ChatHeaderNameTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun string(id: Int) = compose.activity.getString(id)
+
+    private val opened = mutableListOf<String>()
+
+    private fun header(onOpenTaskHistory: (() -> Unit)?) {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentChatHeaderPill(
+                    agentId = "dua-everything",
+                    name = "Everything",
+                    onBack = {},
+                    onOpenProfile = {},
+                    onOpenWorkspace = { opened += "workspace" },
+                    verified = false,
+                    onToggleSearch = {},
+                    onOpenTaskHistory = onOpenTaskHistory,
+                )
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theWholeNameShowsOnANarrowPhone() {
+        header(onOpenTaskHistory = {})
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("Everything", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertFalse(layouts.single().isLineEllipsized(0))
+    }
+
+    @Test
+    fun theMoreMenuHasTaskHistoryAndTheWorkspace() {
+        header(onOpenTaskHistory = { opened += "history" })
+        for (item in listOf(R.string.chat_task_history_title, R.string.agent_action_workspace)) {
+            compose.onNodeWithContentDescription(string(R.string.tasks_detail_more_cd)).performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText(string(item)).performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText(string(item)).assertDoesNotExist()
+        }
+        assertEquals(listOf("history", "workspace"), opened)
+    }
+
+    @Test
+    fun withoutTaskHistoryTheButtonOpensTheWorkspaceDirectly() {
+        header(onOpenTaskHistory = null)
+        compose.onNodeWithContentDescription(string(R.string.agent_action_workspace)).performClick()
+        assertEquals(listOf("workspace"), opened)
     }
 }

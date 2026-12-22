@@ -377,7 +377,7 @@
     <string name="artifacts_instruction">Instruction: %1$s</string>
     <!-- Artifacts tab, rebuilt to the reference: the segmented control, the
          search row, the view toggle, the row's tag chips and the states. -->
-    <string name="artifacts_pane_artifact">Artifact</string>
+    <string name="artifacts_pane_artifact">Canvases</string>
     <string name="artifacts_pane_memory">Memory</string>
     <string name="artifacts_search_hint">Search by name</string>
     <string name="space_screen_title">Space</string>
@@ -1287,7 +1287,6 @@
     <string name="chat_feedback_regen_cd">Regenerate reply</string>
     <string name="chat_feedback_saved">Feedback saved</string>
     <string name="chat_feedback_failed">Could not send feedback. Try again.</string>
-    <string name="chat_task_history_cd">Task history</string>
     <string name="chat_task_history_title">Task history</string>
     <string name="chat_task_history_empty">No tasks yet. Create one in Tasks or tap New task.</string>
     <string name="tasks_action_start">Start</string>
