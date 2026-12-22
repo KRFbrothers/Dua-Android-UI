@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import androidx.compose.material.icons.outlined.ErrorOutline
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaSegment
@@ -190,6 +191,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.AgentModeOption
 import ai.duagenai.design.core.ui.ComposerSheet
@@ -725,6 +727,9 @@ fun ChatScreen(
     val send: () -> Unit = onSend
     val stop: () -> Unit = onStop
     val retry: () -> Unit = onRetry
+    // A failed send is marked on the owner's own message; the reason sits in the banner.
+    val lastUserMessage = uiState.messages.lastOrNull { it.who == SavedMessage.USER }
+    val retryOnBubble = showError && retryText.isNotEmpty() && lastUserMessage != null
     val skills = enabledSkillIds
     val toggleSkill = onToggleSkill
     val mcp = mcpEnabled
@@ -782,7 +787,10 @@ fun ChatScreen(
     )
     val comingSoon = stringResource(R.string.composer_coming_soon)
     val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
-    val voiceNoteRecorder = remember(context) { AudioNoteRecorder(context.cacheDir) }
+    val voiceNoteRecorder = remember(context) {
+        val cacheDir = context.cacheDir ?: java.io.File(System.getProperty("java.io.tmpdir") ?: ".")
+        AudioNoteRecorder(cacheDir)
+    }
     val audioNotePlayer = remember { AudioNotePlayer() }
     var recordingVoiceNote by remember { mutableStateOf(false) }
     var pendingVoiceNote by remember { mutableStateOf<Pair<java.io.File, ByteArray>?>(null) }
@@ -1386,6 +1394,11 @@ fun ChatScreen(
                                 if (selectionActive) toggleSelected() else actionMessage = msg
                             },
                             onRowClick = if (selectionActive) toggleSelected else null,
+                            onRetry = if (retryOnBubble && msg === lastUserMessage) {
+                                { followBottom = true; retry() }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
@@ -1439,7 +1452,7 @@ fun ChatScreen(
                         ChatErrorBubble(
                             message = errorText,
                             chatTitle = chatTitle,
-                            onRetry = if (retryText.isNotEmpty()) {
+                            onRetry = if (retryText.isNotEmpty() && !retryOnBubble) {
                                 { followBottom = true; retry() }
                             } else {
                                 null
@@ -1910,8 +1923,8 @@ internal fun formatAttachmentSize(bytes: Long): String = when {
 }
 
 /**
- * The typing indicator, as Dua-Duet `StreamingAssistantCard`: a muted 22dp card with a small
- * Clay spinner and the status label in the Warm Clay shimmer.
+ * The typing indicator: a small spinner beside the agent's mark and the status label in the
+ * shimmer, straight on the canvas.
  */
 @Composable
 private fun TypingBubble(
@@ -1939,19 +1952,15 @@ private fun TypingBubble(
             ThoughtCard(thought = thinking, isThinkingActive = true)
             Spacer(Modifier.height(spacing.sm))
         }
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("chat_streaming_card")
-                .semantics {
-                    contentDescription = typingCd
-                    liveRegion = LiveRegionMode.Polite
-                },
-        ) {
             Row(
-                modifier = Modifier.padding(spacing.lg),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = AGENT_AVATAR_SIZE)
+                    .testTag("chat_streaming_card")
+                    .semantics {
+                        contentDescription = typingCd
+                        liveRegion = LiveRegionMode.Polite
+                    },
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1962,11 +1971,10 @@ private fun TypingBubble(
                 )
                 DuaTextShimmer(
                     text = displayLabel,
-                    textStyle = MaterialTheme.typography.labelMedium,
+                    textStyle = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                 )
             }
-        }
         }
     }
 }
@@ -2272,8 +2280,8 @@ private fun AgentApprovalCard(
 }
 
 /**
- * A failed live turn: a soft error bubble and, when the prompt can be sent
- * again, one Retry control. The hit area stays at least 48dp.
+ * A failed live turn: a full-width soft error banner with the reason. The retry sits on the
+ * message that failed; it moves here only when the thread has no message of the owner's.
  */
 @Composable
 private fun ChatErrorBubble(
@@ -2282,25 +2290,34 @@ private fun ChatErrorBubble(
     onRetry: (() -> Unit)?,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    Row(verticalAlignment = Alignment.Top) {
-        DuaMark(
-            size = AGENT_AVATAR_SIZE,
-            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
-        )
-        Spacer(Modifier.width(spacing.smd))
-        Surface(
-            shape = DuaGenAITheme.shapes.agentBubble,
-            color = MaterialTheme.colorScheme.errorContainer,
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
-            modifier = Modifier
-                .widthIn(max = 300.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+    val errorCd = stringResource(R.string.chat_bubble_cd, chatTitle)
+    Surface(
+        shape = TeamilyShapes.row,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("chat_error_banner")
+            .semantics {
+                contentDescription = errorCd
+                liveRegion = LiveRegionMode.Polite
+            },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.smd),
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(18.dp),
+            )
+            Column {
                 Text(
                     text = message,
-                    style = DuaGenAITextStyles.chatBody,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = DuaGenAITextStyles.snippet,
                 )
                 if (onRetry != null) {
                     TextButton(
@@ -2309,7 +2326,7 @@ private fun ChatErrorBubble(
                             .minTouchTarget()
                             .heightIn(min = 48.dp),
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            contentColor = MaterialTheme.colorScheme.error,
                         ),
                     ) {
                         Text(
@@ -2324,7 +2341,7 @@ private fun ChatErrorBubble(
 }
 
 /**
- * An agent message, following the approved Chat design: a 32dp avatar
+ * An agent message, following the approved Chat design: a 28dp avatar
  * and the agent's name on top, the message in an outlined surface card under the
  * name. Consecutive messages from the same agent drop the avatar and name
  * ([showHeader] false) and keep the card on the same left edge.
@@ -2384,12 +2401,18 @@ private fun AgentBubble(
                 ThoughtCard(thought = msg.thinking, isThinkingActive = false)
                 Spacer(Modifier.height(spacing.sm))
             }
-            // Dua-Duet `AssistantChatCard`: a muted 22dp card, nearly the full width, no border.
+            // Dua Warm 5 (`08-chat-active`): 20dp surface card with 1dp hairline border.
+            val palette = teamilyPalette()
+            val sizes = LocalDuaGenAISizes.current
             Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = DuagenAIShapeTokens.chatBubble,
+                color = palette.bgSurface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = if (selected || searchHighlighted) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                border = if (selected || searchHighlighted) {
+                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    BorderStroke(sizes.strokeThin, palette.border)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("chat_agent_bubble")
@@ -2484,7 +2507,6 @@ private fun MessageFeedbackBar(
         if (onRegenerate != null) {
             ChatActionPill(
                 icon = Icons.Outlined.Refresh,
-                label = stringResource(R.string.chat_regenerate),
                 contentDescription = stringResource(R.string.chat_feedback_regen_cd),
                 tag = "chat_feedback_regenerate",
                 enabled = !busy,
@@ -2531,7 +2553,7 @@ private fun ChatActionPill(
         enabled = enabled,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
+        border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outline),
         modifier = Modifier
             .heightIn(min = sizes.touchTarget)
             .then(if (label == null) Modifier.size(sizes.touchTarget) else Modifier)
@@ -2549,8 +2571,8 @@ private fun ChatActionPill(
             if (label != null) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
@@ -2579,6 +2601,7 @@ private fun UserBubble(
     onTranscribeAudio: (() -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
     onRowClick: (() -> Unit)? = null,
+    onRetry: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val interactionModifier = if (onRowClick != null || onMoreClick != null) {
@@ -2605,13 +2628,17 @@ private fun UserBubble(
                 )
             }
         }
-        // Dua-Duet `UserChatBubble`: the Clay soft fill, a capsule for one short line,
-        // otherwise a 22dp card.
+        // Dua Warm 5 (`08-chat-active`): user-bubble fill, capsule for one short line, else 20dp card.
         val shortPill = msg.text.length < USER_PILL_MAX_CHARS && '\n' !in msg.text && msg.audioPath == null
+        Column(horizontalAlignment = Alignment.End) {
         Surface(
-            shape = if (shortPill) CircleShape else MaterialTheme.shapes.extraLarge,
+            shape = if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble,
             color = MaterialTheme.colorScheme.primaryContainer,
-            border = if (selected || searchHighlighted) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+            border = when {
+                selected || searchHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                onRetry != null -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
+                else -> null
+            },
             modifier = Modifier
                 .widthIn(max = 320.dp)
                 .testTag(if (shortPill) "chat_user_pill" else "chat_user_card")
@@ -2668,6 +2695,25 @@ private fun UserBubble(
                         text = audioTranscript,
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        }
+            if (onRetry != null) {
+                TextButton(
+                    onClick = onRetry,
+                    modifier = Modifier.minTouchTarget().testTag("chat_retry_failed"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(spacing.xs))
+                    Text(
+                        text = stringResource(R.string.chat_not_sent_retry),
+                        style = DuaGenAITextStyles.snippet.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }
             }
@@ -2741,7 +2787,7 @@ private fun VoiceNoteRecorderBar(
 }
 
 /** The agent avatar beside a message. */
-private val AGENT_AVATAR_SIZE = 32.dp
+private val AGENT_AVATAR_SIZE = 28.dp
 
 /**
  * A 44dp round button with a double chevron in a 48dp target: jumps to the
@@ -2947,6 +2993,7 @@ private fun ChatEmptyCard(
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(sizes.strokeThin, palette.border),
         modifier = modifier
             .fillMaxWidth()
             .testTag("chat_empty_card"),
@@ -3001,7 +3048,7 @@ private fun ChatEmptyCard(
                             Icon(icon, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(16.dp))
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                             )
@@ -3147,7 +3194,7 @@ private fun ChatContextHeader(
                 modifier = Modifier
                     .size(spacing.sm)
                     .clip(CircleShape)
-                    .background(if (status == ChatContextStatus.NeedsInput) palette.notificationDot else scheme.primary),
+                    .background(if (status == ChatContextStatus.NeedsInput) palette.warning else scheme.primary),
             )
             Text(
                 text = line,

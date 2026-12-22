@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
@@ -127,24 +129,23 @@ fun DuaProfileAvatar(
 }
 
 /**
- * The app's default mark: a round black dot with eyes (white in dark mode, the Dua Warm
- * action colour). Decorative unless [contentDescription] is set.
+ * The official Dua Warm 5 header brand mark (`ic_dua_header_mark`, Light `#182B23` /
+ * Warm Dark `#F7F9F7`). Decorative unless [contentDescription] is set.
  */
 @Composable
 fun DuaMark(
     size: Dp,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-) = SilhouetteAvatar(
-    silhouette = AgentSilhouette.Circle,
-    fill = teamilyPalette().actionBlack,
-    size = size,
-    shape = RectangleShape,
-    contentDescription = contentDescription,
-    showEyes = true,
-    animateMorph = false,
-    modifier = modifier,
-)
+    tint: Color = teamilyPalette().textPrimary,
+) {
+    Icon(
+        painter = painterResource(DuaIcons.headerMark),
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier.size(size),
+    )
+}
 
 /** The 15 shapes the profile picker offers, in grid order. */
 enum class AgentSilhouette(val label: String) {

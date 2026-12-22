@@ -5,6 +5,7 @@
 
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.outlined.Settings
@@ -420,7 +421,7 @@ private fun agentsTabLabelRes(tab: AgentsTab): Int = when (tab) {
 
 /**
  * The Agents top bar (Dua-Duet `AgentsScreen`): the selected tab's large title, the search
- * circle that opens Global search, and the Clay "+" that creates an agent.
+ * circle that opens Global search, and the green "+" that creates an agent.
  */
 @Composable
 private fun AgentsTopBar(
@@ -433,17 +434,18 @@ private fun AgentsTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.lg, vertical = spacing.s12),
+            .padding(horizontal = spacing.lg, vertical = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.displaySmall,
+            style = DuaGenAITextStyles.screenTitle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
+                .padding(start = spacing.xs)
                 .semantics { heading() }
                 .testTag("agents_title"),
         )
@@ -468,7 +470,7 @@ private fun AgentsTopBar(
 
 /**
  * The Dua-Duet underline tabs: each label is a 48dp tab, the selected one in ink with a short
- * Clay underline, the others muted.
+ * green underline, the others muted.
  */
 @Composable
 private fun AgentsUnderlineTabs(
@@ -501,7 +503,9 @@ private fun AgentsUnderlineTabs(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
                     color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
                     maxLines = 1,
                 )
@@ -555,6 +559,7 @@ private fun AgentsInlineSearchRow(
                 onClick = onToggleFilter,
                 contentDescription = stringResource(R.string.agents_filter_cd),
                 selected = filterOpen,
+                muted = true,
                 modifier = Modifier.testTag("agents_inline_filter"),
             ) {
                 Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
@@ -631,9 +636,9 @@ private fun AgentsSortChips(
 }
 
 /**
- * One agent on the Agents tab (Dua-Duet `AgentCard`): a muted 22dp card with a hairline, the
- * avatar, the name and two lines of description, a Manage circle that opens the agent's
- * workspace, and a Chat pill that opens its thread. Both are 48dp tall.
+ * One agent on the Agents tab: a muted 22dp card with a hairline, the avatar, the name and
+ * two lines of description, then a Settings pill that opens the agent's workspace and a Chat
+ * pill that opens its thread, at the card's end. Both are 48dp tall.
  */
 @Composable
 private fun AgentCard(
@@ -656,10 +661,12 @@ private fun AgentCard(
             .fillMaxWidth()
             .testTag("agent_card_${agent.id}"),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(spacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.s14),
+        ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.s14),
         ) {
             DuaAvatar(
                 seed = agent.id,
@@ -674,7 +681,7 @@ private fun AgentCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = agent.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = DuaGenAITextStyles.cardTitle,
                         color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -694,22 +701,37 @@ private fun AgentCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.End),
+        ) {
             Surface(
                 onClick = onManage,
                 shape = CircleShape,
                 color = scheme.surface,
                 border = hairline,
                 modifier = Modifier
-                    .size(MinTouchTarget)
+                    .height(MinTouchTarget)
                     .semantics { contentDescription = manageCd }
                     .testTag("agent_manage_${agent.id}"),
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Row(
+                    modifier = Modifier.padding(horizontal = spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Settings,
                         contentDescription = null,
                         tint = scheme.onSurface,
-                        modifier = Modifier.size(sizes.iconBase),
+                        modifier = Modifier.size(sizes.searchIcon),
+                    )
+                    Text(
+                        text = stringResource(R.string.agents_settings_action),
+                        style = DuaGenAITextStyles.pillLabel,
+                        color = scheme.onSurface,
+                        maxLines = 1,
                     )
                 }
             }
@@ -724,17 +746,18 @@ private fun AgentCard(
                     .testTag("agent_chat_${agent.id}"),
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = spacing.lg),
+                    modifier = Modifier.padding(horizontal = spacing.s20),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = stringResource(R.string.agents_chat_action),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = DuaGenAITextStyles.pillLabel,
                         color = scheme.onSurface,
                         maxLines = 1,
                     )
                 }
             }
+        }
         }
     }
 }

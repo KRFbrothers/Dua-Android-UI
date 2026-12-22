@@ -92,8 +92,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import ai.duagenai.design.core.ui.DuaIcons
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -145,6 +147,19 @@ internal data class CatalogApp(val key: String, val label: String, val subtitle:
  * The rows are the apps that *can* be added; none of them is live, and the
  * count Settings shows is now `0/5` instead of `2/5`.
  */
+internal fun connectorLogoRes(key: String): Pair<Int, Boolean>? = when (key.lowercase()) {
+    "chrome" -> DuaIcons.connectorChrome to false
+    "gmail" -> DuaIcons.connectorGmail to false
+    "calendar", "google_calendar" -> DuaIcons.connectorGoogleCalendar to false
+    "drive", "google_drive" -> DuaIcons.connectorGoogleDrive to false
+    "linear" -> DuaIcons.connectorLinear to true
+    "salesforce", "mark_salesforce" -> DuaIcons.connectorSalesforce to false
+    "notion" -> DuaIcons.connectorNotion to true
+    "outlook" -> DuaIcons.connectorOutlook to false
+    "slack" -> DuaIcons.connectorSlack to false
+    else -> null
+}
+
 internal fun defaultConnectors(): List<ConnectorRow> = listOf(
     ConnectorRow("github", "GitHub", "Repos, pull requests, issues", false),
     ConnectorRow("notion", "Notion", "Pages and databases", false),
@@ -299,7 +314,7 @@ internal fun SettingsDirectory(
         // Rows whose screens are only a demo are hidden for now (DuaFeatures, owner decision 14 Dec 2026).
         if (DuaFeatures.demoConnectors) DirRow("AI & Agent Setup", stringResource(R.string.connectors_title), "Third-party accounts your agents can use", connectorSummary, icon = Icons.Outlined.Extension, onClick = onOpenConnectors) else null,
         DirRow("AI & Agent Setup", "Runtimes", stringResource(R.string.runtimes_settings_subtitle), icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
-        DirRow("AI & Agent Setup", "Skill Configuration", icon = Icons.Outlined.Build, onClick = onOpenSkills),
+        DirRow("AI & Agent Setup", "Skill Configuration", stringResource(R.string.skill_config_settings_subtitle), icon = Icons.Outlined.Build, onClick = onOpenSkills),
         if (DuaFeatures.noEffectSettings) DirRow("AI & Agent Setup", "Language", trailing = languageLabel, icon = Icons.Outlined.Language, onClick = onOpenLanguage) else null,
         if (DuaFeatures.channels) DirRow("AI & Agent Setup", "Channels for Dua AI", "Where Dua AI can be reached", icon = Icons.AutoMirrored.Outlined.Chat, onClick = onOpenChannels) else null,
         if (DuaFeatures.agentMailApiSites) DirRow("AI & Agent Setup", "Agent API", "Who can reach your agents from outside Dua Gen AI", icon = Icons.Outlined.Api, onClick = onOpenAgentApi) else null,
@@ -313,7 +328,8 @@ internal fun SettingsDirectory(
         // so the row is absent and Settings → Sign in is the way in.
         if (signedIn) {
             DirRow(
-                "Profile & Device",
+                // Its own card under the groups, with no label.
+                "",
                 SETTINGS_SIGN_OUT_LABEL,
                 stringResource(R.string.settings_sign_out_row_subtitle),
                 danger = true,
@@ -356,9 +372,9 @@ internal fun SettingsDirectory(
         // Dua-Duet `SettingsScreen` groups: a grey label over one muted 22dp
         // card (`SettingsDuetCard`), its rows split by hairline dividers.
         for ((group, groupRows) in visible.groupBy { it.group }) {
-            Text(
+            if (group.isNotEmpty()) Text(
                 text = group,
-                style = MaterialTheme.typography.bodyMedium,
+                style = DuaGenAITextStyles.snippet,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .padding(top = spacing.sm, start = spacing.xs)
@@ -459,15 +475,27 @@ internal fun ConnectorsScreen(
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, palette.border),
                             modifier = Modifier.size(48.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Outlined.Extension,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                                val logo = connectorLogoRes(row.key)
+                                if (logo != null) {
+                                    val (resId, isMono) = logo
+                                    Icon(
+                                        painter = painterResource(resId),
+                                        contentDescription = null,
+                                        tint = if (isMono) MaterialTheme.colorScheme.onSurface else Color.Unspecified,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Outlined.Extension,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
                             }
                         }
                         Column(

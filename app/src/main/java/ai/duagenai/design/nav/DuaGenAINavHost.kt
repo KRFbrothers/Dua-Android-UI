@@ -466,10 +466,12 @@ fun DuaGenAINavHost(
                                 tabDock = tabDock,
                                 memoryViewModel = memoryViewModel,
                                 artifactsViewModel = artifactsViewModel,
+                                openDrawer = { scope.launch { drawerState.open() } },
                             )
                             memoryEntries(
                                 navigator = navigator,
                                 tabDock = tabDock,
+                                openDrawer = { scope.launch { drawerState.open() } },
                                 memoryViewModel = memoryViewModel,
                             )
                             meEntries(
@@ -500,7 +502,6 @@ fun DuaGenAINavHost(
                                 navigator = navigator,
                                 tabDock = tabDock,
                                 openDrawer = { scope.launch { drawerState.open() } },
-                                onOpenSpace = { selectTab(HomeTab.Space) },
                                 userName = settingsState.profileName,
                             )
                             computersEntries(

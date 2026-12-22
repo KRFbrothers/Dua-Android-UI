@@ -161,7 +161,7 @@ class AgentCreateAndAutomationsUiTest {
                 )
             }
         }
-        compose.onNodeWithTag("schedule_new").performScrollTo().performClick()
+        compose.onNodeWithTag("schedule_new").performClick()
         compose.onNodeWithTag("automation_save").assertIsNotEnabled()
         compose.onNodeWithTag("automation_prompt").performTextReplacement("Check the news")
         compose.onNodeWithTag("automation_save").assertIsNotEnabled()

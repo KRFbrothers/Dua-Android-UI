@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.tasks.ui
 
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -109,7 +111,7 @@ internal fun TaskDetailSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = palette.textPrimary,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = TeamilyShapes.sheetTop,
         modifier = Modifier.testTag("task_detail_view_sheet"),
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
@@ -193,7 +195,7 @@ internal fun TaskDetailSheet(
                 )
                 Text(
                     task.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = DuaGenAITextStyles.innerTitle,
                     color = palette.textPrimary,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -228,7 +230,7 @@ internal fun TaskDetailSheet(
                                 DuaTaskState.Running -> TaskSheetPill(
                                     label = stringResource(R.string.tasks_detail_stop),
                                     icon = Icons.Rounded.Stop,
-                                    danger = true,
+                                    muted = true,
                                     enabled = !busy,
                                     onClick = { onAction(DuaTaskAction.Cancel) },
                                     tag = "task_view_stop_button",
@@ -266,7 +268,7 @@ internal fun TaskDetailSheet(
                 }
 
                 if (running) {
-                    Surface(shape = MaterialTheme.shapes.large, color = palette.accentSoft, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = DuagenAIShapeTokens.row, color = palette.accentSoft, modifier = Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.padding(horizontal = spacing.s14, vertical = spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
@@ -321,7 +323,7 @@ internal fun TaskDetailSheet(
                                 Icon(Icons.Outlined.Description, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(sizes.iconChevron))
                                 Text(
                                     stringResource(R.string.tasks_detail_result),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                                    style = MaterialTheme.typography.bodyLarge,
                                     color = palette.textPrimary,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -375,7 +377,7 @@ internal fun TaskDetailSheet(
                     if (showSteps) {
                         Surface(
                             shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(sizes.strokeThin, palette.border),
                             modifier = Modifier.fillMaxWidth().testTag("task_view_steps"),
                         ) {
@@ -400,7 +402,7 @@ internal fun TaskDetailSheet(
     }
 }
 
-/** One 48dp pill in the sheet's action row: Clay when [primary], red when [danger]. */
+/** One 48dp pill in the sheet's action row: green when [primary], quiet when [muted] (Stop run). */
 @Composable
 private fun TaskSheetPill(
     label: String,
@@ -409,14 +411,14 @@ private fun TaskSheetPill(
     onClick: () -> Unit,
     tag: String,
     primary: Boolean = false,
-    danger: Boolean = false,
+    muted: Boolean = false,
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val scheme = MaterialTheme.colorScheme
     val (fill: Color, ink: Color) = when {
-        danger -> palette.dangerSoft to palette.danger
+        muted -> scheme.surfaceVariant to palette.textPrimary
         primary -> scheme.primary to scheme.onPrimary
         else -> scheme.surface to palette.textPrimary
     }
@@ -425,7 +427,7 @@ private fun TaskSheetPill(
         enabled = enabled,
         shape = CircleShape,
         color = fill,
-        border = if (primary) null else BorderStroke(sizes.strokeThin, if (danger) palette.danger else palette.border),
+        border = if (primary) null else BorderStroke(sizes.strokeThin, palette.border),
         modifier = Modifier.height(sizes.touchTarget).testTag(tag),
     ) {
         Row(
@@ -434,7 +436,7 @@ private fun TaskSheetPill(
             horizontalArrangement = Arrangement.spacedBy(spacing.smd),
         ) {
             Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconChevron))
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = ink)
+            Text(label, style = DuaGenAITextStyles.pillLabel, color = ink)
         }
     }
 }

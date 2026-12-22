@@ -35,7 +35,6 @@ class TasksTopBarTest {
                     onAdd = {},
                     onOpenDrawer = { opened += "drawer" },
                     onOpenSearch = { opened += "search" },
-                    onOpenSpace = { opened += "space" },
                     onOpenSettings = { opened += "settings" },
                     userName = "Fareed Khan",
                 )
@@ -47,9 +46,8 @@ class TasksTopBarTest {
 
         compose.onNodeWithTag("tasks_menu_button").performClick()
         compose.onNodeWithTag("tasks_global_search_button").performClick()
-        compose.onNodeWithTag("tasks_space_button").performClick()
         compose.onNodeWithTag("tasks_profile_button").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("drawer", "search", "space", "settings"), opened)
+        assertEquals(listOf("drawer", "search", "settings"), opened)
     }
 }

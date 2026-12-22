@@ -16,7 +16,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -115,10 +115,12 @@ class MemoryForgetAndProvenanceTest {
         waitForText("Prefers Jetpack Compose for UI")
         waitForText("How Dua knows: Chat \u00b7 Android refactor \u00b7 14 Dec 2026")
 
-        compose.onNodeWithTag("memory_forget_mem_1").performClick()
+        compose.onNodeWithTag("memory_more_mem_1").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Forget option Prefers Jetpack Compose for UI").performClick()
         waitForText("Dua ye bhool jayega")
 
-        compose.onNode(hasText("Forget") and !hasContentDescription("Forget Prefers Jetpack Compose for UI"))
+        compose.onNode(hasText("Forget") and !hasContentDescription("Forget option Prefers Jetpack Compose for UI"))
             .performClick()
 
         compose.waitUntil(timeoutMillis = 5_000) {

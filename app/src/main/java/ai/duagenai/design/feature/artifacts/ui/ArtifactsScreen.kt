@@ -44,7 +44,10 @@ import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.artifactSizeLabel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiState as ArtifactsTabState
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -320,7 +323,7 @@ fun ArtifactsScreen(
     onSignIn: () -> Unit = {},
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
-    /** The header `+`: starts a new chat, where artifacts are made. */
+    /** Make with Dua (the `+` sheet and the empty list): starts a new chat, where artifacts are made. */
     onNew: () -> Unit = {},
     /**
      * The ids the user has bookmarked.
@@ -391,12 +394,12 @@ fun ArtifactsScreen(
     onOpenInNewTab: ((String) -> Unit)? = null,
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
-    /** The header `+`: starts a new chat, where artifacts are made. */
+    /** Make with Dua (the `+` sheet and the empty list): starts a new chat, where artifacts are made. */
     onNew: () -> Unit = {},
     /** Opens the notifications inbox from the header bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
-    /** The header's search circle: opens Global search. Null hides it. */
-    onOpenSearch: (() -> Unit)? = null,
+    /** The header's menu circle: opens the Sidebar. Null hides it. */
+    onOpenDrawer: (() -> Unit)? = null,
     /** The Agent / User source filter. */
     onSourceFilterChange: (ArtifactSourceFilter) -> Unit = {},
     /** Appends the next page (the Load more button and the bottom-of-list trigger). */
@@ -547,6 +550,26 @@ fun ArtifactsScreen(
     )
 
 
+    var newItemOpen by rememberSaveable { mutableStateOf(false) }
+    val startUpload: (() -> Unit)? = if (onUploadFile != null && !uiState.isUploading) {
+        { uploadLauncher.launch(arrayOf("*/*")) }
+    } else null
+    // Upload picked in the Memory pane's "+" sheet lands here.
+    LaunchedEffect(SpaceNewItemRequest.pending) {
+        if (SpaceNewItemRequest.take(SpaceNewItemRequest.Kind.Upload)) startUpload?.invoke()
+    }
+    if (newItemOpen) {
+        SpaceNewItemSheet(
+            onDismiss = { newItemOpen = false },
+            onUpload = startUpload,
+            onNewMemoryPage = {
+                SpaceNewItemRequest.pending = SpaceNewItemRequest.Kind.MemoryPage
+                onSelectPane(ArtifactPane.Memory)
+            },
+            onMake = onNew,
+        )
+    }
+
     Scaffold(
         modifier = modifier,
         containerColor = palette.listCanvas,
@@ -557,12 +580,9 @@ fun ArtifactsScreen(
         SpaceShell(
             pane = ArtifactPane.Artifact,
             onSelectPane = onSelectPane,
-            onNew = onNew,
+            onNew = { newItemOpen = true },
             onOpenNotifications = onOpenNotifications,
-            onOpenSearch = onOpenSearch,
-            onUploadClick = if (onUploadFile != null && !uiState.isUploading) {
-                { uploadLauncher.launch(arrayOf("*/*")) }
-            } else null,
+            onOpenDrawer = onOpenDrawer,
             isUploading = uiState.isUploading,
             query = query,
             onQueryChange = onQueryChange,
@@ -627,6 +647,10 @@ fun ArtifactsScreen(
                                                 modifier = Modifier.size(28.dp),
                                             )
                                         },
+                                        actionLabel = stringResource(R.string.space_make_title),
+                                        onAction = onNew,
+                                        secondaryActionLabel = startUpload?.let { stringResource(R.string.artifacts_upload_cd) },
+                                        onSecondaryAction = { startUpload?.invoke() },
                                     )
                                 }
 
@@ -1095,7 +1119,7 @@ private fun ScrollableCentered(content: @Composable () -> Unit) {
  * One artifact as a ROW — the reference's list anatomy.
  *
  * A plain row with a hairline under it (Dua-Duet `ArtifactListRow`): the 44dp type tile, the
- * title, the "Agent · type · Created …" meta line, then the bookmark button. The whole row
+ * title, the source and type badges with the date, then the bookmark button. The whole row
  * is the tap target (well above 48dp) and a long-press opens the context menu,
  * so the row is not an inert surface that swallows taps.
  */
@@ -1113,7 +1137,6 @@ private fun ArtifactRow(
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val rowCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
-    val web = artifact.type == ArtifactFilter.Webpage.label
 
     // Dua-Duet `ArtifactListRow` (owner, 19 Dec 2026): a plain row on the canvas with a hairline
     // under it, the 44dp type tile, the title, the meta line and the bookmark circle.
@@ -1133,24 +1156,7 @@ private fun ArtifactRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
-        // The type tile: web pages on the soft Clay container, everything else muted.
-        Box(
-            modifier = Modifier
-                .size(sizes.spaceTile)
-                .clip(TeamilyShapes.md)
-                .background(
-                    if (web) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            ArtifactTypeGlyph(
-                type = artifact.type,
-                tint = if (web) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(sizes.iconBase),
-            )
-            // A stored or linked image covers the glyph once it has loaded.
-            ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
-        }
+        ArtifactTypeTile(artifact = artifact)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -1162,27 +1168,30 @@ private fun ArtifactRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // The meta line: the source chip, then "type · Created when".
+            // The meta line: the source and type badges, then the date.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                ArtifactSourceChip(artifact = artifact)
-                // The type and the created time stay separate texts, so each one is findable.
-                listOf(
-                    artifact.type,
-                    stringResource(R.string.artifacts_created, artifact.timestamp),
-                ).filter { it.isNotBlank() }.forEachIndexed { index, label ->
-                    if (index > 0) {
-                        Text(
-                            text = stringResource(R.string.meta_separator),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                ArtifactMetaBadge(
+                    text = stringResource(
+                        if (artifact.source == "chat") R.string.artifacts_tag_agent else R.string.artifacts_tag_user,
+                    ),
+                    container = MaterialTheme.colorScheme.surfaceVariant,
+                    ink = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (artifact.type.isNotBlank()) {
+                    ArtifactMetaBadge(
+                        text = artifact.type,
+                        container = palette.accentSoft,
+                        ink = palette.accentText,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+                if (artifact.timestamp.isNotBlank()) {
                     Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
+                        text = artifact.timestamp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1328,18 +1337,19 @@ private fun ArtifactCard(
     val cardCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
     val hairline = BorderStroke(sizes.strokeThin, palette.border)
 
-    // Dua-Duet `ArtifactGridCard` (owner, 19 Dec 2026): a muted 22dp card, a 120dp top with the
-    // type tile (or the thumbnail) and the bookmark circle, then the title and "type · preview".
+    // Dua Warm 5 grid card: 20dp surface card with 1dp hairline border, 120dp top with type tile
+    // (or thumbnail) and a frosted bookmark circle.
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
+            .clip(DuagenAIShapeTokens.card)
             .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
             .semantics {
                 contentDescription = cardCd
             },
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = DuagenAIShapeTokens.card,
         color = scheme.surfaceVariant,
+        border = hairline,
     ) {
         Column {
             Box(
@@ -1349,7 +1359,7 @@ private fun ArtifactCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
-                    shape = TeamilyShapes.lg,
+                    shape = DuagenAIShapeTokens.iconTile,
                     color = scheme.surface,
                     border = hairline,
                     modifier = Modifier.size(ArtifactGridTileSize),
@@ -1369,12 +1379,13 @@ private fun ArtifactCard(
                 Surface(
                     onClick = onToggleBookmark,
                     shape = CircleShape,
-                    color = scheme.surface,
-                    border = hairline,
+                    color = palette.bgGlass,
+                    border = frostedGlassBorder(sizes.strokeThin),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(spacing.md)
                         .size(MinTouchTarget)
+                        .frostedChromeShadow(CircleShape)
                         .semantics {
                             contentDescription = if (bookmarked) removeBookmarkCd else addBookmarkCd
                         },
@@ -2556,19 +2567,46 @@ private fun downloadThumbnail(url: String): ImageBitmap? {
     }
 }
 
-/** The Agent / User chip on a row: Agent for an artifact a chat made, User for one the owner added. */
+/** A small 4dp badge on a row's meta line: the source, or the type. */
 @Composable
-private fun ArtifactSourceChip(artifact: ArtifactItem) {
-    val spacing = LocalDuaGenAISpacing.current
-    val agent = artifact.source == "chat"
+private fun ArtifactMetaBadge(text: String, container: Color, ink: Color, modifier: Modifier = Modifier) {
     Text(
-        text = stringResource(if (agent) R.string.artifacts_tag_agent else R.string.artifacts_tag_user),
-        style = DuaGenAITextStyles.meta,
-        color = if (agent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+        text = text,
+        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+        color = ink,
         maxLines = 1,
-        modifier = Modifier
-            .clip(TeamilyShapes.capsule)
-            .background(if (agent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = spacing.smd),
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(container)
+            .padding(horizontal = LocalDuaGenAISpacing.current.sm),
     )
+}
+
+/** The row's 44dp type tile: the type's letter on its own soft tint, or the stored picture. */
+@Composable
+private fun ArtifactTypeTile(artifact: ArtifactItem) {
+    val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
+    val (container, ink) = when (artifact.type) {
+        ArtifactFilter.Webpage.label, ArtifactFilter.Link.label -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        ArtifactFilter.Slides.label -> palette.warningSoft to palette.warning
+        ArtifactFilter.Image.label, ArtifactFilter.Video.label -> scheme.surfaceVariant to palette.violet
+        else -> palette.accentSoft to palette.accentText
+    }
+    Box(
+        modifier = Modifier
+            .size(LocalDuaGenAISizes.current.spaceTile)
+            .clip(DuagenAIShapeTokens.iconTile)
+            .background(container),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (artifact.type == ArtifactFilter.Code.label) "</>" else artifact.type.take(1).uppercase(),
+            style = DuaGenAITextStyles.cardTitle,
+            color = ink,
+        )
+        // A stored or linked image covers the letter once it has loaded.
+        ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
+    }
 }

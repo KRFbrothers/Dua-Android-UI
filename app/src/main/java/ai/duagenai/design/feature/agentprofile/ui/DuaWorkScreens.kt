@@ -244,7 +244,7 @@ private fun rememberAgentColors(): AgentColors {
 }
 
 // ---------------------------------------------------------------------------
-// Type — Inter family from the theme, sizes / line heights from the SVGs
+// Type — Lato family from the theme, sizes / line heights from the SVGs
 // ---------------------------------------------------------------------------
 
 @Composable

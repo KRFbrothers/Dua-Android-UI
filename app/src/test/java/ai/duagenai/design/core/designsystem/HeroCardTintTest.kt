@@ -90,7 +90,7 @@ class HeroCardTintTest {
         assertEquals(Color(0xFFFFFFFF), p.bgSurface)
         assertEquals(Color(0xFFEEF2EF), p.bgElevated)
         assertEquals(Color(0xFFEEF2EF), p.bgLayerBase)
-        assertEquals(Color(0xB8FFFFFF), p.bgGlass)
+        assertEquals(Color(0xBDFFFFFF), p.bgGlass)
         assertEquals(Color(0xFF182B23), p.textPrimary)
         assertEquals(Color(0xFF59625D), p.textSecondary)
         assertEquals(Color(0xFFE3EAE6), p.border)
@@ -101,8 +101,8 @@ class HeroCardTintTest {
         assertEquals(Color(0xFF5BD190), p.accentHover)
         assertEquals(Color(0xFF17201B), p.actionBlack)
         assertEquals(Color(0xFFFFFFFF), p.onAction)
-        assertEquals(Color(0xFF8A6A00), DuagenAIWarning)
-        assertEquals(Color(0xFFB3262E), DuagenAIError)
+        assertEquals(Color(0xFF8A5F00), DuagenAIWarning)
+        assertEquals(Color(0xFFB3261E), DuagenAIError)
     }
 
     @Test
@@ -122,6 +122,6 @@ class HeroCardTintTest {
         assertEquals(Color(0xFFFFFFFF), p.accentContrast)
         assertEquals(Color(0xFFCBE7D2), p.actionBlack)
         assertEquals(Color(0xFF17201B), p.onAction)
-        assertEquals(Color(0xFFFF9A9A), p.danger)
+        assertEquals(Color(0xFFF2B8B5), p.danger)
     }
 }

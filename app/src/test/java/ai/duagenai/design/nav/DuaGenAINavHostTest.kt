@@ -347,7 +347,7 @@ private const val MEMORY_EMPTY = "Abhi koi memory nahi hai"
 
 /** The Artifacts placeholder screen's markers (`ArtifactsScreen.kt`). */
 private const val ARTIFACTS_HEADING = "Space"
-private const val ARTIFACTS_EMPTY = "Abhi koi artifact nahi hai"
+private const val ARTIFACTS_EMPTY = "Nothing in Space yet"
 
 /**
  * The Artifacts grid's markers (`ArtifactsScreen.kt`).
@@ -2243,8 +2243,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertVisible(ARTIFACTS_FIRST_ITEM)
-        // A type chip and a timestamp from the first row. The row renders the
-        // timestamp as "Created <when>", so the assertion is a substring.
+        // A type badge and the plain date from the first row.
         assertVisible("Webpage")
         assertVisibleSubstring("Aaj")
         assertNotVisible(ARTIFACTS_EMPTY)
@@ -3578,8 +3577,8 @@ class DuaGenAINavHostTest {
         compose.runOnUiThread { backStack.add(DuaNavKey.Schedule) }
         compose.waitForIdle()
         assertEquals(DuaNavKey.Schedule, currentKey())
-        assertVisible("Upcoming")
-        assertVisible("No Dua AI schedules yet. Tap New schedule to add one, like a Morning brief at 11:00 AM.")
+        assertVisible("No schedules yet")
+        assertVisible("Have Dua run a task on a schedule, like a daily summary at 9 AM.")
         assertNotVisible("Weekly summary")
         assertNotVisible("Backup check")
         assertVisible("New schedule")
@@ -5834,22 +5833,6 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Agents, currentKey())
     }
 
-    /** Dua-Duet `SpaceScreen`: the Space header's search circle opens Global search, on both panes. */
-    @Test
-    fun theSpaceSearchCircleOpensGlobalSearch() {
-        launch()
-        for (pane in listOf(DuaNavKey.Artifacts, DuaNavKey.Memory)) {
-            compose.runOnUiThread { backStack.add(pane) }
-            compose.waitForIdle()
-            assertEquals(pane, currentKey())
-            compose.onNodeWithTag("space_global_search_button").performClick()
-            compose.waitForIdle()
-            assertEquals(DuaNavKey.Search, currentKey())
-            compose.activity.onBackPressedDispatcher.onBackPressed()
-            compose.waitForIdle()
-        }
-    }
-
     /** Dua-Duet `AgentsScreen`: the top bar's search circle opens Global search. */
     @Test
     fun theAgentsSearchCircleOpensGlobalSearch() {
@@ -6118,7 +6101,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("agents_loading").assertExists()
         compose.onNodeWithContentDescription("Loading agents").assertExists()
         assertNotVisible("No agents yet")
-        assertNotVisible("Create an agent")
+        assertNotVisible("New agent")
     }
 
     @Test

@@ -49,10 +49,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -101,11 +106,12 @@ sealed interface ChannelRulesState {
     data class Loaded(val rules: List<ChannelRule>) : ChannelRulesState
 }
 
-// Strict 6-step size scale for the Everything Channel Hub (12 / 13 / 14 / 15 / 17 / 26.sp).
+// Strict 7-step size scale for the Everything Channel Hub (12 / 13 / 14 / 15 / 16 / 17 / 26.sp).
 private val HubSize12 = 12.sp
 private val HubSize13 = 13.sp
 private val HubSize14 = 14.sp
 private val HubSize15 = 15.sp
+private val HubSize16 = 16.sp
 private val HubSize17 = 17.sp
 private val HubSize26 = 26.sp
 
@@ -249,7 +255,12 @@ fun ChannelInfoContent(
                 }.thenByDescending { it.createdAtMs },
             )
     }
+    val resolvedTasks = remember(tasks) {
+        tasks.filter { it.state == DuaTaskState.Completed }
+            .sortedByDescending { it.createdAtMs }
+    }
     var importantExpanded by remember { mutableStateOf(true) }
+    var resolvedExpanded by remember { mutableStateOf(true) }
 
     Box(
         modifier = modifier
@@ -299,7 +310,7 @@ fun ChannelInfoContent(
                 }
             }
 
-            // Important · N collapsible section
+            // Important · N collapsible section (inline chevron + muted count, flat task items)
             Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 Row(
                     modifier = Modifier
@@ -314,22 +325,28 @@ fun ChannelInfoContent(
                         .semantics { heading() }
                         .testTag("channel_hub_important_header"),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.channel_hub_important) +
-                            stringResource(R.string.meta_separator) + openTasks.size,
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
+                                append(stringResource(R.string.channel_hub_important))
+                            }
+                            withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
+                                append(stringResource(R.string.meta_separator))
+                                append(openTasks.size.toString())
+                            }
+                        },
                         fontFamily = TeamilySansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = HubSize17,
-                        color = palette.textPrimary,
-                        modifier = Modifier.weight(1f),
+                        fontSize = HubSize15,
                     )
                     Icon(
-                        imageVector = if (importantExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        imageVector = if (importantExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = stringResource(
                             if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
                         ),
                         tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
 
@@ -339,24 +356,17 @@ fun ChannelInfoContent(
                     exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
                 ) {
                     if (openTasks.isEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(HubCardRadius),
-                            color = palette.bgSurface,
-                            border = BorderStroke(1.dp, palette.border),
-                            modifier = Modifier.fillMaxWidth().testTag("channel_hub_important_empty"),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.channel_hub_important_empty),
-                                fontFamily = TeamilySansFontFamily,
-                                fontSize = HubSize14,
-                                color = palette.textSecondary,
-                                modifier = Modifier.padding(spacing.lg),
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.channel_hub_important_empty),
+                            fontFamily = TeamilySansFontFamily,
+                            fontSize = HubSize14,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(vertical = spacing.xs).testTag("channel_hub_important_empty"),
+                        )
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                             openTasks.take(2).forEach { task ->
-                                ImportantTaskCard(
+                                ImportantTaskItem(
                                     task = task,
                                     onClick = { onOpenTasks?.invoke() },
                                 )
@@ -395,9 +405,61 @@ fun ChannelInfoContent(
                         )
                     }
                 }
+
+                // Collapsible Resolved · N section (live Completed tasks)
+                if (resolvedTasks.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = sizes.touchTarget)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = stringResource(
+                                    if (resolvedExpanded) R.string.channel_hub_collapse_resolved_cd else R.string.channel_hub_expand_resolved_cd,
+                                ),
+                            ) { resolvedExpanded = !resolvedExpanded }
+                            .semantics { heading() }
+                            .testTag("channel_hub_resolved_header"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
+                                    append(stringResource(R.string.channel_hub_resolved))
+                                }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
+                                    append(stringResource(R.string.meta_separator))
+                                    append(resolvedTasks.size.toString())
+                                }
+                            },
+                            fontFamily = TeamilySansFontFamily,
+                            fontSize = HubSize15,
+                        )
+                        Icon(
+                            imageVector = if (resolvedExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = stringResource(
+                                if (resolvedExpanded) R.string.channel_hub_collapse_resolved_cd else R.string.channel_hub_expand_resolved_cd,
+                            ),
+                            tint = palette.textSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = resolvedExpanded,
+                        enter = if (reduceMotion) fadeIn(tween(0)) else expandVertically() + fadeIn(),
+                        exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            resolvedTasks.take(3).forEach { task ->
+                                ResolvedTaskItem(task = task, onClick = { onOpenTasks?.invoke() })
+                            }
+                        }
+                    }
+                }
             }
 
-            // Artifacts horizontal strip
+            // Artifacts horizontal strip (muted "See all N")
             Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = sizes.touchTarget),
@@ -420,8 +482,8 @@ fun ChannelInfoContent(
                                 text = stringResource(R.string.channel_hub_see_all, artifacts.size),
                                 fontFamily = TeamilySansFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = HubSize13,
-                                color = palette.accentText,
+                                fontSize = HubSize14,
+                                color = palette.textSecondary,
                             )
                         }
                     }
@@ -559,10 +621,17 @@ fun ChannelInfoContent(
         val collapsedPillAlpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
         val expandedTitleAlpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
 
+        val topScrim = Brush.verticalGradient(
+            0.0f to palette.bgCanvas.copy(alpha = 0.90f),
+            0.52f to palette.bgCanvas.copy(alpha = 0.56f),
+            0.84f to palette.bgCanvas.copy(alpha = 0.14f),
+            1.0f to Color.Transparent,
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(TopBarHeight + 132.dp * (1f - progress))
+                .background(topScrim)
                 .align(Alignment.TopCenter)
                 .testTag("channel_info_hero"),
         ) {
@@ -676,13 +745,19 @@ fun ChannelInfoContent(
             }
         }
 
-        // Bottom floating frosted "Ask about <channel>" composer pill with 1dp borderStrong outline
+        // Bottom floating frosted "Ask about <channel>" composer pill with soft scrim and 1dp borderStrong outline
+        val bottomScrim = Brush.verticalGradient(
+            0.0f to Color.Transparent,
+            0.35f to palette.bgCanvas.copy(alpha = 0.30f),
+            1.0f to palette.bgCanvas.copy(alpha = 0.84f),
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .background(bottomScrim)
                 .navigationBarsPadding()
-                .padding(horizontal = spacing.s20, vertical = spacing.md),
+                .padding(start = spacing.s20, end = spacing.s20, top = spacing.md, bottom = spacing.md),
         ) {
             Surface(
                 shape = CircleShape,
@@ -721,7 +796,7 @@ fun ChannelInfoContent(
 }
 
 @Composable
-private fun ImportantTaskCard(
+private fun ImportantTaskItem(
     task: DuaTask,
     onClick: () -> Unit,
 ) {
@@ -735,65 +810,69 @@ private fun ImportantTaskCard(
         DuaTaskState.Completed -> R.string.channel_hub_status_ready
         DuaTaskState.Stopped -> R.string.channel_hub_status_stopped
     }
-    Surface(
-        shape = RoundedCornerShape(HubCardRadius),
-        color = palette.bgSurface,
-        border = BorderStroke(1.dp, palette.border),
+    val caption = task.error?.takeIf { it.isNotBlank() }
+        ?: task.thoughtsSummary.takeIf { it.isNotBlank() }
+        ?: task.prompt
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .padding(vertical = 4.dp)
             .testTag("channel_hub_task_${task.id}"),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        Column(
-            modifier = Modifier.padding(spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        Box(
+            modifier = Modifier.padding(top = 2.dp).size(18.dp),
+            contentAlignment = Alignment.Center,
         ) {
+            CircularProgressIndicator(
+                progress = { if (task.state == DuaTaskState.Running) 0.65f else 1f },
+                strokeWidth = 2.dp,
+                color = palette.accent,
+                trackColor = palette.border,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = task.title,
+                fontFamily = TeamilySansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = HubSize14,
+                color = palette.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Surface(
                     shape = CircleShape,
                     color = palette.accentSoft,
-                    modifier = Modifier.size(18.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                            progress = { if (task.state == DuaTaskState.Running) 0.65f else 1f },
-                            strokeWidth = 2.dp,
-                            color = palette.accent,
-                            trackColor = palette.border,
-                            modifier = Modifier.size(14.dp),
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(palette.accent, CircleShape),
+                        )
+                        Text(
+                            text = stringResource(statusRes),
+                            fontFamily = TeamilySansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = HubSize12,
+                            color = palette.accentText,
                         )
                     }
-                }
-                Text(
-                    text = task.title,
-                    fontFamily = TeamilySansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = HubSize15,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = palette.accentSoft,
-                ) {
-                    Text(
-                        text = stringResource(statusRes),
-                        fontFamily = TeamilySansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = HubSize12,
-                        color = palette.accentText,
-                        modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                    )
                 }
                 if (task.steps.isNotEmpty()) {
                     Text(
@@ -806,16 +885,80 @@ private fun ImportantTaskCard(
                     )
                 }
             }
-            val caption = task.error?.takeIf { it.isNotBlank() }
-                ?: task.thoughtsSummary.takeIf { it.isNotBlank() }
-                ?: task.prompt
             if (caption.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(HubCardRadius),
+                    color = palette.bgSurface,
+                    border = BorderStroke(1.dp, palette.border),
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = task.title,
+                            fontFamily = TeamilySansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = HubSize13,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = caption,
+                            fontFamily = TeamilySansFontFamily,
+                            fontSize = HubSize12,
+                            color = palette.textSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResolvedTaskItem(
+    task: DuaTask,
+    onClick: () -> Unit,
+) {
+    val palette = teamilyPalette()
+    val meta = task.thoughtsSummary.takeIf { it.isNotBlank() } ?: task.prompt
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp)
+            .testTag("channel_hub_resolved_${task.id}"),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CheckCircle,
+            contentDescription = null,
+            tint = palette.accentText,
+            modifier = Modifier.padding(top = 2.dp).size(18.dp),
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = task.title,
+                fontFamily = TeamilySansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = HubSize14,
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (meta.isNotBlank()) {
                 Text(
-                    text = caption,
+                    text = meta,
                     fontFamily = TeamilySansFontFamily,
-                    fontSize = HubSize13,
+                    fontSize = HubSize12,
                     color = palette.textSecondary,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -831,63 +974,69 @@ private fun ArtifactMiniCard(
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
     val tag = artifact.kind.ifBlank { artifact.type }.uppercase().take(12)
-    Surface(
-        shape = RoundedCornerShape(HubCardRadius),
-        color = palette.bgSurface,
-        border = BorderStroke(1.dp, palette.border),
+    Column(
         modifier = Modifier
-            .width(172.dp)
+            .width(156.dp)
             .clickable(onClick = onClick)
             .testTag("channel_hub_artifact_${artifact.id}"),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        Surface(
+            shape = RoundedCornerShape(HubCardRadius),
+            color = palette.bgSurface,
+            border = BorderStroke(1.dp, palette.border),
+            modifier = Modifier.fillMaxWidth().height(96.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = palette.accentSoft,
+            Column(
+                modifier = Modifier.padding(spacing.md),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = tag,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = HubSize13,
-                    color = palette.accentText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                )
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = palette.accentSoft,
+                ) {
+                    Text(
+                        text = tag,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = HubSize12,
+                        color = palette.accentText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                if (artifact.preview.isNotBlank()) {
+                    Text(
+                        text = artifact.preview,
+                        fontFamily = TeamilySansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = HubSize12,
+                        color = palette.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = artifact.title,
-                fontFamily = TeamilySansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = HubSize14,
-                color = palette.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (artifact.preview.isNotBlank()) {
-                Text(
-                    text = artifact.preview,
-                    fontFamily = TeamilySansFontFamily,
-                    fontSize = HubSize12,
-                    color = palette.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                text = artifact.type + if (artifact.timestamp.isNotBlank()) stringResource(R.string.meta_separator) + artifact.timestamp else "",
-                fontFamily = TeamilySansFontFamily,
-                fontSize = HubSize12,
-                color = palette.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = artifact.title,
+            fontFamily = TeamilySansFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = HubSize14,
+            color = palette.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = artifact.type + if (artifact.timestamp.isNotBlank()) stringResource(R.string.meta_separator) + artifact.timestamp else "",
+            fontFamily = TeamilySansFontFamily,
+            fontSize = HubSize12,
+            color = palette.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -898,7 +1047,7 @@ private fun ChannelInfoSectionTitle(title: String, count: Int?) {
         text = if (count != null) title + stringResource(R.string.meta_separator) + count else title,
         fontFamily = TeamilySansFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = HubSize17,
+        fontSize = HubSize16,
         color = teamilyPalette().textPrimary,
         modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.sm).semantics { heading() },
     )
@@ -923,22 +1072,41 @@ private fun ScheduleRow(trigger: AgentTriggerItem) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     Box(Modifier.fillMaxWidth().testTag("channel_schedule_${trigger.id}")) {
-        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12)) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        ) {
+        Column(Modifier.weight(1f)) {
             Text(
                 text = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
                 fontFamily = TeamilySansFontFamily,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = HubSize14,
                 color = palette.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = cronSummaryText(trigger.cronExpr) + stringResource(R.string.meta_separator) +
-                    stringResource(if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused),
+                text = cronSummaryText(trigger.cronExpr),
                 fontFamily = TeamilySansFontFamily,
                 fontSize = HubSize12,
                 color = palette.textSecondary,
             )
+        }
+            Surface(
+                shape = CircleShape,
+                color = if (trigger.enabled) palette.accentSoft else MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+                Text(
+                    text = stringResource(if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused),
+                    fontFamily = TeamilySansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = HubSize12,
+                    color = if (trigger.enabled) palette.accentText else palette.textSecondary,
+                    modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xxs),
+                )
+            }
         }
     }
 }

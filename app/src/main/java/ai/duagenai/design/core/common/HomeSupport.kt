@@ -9,7 +9,7 @@ import androidx.compose.runtime.compositionLocalOf
 /** Official pinned agent identity (Dua AI). Copy in UI reads from `strings.xml`. */
 internal const val DUA_AI_TITLE = "Dua AI"
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
-internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua Gen AI"
+internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
 internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua AI \u2014 the official agent of Dua Gen AI"
 
 /**

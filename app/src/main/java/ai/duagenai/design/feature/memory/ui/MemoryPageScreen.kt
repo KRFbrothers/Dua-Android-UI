@@ -1,10 +1,12 @@
 package ai.duagenai.design.feature.memory.ui
 
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryPageRules
@@ -47,7 +49,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CornerSize
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.TeamilySerifFontFamily
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -77,7 +78,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.text.font.FontWeight
 
 /** What Save on the memory page sends: the whole body, the parsed tags and the cleaned topic. */
 data class MemoryPageEdit(val body: String, val tags: List<String>, val topic: String)
@@ -187,14 +187,6 @@ fun MemoryPageScreen(
                                     Icon(Icons.Outlined.Delete, contentDescription = null)
                                 }
                             }
-                            TextButton(
-                                onClick = onOpenHistory,
-                                modifier = Modifier
-                                    .minTouchTarget()
-                                    .testTag("memory_page_history"),
-                            ) {
-                                Text(stringResource(R.string.memory_page_history), style = DuaGenAITextStyles.button)
-                            }
                             if (!readOnly) {
                                 TextButton(
                                     onClick = { edit?.let(onSave) },
@@ -210,7 +202,7 @@ fun MemoryPageScreen(
                     }
             }
             DuaDivider()
-            if (!history.open) MemoryUpdatedSubbar(memory)
+            if (!history.open) MemoryUpdatedSubbar(memory, onOpenHistory)
           }
         },
     ) { inner ->
@@ -233,10 +225,10 @@ fun MemoryPageScreen(
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                // Dua-Duet memory detail: the summary in a muted 20dp card with a hairline.
+                // The summary in a muted 22dp card with a hairline.
                 if (memory.summary.isNotBlank()) {
                     Surface(
-                        shape = TeamilyShapes.lg,
+                        shape = TeamilyShapes.card,
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
                         modifier = Modifier
@@ -250,7 +242,7 @@ fun MemoryPageScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(36.dp)
                                     .clip(TeamilyShapes.md)
                                     .background(MaterialTheme.colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center,
@@ -264,7 +256,7 @@ fun MemoryPageScreen(
                             Text(
                                 text = memory.summary,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -279,9 +271,9 @@ fun MemoryPageScreen(
                         )
                     }
                     // Dua-Duet `MyProfileDetailScreen`: a page Dua writes is read, not edited.
-                    if (readOnly) MemoryReadOnlyBody(memory) else DuaCard(modifier = Modifier.fillMaxWidth()) {
+                    if (readOnly) MemoryReadOnlyBody(memory) else {
                         Column(
-                            modifier = Modifier.padding(spacing.lg),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(spacing.md),
                         ) {
                         DuaTextField(
@@ -368,8 +360,8 @@ fun MemoryPageScreen(
 }
 
 /**
- * Dua-Duet `MemoryDetailHeader`: a 48dp Back circle, the page title centred in the
- * serif face, and the page's actions on the right.
+ * The page header: a 48dp Back circle, the page title beside it and the page's actions
+ * on the right.
  */
 @Composable
 private fun MemoryDetailHeader(
@@ -380,6 +372,7 @@ private fun MemoryDetailHeader(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -389,9 +382,11 @@ private fun MemoryDetailHeader(
         Surface(
             onClick = onBack,
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.background,
+            color = palette.bgGlass,
+            border = frostedGlassBorder(sizes.strokeThin),
             modifier = Modifier
                 .size(sizes.touchTarget)
+                .frostedChromeShadow(CircleShape)
                 .testTag("memory_back_button")
                 .semantics { contentDescription = backContentDescription },
         ) {
@@ -405,14 +400,10 @@ private fun MemoryDetailHeader(
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = TeamilySerifFontFamily,
-                fontWeight = FontWeight.Medium,
-            ),
+            style = DuaGenAITextStyles.innerTitle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = spacing.smd)
@@ -472,7 +463,7 @@ private fun MemoryReadOnlyBody(memory: MemoryItem) {
     ) {
         Text(
             text = memory.title,
-            style = MaterialTheme.typography.displaySmall,
+            style = DuaGenAITextStyles.screenTitle,
             color = scheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
@@ -554,7 +545,7 @@ private fun MemoryReadOnlyBody(memory: MemoryItem) {
 
 /** Dua-Duet `UpdatedTimestampSubbar`: "Updated 5 min ago" on a muted strip under the header. */
 @Composable
-private fun MemoryUpdatedSubbar(memory: MemoryItem) {
+private fun MemoryUpdatedSubbar(memory: MemoryItem, onOpenHistory: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val at = memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 }
     val label = if (at != null) {
@@ -569,19 +560,32 @@ private fun MemoryUpdatedSubbar(memory: MemoryItem) {
     } else {
         stringResource(R.string.memory_page_updated_recently)
     }
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .padding(horizontal = spacing.lg, vertical = spacing.sm)
+            .padding(start = spacing.lg, end = spacing.xs)
             .testTag("memory_page_updated"),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
         )
+        TextButton(
+            onClick = onOpenHistory,
+            modifier = Modifier
+                .minTouchTarget()
+                .testTag("memory_page_history"),
+        ) {
+            Text(
+                stringResource(R.string.memory_page_history),
+                style = DuaGenAITextStyles.sectionLabel,
+                color = teamilyPalette().accentText,
+            )
+        }
     }
     DuaDivider()
 }

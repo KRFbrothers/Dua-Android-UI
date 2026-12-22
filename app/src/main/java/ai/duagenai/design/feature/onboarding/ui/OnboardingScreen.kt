@@ -1,10 +1,12 @@
 package ai.duagenai.design.feature.onboarding.ui
 
+import androidx.compose.foundation.layout.heightIn
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaCard
@@ -108,7 +110,7 @@ fun OnboardingScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_skip),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        style = DuaGenAITextStyles.pillLabel,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -141,12 +143,12 @@ fun OnboardingScreen(
                 onClick = { if (last) onDone() else step += 1 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .minTouchTarget()
+                    .heightIn(min = 50.dp)
                     .testTag("onboarding_next"),
             ) {
                 Text(
                     text = stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    style = DuaGenAITextStyles.pillLabel,
                 )
                 Spacer(Modifier.width(spacing.xs))
                 Icon(
@@ -199,7 +201,7 @@ private fun StepCopy(step: Int) {
     ) {
         Text(
             text = stringResource(title),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            style = DuaGenAITextStyles.heroHeading,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
@@ -235,7 +237,7 @@ private fun AgentsIllustration() {
                 icon = Icons.Outlined.Edit,
                 title = stringResource(R.string.onboarding_agents_row_own_title),
                 subtitle = stringResource(R.string.onboarding_agents_row_own),
-                container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                container = MaterialTheme.colorScheme.surfaceVariant,
                 bubble = MaterialTheme.colorScheme.secondaryContainer,
                 bubbleInk = MaterialTheme.colorScheme.onSecondaryContainer,
                 outlined = true,
@@ -257,10 +259,10 @@ private fun AgentPreviewRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TeamilyShapes.card)
+            .clip(DuagenAIShapeTokens.field)
             .background(container)
             .then(
-                if (outlined) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, TeamilyShapes.card) else Modifier,
+                if (outlined) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, DuagenAIShapeTokens.field) else Modifier,
             )
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -268,8 +270,8 @@ private fun AgentPreviewRow(
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
+                .size(44.dp)
+                .clip(DuagenAIShapeTokens.field)
                 .background(bubble),
             contentAlignment = Alignment.Center,
         ) {
@@ -278,12 +280,12 @@ private fun AgentPreviewRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = DuaGenAITextStyles.cardTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = DuaGenAITextStyles.filterChip,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

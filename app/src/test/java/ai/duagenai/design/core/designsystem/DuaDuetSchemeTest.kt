@@ -18,14 +18,14 @@ class DuaDuetSchemeTest {
         assertEquals(Color(0xFF17201B), s.secondary)
         assertEquals(Color(0xFFFFFFFF), s.onSecondary)
         assertEquals(Color(0xFFE3EAE6), s.secondaryContainer)
-        assertEquals(Color(0xFF0B4F80), s.tertiary)
+        assertEquals(Color(0xFF0A6B6B), s.tertiary)
         assertEquals(Color(0xFFFFFFFF), s.onTertiary)
         assertEquals(Color(0xFFEEF2EF), s.surfaceVariant)
         assertEquals(Color(0xFF7A867E), s.outline)
         assertEquals(Color(0xFFE3EAE6), s.outlineVariant)
-        assertEquals(Color(0xFFB3262E), s.error)
-        assertEquals(Color(0xFFFBE7E8), s.errorContainer)
-        assertEquals(Color(0xFFB3262E), s.onErrorContainer)
+        assertEquals(Color(0xFFB3261E), s.error)
+        assertEquals(Color(0xFFF9DEDC), s.errorContainer)
+        assertEquals(Color(0xFFB3261E), s.onErrorContainer)
     }
 
     @Test
@@ -35,23 +35,23 @@ class DuaDuetSchemeTest {
         assertEquals(Color(0xFFCBE7D2), s.secondary)
         assertEquals(Color(0xFF17201B), s.onSecondary)
         assertEquals(Color(0xFF323B36), s.secondaryContainer)
-        assertEquals(Color(0xFF69B1FF), s.tertiary)
+        assertEquals(Color(0xFF7FD3D8), s.tertiary)
         assertEquals(Color(0xFF1D2120), s.onTertiary)
         assertEquals(Color(0xFF323B36), s.surfaceVariant)
         assertEquals(Color(0xFF7A867E), s.outline)
         assertEquals(Color(0xFF465048), s.outlineVariant)
-        assertEquals(Color(0xFFFF9A9A), s.error)
-        assertEquals(Color(0xFF1D2120), s.onError)
-        assertEquals(Color(0xFF3A1417), s.errorContainer)
-        assertEquals(Color(0xFFFF9A9A), s.onErrorContainer)
+        assertEquals(Color(0xFFF2B8B5), s.error)
+        assertEquals(Color(0xFF601410), s.onError)
+        assertEquals(Color(0xFF3B2220), s.errorContainer)
+        assertEquals(Color(0xFFF2B8B5), s.onErrorContainer)
     }
 
     @Test
     fun materialShapes_matchDuaDuetShapes() {
-        assertEquals(RoundedCornerShape(4.dp), DuagenAIMaterialShapes.extraSmall)
-        assertEquals(RoundedCornerShape(6.dp), DuagenAIMaterialShapes.small)
-        assertEquals(RoundedCornerShape(10.dp), DuagenAIMaterialShapes.medium)
-        assertEquals(RoundedCornerShape(16.dp), DuagenAIMaterialShapes.large)
+        assertEquals(RoundedCornerShape(6.dp), DuagenAIMaterialShapes.extraSmall)
+        assertEquals(RoundedCornerShape(7.dp), DuagenAIMaterialShapes.small)
+        assertEquals(RoundedCornerShape(12.dp), DuagenAIMaterialShapes.medium)
+        assertEquals(RoundedCornerShape(20.dp), DuagenAIMaterialShapes.large)
         assertEquals(RoundedCornerShape(22.dp), DuagenAIMaterialShapes.extraLarge)
     }
 

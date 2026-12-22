@@ -75,7 +75,7 @@ class ComputersScreenTest {
     @Test
     fun emptyListShowsTheNoteAndAdd() {
         screen(ComputersUiState.Success(emptyList(), checkedAtMillis = 0L))
-        compose.onNodeWithText("No computer linked yet.").assertIsDisplayed()
+        compose.onNodeWithText("No computers linked").assertIsDisplayed()
         compose.onNodeWithText("Add a computer").performScrollTo().performClick()
         assertEquals(1, adds)
     }

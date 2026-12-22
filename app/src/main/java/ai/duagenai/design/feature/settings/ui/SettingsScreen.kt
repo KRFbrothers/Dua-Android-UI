@@ -9,6 +9,9 @@ import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlassBorder
 
 import ai.duagenai.design.R
 import android.Manifest
@@ -100,7 +103,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -228,13 +230,13 @@ fun SettingsScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            // Dua-Duet `SettingsScreen` top row: the Back circle, the large title, the search circle.
+            // The Back circle, the title beside it and the search circle.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = spacing.lg, vertical = spacing.s12),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = spacing.lg, vertical = spacing.smd),
+                horizontalArrangement = Arrangement.spacedBy(spacing.s12),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsHeaderCircle(
@@ -245,10 +247,10 @@ fun SettingsScreen(
                 )
                 Text(
                     text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = DuaGenAITextStyles.innerTitle,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 SettingsHeaderCircle(
                     icon = Icons.Filled.Search,
@@ -305,7 +307,7 @@ fun SettingsScreen(
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         text = headerName,
-                                        style = DuaGenAITextStyles.rowTitle.copy(fontWeight = FontWeight.Bold),
+                                        style = DuaGenAITextStyles.cardTitle,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -528,7 +530,7 @@ fun SettingsScreen(
     }
 }
 
-/** A 48dp circle in the Settings top row, on the card colour with a hairline (Dua-Duet). */
+/** A 48dp frosted sage glass circle in the Settings top row (Dua Warm 5). */
 @Composable
 private fun SettingsHeaderCircle(
     icon: ImageVector,
@@ -536,14 +538,16 @@ private fun SettingsHeaderCircle(
     onClick: () -> Unit,
     tag: String,
 ) {
+    val palette = teamilyPalette()
+    val sizes = LocalDuaGenAISizes.current
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, teamilyPalette().border),
-        shadowElevation = 2.dp,
+        color = palette.bgGlass,
+        border = frostedGlassBorder(sizes.strokeThin),
         modifier = Modifier
-            .size(LocalDuaGenAISizes.current.touchTarget)
+            .size(sizes.touchTarget)
+            .frostedChromeShadow(CircleShape)
             .testTag(tag)
             .semantics { this.contentDescription = contentDescription },
     ) {
@@ -553,12 +557,14 @@ private fun SettingsHeaderCircle(
     }
 }
 
-/** Dua-Duet's Settings group: a muted 22dp card, no outline. */
+/** Dua Warm 5 Settings group card: 20dp surfaceVariant card with 1dp hairline border. */
 @Composable
 internal fun SettingsDuetCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val palette = teamilyPalette()
     Surface(
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = DuagenAIShapeTokens.card,
         color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column { content() }

@@ -74,7 +74,7 @@ class MemoryPagesUiTest {
     }
 
     /**
-     * The collapsing Space header is taller at rest, so the Health group with the "Sleep" row
+     * The collapsing Space header is taller at rest, so the "Sleep" row
      * starts just below the fold of the 891dp test window. Scroll the list until that row is
      * composed, the way a user scrolls down to it.
      */
@@ -94,9 +94,7 @@ class MemoryPagesUiTest {
         }
         waitForText("Launch plan")
         assertEquals(1, count("New"))
-        // The topic chips live in the Space filter sheet (approved Space Memory board).
-        // The sheet is a second window, so its chips are clicked through their semantics action.
-        compose.onNodeWithContentDescription("Filter memories").performClick()
+        // The topic chips sit in a strip above the list.
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasContentDescription("Topic: Health")).fetchSemanticsNodes().isNotEmpty()
         }

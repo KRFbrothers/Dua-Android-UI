@@ -36,12 +36,12 @@ fun ArtifactsRoute(
     onOpenInNewTab: ((String) -> Unit)? = null,
     onSignIn: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
-    /** The Space header `+`: starts a new chat. */
+    /** Make with Dua (the `+` sheet and the empty list): starts a new chat. */
     onNew: () -> Unit = {},
     /** Opens the notifications inbox from the Space bell; null hides the bell. */
     onOpenNotifications: (() -> Unit)? = null,
-    /** The header's search circle: opens Global search. */
-    onOpenSearch: (() -> Unit)? = null,
+    /** The header's menu circle: opens the Sidebar. */
+    onOpenDrawer: (() -> Unit)? = null,
     onOpenMemory: () -> Unit = {},
     /** Opens a chat (id, title): the detail sheet's "Open source chat". Null hides it. */
     onOpenChat: ((String, String) -> Unit)? = null,
@@ -133,7 +133,7 @@ fun ArtifactsRoute(
         bottomBar = bottomBar,
         onNew = onNew,
         onOpenNotifications = onOpenNotifications,
-        onOpenSearch = onOpenSearch,
+        onOpenDrawer = onOpenDrawer,
         onSourceFilterChange = viewModel::setSourceFilter,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,

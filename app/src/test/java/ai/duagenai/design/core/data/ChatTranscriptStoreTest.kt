@@ -1162,7 +1162,7 @@ class ChatTranscriptStoreTest {
             "event: error\ndata: {\"type\":\"error\",\"message\":\"The Dua AI engine could not answer right now. Please try again.\",\"status\":502}\n\n",
         )
         waitForText("The Dua AI engine could not answer right now. Please try again.")
-        waitForText("Retry")
+        waitForText("Not sent · Tap to retry")
         val thread = store.threads.value[AGENT_CHAT_ID].orEmpty()
         assertEquals(listOf(SavedMessage.USER), thread.map { it.who })
         assertEquals(1, transport.posts)
@@ -1172,7 +1172,7 @@ class ChatTranscriptStoreTest {
     fun `an empty stream shows the strings xml empty reply error with retry`() {
         val (store, transport) = showThreadReplying("event: done\ndata: {\"type\":\"done\"}\n\n")
         waitForText("Dua sent an empty reply. Tap Retry.")
-        waitForText("Retry")
+        waitForText("Not sent · Tap to retry")
         assertEquals(listOf(SavedMessage.USER), store.threads.value[AGENT_CHAT_ID].orEmpty().map { it.who })
         assertEquals(1, transport.posts)
     }

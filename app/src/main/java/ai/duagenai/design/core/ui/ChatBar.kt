@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import androidx.compose.foundation.border
 import ai.duagenai.design.R
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -12,6 +13,8 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -35,7 +38,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,16 +102,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The chat composer, shaped as Dua-Duet `DuaComposerBar` (owner decision
- * 19 Dec 2026): one 58dp frosted capsule with a hairline and a soft lift,
- * holding `+` · optional agent-mode chip · the field (growing to 7 lines) ·
- * optional prompt-enhance wand · Dictate · Voice / Send / Stop. Send is a
- * Brand Clay circle; Voice and Stop are action-ink circles.
+ * The chat composer ("Dua app design (Dua Warm)"): one frosted capsule holding `+` ·
+ * the field (growing to 7 lines) · optional prompt-enhance wand · Dictate ·
+ * Voice / Send / Stop. Send is the green accent circle; Voice and Stop are
+ * action-ink circles.
  *
- * The Skills sparkle sits where Dua-Duet has its Thinking toggle, right after
- * `+`. Every control keeps a 48dp target; the agent-mode chip only shows when
- * the field still keeps room, so a narrow phone never squeezes a button. While
- * a reply streams, a wavy progress line runs along the capsule's top.
+ * The agent-mode chip and the Prompts chip sit in a row above the capsule. Every
+ * control keeps a 48dp target. While a reply streams, a wavy progress line runs
+ * along the capsule's top.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -129,9 +129,9 @@ fun ChatBar(
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),
     onDismissChip: (String) -> Unit = {},
-    /** Non-null shows the Skills sparkle after `+`; it opens the Quick Skills sheet. */
+    /** Non-null shows the Prompts chip above the bar; it opens the Quick Skills sheet. */
     onSkillsClick: (() -> Unit)? = null,
-    /** Non-null shows the agent-mode chip after `+`. */
+    /** Non-null shows the agent-mode chip above the bar. */
     onAgentModeClick: (() -> Unit)? = null,
     /** Non-null shows the prompt-enhance wand when text is present and idle. */
     onEnhanceClick: (() -> Unit)? = null,
@@ -244,42 +244,6 @@ fun ChatBar(
 
     }
 
-    val modeChip: @Composable () -> Unit = chip@{
-        val onModeClick = onAgentModeClick ?: return@chip
-                        Box(
-                            modifier = Modifier
-                                .height(48.dp)
-                                .clip(CircleShape)
-                                .clickable(enabled = enabled, role = Role.Button, onClick = onModeClick)
-                                .semantics { contentDescription = agentModeCd }
-                                .padding(horizontal = 4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.composerChip)
-                                    .padding(start = 10.dp, end = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = modeLabel,
-                                    style = bodyStyle.copy(fontSize = 15.sp),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-
-    }
-
     val trailingControl: @Composable () -> Unit = {
                     val actionSource = remember { MutableInteractionSource() }
                     val trailing = when {
@@ -376,15 +340,42 @@ fun ChatBar(
         }
     }
 
+    Column(modifier = modifier.imePadding().fillMaxWidth()) {
+    if (onAgentModeClick != null || onSkillsClick != null) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (onAgentModeClick != null) {
+                ComposerChip(
+                    label = modeLabel,
+                    contentDescription = agentModeCd,
+                    enabled = enabled,
+                    onClick = onAgentModeClick,
+                    trailingIcon = Icons.Rounded.KeyboardArrowDown,
+                )
+            }
+            if (onSkillsClick != null) {
+                ComposerChip(
+                    label = stringResource(R.string.chat_prompts_chip),
+                    contentDescription = skillsCd,
+                    enabled = enabled,
+                    onClick = onSkillsClick,
+                    leadingIcon = Icons.Outlined.AutoAwesome,
+                    accent = true,
+                )
+            }
+        }
+    }
     Surface(
-        modifier = modifier
-            .imePadding()
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 8.dp)
+            .frostedChromeShadow(CircleShape),
         shape = CircleShape,
         color = palette.bgGlass,
-        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
-        shadowElevation = LocalDuaGenAISizes.current.chromeShadow,
+        border = frostedGlassBorder(LocalDuaGenAISizes.current.strokeThin),
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -459,18 +450,10 @@ fun ChatBar(
                 }
             }
 
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(4.dp)) {
-            val touch = 48.dp
-            val buttons = 2 + // `+` and the trailing action
-                (if (onSkillsClick != null) 1 else 0) +
-                (if (!sending) 1 else 0) +
-                (if (!sending && onEnhanceClick != null && hasText) 1 else 0)
-            // The chip (~100dp) joins only while the field keeps 96dp.
-            val showAgentMode = onAgentModeClick != null &&
-                touch * buttons + 100.dp + 96.dp <= maxWidth
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(4.dp)
                     .heightIn(min = 50.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -484,16 +467,6 @@ fun ChatBar(
                     },
                     iconSize = 21.dp,
                 )
-                if (onSkillsClick != null) {
-                    ComposerIconButton(
-                        icon = Icons.Outlined.AutoAwesome,
-                        contentDescription = skillsCd,
-                        enabled = enabled,
-                        onClick = onSkillsClick,
-                        iconSize = 18.dp,
-                    )
-                }
-                if (showAgentMode) modeChip()
                 fieldContent(
                     Modifier
                         .weight(1f)
@@ -515,6 +488,47 @@ fun ChatBar(
                 }
                 trailingControl()
             }
+        }
+    }
+    }
+}
+
+/** One 40dp pill above the composer (48dp touch): the agent mode or the saved prompts. */
+@Composable
+private fun ComposerChip(
+    label: String,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    accent: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val ink = if (accent) teamilyPalette().accentText else scheme.onSurface
+    Box(
+        modifier = Modifier
+            .height(48.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(40.dp)
+                .background(scheme.surface, CircleShape)
+                .border(1.dp, scheme.outline, CircleShape)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (leadingIcon != null) {
+                Icon(leadingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+            }
+            Text(text = label, style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 1)
+            if (trailingIcon != null) {
+                Icon(trailingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }
         }
     }

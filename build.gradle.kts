@@ -8,3 +8,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.21" apply false
     id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21" apply false
 }
+
+// AGP 9.0+ built-in Kotlin removes org.jetbrains.kotlin.android, but Android Studio
+// Kotlin DSL (.kts) sync requests prepareKotlinBuildScriptModel on subprojects.
+allprojects {
+    if (tasks.findByName("prepareKotlinBuildScriptModel") == null) {
+        tasks.register("prepareKotlinBuildScriptModel") {
+            description = "Prepares models for Kotlin build scripts in Android Studio."
+        }
+    }
+}

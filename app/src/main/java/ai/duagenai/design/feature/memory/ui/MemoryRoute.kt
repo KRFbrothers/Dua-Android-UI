@@ -38,10 +38,12 @@ fun MemoryRoute(
     bottomBar: @Composable () -> Unit = {},
     /** The Space header's Artifact cell. */
     onSelectArtifact: () -> Unit = {},
-    /** The Space header `+`: starts a new chat. */
+    /** The `+` sheet's Make with Dua: starts a new chat. */
     onNew: () -> Unit = {},
-    /** The header's search circle: opens Global search. */
-    onOpenSearch: (() -> Unit)? = null,
+    /** The header's menu circle: opens the Sidebar. */
+    onOpenDrawer: (() -> Unit)? = null,
+    /** Opens the notifications inbox from the Space bell; null hides the bell. */
+    onOpenNotifications: (() -> Unit)? = null,
     /** Opens a chat (id, title): the detail's "Open source chat". Null hides it. */
     onOpenChat: ((String, String) -> Unit)? = null,
 ) {
@@ -114,7 +116,8 @@ fun MemoryRoute(
         onCreatePage = viewModel::createPage,
         onSelectArtifact = onSelectArtifact,
         onNew = onNew,
-        onOpenSearch = onOpenSearch,
+        onOpenDrawer = onOpenDrawer,
+        onOpenNotifications = onOpenNotifications,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,
         onMarkRead = { viewModel.markRead(it.id, markReadFailed) },

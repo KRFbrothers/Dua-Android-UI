@@ -1,7 +1,6 @@
 package ai.duagenai.design.core.ui
 
 import androidx.compose.ui.semantics.heading
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.R
@@ -46,6 +45,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -69,15 +79,14 @@ internal fun SpaceShell(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenNotifications: (() -> Unit)? = null,
-    onUploadClick: (() -> Unit)? = null,
     isUploading: Boolean = false,
     /** Active filters, drawn as a count badge on the filter button; 0 draws none. */
     filterCount: Int = 0,
     /** Unread memories on the Memory cell; 0 keeps the plain label. */
     memoryUnreadCount: Int = 0,
     subHeaderExtra: @Composable () -> Unit = {},
-    /** The header's search circle: opens Global search. Null hides it. */
-    onOpenSearch: (() -> Unit)? = null,
+    /** The header's menu circle: opens the Sidebar. Null hides it. */
+    onOpenDrawer: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -87,55 +96,33 @@ internal fun SpaceShell(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Dua-Duet `SpaceScreen` header (owner, 19 Dec 2026): the large "Space" title with the
-        // search circle, upload, the bell and the Clay "+" on one row. No collapsing title.
+        // The menu circle, the "Space" title, the bell and the green "+" on one row. Upload
+        // lives in the "+" sheet ([SpaceNewItemSheet]). No collapsing title.
         Row(
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = spacing.lg, vertical = spacing.s14),
+                .padding(horizontal = spacing.lg, vertical = spacing.smd),
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onOpenDrawer != null) {
+                DuaMenuCircle(onClick = onOpenDrawer, twoLines = true, modifier = Modifier.testTag("space_menu_button"))
+            }
             Text(
                 text = stringResource(R.string.space_screen_title),
-                style = MaterialTheme.typography.displaySmall,
+                style = DuaGenAITextStyles.screenTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
+                    .padding(start = spacing.xs)
                     .semantics { heading() }
                     .testTag("space_title"),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                if (onOpenSearch != null) {
-                    DuaIconButton(
-                        onClick = onOpenSearch,
-                        contentDescription = stringResource(R.string.agents_search_cd),
-                        modifier = Modifier.testTag("space_global_search_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
-                if (onUploadClick != null) {
-                    val uploadCd = stringResource(R.string.artifacts_upload_cd)
-                    DuaIconButton(
-                        onClick = onUploadClick,
-                        contentDescription = uploadCd,
-                        modifier = Modifier.testTag("space_upload_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CloudUpload,
-                            contentDescription = null,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 if (onOpenNotifications != null) {
                     val bellCd = stringResource(R.string.space_notifications_cd)
                     DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
@@ -150,6 +137,7 @@ internal fun SpaceShell(
                     onClick = onNew,
                     contentDescription = stringResource(R.string.space_new_cd),
                     primary = true,
+                    modifier = Modifier.testTag("space_new_button"),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
@@ -204,7 +192,6 @@ internal fun SpaceShell(
                             trailing = viewToggle,
                         )
                     }
-                    DuaDivider()
                 }
                 subHeaderExtra()
                 Box(
@@ -224,7 +211,7 @@ internal fun SpaceShell(
  * The Artifact | Memory segmented control.
  *
  * A 48dp CircleShape `segmentTrack` holding two equal cells; the active cell is
- * a 32dp `segmentOn` surface pill with a bold label. Each cell is the
+ * a 36dp `segmentOn` surface pill with a semibold label. Each cell is the
  * full 48dp tall so it is a legal touch target, and publishes `Role.RadioButton`
  * + `selected` so TalkBack announces the pair as a single-choice group.
  *
@@ -263,6 +250,110 @@ private fun ArtifactPaneToggle(
         role = Role.RadioButton,
     )
 }
+
+/**
+ * What the Space "+" sheet asked the other pane to do. Upload lives on the Artifact
+ * pane and the new-page form on the Memory pane, so a pick made on the wrong pane
+ * waits here until that pane is on screen and takes it.
+ */
+internal object SpaceNewItemRequest {
+    enum class Kind { Upload, MemoryPage }
+
+    var pending by mutableStateOf<Kind?>(null)
+
+    /** True once, when [kind] was waiting. */
+    fun take(kind: Kind): Boolean = (pending == kind).also { if (it) pending = null }
+}
+
+/** The Space "+" sheet: upload a file, write a memory page, or ask Dua to make something. */
+@Composable
+internal fun SpaceNewItemSheet(
+    onDismiss: () -> Unit,
+    onUpload: (() -> Unit)?,
+    onNewMemoryPage: (() -> Unit)?,
+    onMake: () -> Unit,
+) {
+    DuaSheet(onDismissRequest = onDismiss) {
+        SpaceNewItemSheetContent(onDismiss, onUpload, onNewMemoryPage, onMake)
+    }
+}
+
+/** [SpaceNewItemSheet] without its window, so a test can drive it. A null action hides its row. */
+@Composable
+internal fun SpaceNewItemSheetContent(
+    onDismiss: () -> Unit,
+    onUpload: (() -> Unit)?,
+    onNewMemoryPage: (() -> Unit)?,
+    onMake: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = spacing.s20, end = spacing.s20, bottom = spacing.lg)
+            .testTag("space_new_sheet"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.space_new_cd),
+                style = DuaGenAITextStyles.innerTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            DuaIconButton(onClick = onDismiss, contentDescription = stringResource(R.string.space_new_close_cd)) {
+                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+            }
+        }
+        val rows = buildList {
+            if (onUpload != null) {
+                add(SpaceNewRow(Icons.Outlined.CloudUpload, R.string.artifacts_upload_cd, R.string.space_new_upload_body, "space_new_upload", onUpload))
+            }
+            if (onNewMemoryPage != null) {
+                add(SpaceNewRow(Icons.Outlined.Description, R.string.space_new_memory_title, R.string.space_new_memory_body, "space_new_memory", onNewMemoryPage))
+            }
+            add(SpaceNewRow(Icons.Outlined.AutoAwesome, R.string.space_make_title, R.string.space_new_make_body, "space_new_make", onMake))
+        }
+        rows.forEachIndexed { index, row ->
+            if (index > 0) DuaDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) {
+                        onDismiss()
+                        row.onClick()
+                    }
+                    .testTag(row.tag)
+                    .padding(horizontal = spacing.xs, vertical = spacing.s14),
+                horizontalArrangement = Arrangement.spacedBy(spacing.s14),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(sizes.segmentTrack)
+                        .clip(DuagenAIShapeTokens.field)
+                        .background(teamilyPalette().accentSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(row.icon, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(sizes.iconLg))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    Text(stringResource(row.title), style = DuaGenAITextStyles.cardTitle, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(row.body), style = DuaGenAITextStyles.filterChip, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+private class SpaceNewRow(
+    val icon: ImageVector,
+    @param:StringRes val title: Int,
+    @param:StringRes val body: Int,
+    val tag: String,
+    val onClick: () -> Unit,
+)
 
 /**
  * Space for a non-owner account: Artifacts and Memory are the Dua AI owner's

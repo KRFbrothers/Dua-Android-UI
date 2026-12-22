@@ -90,11 +90,11 @@ data class DuaGenAIColors(
  * `TeamilyTokens.kt`.
  */
 data class DuaGenAIShapes(
-    /** Cards, menus, list containers — `--nv-radius-xl` 20dp. */
+    /** Cards, menus, list containers — the 22dp card radius. */
     val card: Shape,
     /** Buttons and chips — `--nv-radius-pill`. */
     val pill: Shape,
-    /** Bottom sheets — `--nv-radius-2xl` 24dp. */
+    /** Bottom sheets — 28dp. */
     val sheet: Shape,
     /** Agent chat bubble: 20dp with the 6dp tail at the bottom start. */
     val agentBubble: Shape,
@@ -235,11 +235,17 @@ data class DuaGenAISizes(
     /** 40dp — an outlined pill button on a list card ("Chat", "Create"), inside a 48dp target. */
     val pillButton: Dp = 40.dp,
     /** 32dp — the selected pill of the Space segmented control and view toggle. */
-    val segmentPill: Dp = 32.dp,
+    val segmentPill: Dp = 36.dp,
+    /** 44dp — the drawn track of a segmented control, inside its 48dp touch box. */
+    val segmentTrack: Dp = 44.dp,
+    /** 40dp — a filter chip and a chat action pill. */
+    val chipHeight: Dp = 40.dp,
+    /** 72dp — the soft circle on an empty state. */
+    val emptyIconCircle: Dp = 72.dp,
     /** 44dp — the type tile of a Space artifact card and a Memory shortcut card. */
     val spaceTile: Dp = 44.dp,
     /** 44dp — a circular header button's visual circle. */
-    val controlButton: Dp = 44.dp,
+    val controlButton: Dp = 48.dp,
     /** 48dp — the M3 minimum touch target, and a search field's height. */
     val touchTarget: Dp = 48.dp,
     /** 64dp — a list card's minimum height. */
@@ -319,7 +325,7 @@ object DuaGenAITextStyles {
     val eyebrow: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelMedium.copy(
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             letterSpacing = 0.8.sp,
         )
 
@@ -341,8 +347,8 @@ object DuaGenAITextStyles {
     /** A row's second line / a card's supporting copy. */
     val snippet: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontSize = 12.5.sp,
-            lineHeight = 17.sp,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
         )
 
     /** A timestamp, a count, a helper line. */
@@ -383,6 +389,12 @@ object DuaGenAITextStyles {
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelLarge.copy(
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.5.sp,
+        )
+
+    /** The label of a pill button ("Chat", "Create"): 14/20 semibold. */
+    val pillLabel: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelLarge.copy(
+            fontWeight = FontWeight.SemiBold,
         )
 
     /** The dock's tab label. */
@@ -433,23 +445,23 @@ object DuaGenAITextStyles {
     val heroTitle: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
             fontWeight = FontWeight.Bold,
-            fontSize = 17.5.sp,
+            fontSize = 16.sp,
             lineHeight = 22.sp,
         )
 
-    /** A card's or a row's second line: 15/20 regular. */
+    /** A card's or a row's second line: 14/20 regular. */
     val supportingText: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = FontWeight.Normal,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             lineHeight = 20.sp,
         )
 
-    /** A chat row's title: 17/22 regular. */
+    /** A chat row's title: 16/22 regular. */
     val chatRowTitle: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
             fontWeight = FontWeight.Normal,
-            fontSize = 17.sp,
+            fontSize = 16.sp,
             lineHeight = 22.sp,
         )
 
@@ -457,7 +469,7 @@ object DuaGenAITextStyles {
      * A drawer row's label: 17/26 regular.
      *
      * Starts from bodyLarge so the 26sp line height stays what the drawer
-     * already rendered; [chatRowTitle] is 17/22 and would tighten the rows.
+     * already rendered; [chatRowTitle] is 16/22 and would tighten the rows.
      */
     val drawerRow: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
@@ -465,11 +477,11 @@ object DuaGenAITextStyles {
             fontSize = 17.sp,
         )
 
-    /** A chat row's timestamp: 13/22 regular. */
+    /** A chat row's timestamp: 12/22 regular. */
     val chatRowTime: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = FontWeight.Normal,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
         )
 
     /** An empty state's heading: 14.5/20 regular. */
@@ -496,13 +508,33 @@ object DuaGenAITextStyles {
             lineHeight = 16.sp,
         )
 
-    /** A screen's own title ("Agents", "Space"): `display-lg-mobile`
-     *  28/34 bold (6 Dec 2026). */
+    /** The title of a dock tab's top bar ("Tasks", "Space", "Agents"): 26/36 regular. */
     val screenTitle: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.displaySmall.copy(
-            fontSize = 28.sp,
+            fontWeight = FontWeight.Normal,
+            fontSize = 26.sp,
+            lineHeight = 36.sp,
+        )
+
+    /** The title of an inner screen, beside its Back circle ("Settings"): 20/28 semibold. */
+    val innerTitle: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.titleLarge.copy(
+            lineHeight = 28.sp,
+        )
+
+    /** The Dua home greeting and the hero line of sign-in and onboarding: 26/34 semibold. */
+    val heroHeading: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.displaySmall.copy(
+            fontSize = 26.sp,
             lineHeight = 34.sp,
-            letterSpacing = (-0.3).sp,
+            letterSpacing = 0.sp,
+        )
+
+    /** A filter chip's label: 13/18, semibold when selected. */
+    val filterChip: TextStyle
+        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
         )
 
     /** A segmented control's tab label: 15/26. Weight is set by the caller. */
@@ -712,7 +744,7 @@ object DuaGenAITheme {
         outline = p.borderStrong ?: p.border,
         outlineVariant = p.border,
         error = DuagenAIErrorDark,
-        onError = p.bgCanvas,
+        onError = DuagenAIErrorDarkOn,
         errorContainer = DuagenAIErrorDarkSoft,
         onErrorContainer = DuagenAIErrorDarkInk,
         inverseSurface = p.textPrimary,

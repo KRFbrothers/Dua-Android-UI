@@ -56,7 +56,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
-import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.ui.res.pluralStringResource
@@ -259,7 +258,7 @@ private fun TeamCategoryStrip(categories: List<String>, selected: String?, onSel
                 onClick = { onSelect(option) },
                 shape = CircleShape,
                 color = if (picked) palette.accentSoft else scheme.surface,
-                border = BorderStroke(sizes.strokeThin, if (picked) scheme.primary else palette.border),
+                border = BorderStroke(sizes.strokeThin, if (picked) scheme.primary else scheme.outline),
                 modifier = Modifier
                     .heightIn(min = sizes.touchTarget)
                     .testTag("team_dept_chip_${option ?: "all"}")
@@ -271,12 +270,12 @@ private fun TeamCategoryStrip(categories: List<String>, selected: String?, onSel
                 Box(
                     modifier = Modifier
                         .heightIn(min = sizes.touchTarget)
-                        .padding(horizontal = spacing.lg),
+                        .padding(horizontal = spacing.s14),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (option == null) stringResource(R.string.team_category_all) else teamCategoryLabel(option).uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        text = if (option == null) stringResource(R.string.team_category_all) else teamCategoryLabel(option),
+                        style = DuaGenAITextStyles.filterChip,
                         color = if (picked) palette.accentText else scheme.onSurfaceVariant,
                         maxLines = 1,
                     )
@@ -321,7 +320,7 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                     if (template.category.isNotBlank()) {
                         Text(
                             text = teamCategoryLabel(template.category).uppercase(),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = DuaGenAITextStyles.sectionLabel,
                             color = palette.accentText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -336,13 +335,13 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // Duet's Create pill: outlined, a chat glyph and the label.
+                // The Use template pill: white with the strong outline.
                 Surface(
                     onClick = onCreate,
                     enabled = template.creatable,
                     shape = CircleShape,
                     color = scheme.surface,
-                    border = BorderStroke(sizes.strokeThin, palette.border),
+                    border = BorderStroke(sizes.strokeThin, scheme.outline),
                     modifier = Modifier
                         .heightIn(min = sizes.touchTarget)
                         .testTag("team_create_${template.slug}")
@@ -356,10 +355,9 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
                         val ink = if (template.creatable) scheme.onSurface else scheme.onSurfaceVariant
-                        Icon(Icons.Outlined.Forum, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
                         Text(
-                            stringResource(R.string.team_create),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            stringResource(R.string.team_use_template),
+                            style = DuaGenAITextStyles.filterChip.copy(fontWeight = FontWeight.SemiBold),
                             color = ink,
                             maxLines = 1,
                         )
@@ -399,7 +397,7 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                             Icon(Icons.Outlined.Group, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(sizes.iconBase))
                             Text(
                                 pluralStringResource(R.plurals.team_roster_count, template.agents.size, template.agents.size),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
                             Icon(
@@ -420,9 +418,11 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                     template.tags.forEach { tag ->
                         Text(
                             text = tag,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                             modifier = Modifier
+                                .clip(CircleShape)
+                                .background(scheme.surface)
                                 .border(sizes.strokeThin, palette.border, CircleShape)
                                 .padding(horizontal = spacing.md, vertical = spacing.xs),
                         )
@@ -453,7 +453,7 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                             ) {
                                 Text(
                                     text = stringResource(R.string.team_roster_item, index + 1, agent.name),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = scheme.onSurface,
                                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
                                 )

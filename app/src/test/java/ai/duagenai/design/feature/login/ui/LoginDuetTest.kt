@@ -25,21 +25,22 @@ class LoginDuetTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun theSignInScreenShowsTheDuetHeroAndTheEmailPill() {
+    fun theSignInScreenShowsTheHeroAndBothSignInPills() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { LoginScreen() }
         }
         compose.waitForIdle()
         compose.onNodeWithTag("login_logo").assertIsDisplayed()
-        compose.onNodeWithText("Welcome to Dua").assertIsDisplayed()
-        compose.onNodeWithTag("login_features").assertIsDisplayed()
-        compose.onNodeWithText("Private to you").assertIsDisplayed()
+        compose.onNodeWithText("Sign in to Dua").assertIsDisplayed()
+        compose.onNodeWithTag("login_google_button").assertIsDisplayed()
+        // The API token form stays closed until it is asked for.
+        compose.onNodeWithTag("login_token_input").assertDoesNotExist()
 
         // The pill is a real button. Opening the email dialog is not asserted here: the Dua
         // mark blinks forever, so the dialog window never settles under Robolectric.
         compose.onNodeWithTag("login_email_button")
             .assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
-            .assertTextEquals("Sign in with email")
+            .assertTextEquals("Continue with Email")
     }
 }

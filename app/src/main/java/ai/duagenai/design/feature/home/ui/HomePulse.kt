@@ -16,6 +16,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
@@ -257,47 +259,68 @@ internal fun HomeSmartPrompts(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    Row(
+    androidx.compose.foundation.layout.Box(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .testTag("home_smart_prompts"),
-        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        prompts.forEachIndexed { index, prompt ->
-            Surface(
-                onClick = { onPrompt(prompt) },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, palette.border),
-                modifier = Modifier
-                    .height(sizes.touchTarget)
-                    .widthIn(max = sizes.smartPromptMaxWidth)
-                    .semantics { role = Role.Button }
-                    .testTag("home_smart_prompt_$index"),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = spacing.s14),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = spacing.s20),
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            prompts.forEachIndexed { index, prompt ->
+                Surface(
+                    onClick = { onPrompt(prompt) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, palette.border),
+                    shadowElevation = 0.dp,
+                    modifier = Modifier
+                        .height(sizes.touchTarget)
+                        .widthIn(max = sizes.smartPromptMaxWidth)
+                        .semantics { role = Role.Button }
+                        .testTag("home_smart_prompt_$index"),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
-                        contentDescription = null,
-                        tint = palette.accentText,
-                        modifier = Modifier.size(sizes.smartPromptIcon),
-                    )
-                    Text(
-                        text = prompt,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = spacing.s14),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = palette.accentText,
+                            modifier = Modifier.size(sizes.smartPromptIcon),
+                        )
+                        Text(
+                            text = prompt,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(28.dp)
+                .height(sizes.touchTarget)
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        colors = listOf(
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            palette.bgCanvas,
+                        ),
+                    ),
+                ),
+        )
     }
 }
 

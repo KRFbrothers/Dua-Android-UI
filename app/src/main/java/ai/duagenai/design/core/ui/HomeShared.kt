@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -29,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -269,9 +269,44 @@ internal fun ListLoadingState(
         modifier = modifier
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
-        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LocalDuaGenAISpacing.current.lg),
+        ) {
+            SkeletonRowWidths.forEach { (title, line) -> SkeletonRow(title, line) }
+            Text(
+                text = contentDescription,
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = LocalDuaGenAISpacing.current.s12)
+                    .clearAndSetSemantics {},
+            )
+        }
+    }
+}
+
+/** Title and second-line widths of the placeholder rows, as fractions of the row. */
+private val SkeletonRowWidths = listOf(0.55f to 0.80f, 0.45f to 0.70f, 0.60f to 0.75f, 0.50f to 0.65f)
+
+/** One placeholder row: a 40dp circle and two hairline-coloured bars. */
+@Composable
+private fun SkeletonRow(titleWidth: Float, lineWidth: Float) {
+    val spacing = LocalDuaGenAISpacing.current
+    val fill = MaterialTheme.colorScheme.outlineVariant
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = spacing.s12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        Box(Modifier.size(40.dp).background(fill, CircleShape))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Box(Modifier.fillMaxWidth(titleWidth).height(12.dp).background(fill, CircleShape))
+            Box(Modifier.fillMaxWidth(lineWidth).height(10.dp).background(fill, CircleShape))
+        }
     }
 }
 

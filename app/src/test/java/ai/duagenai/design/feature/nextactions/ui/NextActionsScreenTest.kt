@@ -39,8 +39,8 @@ class NextActionsScreenTest {
     @Test
     fun showsBothSectionsAndTheSampleLabel() {
         screen()
-        compose.onNodeWithText("Today").assertIsDisplayed()
-        compose.onNodeWithText("Upcoming").assertIsDisplayed()
+        compose.onNodeWithText("TODAY").assertIsDisplayed()
+        compose.onNodeWithText("UPCOMING").assertIsDisplayed()
         compose.onNodeWithText("Sample").assertIsDisplayed()
         compose.onNodeWithTag("next_action_n4").assertIsOn()
     }
@@ -49,7 +49,7 @@ class NextActionsScreenTest {
     fun dueTodayHidesUpcomingAndCheckingTogglesARow() {
         screen()
         compose.onNodeWithText("Due Today").performClick()
-        compose.onNodeWithText("Upcoming").assertDoesNotExist()
+        compose.onNodeWithText("UPCOMING").assertDoesNotExist()
         compose.onNodeWithTag("next_action_n1").assertIsOff().performClick()
         compose.onNodeWithTag("next_action_n1").assertIsOn()
     }
