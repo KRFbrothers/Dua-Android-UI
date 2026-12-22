@@ -317,7 +317,18 @@ class EverythingHubStatesTest {
 
     @Test
     fun theHubHeaderNeverRestsHalfFolded() {
-        compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
+        // An empty hub fits this 891dp screen and cannot scroll, so this one is full.
+        val tasks = (1..3).map { task("f$it", DuaTaskState.Failed, it.toLong()) } +
+            (4..6).map { task("d$it", DuaTaskState.Completed, it.toLong()) }
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    hubTasks = tasks,
+                    hubArtifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
+                )
+            }
+        }
         openHub()
         val hub = compose.onNodeWithTag("everything_hub_scroll")
         fun axis() = hub.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
