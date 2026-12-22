@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.testTag
@@ -119,7 +117,7 @@ fun DuaSubScreenTopBar(
     /** What TalkBack reads and a test finds on the Back circle. */
     backContentDescription: String = stringResource(R.string.back),
     /** The glyph in the left circle: Back by default, Close (X) for a screen that is dismissed. */
-    backIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack,
+    backIcon: ImageVector = DuaIcons.Back,
     titleTestTag: String? = null,
     action: (@Composable BoxScope.() -> Unit)? = null,
 ) {

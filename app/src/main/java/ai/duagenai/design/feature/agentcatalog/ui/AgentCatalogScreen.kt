@@ -46,9 +46,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.Role
@@ -104,6 +101,7 @@ import ai.duagenai.design.core.ui.AGENT_CATALOG_CATEGORIES
 import ai.duagenai.design.core.ui.AgentCatalogErrorRow
 import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
 import ai.duagenai.design.core.common.CreateAgentNameMaxChars
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Agent Teams templates and Create Agent. The ready-made agent catalog
@@ -602,7 +600,7 @@ internal fun TeamCreatePane(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        imageVector = DuaIcons.Back,
                         contentDescription = stringResource(R.string.team_create_back_cd),
                     )
                 }
@@ -716,7 +714,7 @@ fun CreateAgentScreen(
                 title = stringResource(R.string.create_agent_title),
                 onBack = onCancel,
                 backContentDescription = stringResource(R.string.close),
-                backIcon = Icons.Outlined.Close,
+                backIcon = DuaIcons.Close,
             )
         },
         bottomBar = {
@@ -755,7 +753,7 @@ fun CreateAgentScreen(
                             .widthIn(min = 140.dp, max = 240.dp)
                             .sizeIn(minHeight = MinTouchTarget),
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(spacing.xs))
                         Text(stringResource(R.string.create_agent_action), style = DuaGenAITextStyles.button)
                     }

@@ -31,11 +31,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
@@ -85,6 +82,7 @@ import androidx.compose.material3.LocalContentColor
 import ai.duagenai.design.core.ui.rememberAudioPermission
 import ai.duagenai.design.core.ui.AudioPermissionState
 import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Full-screen Voice Live, on the Voice Live screen: a back button and
@@ -172,7 +170,7 @@ fun VoiceLiveScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(20.dp))
                 }
                 Text(
                     text = stringResource(R.string.voice_live_title),
@@ -455,7 +453,7 @@ fun VoiceLiveScreen(
                         onClick = { /* Add context action */ },
                         contentDescription = stringResource(R.string.voice_live_add_cd),
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
                     }
 
@@ -517,7 +515,7 @@ fun VoiceLiveScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Filled.Close,
+                            DuaIcons.Close,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onError,
                             modifier = Modifier.size(20.dp),

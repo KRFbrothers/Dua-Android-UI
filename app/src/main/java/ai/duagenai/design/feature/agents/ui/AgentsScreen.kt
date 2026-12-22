@@ -80,7 +80,6 @@ import androidx.compose.foundation.layout.widthIn
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.MinTouchTarget
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
@@ -92,6 +91,7 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.AgentKindBadge
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
+import ai.duagenai.design.core.ui.DuaIcons
 
 @Composable
 fun AgentsScreen(
@@ -462,7 +462,7 @@ private fun AgentsTopBar(
                 contentDescription = stringResource(R.string.agents_new_cd),
                 primary = true,
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+                Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }
         }
     }

@@ -55,7 +55,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WorkOutline
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.HorizontalDivider
@@ -570,7 +569,7 @@ private fun NewChannelRow(onClick: () -> Unit) {
                 modifier = Modifier.size(ChannelTileSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
+                    Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
                 }
             }
             Text(

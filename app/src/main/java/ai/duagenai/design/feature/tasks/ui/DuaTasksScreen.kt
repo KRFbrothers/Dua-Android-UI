@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import ai.duagenai.design.core.ui.DuaTextField
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -60,7 +59,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -100,6 +98,7 @@ import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import ai.duagenai.design.core.ui.DuaIcons
 /** Action available from a task card row. */
 enum class DuaTaskAction { Start, Continue, Cancel, Retry }
 
@@ -336,7 +335,7 @@ fun DuaTasksScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Rounded.Add,
+                            DuaIcons.Add,
                             contentDescription = stringResource(R.string.tasks_new_sheet_cd),
                             tint = scheme.onSurface,
                         )
@@ -367,7 +366,7 @@ fun DuaTasksScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Send,
+                            DuaIcons.Send,
                             contentDescription = stringResource(R.string.tasks_add_send_cd),
                             tint = if (draft.isNotBlank() && !adding) scheme.primary else scheme.onSurfaceVariant,
                         )
@@ -461,7 +460,7 @@ internal fun NewTaskSheetContent(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.Close,
+                    DuaIcons.Close,
                     contentDescription = stringResource(R.string.tasks_new_sheet_close_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -632,7 +631,7 @@ private fun TaskGroupHeader(section: TaskSection, expanded: Boolean, onToggle: (
             color = palette.textSecondary,
         )
         Icon(
-            if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
+            if (expanded) DuaIcons.ChevronDown else Icons.Rounded.KeyboardArrowUp,
             contentDescription = null,
             tint = palette.textSecondary,
             modifier = Modifier.size(sizes.iconChevron),

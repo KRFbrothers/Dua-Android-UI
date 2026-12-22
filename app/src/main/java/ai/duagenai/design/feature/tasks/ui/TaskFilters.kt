@@ -23,9 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.DropdownMenu
@@ -50,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import ai.duagenai.design.core.ui.DuaIcons
 
 /** Dua-Duet `TaskSortOption`, without Priority: the app's tasks have no priority. */
 enum class TaskSort { Status, Recent }
@@ -159,7 +158,7 @@ internal fun TasksFilterHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(sizes.iconBase))
+                Icon(DuaIcons.ChevronDown, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(sizes.iconBase))
             }
             DropdownMenu(
                 expanded = scopeMenu,
@@ -188,7 +187,7 @@ internal fun TasksFilterHeader(
                 modifier = Modifier.testTag("tasks_search_toggle_button"),
             ) {
                 Icon(
-                    if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+                    if (searchOpen) DuaIcons.Close else Icons.Rounded.Search,
                     contentDescription = null,
                     tint = palette.textPrimary,
                     modifier = Modifier.size(sizes.iconBase),
@@ -294,7 +293,7 @@ internal fun TaskFilterChipsBar(
                     selected = false,
                     onClick = onReset,
                     label = { Text(stringResource(R.string.tasks_reset), style = DuaGenAITextStyles.filterChip) },
-                    leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(sizes.iconChevron)) },
+                    leadingIcon = { Icon(DuaIcons.Close, contentDescription = null, modifier = Modifier.size(sizes.iconChevron)) },
                     shape = CircleShape,
                     colors = chipColors,
                     border = BorderStroke(sizes.strokeThin, palette.borderStrong),

@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.memory.ui
 
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Psychology
@@ -392,7 +392,7 @@ private fun MemoryDetailHeader(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
+                    DuaIcons.Back,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )

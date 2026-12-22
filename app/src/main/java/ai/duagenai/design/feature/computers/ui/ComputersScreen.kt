@@ -34,8 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -69,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import java.text.DateFormat
 import java.util.Date
+import ai.duagenai.design.core.ui.DuaIcons
 
 /** The command the owner types on the computer, in the Dua helper's folder. */
 internal fun pairCommand(code: String): String = "node dua-helper.mjs pair $code"
@@ -107,7 +106,7 @@ fun ComputersScreen(
                 onBack = onBack,
                 backTestTag = "computers_close_button",
                 backContentDescription = stringResource(R.string.computers_close_cd),
-                backIcon = Icons.Rounded.Close,
+                backIcon = DuaIcons.Close,
                 action = {
                     DuaIconButton(
                         onClick = onCheckAgain,
@@ -286,7 +285,7 @@ private fun ComputerList(
         online = null,
         enabled = !state.busy,
         onClick = onAdd,
-        icon = Icons.Rounded.Add,
+        icon = DuaIcons.Add,
         chevron = false,
         modifier = Modifier.testTag("add_computer_button"),
     )

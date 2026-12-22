@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.Description
@@ -73,6 +72,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * A task opened from its row, as Dua-Duet `TaskDetailViewSheet`: Back, the
@@ -133,7 +133,7 @@ internal fun TaskDetailSheet(
                         .semantics { contentDescription = backCd },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                        Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
                     }
                 }
                 Surface(

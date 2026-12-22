@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -140,7 +139,7 @@ internal fun SpaceShell(
                     modifier = Modifier.testTag("space_new_button"),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = DuaIcons.Add,
                         contentDescription = null,
                         modifier = Modifier.size(sizes.iconLg),
                     )
@@ -303,7 +302,7 @@ internal fun SpaceNewItemSheetContent(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             DuaIconButton(onClick = onDismiss, contentDescription = stringResource(R.string.space_new_close_cd)) {
-                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                Icon(DuaIcons.Close, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
         }
         val rows = buildList {

@@ -126,7 +126,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -184,6 +183,7 @@ import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
@@ -960,7 +960,7 @@ private fun ChatsHomeTopBar(
                 contentDescription = stringResource(R.string.home_new_chat_cd),
                 primary = true,
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+                Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(

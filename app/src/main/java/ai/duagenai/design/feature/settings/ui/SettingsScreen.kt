@@ -50,7 +50,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Login
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AlternateEmail
@@ -100,7 +99,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.statusBarsPadding
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.ui.semantics.heading
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -131,6 +129,7 @@ import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.
@@ -240,7 +239,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsHeaderCircle(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = DuaIcons.Back,
                     contentDescription = stringResource(R.string.back),
                     onClick = onBack,
                     tag = "settings_back_button",
@@ -1357,7 +1356,7 @@ internal fun ProfilePictureSheet(
             ) {
                 IconButton(onClick = onDismiss) {
                     Icon(
-                        Icons.Filled.Close,
+                        DuaIcons.Close,
                         contentDescription = stringResource(R.string.profile_picture_close),
                     )
                 }

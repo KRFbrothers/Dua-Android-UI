@@ -53,7 +53,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,7 +74,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
@@ -162,6 +160,7 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.ui.chatRowSubtitle
 import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Dua AI — profile & workspace (approved SVG set 01 … 13)
@@ -397,7 +396,7 @@ private fun AgentAppBar(
                 AgentIcon("close", 24.dp, titleColor)
             } else {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = DuaIcons.Back,
                     contentDescription = null,
                     tint = titleColor,
                     modifier = Modifier.size(24.dp),
@@ -1343,7 +1342,7 @@ fun DuaAgentWorkspaceScreen(
                                 .padding(end = 12.dp)
                                 .testTag("agent_artifacts_new"),
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
+                            Icon(DuaIcons.Add, contentDescription = null)
                         }
                     }
                 }
@@ -1809,7 +1808,7 @@ fun DuaAgentArtifactsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    Icon(DuaIcons.Back, contentDescription = null)
                 }
                 Text(
                     stringResource(R.string.agent_artifacts_title),
@@ -1824,7 +1823,7 @@ fun DuaAgentArtifactsScreen(
                     primary = true,
                     modifier = Modifier.testTag("agent_artifacts_new"),
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Icon(DuaIcons.Add, contentDescription = null)
                 }
             }
         }

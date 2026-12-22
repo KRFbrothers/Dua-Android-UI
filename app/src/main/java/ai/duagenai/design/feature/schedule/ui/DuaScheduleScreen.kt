@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +69,7 @@ import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.isValidCronShape
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * What the Schedule screen shows. [Demo] is signed out: no saved rows.
@@ -152,7 +152,7 @@ fun DuaScheduleScreen(
                     onClick = goBack,
                     contentDescription = stringResource(R.string.back),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = scheme.onSurface)
+                    Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface)
                 }
                 Text(
                     stringResource(R.string.schedule_title),
@@ -167,7 +167,7 @@ fun DuaScheduleScreen(
                         primary = true,
                         modifier = Modifier.testTag("schedule_new"),
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Icon(DuaIcons.Add, contentDescription = null)
                     }
                 }
             }

@@ -25,8 +25,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Dua Warm MakeScreen: Back circle and title, one two-column grid that holds the Templates header, a
@@ -60,7 +59,7 @@ fun DuaMakeScreen(
                 DuaIconButton(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = scheme.onSurface) }
+                ) { Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface) }
                 Text(
                     stringResource(R.string.make_title),
                     style = DuaGenAITextStyles.innerTitle,
@@ -72,7 +71,7 @@ fun DuaMakeScreen(
                     contentDescription = stringResource(R.string.make_new_artifact_cd),
                     primary = true,
                     modifier = Modifier.testTag("make_new_artifact"),
-                ) { Icon(Icons.Filled.Add, contentDescription = null) }
+                ) { Icon(DuaIcons.Add, contentDescription = null) }
             }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
@@ -117,7 +116,7 @@ private fun TemplateCard(template: MakeTemplate, onClick: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(24.dp))
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.make_template_use_cd, title), tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(DuaIcons.Add, contentDescription = stringResource(R.string.make_template_use_cd, title), tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = DuaGenAITextStyles.cardTitle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
