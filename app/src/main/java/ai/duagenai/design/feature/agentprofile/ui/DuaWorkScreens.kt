@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
+import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.common.DuaFeatures
@@ -1960,13 +1961,16 @@ private fun AgentArtifactRow(artifact: ArtifactItem, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                artifact.timestamp,
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val time = artifactTime(artifact)
+            if (time.isNotBlank()) {
+                Text(
+                    time,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,

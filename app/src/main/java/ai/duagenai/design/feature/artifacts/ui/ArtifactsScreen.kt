@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.artifacts.ui
 
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.shape.CircleShape
+import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.ui.SpaceNewItemRequest
 import ai.duagenai.design.core.ui.SpaceNewItemSheet
 import ai.duagenai.design.core.ui.MinTouchTarget
@@ -1190,9 +1191,10 @@ private fun ArtifactRow(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 }
-                if (artifact.timestamp.isNotBlank()) {
+                val time = artifactTime(artifact)
+                if (time.isNotBlank()) {
                     Text(
-                        text = artifact.timestamp,
+                        text = time,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -1414,7 +1416,7 @@ private fun ArtifactCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = listOf(artifact.type, artifact.preview.ifBlank { artifact.timestamp })
+                    text = listOf(artifact.type, artifact.preview.ifBlank { artifactTime(artifact) })
                         .filter { it.isNotBlank() }
                         .joinToString(stringResource(R.string.meta_separator)),
                     style = MaterialTheme.typography.bodySmall,

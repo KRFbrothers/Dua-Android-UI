@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.common
 
+import ai.duagenai.design.core.model.ArtifactItem
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,6 +35,18 @@ internal fun formatChatTime(
     }
     return format(pattern, at)
 }
+
+/**
+ * When a canvas was made, from the server's row time. Its stored label is only the fallback, and not
+ * when it is "Just now": that word is saved with the canvas and never changes, so it is wrong a minute later.
+ */
+internal fun artifactTime(
+    artifact: ArtifactItem,
+    now: Date = Date(),
+    zone: TimeZone = TimeZone.getDefault(),
+): String =
+    if (artifact.createdAt.isNotBlank()) formatChatTime(artifact.createdAt, now, zone)
+    else artifact.timestamp.takeUnless { it.equals("Just now", ignoreCase = true) }.orEmpty()
 
 /** Ids of chats whose last send failed (see `ChatTranscriptStore.failedChats`). */
 internal val LocalFailedChatIds = compositionLocalOf { emptySet<String>() }

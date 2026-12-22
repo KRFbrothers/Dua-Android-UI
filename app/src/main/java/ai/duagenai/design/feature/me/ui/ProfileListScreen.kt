@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.me.ui
 
+import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.R
@@ -201,7 +202,7 @@ internal fun profileArtifactRows(artifacts: List<ArtifactItem>): List<ProfileLis
             id = artifact.id,
             title = artifact.title,
             subtitle = artifact.type,
-            meta = artifact.timestamp,
+            meta = artifactTime(artifact),
         )
     }
 

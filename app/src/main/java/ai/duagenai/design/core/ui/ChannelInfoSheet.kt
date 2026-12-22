@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.data.ChannelRule
@@ -923,7 +924,8 @@ private fun ArtifactMiniCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = artifact.type + if (artifact.timestamp.isNotBlank()) stringResource(R.string.meta_separator) + artifact.timestamp else "",
+            text = listOf(artifact.type, artifactTime(artifact)).filter { it.isNotBlank() }
+                .joinToString(stringResource(R.string.meta_separator)),
             fontFamily = TeamilySansFontFamily,
             fontSize = HubSize12,
             color = palette.textSecondary,
