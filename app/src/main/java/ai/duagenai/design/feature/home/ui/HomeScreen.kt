@@ -689,9 +689,6 @@ private fun DuaHomeTopBar(
             DuaTopBarCapsuleButton(
                 contentDescription = stringResource(R.string.dua_home_settings_cd),
                 onClick = onOpenSettings,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(palette.chromeActive),
             ) {
                 DuaProfileMonogram(userName = userName)
             }
