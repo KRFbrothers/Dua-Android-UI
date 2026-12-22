@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -112,7 +112,7 @@ internal fun TasksFilterHeader(
                 sizes.strokeThin,
                 if (todayOnly) palette.accent.copy(alpha = 0.45f) else (palette.borderStrong ?: palette.border),
             ),
-            modifier = Modifier.height(sizes.chipHeight).testTag("tasks_today_chip"),
+            modifier = Modifier.heightIn(min = sizes.chipHeight).testTag("tasks_today_chip"),
         )
         val searchCd = stringResource(if (searchOpen) R.string.tasks_search_close_cd else R.string.tasks_search_tasks_cd)
         Box(

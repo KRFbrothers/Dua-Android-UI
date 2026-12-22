@@ -2,6 +2,8 @@ package ai.duagenai.design.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +27,8 @@ internal fun FlowPage(
             DuaSubScreenTopBar(title = title, onBack = onBack)
         },
         content = { inner ->
-            Box(Modifier.fillMaxSize().padding(inner)) { content() }
+            // The page shrinks above the keyboard, so the last field and button can be scrolled to.
+            Box(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner).imePadding()) { content() }
         },
     )
 }

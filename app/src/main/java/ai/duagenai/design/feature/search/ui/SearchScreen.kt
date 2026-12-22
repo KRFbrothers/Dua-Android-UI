@@ -2,7 +2,6 @@ package ai.duagenai.design.feature.search.ui
 
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.ui.DuaTextButton
-import androidx.compose.foundation.layout.height
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.R
@@ -430,7 +429,7 @@ private fun SearchScopePills(
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = space.lg, vertical = space.smd)
+            .padding(horizontal = space.lg, vertical = space.xs)
             .testTag("search_tabs"),
         horizontalArrangement = Arrangement.spacedBy(space.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -444,7 +443,7 @@ private fun SearchScopePills(
                 color = if (isSelected) palette.textPrimary else scheme.surface,
                 border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else (palette.borderStrong ?: palette.border)),
                 modifier = Modifier
-                    .height(sizes.chipHeight)
+                    .heightIn(min = sizes.chipHeight)
                     .semantics { this.selected = isSelected }
                     .testTag("global_search_scope_${option.name.lowercase()}"),
             ) {

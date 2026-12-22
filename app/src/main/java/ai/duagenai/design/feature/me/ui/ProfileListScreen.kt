@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.me.ui
 
 import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentItem
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -46,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -261,16 +264,15 @@ internal fun ProfileListScreen(
 }
 
 /**
- * The Me tab: the signed-in user's public profile (Dua Warm MeScreen). A tab
- * screen: no back arrow, the 5-tab dock ([bottomBar]) sits under it with Me
- * selected. Followers, likes and posts have no backend
+ * Me: the signed-in user's public profile (Dua Warm MeScreen). It opens on top
+ * of another screen, so it has a Back button ([onBack]) and no dock. Followers, likes and posts have no backend
  * source yet, so the counts read 0 and the tabs show their empty card.
  */
 @Composable
 internal fun PublicProfileScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: @Composable () -> Unit = {},
+    onBack: () -> Unit = {},
     displayName: String = "",
     username: String = "",
     agents: List<String> = emptyList(),
@@ -309,6 +311,9 @@ internal fun PublicProfileScreen(
                 .padding(horizontal = spacing.xs, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("me_back")) {
+                Icon(DuaIcons.Back, contentDescription = stringResource(R.string.back))
+            }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.settings_title))
@@ -450,9 +455,8 @@ internal fun PublicProfileScreen(
             } else {
                 agents.forEach { name -> PublicAgentRow(name) }
             }
-            Spacer(Modifier.height(spacing.lg))
+            Spacer(Modifier.navigationBarsPadding().height(spacing.lg))
         }
-        bottomBar()
     }
 }
 

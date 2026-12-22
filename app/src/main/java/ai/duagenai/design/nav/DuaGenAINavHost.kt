@@ -472,7 +472,6 @@ fun DuaGenAINavHost(
                             )
                             meEntries(
                                 navigator = navigator,
-                                tabDock = tabDock,
                                 agentsViewModel = agentsViewModel,
                                 settingsViewModel = settingsViewModel,
                             )

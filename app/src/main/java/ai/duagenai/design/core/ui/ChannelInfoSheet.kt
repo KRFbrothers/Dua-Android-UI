@@ -236,13 +236,14 @@ fun ChannelInfoContent(
 
     // Velocity-safe detent snap: only snap after drag ends + 160ms settle delay.
     LaunchedEffect(isDragged, scrollState.isScrollInProgress, reduceMotion) {
-        if (reduceMotion || isDragged || scrollState.isScrollInProgress) return@LaunchedEffect
+        if (isDragged || scrollState.isScrollInProgress) return@LaunchedEffect
         val current = scrollState.value
         val threshold = morphThresholdPx.roundToInt()
         if (current in (threshold * 0.08f).roundToInt()..(threshold * 0.92f).roundToInt()) {
             delay(DetentSettleDelayMs)
             val target = if (scrollState.value < threshold / 2) 0 else threshold
-            scrollState.animateScrollTo(target, tween(durationMillis = 220))
+            // Reduced motion jumps instead of gliding, so the header never rests half folded.
+            if (reduceMotion) scrollState.scrollTo(target) else scrollState.animateScrollTo(target, tween(durationMillis = 220))
         }
     }
 
