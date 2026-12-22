@@ -5,6 +5,8 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.ListLoad
+import ai.duagenai.design.core.ui.ListLoadStatus
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +44,8 @@ import ai.duagenai.design.core.ui.DuaIcons
 /**
  * Dua Warm MakeScreen: Back circle and title, one two-column grid that holds the Templates header, a
  * row of template cards, the Artifacts header and the artifact cards, and a + button for a new artifact.
- * Stateless: the caller supplies the artifacts and what each tap does.
+ * Stateless: the caller supplies the artifacts and what each tap does. The templates stay while
+ * [load] is loading or failed; [filtered] says a Space search or filter narrows [artifacts].
  */
 @Composable
 fun DuaMakeScreen(
@@ -52,6 +55,10 @@ fun DuaMakeScreen(
     onArtifact: (ArtifactItem) -> Unit,
     onNewArtifact: () -> Unit,
     modifier: Modifier = Modifier,
+    load: ListLoad = ListLoad.Loaded,
+    filtered: Boolean = false,
+    onRetry: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxSize().background(scheme.background)) {
@@ -97,9 +104,20 @@ fun DuaMakeScreen(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
-                if (artifacts.isEmpty()) {
+                if (load != ListLoad.Loaded) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(stringResource(R.string.make_artifacts_empty), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        ListLoadStatus(
+                            load = load,
+                            loadingText = stringResource(R.string.make_artifacts_loading),
+                            retryContentDescription = stringResource(R.string.make_artifacts_retry_cd),
+                            onRetry = onRetry,
+                            onSignIn = onSignIn,
+                            tag = "make_artifacts",
+                        )
+                    }
+                } else if (artifacts.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(if (filtered) R.string.make_artifacts_filtered else R.string.make_artifacts_empty), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                     }
                 } else {
                     items(artifacts, key = { it.id }) { artifact -> MakeArtifactCard(artifact, onClick = { onArtifact(artifact) }) }

@@ -595,6 +595,7 @@ fun DuaGenAINavHost(
                             )
                             nextActionsEntries(
                                 navigator = navigator,
+                                memoryViewModel = memoryViewModel,
                             )
                             notificationsEntries(
                                 accountDataSource = accountDataSource,

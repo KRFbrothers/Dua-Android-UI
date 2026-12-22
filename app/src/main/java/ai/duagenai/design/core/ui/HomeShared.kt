@@ -8,6 +8,11 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.data.AgentsUiState
+import ai.duagenai.design.core.data.ArtifactsUiState
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.MemoryUiState
+import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.ConversationItem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -35,6 +40,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -256,6 +262,80 @@ internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
             .padding(horizontal = spacing.smd, vertical = spacing.xxs)
             .testTag(if (team) "agent_kind_team" else "agent_kind_personal"),
     )
+}
+
+/** Where a list's load stands, so an empty list is never shown as "nothing here" before it has loaded. */
+@Immutable
+sealed interface ListLoad {
+    data object Loading : ListLoad
+    data object Loaded : ListLoad
+
+    /** The load failed. [retryable] false means Sign in is offered instead of Retry. */
+    data class Failed(val message: String, val retryable: Boolean = true) : ListLoad
+}
+
+internal fun ConversationsUiState.listLoad(): ListLoad = when (this) {
+    is ConversationsUiState.Loading -> ListLoad.Loading
+    is ConversationsUiState.Loaded -> ListLoad.Loaded
+    is ConversationsUiState.Error -> ListLoad.Failed(message, retryable)
+}
+
+internal fun AgentsUiState.listLoad(): ListLoad = when (this) {
+    is AgentsUiState.Loading -> ListLoad.Loading
+    is AgentsUiState.Loaded -> ListLoad.Loaded
+    is AgentsUiState.Error -> ListLoad.Failed(message, retryable)
+}
+
+internal fun ArtifactsUiState.listLoad(): ListLoad = when (this) {
+    is ArtifactsUiState.Loading -> ListLoad.Loading
+    is ArtifactsUiState.Loaded -> ListLoad.Loaded
+    is ArtifactsUiState.Error -> ListLoad.Failed(message, retryable)
+}
+
+internal fun MemoryUiState.listLoad(): ListLoad = when (this) {
+    is MemoryUiState.Loading -> ListLoad.Loading
+    is MemoryUiState.Loaded -> ListLoad.Loaded
+    is MemoryUiState.Error -> ListLoad.Failed(message, retryable)
+}
+
+internal fun SkillsUiState.listLoad(): ListLoad = when (this) {
+    is SkillsUiState.Loading -> ListLoad.Loading
+    is SkillsUiState.Loaded -> ListLoad.Loaded
+    is SkillsUiState.Error -> ListLoad.Failed(message, retryable)
+}
+
+/**
+ * [ListLoadingState] or [ListErrorState] for [load], tagged `<tag>_loading` and
+ * `<tag>_error`; nothing once the list has loaded.
+ */
+@Composable
+internal fun ListLoadStatus(
+    load: ListLoad,
+    loadingText: String,
+    retryContentDescription: String,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+) {
+    when (load) {
+        ListLoad.Loaded -> Unit
+        ListLoad.Loading -> ListLoadingState(
+            contentDescription = loadingText,
+            modifier = modifier.fillMaxWidth(),
+            testTag = "${tag}_loading",
+        )
+        is ListLoad.Failed -> ListErrorState(
+            message = load.message,
+            onRetry = onRetry,
+            retryContentDescription = retryContentDescription,
+            signInContentDescription = stringResource(R.string.action_sign_in),
+            modifier = modifier.fillMaxWidth(),
+            retryable = load.retryable,
+            onSignIn = onSignIn,
+            testTag = "${tag}_error",
+        )
+    }
 }
 
 /** The first-load state: a centred spinner, announced to TalkBack. */

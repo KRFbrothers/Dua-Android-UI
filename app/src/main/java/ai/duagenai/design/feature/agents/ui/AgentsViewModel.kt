@@ -448,6 +448,12 @@ class AgentsViewModel(
         if (skills != null) viewModelScope.launch { skills.load() }
     }
 
+    /** Settings > Skills Retry: loads the skills again and leaves the agent list alone. */
+    fun retrySkills() {
+        val skills = boundSkills ?: return
+        viewModelScope.launch { skills.load() }
+    }
+
     companion object {
         private const val KEY_TAB = "agents_tab"
         private const val KEY_QUERY = "agents_query"

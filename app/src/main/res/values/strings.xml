@@ -880,6 +880,8 @@
     <string name="skills_search_cd">Search skills and tools</string>
     <string name="skills_clear_search_cd">Clear search</string>
     <string name="skills_personas_section">Specialized Personas</string>
+    <string name="skills_loading">Loading skills</string>
+    <string name="skills_retry_cd">Retry loading skills</string>
     <string name="skills_persona_cd">%1$s persona</string>
     <string name="skills_tool_cd">%1$s tool</string>
 
@@ -1054,6 +1056,10 @@
     <string name="next_actions_sample">Sample</string>
     <string name="next_actions_empty">Nothing here right now.</string>
     <string name="next_actions_caught_up">All caught up</string>
+    <string name="next_actions_loading">Loading your next actions</string>
+    <string name="next_actions_retry_cd">Retry loading next actions</string>
+    <string name="next_actions_sign_in">Sign in to see your next actions.</string>
+    <string name="next_actions_partial">Your next actions were not in the memories loaded so far.</string>
     <!-- Search (Stitch "Search") -->
     <string name="search_placeholder">Search everything</string>
     <string name="search_title">Search &amp; Commands</string>
@@ -1084,6 +1090,9 @@
     <string name="search_show_all">Show all</string>
     <string name="search_clear">Clear search</string>
     <string name="search_empty_none">Nothing here yet</string>
+    <string name="search_loading">Searching</string>
+    <string name="search_load_failed">Some results could not load.</string>
+    <string name="search_retry_cd">Retry search</string>
     <string name="search_cmd_new_chat">New Dua Chat</string>
     <string name="search_cmd_voice">Start Voice Live</string>
     <string name="search_cmd_agent">Create Agent</string>
@@ -1194,6 +1203,9 @@
     <string name="make_templates">Templates</string>
     <string name="make_artifacts">Artifacts</string>
     <string name="make_artifacts_empty">No artifacts yet. Tap + to make one.</string>
+    <string name="make_artifacts_filtered">No artifacts match the search or filters set in Space.</string>
+    <string name="make_artifacts_loading">Loading your artifacts</string>
+    <string name="make_artifacts_retry_cd">Retry loading artifacts</string>
     <string name="make_new_artifact_cd">Make something new</string>
     <string name="make_template_use_cd">Use template: %1$s</string>
     <string name="make_template_weekly_title">Weekly plan</string>
