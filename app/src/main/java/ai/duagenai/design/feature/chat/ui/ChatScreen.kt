@@ -154,10 +154,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -1049,9 +1053,8 @@ fun ChatScreen(
         }
     }
 
-    // The chat page: the plain M3 background. The
-    // header band uses the same colour so messages scroll behind an opaque
-    // header instead of through the title.
+    // The chat page: the plain M3 background. Messages scroll behind the glass
+    // top bar and composer, each over a soft fade of the same colour.
     val palette = teamilyPalette()
     val canvas = MaterialTheme.colorScheme.background
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -1069,11 +1072,12 @@ fun ChatScreen(
         topBar = {
             // Every thread (Dua AI, agents, people, groups) uses the same
             // ChatTopBar: Back, name pill, More. Only the name changes. The
-            // band is opaque so the list cannot show through the pill.
+            // band is a fade, solid only while the search row's bare text is open.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(canvas),
+                    .background(if (searchOpen) SolidColor(canvas) else chatTopFade(canvas))
+                    .testTag("chat_top_bar"),
             ) {
                 if (selectedIndices.isNotEmpty()) {
                     MultiSelectMessageBar(
@@ -1157,12 +1161,13 @@ fun ChatScreen(
                 }
             }
         },
-        // The composer card. The page's own glow sits behind it, so the bar
-        // draws no gradient of its own.
+        // The composer card, over a fade that lets messages show behind it.
         bottomBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(chatBottomFade(canvas))
+                    .testTag("chat_bottom_bar")
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.union(WindowInsets.ime),
                     ),
@@ -1283,25 +1288,30 @@ fun ChatScreen(
             }
         },
     ) { inner ->
-        // Padding is outside the list, then the list is clipped to that box.
-        // Avatars and bubbles therefore stop at the header and cannot draw
-        // behind the floating more button.
+        // The list fills the screen and only its content is inset by the bars, so
+        // messages scroll behind them but rest clear of them.
+        val layoutDirection = LocalLayoutDirection.current
         Box(
             modifier = Modifier
-                .padding(inner)
+                .padding(
+                    start = inner.calculateStartPadding(layoutDirection),
+                    end = inner.calculateEndPadding(layoutDirection),
+                )
                 .fillMaxSize(),
         ) {
             LazyColumn(
                 state = listState,
                 cacheWindow = cacheWindow,
                 modifier = Modifier
-                    .clipToBounds()
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .testTag("chat_list"),
                 // The screen gutter, so avatars and bubbles line up with the
                 // top bar and the composer.
                 contentPadding = PaddingValues(
-                    horizontal = spacing.gutter,
-                    vertical = spacing.md,
+                    start = spacing.gutter,
+                    end = spacing.gutter,
+                    top = inner.calculateTopPadding() + spacing.md,
+                    bottom = inner.calculateBottomPadding() + spacing.md,
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
@@ -1468,7 +1478,10 @@ fun ChatScreen(
             val showScrollDown by remember {
                 derivedStateOf {
                     val info = listState.layoutInfo
-                    val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+                    // A row behind the composer counts as below the screen.
+                    val visibleEnd = info.viewportEndOffset - info.afterContentPadding
+                    val lastVisible = info.visibleItemsInfo.lastOrNull { it.offset < visibleEnd }?.index
+                        ?: return@derivedStateOf false
                     info.totalItemsCount - 1 - lastVisible >= 2
                 }
             }
@@ -1480,7 +1493,7 @@ fun ChatScreen(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = spacing.gutter, bottom = spacing.smd),
+                        .padding(end = spacing.gutter, bottom = inner.calculateBottomPadding() + spacing.smd),
                 )
             }
         }
@@ -2801,6 +2814,21 @@ private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modif
         Icon(Icons.Rounded.KeyboardDoubleArrowDown, contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }
+
+/** The fade behind the chat's top bar, as on Dua home: strong under the status bar, clear at the bottom edge. */
+private fun chatTopFade(canvas: Color): Brush = Brush.verticalGradient(
+    0f to canvas.copy(alpha = 0.90f),
+    0.52f to canvas.copy(alpha = 0.56f),
+    0.84f to canvas.copy(alpha = 0.14f),
+    1f to Color.Transparent,
+)
+
+/** The fade behind the composer, as on Dua home: clear at the top edge, strong at the screen's bottom. */
+private fun chatBottomFade(canvas: Color): Brush = Brush.verticalGradient(
+    0f to Color.Transparent,
+    0.35f to canvas.copy(alpha = 0.30f),
+    1f to canvas.copy(alpha = 0.82f),
+)
 
 @Composable
 private fun InChatSearchBar(
