@@ -258,7 +258,7 @@ class SkillsRepository(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        WriteResult.Failure(e.message ?: "Failed to update skill.")
+        WriteResult.Failure((e as? ApiError)?.userMessage ?: "Failed to update skill.")
     }
 
     /** One catalog page. Throws [ApiError] on failure; the Quick Skills sheet shows it with Retry. */
