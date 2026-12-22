@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.search.navigation
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.ListLoad
+import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
@@ -10,7 +12,9 @@ import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.tasks.ui.taskStateLabel
@@ -30,8 +34,64 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/**
+ * The server's chat search behind the Search field: waits for a pause in typing, then keeps the
+ * chats that match. A failure is reported in [load] and an older search never overwrites a newer one.
+ */
+internal class RemoteChatSearch(
+    private val scope: CoroutineScope,
+    private val fetch: suspend (String) -> List<ConversationItem>,
+) {
+    var conversations by mutableStateOf<List<ConversationItem>>(emptyList())
+        private set
+    var load by mutableStateOf<ListLoad>(ListLoad.Loaded)
+        private set
+    private var job: Job? = null
+    private var query = ""
+
+    fun search(text: String) {
+        job?.cancel()
+        query = text.trim()
+        if (query.isEmpty()) {
+            load = ListLoad.Loaded
+            return
+        }
+        load = ListLoad.Loading
+        job = scope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            try {
+                conversations = fetch(query)
+                load = ListLoad.Loaded
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val error = e as? ApiError
+                load = ListLoad.Failed(error?.userMessage.orEmpty(), error?.retryable ?: true)
+            }
+        }
+    }
+
+    /** The last search again, after a failure. */
+    fun retry() = search(query)
+}
+
+private const val SEARCH_DEBOUNCE_MS = 250L
+
+/** One state for every list Search reads: a failed one first, then one still loading. */
+internal fun searchLoad(sources: List<ListLoad>, failedText: String): ListLoad {
+    val failed = sources.filterIsInstance<ListLoad.Failed>()
+    return when {
+        failed.isNotEmpty() -> ListLoad.Failed(failedText, retryable = failed.any { it.retryable })
+        ListLoad.Loading in sources -> ListLoad.Loading
+        else -> ListLoad.Loaded
+    }
+}
 
 /** Registers the search entries (moved unchanged from MainTabEntries.kt). */
 internal fun EntryProviderScope<NavKey>.searchEntries(
@@ -58,8 +118,8 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
         val taskMeta = stringResource(R.string.search_meta_task)
         val memoryMeta = stringResource(R.string.search_meta_memory)
         val threads = transcriptStore?.threads?.collectAsStateWithLifecycle()?.value.orEmpty()
-        var remoteConversations by remember { mutableStateOf<List<ai.duagenai.design.core.model.ConversationItem>>(emptyList()) }
-        var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+        val chatSearch = remember(conversationsRepository) { RemoteChatSearch(scope, conversationsRepository::filter) }
+        val remoteConversations = chatSearch.conversations
         val conversations = remember(homeState.conversations, remoteConversations) {
             val seen = homeState.conversations.mapTo(HashSet()) { it.id }
             homeState.conversations + remoteConversations.filter { it.id !in seen }
@@ -126,15 +186,27 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
             results = results,
             onBack = navigator::popBack,
             onQueryChange = { q ->
-                searchJob?.cancel()
-                val trimmed = q.trim()
-                if (trimmed.isNotEmpty() && TokenStore.token != null) {
-                    searchJob = scope.launch {
-                        kotlinx.coroutines.delay(250L)
-                        remoteConversations = runCatching { conversationsRepository.filter(trimmed) }.getOrDefault(emptyList())
-                    }
-                }
+                // Signed out there is no server to search.
+                chatSearch.search(if (TokenStore.token != null) q else "")
             },
+            load = searchLoad(
+                listOf(
+                    homeState.conversationsState.listLoad(),
+                    agentsState.loadState.listLoad(),
+                    artifactsState.loadState.listLoad(),
+                    memoryState.loadState.listLoad(),
+                    chatSearch.load,
+                ),
+                failedText = stringResource(R.string.search_load_failed),
+            ),
+            onRetry = {
+                if (homeState.conversationsState.listLoad() is ListLoad.Failed) homeViewModel.retry()
+                if (agentsState.loadState.listLoad() is ListLoad.Failed) agentsViewModel.retry()
+                if (artifactsState.loadState.listLoad() is ListLoad.Failed) artifactsViewModel.retry()
+                if (memoryState.loadState.listLoad() is ListLoad.Failed) memoryViewModel.retry()
+                if (chatSearch.load is ListLoad.Failed) chatSearch.retry()
+            },
+            onSignIn = { navigator.navigate(DuaNavKey.Login) },
             onCommand = { command ->
                 when (command) {
                     SearchCommand.NewChat -> navigator.openNewDuaChat()

@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.settings.navigation
 
 import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.ui.ListLoad
+import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.me.ui.linesOf
 import ai.duagenai.design.feature.settings.ui.AppearanceRoute
@@ -102,6 +104,9 @@ internal fun EntryProviderScope<NavKey>.settingsSectionsEntries(
                     ?: enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
                 SkillConfigScreen(
                     skills = remoteSkills.orEmpty(),
+                    load = agentsState.skillsState?.listLoad() ?: ListLoad.Loading,
+                    onRetry = agentsViewModel::retrySkills,
+                    onSignIn = { navigator.navigate(DuaNavKey.Login) },
                     enabledIds = enabledSkills.toSet(),
                     onToggle = { id ->
                         val match = remoteSkills?.firstOrNull { it.id == id }

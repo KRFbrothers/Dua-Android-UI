@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.make.navigation
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.make.ui.DuaMakeScreen
 import ai.duagenai.design.feature.make.ui.MakeTemplates
@@ -21,12 +21,15 @@ internal fun EntryProviderScope<NavKey>.makeEntries(
 ) {
     entry<DuaNavKey.Make> {
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val artifacts = (artifactsState.loadState as? ArtifactsUiState.Loaded)?.artifacts.orEmpty()
         val urlOpener = rememberUrlOpener()
         val newArtifactPrompt = stringResource(R.string.agent_artifacts_new_prompt)
         val templatePrompts = MakeTemplates.associate { it.id to stringResource(it.promptRes) }
         DuaMakeScreen(
-            artifacts = artifacts,
+            artifacts = artifactsState.artifacts,
+            load = artifactsState.loadState.listLoad(),
+            filtered = artifactsState.searchQuery.isNotBlank() || artifactsState.activeFilterCount > 0,
+            onRetry = artifactsViewModel::retry,
+            onSignIn = { navigator.navigate(DuaNavKey.Login) },
             onBack = navigator::popBack,
             onTemplate = { template -> navigator.openNewDuaChat(initialMessage = templatePrompts[template.id]) },
             onArtifact = { artifact ->

@@ -16,6 +16,8 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.ListLoad
+import ai.duagenai.design.core.ui.ListLoadStatus
 import ai.duagenai.design.feature.tasks.ui.TaskStateGlyph
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -53,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -167,7 +170,8 @@ enum class SearchCommand { NewChat, VoiceLive, CreateAgent }
  * which opens that scope; the matched text is highlighted. No match shows
  * Duet's empty state with Show all and Clear search. Filtering is local over
  * [results], which the caller builds from chats, agents, Space artifacts,
- * tasks and memories.
+ * tasks and memories. While [load] is not Loaded an empty list shows the loading
+ * or error state, never "No matches"; an error also stays above partial results.
  */
 @Composable
 fun SearchScreen(
@@ -177,6 +181,9 @@ fun SearchScreen(
     onCommand: (SearchCommand) -> Unit = {},
     onOpen: (SearchResult) -> Unit = {},
     onQueryChange: ((String) -> Unit)? = null,
+    load: ListLoad = ListLoad.Loaded,
+    onRetry: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     val space = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -184,6 +191,8 @@ fun SearchScreen(
     var scope by rememberSaveable { mutableStateOf(SearchScope.All) }
     val q = query.trim()
     val shown = results.filter { it.matches(q, scope) }
+    // Back from an opened result or a rotation: the field keeps its text, so its search runs again.
+    LaunchedEffect(Unit) { if (query.isNotBlank()) onQueryChange?.invoke(query) }
 
     Column(
         modifier
@@ -208,7 +217,7 @@ fun SearchScreen(
                     .widthIn(max = MaxContentWidth)
                     .fillMaxSize(),
             ) {
-                SearchSheetHeader(matches = if (q.isEmpty()) null else shown.size, onClose = onBack)
+                SearchSheetHeader(matches = if (q.isEmpty() || (shown.isEmpty() && load != ListLoad.Loaded)) null else shown.size, onClose = onBack)
                 DuaSearchField(
                     query = query,
                     onQueryChange = {
@@ -231,16 +240,27 @@ fun SearchScreen(
                         .padding(start = space.lg, end = space.lg, bottom = space.xxl),
                     verticalArrangement = Arrangement.spacedBy(space.smd),
                 ) {
+                    val idle = q.isEmpty() && scope == SearchScope.All
+                    // Tasks and memories wait for a word or their pill, as Duet keeps them out of the idle list.
+                    val recent = results.filter { it.kind != SearchKind.Task && it.kind != SearchKind.Memory }
+                    if (load is ListLoad.Failed || (load == ListLoad.Loading && (if (idle) recent else shown).isEmpty())) {
+                        ListLoadStatus(
+                            load = load,
+                            loadingText = stringResource(R.string.search_loading),
+                            retryContentDescription = stringResource(R.string.search_retry_cd),
+                            onRetry = onRetry,
+                            onSignIn = onSignIn,
+                            tag = "search",
+                        )
+                    }
                     when {
-                        q.isEmpty() && scope == SearchScope.All -> {
+                        idle -> {
                             SearchSectionHeader(
                                 title = stringResource(R.string.search_quick_commands),
                                 count = SearchCommand.entries.size,
                                 modifier = Modifier.testTag("search_section_Commands"),
                             )
                             SearchCommand.entries.forEach { command -> SearchCommandRow(command, onClick = { onCommand(command) }) }
-                            // Tasks and memories wait for a word or their pill, as Duet keeps them out of the idle list.
-                            val recent = results.filter { it.kind != SearchKind.Task && it.kind != SearchKind.Memory }
                             if (recent.isNotEmpty()) {
                                 SearchSectionHeader(
                                     title = stringResource(R.string.search_recent),
@@ -250,7 +270,7 @@ fun SearchScreen(
                                 recent.forEach { result -> SearchRow(result, query = "", onClick = { onOpen(result) }) }
                             }
                         }
-                        shown.isEmpty() -> SearchEmpty(
+                        shown.isEmpty() -> if (load == ListLoad.Loaded) SearchEmpty(
                             query = q,
                             onShowAll = if (scope != SearchScope.All) ({ scope = SearchScope.All }) else null,
                             onClear = if (q.isNotEmpty()) ({

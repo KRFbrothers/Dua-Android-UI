@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.ListLoad
+import ai.duagenai.design.core.ui.ListLoadStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -61,12 +63,16 @@ import ai.duagenai.design.core.ui.DuaIcons
  * Next Actions: All / Due Today / Agent Tasks chips over
  * Today and Upcoming cards of checkbox rows. Checking and filtering are local
  * state; [onAdd] asks Dua for a new task. [isSample] shows the "Sample" pill.
+ * Until [load] is Loaded the loading or error state shows, never "All caught up".
  */
 @Composable
 fun NextActionsScreen(
     actions: List<NextAction>,
     modifier: Modifier = Modifier,
     isSample: Boolean = false,
+    load: ListLoad = ListLoad.Loaded,
+    onRetry: () -> Unit = {},
+    onSignIn: () -> Unit = {},
     onBack: () -> Unit = {},
     onAdd: () -> Unit = {},
 ) {
@@ -191,7 +197,15 @@ fun NextActionsScreen(
                     }
                 }
             }
-            if (shown.isEmpty()) {
+            ListLoadStatus(
+                load = load,
+                loadingText = stringResource(R.string.next_actions_loading),
+                retryContentDescription = stringResource(R.string.next_actions_retry_cd),
+                onRetry = onRetry,
+                onSignIn = onSignIn,
+                tag = "next_actions",
+            )
+            if (shown.isEmpty() && load == ListLoad.Loaded) {
                 // Dua-Duet `MemoryDetailEmptyCard`: "All caught up".
                 Surface(
                     shape = TeamilyShapes.lg,

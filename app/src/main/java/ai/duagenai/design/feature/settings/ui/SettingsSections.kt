@@ -116,6 +116,8 @@ import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.FlowPage
+import ai.duagenai.design.core.ui.ListLoad
+import ai.duagenai.design.core.ui.ListLoadStatus
 import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.ui.SettingsRow
 
@@ -1060,6 +1062,10 @@ internal fun SkillConfigScreen(
     onToggle: (String) -> Unit,
     onBack: () -> Unit,
     skills: List<SkillItem> = emptyList(),
+    /** Where [skills] stands: no persona count and no "No skills yet" until it is Loaded. */
+    load: ListLoad = ListLoad.Loaded,
+    onRetry: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -1075,7 +1081,7 @@ internal fun SkillConfigScreen(
     val selectedCategoryIndex = if (DuaFeatures.skillConfigMcp) selectedCategory else selectedCategory.coerceAtMost(2)
     val categories = buildList {
         add("All")
-        add("Personas (${skills.size})")
+        add(if (load == ListLoad.Loaded) "Personas (${skills.size})" else "Personas")
         add("Built-in (${DEFAULT_ADK_TOOLS.size})")
         if (DuaFeatures.skillConfigMcp) add("MCP Servers (${mcpServers.size})")
     }
@@ -1161,7 +1167,7 @@ internal fun SkillConfigScreen(
                             )
                         }
                         val activeCount = enabledIds.size + (if (DuaFeatures.engineToolSwitches) activeTools.size else 0)
-                        Surface(
+                        if (load == ListLoad.Loaded) Surface(
                             shape = TeamilyShapes.md,
                             color = palette.primarySoft,
                         ) {
@@ -1234,7 +1240,17 @@ internal fun SkillConfigScreen(
                     query.isEmpty() || it.title.lowercase().contains(query) || it.summary.lowercase().contains(query)
                 }
 
-                if (matchingSkills.isNotEmpty()) {
+                if (load != ListLoad.Loaded) {
+                    SectionLabel(stringResource(R.string.skills_personas_section))
+                    ListLoadStatus(
+                        load = load,
+                        loadingText = stringResource(R.string.skills_loading),
+                        retryContentDescription = stringResource(R.string.skills_retry_cd),
+                        onRetry = onRetry,
+                        onSignIn = onSignIn,
+                        tag = "skills",
+                    )
+                } else if (matchingSkills.isNotEmpty()) {
                     SectionLabel(stringResource(R.string.skills_personas_section))
                     Column(
                         modifier = Modifier
@@ -1318,7 +1334,7 @@ internal fun SkillConfigScreen(
                 } else if (selectedCategoryIndex == 1 || skills.isEmpty()) {
                     SectionLabel(stringResource(R.string.skills_personas_section))
                     Text(
-                        text = stringResource(R.string.agent_skills_empty_title),
+                        text = stringResource(if (skills.isEmpty()) R.string.agent_skills_empty_title else R.string.search_empty),
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = spacing.gutter),
