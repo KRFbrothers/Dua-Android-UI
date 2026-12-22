@@ -36,6 +36,10 @@
     <string name="dua_home_composer_hint">Message Dua</string>
     <string name="dua_home_settings_cd">Open settings and profile</string>
     <string name="dua_home_avatar_fallback">D</string>
+    <plurals name="dua_home_needs_you">
+        <item quantity="one">%1$d task needs you</item>
+        <item quantity="other">%1$d tasks need you</item>
+    </plurals>
     <string name="dua_home_greeting_morning">Good morning</string>
     <string name="dua_home_greeting_morning_named">Good morning, %1$s</string>
     <string name="dua_home_greeting_afternoon">Good afternoon</string>
@@ -740,9 +744,9 @@
     <string name="channel_hub_important">Important</string>
     <string name="channel_hub_important_empty">All caught up. Open tasks that need attention will appear here.</string>
     <string name="channel_hub_all_tasks">All tasks</string>
-    <string name="channel_hub_artifacts">Artifacts</string>
+    <string name="channel_hub_artifacts">Canvases</string>
     <string name="channel_hub_see_all">See all %1$d</string>
-    <string name="channel_hub_artifacts_empty">No artifacts saved yet.</string>
+    <string name="channel_hub_artifacts_empty">No canvases saved yet.</string>
     <string name="channel_hub_ask_hint">Ask about %1$s</string>
     <string name="channel_hub_status_queued">Queued</string>
     <string name="channel_hub_status_running">Running</string>
@@ -1492,14 +1496,16 @@
     <string name="everything_hub_open">Everything Hub</string>
     <string name="everything_hub_title">Everything</string>
     <string name="everything_hub_back_cd">Back to home</string>
-    <string name="everything_hub_search_cd">Search tasks</string>
+    <string name="everything_hub_search_cd">Search everything</string>
     <string name="everything_hub_important_empty">Nothing urgent right now.</string>
     <string name="everything_hub_tasks_loading">Loading your tasks</string>
     <string name="everything_hub_tasks_retry_cd">Try loading your tasks again</string>
     <string name="everything_hub_open_tasks">Open tasks list</string>
     <string name="everything_hub_see_all">See all</string>
-    <string name="everything_hub_files">Files</string>
-    <string name="everything_hub_plugins">Plugins</string>
+    <plurals name="everything_hub_open_count">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
     <string name="everything_hub_ask_hint">Ask about Everything</string>
     <string name="everything_hub_voice_cd">Voice input</string>
     <string name="everything_hub_state_running">Running</string>

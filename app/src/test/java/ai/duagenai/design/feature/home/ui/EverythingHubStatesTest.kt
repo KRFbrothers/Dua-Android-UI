@@ -5,6 +5,7 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
 import ai.duagenai.design.core.designsystem.TeamilyLightPalette
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.ui.hubTaskStatus
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -170,6 +173,94 @@ class EverythingHubStatesTest {
                 assertTrue("$state: ${contrast(status.ink, status.fill)}", contrast(status.ink, status.fill) >= 4.5f)
             }
         }
+    }
+
+    private fun task(id: String, state: DuaTaskState, at: Long) =
+        DuaTask(id = id, title = "Task $id", state = state, createdAtMs = at)
+
+    private fun quantity(id: Int, n: Int) = compose.activity.resources.getQuantityString(id, n, n)
+
+    @Test
+    fun homeSaysHowManyTasksNeedTheOwnerAndOpensTheHub() {
+        var needsYou by mutableStateOf(0)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua, pulseNeedsYouCount = needsYou) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("home_open_hub").assertTextEquals(string(R.string.everything_hub_open))
+        needsYou = 2
+        compose.waitForIdle()
+        compose.onNodeWithTag("home_open_hub").assertTextEquals(quantity(R.plurals.dua_home_needs_you, 2))
+        compose.onNodeWithTag("home_open_hub").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+    }
+
+    /** Important is the top three that need the owner; a running task and the rest are counted in All tasks. */
+    @Test
+    fun importantListsOnlyTheTopThreeThatNeedTheOwner() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    hubTasks = listOf(
+                        task("run", DuaTaskState.Running, 9),
+                        task("q1", DuaTaskState.Queued, 1),
+                        task("q2", DuaTaskState.Queued, 2),
+                        task("q3", DuaTaskState.Queued, 3),
+                        task("bad", DuaTaskState.Failed, 0),
+                    ),
+                )
+            }
+        }
+        openHub()
+        for (shown in listOf("bad", "q3", "q2")) compose.onNodeWithText("Task $shown").assertExists()
+        for (hidden in listOf("q1", "run")) compose.onNodeWithText("Task $hidden").assertDoesNotExist()
+        compose.onNodeWithText("· 4").assertExists()
+        compose.onNodeWithText(quantity(R.plurals.everything_hub_open_count, 5)).assertExists()
+    }
+
+    @Test
+    fun hubTapsOpenTheTappedItemAndSearchOpensSearch() {
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    hubTasks = listOf(task("f", DuaTaskState.Failed, 1)),
+                    hubArtifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
+                    onOpenTasks = { opened += "tasks" },
+                    onSelectTab = { opened += "tab" },
+                    onOpenTask = { opened += "task:${it.id}" },
+                    onOpenArtifact = { opened += "artifact:$it" },
+                    onOpenSearch = { opened += "search" },
+                )
+            }
+        }
+        openHub()
+        compose.onNodeWithText("Task f").performSemanticsAction(SemanticsActions.OnClick)
+        openHub()
+        compose.onNodeWithText("Trip plan").performSemanticsAction(SemanticsActions.OnClick)
+        openHub()
+        compose.onNodeWithContentDescription(string(R.string.everything_hub_search_cd))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(listOf("task:f", "artifact:a7", "search"), opened)
+        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+    }
+
+    @Test
+    fun theKeyboardsSendKeySendsTheHubsText() {
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua, onSendDuaMessage = { sent += it }) }
+        }
+        openHub()
+        val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("everything_hub_overlay")))
+        field.performTextInput("What is left today?")
+        field.performImeAction()
+        compose.waitForIdle()
+        assertEquals(listOf("What is left today?"), sent)
     }
 
     private fun contrast(a: Color, b: Color): Float {

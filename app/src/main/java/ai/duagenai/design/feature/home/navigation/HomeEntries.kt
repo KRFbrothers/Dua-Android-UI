@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.data.RemoteTasksDataSource
@@ -100,6 +101,15 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             hubArtifacts = if (signedIn) artifactsTabState.artifacts else emptyList(),
             smartPromptMemoryTitle = if (signedIn) firstMemoryTitle else null,
             onOpenTasks = { onSelectTab(HomeTab.Tasks) },
+            onOpenTask = { task ->
+                TaskOpenRequest.request(task.id)
+                onSelectTab(HomeTab.Tasks)
+            },
+            onOpenArtifact = { id ->
+                artifactsViewModel.requestOpenArtifact(id)
+                onSelectTab(HomeTab.Space)
+            },
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onPulseAction = if (signedIn) { task, action ->
                 val updated = when (action) {
                     DuaTaskAction.Start -> tasksSource.start(task.id)
