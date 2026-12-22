@@ -24,12 +24,6 @@
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
     <!-- Dua home (Main.dc.html): greeting, Morning brief, Jump back in, Today, Dua AI suggests. -->
     <string name="dua_home_tagline">Ask Dua anything or start a new chat.</string>
-    <string name="home_pulse_title">WORKSPACE PULSE</string>
-    <string name="home_pulse_needs_you">NEEDS YOU (%1$d)</string>
-    <string name="home_pulse_all_tasks">All tasks</string>
-    <string name="home_pulse_expanded">Expanded</string>
-    <string name="home_pulse_collapsed">Collapsed</string>
-    <string name="home_pulse_step">• %1$s</string>
     <string name="home_pulse_start_cd">Start %1$s</string>
     <string name="home_pulse_stop_cd">Stop %1$s</string>
     <string name="home_pulse_retry_cd">Retry %1$s</string>

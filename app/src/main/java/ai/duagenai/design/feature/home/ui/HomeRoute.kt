@@ -1,7 +1,5 @@
 package ai.duagenai.design.feature.home.ui
 
-import ai.duagenai.design.core.model.DuaTask
-import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.R
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -38,10 +36,7 @@ fun HomeRoute(
     onNewGroup: () -> Unit = {},
     hasUnreadSpace: Boolean = false,
     hasTasksAttention: Boolean = false,
-    pulseTasks: List<DuaTask> = emptyList(),
-    pulseNeedsYouCount: Int = 0,
-    onPulseAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
-    smartPromptMemoryTitle: String? = null,
+    needsYouCount: Int = 0,
     userPhotoPath: String? = null,
     userName: String = "",
     onSignIn: () -> Unit = {},
@@ -75,10 +70,7 @@ fun HomeRoute(
         visibleConversations = uiState.visibleConversations,
         hasUnreadSpace = hasUnreadSpace,
         hasTasksAttention = hasTasksAttention,
-        pulseTasks = pulseTasks,
-        pulseNeedsYouCount = pulseNeedsYouCount,
-        onPulseAction = onPulseAction,
-        smartPromptMemoryTitle = smartPromptMemoryTitle,
+        needsYouCount = needsYouCount,
         userPhotoPath = userPhotoPath,
         userName = userName,
         conversations = uiState.conversations,

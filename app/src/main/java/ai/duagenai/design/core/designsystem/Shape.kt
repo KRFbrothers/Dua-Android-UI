@@ -61,7 +61,7 @@ object DuagenAIShapeTokens {
 
     val chatBubbleAgent = RoundedCornerShape(20.dp)
 
-    // --- Dua home ----------------------------------------------------------
-    // Workspace Pulse task card: the card radius.
+    // --- Task detail sheet -------------------------------------------------
+    // The "What Dua wrote" card: the card radius.
     val pulseCard = card
 }

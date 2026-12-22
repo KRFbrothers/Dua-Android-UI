@@ -628,8 +628,7 @@ private fun TaskGroupHeader(section: TaskSection, expanded: Boolean, onToggle: (
 
 /**
  * The round Start (queued), Stop (running) or Retry (failed, stopped or timed
- * out) button of a task, shared by the Tasks rows and Dua home's Pulse. A done
- * task has none.
+ * out) button of a task row. A done task has none.
  */
 @Composable
 internal fun TaskRunCircle(
