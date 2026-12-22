@@ -49,7 +49,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Search
@@ -107,10 +106,7 @@ sealed interface ChannelRulesState {
 }
 
 // Strict 7-step size scale for the Everything Channel Hub (12 / 13 / 14 / 15 / 16 / 17 / 26.sp).
-private val HubSize12 = 12.sp
 private val HubSize13 = 13.sp
-private val HubSize14 = 14.sp
-private val HubSize15 = 15.sp
 private val HubSize16 = 16.sp
 private val HubSize17 = 17.sp
 private val HubSize26 = 26.sp
@@ -243,24 +239,9 @@ fun ChannelInfoContent(
     }
 
     val channelTitle = channel.title.ifBlank { stringResource(R.string.drawer_channel_untitled) }
-    val openTasks = remember(tasks) {
-        tasks.filter { it.state != DuaTaskState.Completed && it.state != DuaTaskState.Stopped }
-            .sortedWith(
-                compareBy<DuaTask> {
-                    when (it.state) {
-                        DuaTaskState.Failed, DuaTaskState.TimedOut -> 0
-                        DuaTaskState.Running -> 1
-                        else -> 2
-                    }
-                }.thenByDescending { it.createdAtMs },
-            )
-    }
-    val resolvedTasks = remember(tasks) {
-        tasks.filter { it.state == DuaTaskState.Completed }
-            .sortedByDescending { it.createdAtMs }
-    }
+    val openTasks = remember(tasks) { hubOpenTasks(tasks) }
+    val resolvedTasks = remember(tasks) { hubResolvedTasks(tasks) }
     var importantExpanded by remember { mutableStateOf(true) }
-    var resolvedExpanded by remember { mutableStateOf(true) }
 
     Box(
         modifier = modifier
@@ -406,57 +387,13 @@ fun ChannelInfoContent(
                     }
                 }
 
-                // Collapsible Resolved · N section (live Completed tasks)
-                if (resolvedTasks.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = sizes.touchTarget)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = stringResource(
-                                    if (resolvedExpanded) R.string.channel_hub_collapse_resolved_cd else R.string.channel_hub_expand_resolved_cd,
-                                ),
-                            ) { resolvedExpanded = !resolvedExpanded }
-                            .semantics { heading() }
-                            .testTag("channel_hub_resolved_header"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
-                                    append(stringResource(R.string.channel_hub_resolved))
-                                }
-                                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
-                                    append(stringResource(R.string.meta_separator))
-                                    append(resolvedTasks.size.toString())
-                                }
-                            },
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize15,
-                        )
-                        Icon(
-                            imageVector = if (resolvedExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                            contentDescription = stringResource(
-                                if (resolvedExpanded) R.string.channel_hub_collapse_resolved_cd else R.string.channel_hub_expand_resolved_cd,
-                            ),
-                            tint = palette.textSecondary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    AnimatedVisibility(
-                        visible = resolvedExpanded,
-                        enter = if (reduceMotion) fadeIn(tween(0)) else expandVertically() + fadeIn(),
-                        exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                            resolvedTasks.take(3).forEach { task ->
-                                ResolvedTaskItem(task = task, onClick = { onOpenTasks?.invoke() })
-                            }
-                        }
-                    }
-                }
+                // Collapsible Resolved · N section (live Completed tasks), shared with the Home Everything Hub
+                HubResolvedSection(
+                    tasks = resolvedTasks,
+                    onTaskClick = { onOpenTasks?.invoke() },
+                    headerTag = "channel_hub_resolved_header",
+                    itemTagPrefix = "channel_hub_resolved_",
+                )
             }
 
             // Artifacts horizontal strip (muted "See all N")
@@ -509,7 +446,7 @@ fun ChannelInfoContent(
                         contentPadding = PaddingValues(end = spacing.sm),
                         modifier = Modifier.testTag("channel_hub_artifacts_row"),
                     ) {
-                        items(artifacts.take(10), key = { it.id }) { artifact ->
+                        items(artifacts.take(HUB_ARTIFACT_LIMIT), key = { it.id }) { artifact ->
                             ArtifactMiniCard(
                                 artifact = artifact,
                                 onClick = { onOpenArtifact?.invoke(artifact) ?: onOpenArtifacts?.invoke() },
@@ -917,53 +854,6 @@ private fun ImportantTaskItem(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResolvedTaskItem(
-    task: DuaTask,
-    onClick: () -> Unit,
-) {
-    val palette = teamilyPalette()
-    val meta = task.thoughtsSummary.takeIf { it.isNotBlank() } ?: task.prompt
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
-            .testTag("channel_hub_resolved_${task.id}"),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.CheckCircle,
-            contentDescription = null,
-            tint = palette.accentText,
-            modifier = Modifier.padding(top = 2.dp).size(18.dp),
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = task.title,
-                fontFamily = TeamilySansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = HubSize14,
-                color = palette.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (meta.isNotBlank()) {
-                Text(
-                    text = meta,
-                    fontFamily = TeamilySansFontFamily,
-                    fontSize = HubSize12,
-                    color = palette.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }

@@ -1493,11 +1493,8 @@
     <string name="everything_hub_title">Everything</string>
     <string name="everything_hub_back_cd">Back to home</string>
     <string name="everything_hub_search_cd">Search tasks</string>
-    <string name="everything_hub_important">Important</string>
     <string name="everything_hub_important_empty">Nothing urgent right now.</string>
-    <string name="everything_hub_all_tasks">All tasks</string>
     <string name="everything_hub_open_tasks">Open tasks list</string>
-    <string name="everything_hub_artifacts">Artifacts</string>
     <string name="everything_hub_see_all">See all</string>
     <string name="everything_hub_files">Files</string>
     <string name="everything_hub_plugins">Plugins</string>

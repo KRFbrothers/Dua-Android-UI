@@ -36,6 +36,10 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
 import ai.duagenai.design.core.ui.DuaSmartOrbState
 import ai.duagenai.design.core.ui.DuaWaveFoldOrb
+import ai.duagenai.design.core.ui.HUB_ARTIFACT_LIMIT
+import ai.duagenai.design.core.ui.HubResolvedSection
+import ai.duagenai.design.core.ui.hubOpenTasks
+import ai.duagenai.design.core.ui.hubResolvedTasks
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -507,12 +511,17 @@ fun HomeScreen(
                         val hubOpenTasks = remember(hubTasks, pulseTasks) {
                             hubTasks?.let(::everythingHubOpenTasks) ?: pulseTasks
                         }
+                        // Resolved tasks come only from the owner's hub tasks; the Pulse fallback has open tasks only.
+                        val hubResolvedTasks = remember(hubTasks) {
+                            hubTasks?.let(::hubResolvedTasks).orEmpty()
+                        }
                         val metaSeparator = stringResource(R.string.meta_separator)
                         val hubArtifactCards = remember(hubArtifacts, metaSeparator) {
-                            hubArtifacts.take(EVERYTHING_HUB_ARTIFACT_LIMIT).map { it.toEverythingHubArtifact(metaSeparator) }
+                            hubArtifacts.take(HUB_ARTIFACT_LIMIT).map { it.toEverythingHubArtifact(metaSeparator) }
                         }
                         EverythingHubOverlay(
                             tasks = hubOpenTasks,
+                            resolvedTasks = hubResolvedTasks,
                             needsYouCount = pulseNeedsYouCount,
                             artifacts = hubArtifactCards,
                             onBack = { showEverythingHub = false },
@@ -2076,25 +2085,8 @@ private fun PrototypeDoubleChatGlyph(tint: Color, modifier: Modifier = Modifier)
     }
 }
 
-/** How many artifact cards the Everything Hub's horizontal row shows, as the Channel Hub does. */
-private const val EVERYTHING_HUB_ARTIFACT_LIMIT = 10
-
-/** The Everything Hub's open tasks, ordered like the Channel Hub: Failed or Timed out, then Running, then the rest; newest first. */
-internal fun everythingHubOpenTasks(tasks: List<DuaTask>): List<DuaTask> =
-    tasks.filter {
-        it.state != ai.duagenai.design.core.model.DuaTaskState.Completed &&
-            it.state != ai.duagenai.design.core.model.DuaTaskState.Stopped
-    }.sortedWith(
-        compareBy<DuaTask> {
-            when (it.state) {
-                ai.duagenai.design.core.model.DuaTaskState.Failed,
-                ai.duagenai.design.core.model.DuaTaskState.TimedOut,
-                -> 0
-                ai.duagenai.design.core.model.DuaTaskState.Running -> 1
-                else -> 2
-            }
-        }.thenByDescending { it.createdAtMs },
-    )
+/** The Everything Hub's open tasks, ordered like the Channel Hub by the shared [hubOpenTasks]. */
+internal fun everythingHubOpenTasks(tasks: List<DuaTask>): List<DuaTask> = hubOpenTasks(tasks)
 
 /** Maps a live artifact to the Everything Hub's preview card, with the Channel Hub's tag and meta. */
 private fun ArtifactItem.toEverythingHubArtifact(metaSeparator: String): EverythingHubArtifact = EverythingHubArtifact(
@@ -2134,6 +2126,8 @@ private fun EverythingHubOverlay(
     onOpenVoiceLive: () -> Unit,
     modifier: Modifier = Modifier,
     artifacts: List<EverythingHubArtifact> = emptyList(),
+    /** Completed tasks for the Resolved section, shared with the Channel Hub; empty hides the section. */
+    resolvedTasks: List<DuaTask> = emptyList(),
 ) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
@@ -2174,7 +2168,7 @@ private fun EverythingHubOverlay(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.everything_hub_important),
+                        text = stringResource(R.string.channel_hub_important),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = palette.textPrimary,
                     )
@@ -2224,7 +2218,7 @@ private fun EverythingHubOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = stringResource(R.string.everything_hub_all_tasks),
+                    text = stringResource(R.string.channel_hub_all_tasks),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = palette.textPrimary,
                 )
@@ -2234,6 +2228,14 @@ private fun EverythingHubOverlay(
                     color = palette.textSecondary,
                 )
             }
+
+            // Collapsible Resolved · N section, the same shared section as the Channel Hub
+            HubResolvedSection(
+                tasks = resolvedTasks,
+                onTaskClick = { onOpenTasks() },
+                headerTag = "everything_hub_resolved_section",
+                itemTagPrefix = "everything_hub_resolved_",
+            )
 
             // Artifacts header + horizontal card row (.artifacts-row)
             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -2246,7 +2248,7 @@ private fun EverythingHubOverlay(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = stringResource(R.string.everything_hub_artifacts),
+                        text = stringResource(R.string.channel_hub_artifacts),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = palette.textPrimary,
                     )
