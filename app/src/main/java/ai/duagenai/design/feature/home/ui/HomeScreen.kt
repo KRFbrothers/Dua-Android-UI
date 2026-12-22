@@ -49,19 +49,13 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.graphics.Brush
 import ai.duagenai.design.core.data.taskNeedsOwner
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Forum
@@ -519,7 +513,10 @@ fun HomeScreen(
                             onAttach = onOpenDuaAiChat,
                             onOpenVoiceLive = onOpenVoiceLive,
                             snackbarHostState = snackbarHostState,
-                            modifier = Modifier.padding(horizontal = spacing.sm),
+                            // ChatBar insets its capsule 8dp more, so its edge meets the dock's 16dp.
+                            modifier = Modifier
+                                .padding(horizontal = spacing.smd)
+                                .testTag("dua_home_composer"),
                         )
                         Spacer(Modifier.height(4.dp))
                         HomeBottomNav(
@@ -583,6 +580,11 @@ fun HomeScreen(
                                 showEverythingHub = false
                                 onSendDuaMessage(prompt)
                             },
+                            onAttach = {
+                                showEverythingHub = false
+                                onOpenDuaAiChat()
+                            },
+                            snackbarHostState = snackbarHostState,
                             onOpenVoiceLive = {
                                 showEverythingHub = false
                                 onOpenVoiceLive()
@@ -886,7 +888,7 @@ private fun DuaHomeCenter(
                     .fillMaxWidth()
                     .widthIn(max = DuaHomeCenterMaxWidth),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 Text(
                     text = greeting,
@@ -904,7 +906,7 @@ private fun DuaHomeCenter(
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.textSecondary,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = spacing.sm),
+                        modifier = Modifier.padding(horizontal = spacing.smd),
                     )
                 }
                 Spacer(Modifier.height(spacing.xs))
@@ -948,8 +950,8 @@ private fun DuaHomeCenter(
 }
 
 /**
- * Dua home's quick composer (Dua-Duet `HomeScreen`): the shared [ChatBar] with
- * the "Message Dua" hint. Send hands the text to [onSend] and clears the
+ * The quick composer of Dua home (Dua-Duet `HomeScreen`) and the Everything Hub: the shared [ChatBar] with
+ * the "Message Dua" hint, or the hub's own. Send hands the text to [onSend] and clears the
  * field; `+` opens Dua AI, where the attach sheet lives; Dictate fills the
  * field by voice; the empty-field Voice button opens Voice Live.
  */
@@ -960,6 +962,7 @@ private fun DuaHomeComposer(
     onOpenVoiceLive: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    placeholder: String = stringResource(R.string.dua_home_composer_hint),
 ) {
     val draft = rememberTextFieldState()
     val scope = rememberCoroutineScope()
@@ -974,7 +977,7 @@ private fun DuaHomeComposer(
     )
     ChatBar(
         state = draft,
-        placeholder = stringResource(R.string.dua_home_composer_hint),
+        placeholder = placeholder,
         onSend = {
             val text = draft.text.toString().trim()
             if (text.isNotEmpty()) {
@@ -985,7 +988,7 @@ private fun DuaHomeComposer(
         onAttachClick = onAttach,
         onDictateClick = dictate,
         onVoiceMessageClick = onOpenVoiceLive,
-        modifier = modifier.testTag("dua_home_composer"),
+        modifier = modifier,
     )
 }
 
@@ -2197,7 +2200,6 @@ private fun ArtifactItem.toEverythingHubArtifact(metaSeparator: String): Everyth
     id = id,
     tag = kind.ifBlank { type }.uppercase().take(12),
     caption = preview.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty(),
-    subCaption = "",
     title = title,
     meta = type + (if (timestamp.isNotBlank()) metaSeparator else "") + timestamp,
 )
@@ -2206,7 +2208,6 @@ private data class EverythingHubArtifact(
     val id: String,
     val tag: String,
     val caption: String,
-    val subCaption: String,
     val title: String,
     val meta: String,
 )
@@ -2232,7 +2233,9 @@ private fun EverythingHubOverlay(
     onOpenSpace: () -> Unit,
     onOpenAgents: () -> Unit,
     onAsk: (String) -> Unit,
+    onAttach: () -> Unit,
     onOpenVoiceLive: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     artifacts: List<EverythingHubArtifact> = emptyList(),
     /** Completed tasks for the Resolved section, shared with the Channel Hub; empty hides the section. */
@@ -2245,14 +2248,6 @@ private fun EverythingHubOverlay(
     val spacing = LocalDuaGenAISpacing.current
     val scrollState = rememberScrollState()
     var importantExpanded by remember { mutableStateOf(true) }
-    var query by remember { mutableStateOf("") }
-    val sendQuery = {
-        val trimmed = query.trim()
-        if (trimmed.isNotEmpty()) {
-            query = ""
-            onAsk(trimmed)
-        }
-    }
 
     // Continuous 0..1 collapse progress matching .morph-header in code.html.
     val collapsePx = with(androidx.compose.ui.platform.LocalDensity.current) { 110.dp.toPx() }
@@ -2272,18 +2267,31 @@ private fun EverythingHubOverlay(
                 .verticalScroll(scrollState)
                 .navigationBarsPadding()
                 .padding(horizontal = spacing.homeGutter)
-                .padding(top = 186.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(spacing.s20),
+                .padding(top = 184.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             // Important · N accordion
+            val importantState = stringResource(
+                if (importantExpanded) R.string.home_section_expanded else R.string.home_section_collapsed,
+            )
+            val importantToggleLabel = stringResource(
+                if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
+            )
             Column {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = sizes.touchTarget)
-                        .clickable { importantExpanded = !importantExpanded },
+                        .clickable(role = Role.Button, onClickLabel = importantToggleLabel) {
+                            importantExpanded = !importantExpanded
+                        }
+                        .semantics {
+                            heading()
+                            stateDescription = importantState
+                        }
+                        .testTag("everything_hub_important_header"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 ) {
                     Text(
                         text = stringResource(R.string.channel_hub_important),
@@ -2302,7 +2310,7 @@ private fun EverythingHubOverlay(
                         imageVector = if (importantExpanded) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowRight,
                         contentDescription = null,
                         tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = importantExpanded) {
@@ -2322,7 +2330,7 @@ private fun EverythingHubOverlay(
                     } else {
                         Column(
                             modifier = Modifier.padding(top = spacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(spacing.s12),
                         ) {
                             // Tasks from an earlier load stay below the error.
                             if (tasksLoad == HubTasksLoad.Failed) {
@@ -2381,7 +2389,7 @@ private fun EverythingHubOverlay(
             )
 
             // Canvases header + horizontal card row (.artifacts-row)
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2428,7 +2436,7 @@ private fun EverythingHubOverlay(
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
                         .clickable(onClick = onOpenAgents)
-                        .padding(horizontal = spacing.md),
+                        .padding(horizontal = spacing.lg),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -2440,7 +2448,7 @@ private fun EverythingHubOverlay(
                             imageVector = Icons.Outlined.SmartToy,
                             contentDescription = null,
                             tint = palette.textPrimary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(sizes.iconBase),
                         )
                         Text(
                             text = stringResource(R.string.home_tab_agents),
@@ -2452,7 +2460,7 @@ private fun EverythingHubOverlay(
                         imageVector = Icons.Outlined.KeyboardArrowRight,
                         contentDescription = null,
                         tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 }
             }
@@ -2603,75 +2611,18 @@ private fun EverythingHubOverlay(
                         1f to palette.bgCanvas.copy(alpha = 0.82f),
                     ),
                 )
-                .imePadding()
                 .navigationBarsPadding()
-                .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
+                // ChatBar keeps clear of the keyboard and insets its capsule 8dp more.
+                .padding(horizontal = spacing.smd, vertical = spacing.s12),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = palette.bgGlass,
-                border = frostedGlassBorder(sizes.strokeThin),
-                shadowElevation = 0.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .frostedChromeShadow(CircleShape),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = spacing.s12, end = spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    DuaWaveFoldOrb(
-                        orbSize = 34.dp,
-                        state = DuaSmartOrbState.IDLE,
-                        showAmbientHalo = false,
-                        isCompact = true,
-                    )
-                    androidx.compose.foundation.text.BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.textPrimary),
-                        cursorBrush = SolidColor(palette.accentText),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { sendQuery() }),
-                        modifier = Modifier.weight(1f),
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (query.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.everything_hub_ask_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = palette.textSecondary,
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(sizes.touchTarget)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) {
-                                if (query.isBlank()) onOpenVoiceLive() else sendQuery()
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (query.isBlank()) Icons.Outlined.Mic else Icons.AutoMirrored.Outlined.Send,
-                            contentDescription = stringResource(
-                                if (query.isBlank()) R.string.everything_hub_voice_cd else R.string.chat_send_cd,
-                            ),
-                            tint = palette.textPrimary,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
-            }
+            DuaHomeComposer(
+                onSend = onAsk,
+                onAttach = onAttach,
+                onOpenVoiceLive = onOpenVoiceLive,
+                snackbarHostState = snackbarHostState,
+                modifier = Modifier.testTag("everything_hub_composer"),
+                placeholder = stringResource(R.string.everything_hub_ask_hint),
+            )
         }
     }
 }
@@ -2734,6 +2685,7 @@ private fun EverythingHubTaskRow(
     onClick: () -> Unit,
 ) {
     val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
     val status = hubTaskStatus(task.state, palette)
     val stateLabel = when (task.state) {
         ai.duagenai.design.core.model.DuaTaskState.Running -> stringResource(R.string.everything_hub_state_running)
@@ -2749,14 +2701,14 @@ private fun EverythingHubTaskRow(
             .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         verticalAlignment = Alignment.Top,
     ) {
         // The state's icon and colour, so a failed task never looks like a healthy one.
-        HubTaskStateIcon(task.state, Modifier.padding(top = 2.dp))
+        HubTaskStateIcon(task.state)
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
             Text(
                 text = task.title,
@@ -2768,7 +2720,7 @@ private fun EverythingHubTaskRow(
             // Inline status pill (.status-pill-inline)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 Row(
                     modifier = Modifier
@@ -2795,11 +2747,11 @@ private fun EverythingHubTaskRow(
             val detail = task.error ?: task.thoughtsSummary.takeIf { it.isNotBlank() }
             if (!detail.isNullOrBlank()) {
                 Surface(
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    shape = TeamilyShapes.md,
                     color = palette.bgSurface,
                     border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
                     modifier = Modifier
-                        .padding(top = 3.dp)
+                        .padding(top = spacing.xs)
                         .widthIn(max = 264.dp),
                 ) {
                     Text(
@@ -2828,7 +2780,7 @@ private fun EverythingHubArtifactCard(
             .clickable(onClick = onClick),
     ) {
         Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            shape = TeamilyShapes.md,
             color = palette.bgSurface,
             border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.borderStrong ?: palette.border),
             modifier = Modifier
@@ -2843,9 +2795,9 @@ private fun EverythingHubArtifactCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .clip(CircleShape)
                         .background(palette.accentSoft)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = artifact.tag,
@@ -2854,22 +2806,13 @@ private fun EverythingHubArtifactCard(
                         maxLines = 1,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = artifact.caption,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                        color = palette.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = artifact.subCaption,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    text = artifact.caption,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                    color = palette.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -2895,7 +2838,6 @@ private fun previewEverythingHubArtifacts(): List<EverythingHubArtifact> = listO
         id = "a1",
         tag = "UI · 48",
         caption = "Light + Warm Dark",
-        subCaption = "Frosted chrome",
         title = "Dua app design",
         meta = "Design · 4 hr ago",
     ),
@@ -2903,7 +2845,6 @@ private fun previewEverythingHubArtifacts(): List<EverythingHubArtifact> = listO
         id = "a2",
         tag = "SHEET",
         caption = "Token matrix",
-        subCaption = "WCAG AA verified",
         title = "Dua token sheet",
         meta = "Sheet · 1 wk ago",
     ),
@@ -2911,7 +2852,6 @@ private fun previewEverythingHubArtifacts(): List<EverythingHubArtifact> = listO
         id = "a3",
         tag = "SPEC",
         caption = "Dua Warm 5",
-        subCaption = "Lato + JetBrains",
         title = "Design spec",
         meta = "Doc · 2 d ago",
     ),
@@ -2933,6 +2873,8 @@ private fun EverythingHubLight() = DuaGenAITheme(darkTheme = false) {
         onOpenSpace = {},
         onOpenAgents = {},
         onAsk = {},
+        onAttach = {},
+        snackbarHostState = remember { SnackbarHostState() },
         onOpenVoiceLive = {},
     )
 }
@@ -2953,6 +2895,8 @@ private fun EverythingHubDark() = DuaGenAITheme(darkTheme = true) {
         onOpenSpace = {},
         onOpenAgents = {},
         onAsk = {},
+        onAttach = {},
+        snackbarHostState = remember { SnackbarHostState() },
         onOpenVoiceLive = {},
     )
 }

@@ -102,7 +102,7 @@ internal fun hubTaskStatus(state: DuaTaskState, palette: TeamilyPalette): HubTas
     DuaTaskState.Stopped -> HubTaskStatus(Icons.Outlined.Block, palette.textSecondary, palette.surfaceRecessed)
 }
 
-/** The 18dp state icon that leads a hub's task row; the pill beside it says the state in words. */
+/** The 20dp state icon that leads a hub's task row; the pill beside it says the state in words. */
 @Composable
 internal fun HubTaskStateIcon(state: DuaTaskState, modifier: Modifier = Modifier) {
     val status = hubTaskStatus(state, teamilyPalette())
@@ -110,7 +110,7 @@ internal fun HubTaskStateIcon(state: DuaTaskState, modifier: Modifier = Modifier
         imageVector = status.icon,
         contentDescription = null,
         tint = status.ink,
-        modifier = modifier.size(18.dp).testTag("hub_task_state_${state.name.lowercase()}"),
+        modifier = modifier.size(LocalDuaGenAISizes.current.iconBase).testTag("hub_task_state_${state.name.lowercase()}"),
     )
 }
 
@@ -144,7 +144,7 @@ internal fun HubResolvedSection(
                 .semantics { heading() }
                 .testTag(headerTag),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
         ) {
             Text(
                 text = buildAnnotatedString {
@@ -163,7 +163,7 @@ internal fun HubResolvedSection(
                 imageVector = if (expanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = toggleLabel,
                 tint = palette.textSecondary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(sizes.iconBase),
             )
         }
         AnimatedVisibility(
@@ -171,7 +171,7 @@ internal fun HubResolvedSection(
             enter = if (reduceMotion) fadeIn(tween(0)) else expandVertically() + fadeIn(),
             exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 tasks.take(HUB_RESOLVED_LIMIT).forEach { task ->
                     HubResolvedTaskRow(
                         task = task,
@@ -199,14 +199,14 @@ private fun HubResolvedTaskRow(
             .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.s12),
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
             imageVector = Icons.Outlined.CheckCircle,
             contentDescription = null,
             tint = palette.accentText,
-            modifier = Modifier.padding(top = 2.dp).size(18.dp),
+            modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
