@@ -51,7 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,8 +95,12 @@ class SkillCatalogState(
         private set
     var busySlugs by mutableStateOf<Set<String>>(emptySet())
         private set
-    /** Why the last Add or next page failed. No screen shows it yet. */
-    var message by mutableStateOf<String?>(null)
+    /** Why the last Add or ✓ Added tap failed; the next tap or reload clears it. */
+    var toggleError by mutableStateOf<String?>(null)
+        private set
+
+    /** Why the next page failed to load; the rows already loaded stay. */
+    var moreError by mutableStateOf<String?>(null)
         private set
 
     /** The caller's own skills (`GET /api/skills`), fed from the repository. */
@@ -130,6 +136,8 @@ class SkillCatalogState(
         loading = true
         loadingMore = false
         error = null
+        moreError = null
+        toggleError = null
         loadJob = scope.launch {
             try {
                 val page = repository.fetchCatalog(query, category, offset = 0, limit = pageSize)
@@ -158,6 +166,7 @@ class SkillCatalogState(
         if (loading || loadingMore) return
         val gen = generation
         loadingMore = true
+        moreError = null
         loadJob = scope.launch {
             try {
                 val page = repository.fetchCatalog(query, category, offset = offset, limit = pageSize)
@@ -169,7 +178,7 @@ class SkillCatalogState(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (gen == generation) message = (e as? ApiError)?.userMessage ?: loadFailedText
+                if (gen == generation) moreError = (e as? ApiError)?.userMessage ?: loadFailedText
             } finally {
                 if (gen == generation) loadingMore = false
             }
@@ -180,6 +189,7 @@ class SkillCatalogState(
     fun toggle(slug: String) {
         if (slug in busySlugs) return
         busySlugs = busySlugs + slug
+        toggleError = null
         scope.launch {
             try {
                 val own = installed?.firstOrNull { it.id == slug }
@@ -191,7 +201,7 @@ class SkillCatalogState(
                     is WriteResult.Success -> {
                         items = items.map { if (it.slug == slug) it.copy(installed = true) else it }
                     }
-                    is WriteResult.Failure -> message = result.message
+                    is WriteResult.Failure -> toggleError = result.message
                 }
             } finally {
                 busySlugs = busySlugs - slug
@@ -281,6 +291,18 @@ fun QuickSkillsSheet(
                 inputTestTag = "skill_search_field",
                 modifier = Modifier.padding(horizontal = spacing.gutter),
             )
+            // Above the list, not in it, so it shows however far the list is scrolled.
+            state.toggleError?.let { error ->
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .padding(start = spacing.gutter, end = spacing.gutter, top = spacing.sm)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("quick_skills_toggle_error"),
+                )
+            }
             Spacer(Modifier.size(spacing.sm))
             val listState = rememberLazyListState()
             val nearEnd by remember {
@@ -310,6 +332,9 @@ fun QuickSkillsSheet(
                 }
                 if (state.loadingMore) {
                     item { LoadingRow() }
+                }
+                state.moreError?.let { error ->
+                    item { ErrorRow(error, onRetry = state::loadMore) }
                 }
             }
         }
