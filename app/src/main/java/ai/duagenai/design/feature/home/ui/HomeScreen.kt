@@ -78,6 +78,7 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.core.data.ConversationsUiState
@@ -340,6 +341,13 @@ fun HomeScreen(
     pulseTasks: List<DuaTask> = emptyList(),
     /** How many tasks wait for the owner; above 0 the Pulse header reads "NEEDS YOU (n)". */
     pulseNeedsYouCount: Int = 0,
+    /**
+     * The Everything Hub's Important list: the owner's tasks, of which the hub lists every open one (not Completed or
+     * Stopped), like the Channel Hub. Null (tests, previews) falls back to [pulseTasks].
+     */
+    hubTasks: List<DuaTask>? = null,
+    /** The Everything Hub's Artifacts row: the owner's artifacts, newest first as the Space list returns them. */
+    hubArtifacts: List<ArtifactItem> = emptyList(),
     /** The Pulse's All tasks opens the Tasks tab. */
     onOpenTasks: () -> Unit = {},
     /** Start, Stop or Retry from a Pulse card; null (signed out) shows no circle. A failure shows a snackbar. */
@@ -496,9 +504,17 @@ fun HomeScreen(
                         exit = androidx.compose.animation.slideOutHorizontally(targetOffsetX = { it }) +
                             androidx.compose.animation.fadeOut(),
                     ) {
+                        val hubOpenTasks = remember(hubTasks, pulseTasks) {
+                            hubTasks?.let(::everythingHubOpenTasks) ?: pulseTasks
+                        }
+                        val metaSeparator = stringResource(R.string.meta_separator)
+                        val hubArtifactCards = remember(hubArtifacts, metaSeparator) {
+                            hubArtifacts.take(EVERYTHING_HUB_ARTIFACT_LIMIT).map { it.toEverythingHubArtifact(metaSeparator) }
+                        }
                         EverythingHubOverlay(
-                            tasks = pulseTasks,
+                            tasks = hubOpenTasks,
                             needsYouCount = pulseNeedsYouCount,
+                            artifacts = hubArtifactCards,
                             onBack = { showEverythingHub = false },
                             onOpenTasks = {
                                 showEverythingHub = false
@@ -2060,6 +2076,36 @@ private fun PrototypeDoubleChatGlyph(tint: Color, modifier: Modifier = Modifier)
     }
 }
 
+/** How many artifact cards the Everything Hub's horizontal row shows, as the Channel Hub does. */
+private const val EVERYTHING_HUB_ARTIFACT_LIMIT = 10
+
+/** The Everything Hub's open tasks, ordered like the Channel Hub: Failed or Timed out, then Running, then the rest; newest first. */
+internal fun everythingHubOpenTasks(tasks: List<DuaTask>): List<DuaTask> =
+    tasks.filter {
+        it.state != ai.duagenai.design.core.model.DuaTaskState.Completed &&
+            it.state != ai.duagenai.design.core.model.DuaTaskState.Stopped
+    }.sortedWith(
+        compareBy<DuaTask> {
+            when (it.state) {
+                ai.duagenai.design.core.model.DuaTaskState.Failed,
+                ai.duagenai.design.core.model.DuaTaskState.TimedOut,
+                -> 0
+                ai.duagenai.design.core.model.DuaTaskState.Running -> 1
+                else -> 2
+            }
+        }.thenByDescending { it.createdAtMs },
+    )
+
+/** Maps a live artifact to the Everything Hub's preview card, with the Channel Hub's tag and meta. */
+private fun ArtifactItem.toEverythingHubArtifact(metaSeparator: String): EverythingHubArtifact = EverythingHubArtifact(
+    id = id,
+    tag = kind.ifBlank { type }.uppercase().take(12),
+    caption = preview.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty(),
+    subCaption = "",
+    title = title,
+    meta = type + (if (timestamp.isNotBlank()) metaSeparator else "") + timestamp,
+)
+
 private data class EverythingHubArtifact(
     val id: String,
     val tag: String,
@@ -2584,6 +2630,7 @@ private fun EverythingHubTaskRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

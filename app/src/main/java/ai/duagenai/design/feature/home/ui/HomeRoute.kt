@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.home.ui
 
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.R
@@ -40,6 +41,10 @@ fun HomeRoute(
     hasTasksAttention: Boolean = false,
     pulseTasks: List<DuaTask> = emptyList(),
     pulseNeedsYouCount: Int = 0,
+    /** All of the owner's tasks for the Everything Hub's Important list; null falls back to [pulseTasks]. */
+    hubTasks: List<DuaTask>? = null,
+    /** The owner's artifacts for the Everything Hub's Artifacts row. */
+    hubArtifacts: List<ArtifactItem> = emptyList(),
     onOpenTasks: () -> Unit = {},
     onPulseAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
     smartPromptMemoryTitle: String? = null,
@@ -78,6 +83,8 @@ fun HomeRoute(
         hasTasksAttention = hasTasksAttention,
         pulseTasks = pulseTasks,
         pulseNeedsYouCount = pulseNeedsYouCount,
+        hubTasks = hubTasks,
+        hubArtifacts = hubArtifacts,
         onOpenTasks = onOpenTasks,
         onPulseAction = onPulseAction,
         smartPromptMemoryTitle = smartPromptMemoryTitle,

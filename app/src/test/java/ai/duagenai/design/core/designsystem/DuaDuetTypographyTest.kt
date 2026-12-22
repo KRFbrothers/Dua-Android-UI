@@ -20,6 +20,19 @@ class DuaDuetTypographyTest {
     }
 
     @Test
+    fun displayRoles_keepTheirSizes() {
+        assertEquals(42.sp, t.displayLarge.fontSize)
+        assertEquals(46.sp, t.displayLarge.lineHeight)
+        assertEquals(FontWeight.SemiBold, t.displayLarge.fontWeight)
+        assertEquals(36.sp, t.displayMedium.fontSize)
+        assertEquals(40.sp, t.displayMedium.lineHeight)
+        assertEquals(FontWeight.SemiBold, t.displayMedium.fontWeight)
+        assertEquals(30.sp, t.displaySmall.fontSize)
+        assertEquals(36.sp, t.displaySmall.lineHeight)
+        assertEquals(FontWeight.SemiBold, t.displaySmall.fontWeight)
+    }
+
+    @Test
     fun namedRoles_matchTheDesign() {
         assertEquals(28.sp, t.headlineMedium.fontSize)
         assertEquals(34.sp, t.headlineMedium.lineHeight)

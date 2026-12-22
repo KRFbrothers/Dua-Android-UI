@@ -817,6 +817,7 @@ private fun ImportantTaskItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp)
             .testTag("channel_hub_task_${task.id}"),
@@ -931,6 +932,7 @@ private fun ResolvedTaskItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp)
             .testTag("channel_hub_resolved_${task.id}"),
