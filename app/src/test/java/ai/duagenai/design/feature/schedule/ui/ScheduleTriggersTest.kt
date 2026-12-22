@@ -80,7 +80,7 @@ class ScheduleTriggersTest {
         waitForText("Morning brief")
         compose.onNodeWithText("Every day, 11:00 AM").assertExists()
         compose.onNodeWithText("Weekly summary").assertDoesNotExist()
-        compose.onNodeWithText("Sign in to save a Dua AI schedule.").assertDoesNotExist()
+        compose.onNodeWithText("Sign in to save a Dua Gen AI schedule.").assertDoesNotExist()
     }
 
     @Test

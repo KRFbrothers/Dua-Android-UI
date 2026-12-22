@@ -750,15 +750,17 @@ claim("6.17", "DuaAgentSkills is removed and 0 hardcoded skill ids remain in app
   };
 });
 
-claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to Dua AI", () => {
+claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to the shown name Dua Gen AI", () => {
   const src = read("app/src/main/java/ai/duagenai/design/core/data/BaseRemoteRepository.kt") + read("app/src/main/java/ai/duagenai/design/core/data/ConversationsRepository.kt");
   const ok =
     src.includes('OFFICIAL_AGENT_ID = "dua-ai"') &&
     !src.includes("LEGACY_OFFICIAL_AGENT_ID") &&
-    src.includes("isOfficialAgentId(agentId) -> DUA_AI_TITLE");
+    src.includes("isOfficialAgentId(agentId) -> DUA_AI_TITLE") &&
+    read("app/src/main/java/ai/duagenai/design/core/common/HomeSupport.kt").includes('DUA_AI_TITLE = "Dua Gen AI"') &&
+    read("app/src/main/res/values/strings.xml").includes('<string name="dua_ai_title">Dua Gen AI</string>');
   return {
     ok,
-    expected: "BaseRemoteRepository maps isOfficialAgentId (dua-ai only) to DUA_AI_TITLE",
+    expected: "BaseRemoteRepository maps isOfficialAgentId (dua-ai only) to DUA_AI_TITLE, which is Dua Gen AI in code and strings.xml",
     actual: ok ? "found" : "mapping not found",
   };
 });

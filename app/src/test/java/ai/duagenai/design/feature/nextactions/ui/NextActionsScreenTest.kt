@@ -80,7 +80,7 @@ class NextActionsScreenTest {
             - [x] Sync repo changes
 
             ## Upcoming
-            - [ ] Test video generation
+            - [ ] Test video generation (Dua Gen AI)
         """.trimIndent()
         val parsed = nextActionsFromMemoryBody(md)
         assertEquals(3, parsed.size)
@@ -93,6 +93,7 @@ class NextActionsScreenTest {
         assertTrue(parsed[1].done)
 
         assertEquals("Test video generation", parsed[2].title)
+        assertTrue(parsed[2].byAgent)
         assertEquals(NextActionDue.Upcoming, parsed[2].due)
         assertTrue(nextActionsFromMemoryBody("").isEmpty())
     }

@@ -111,7 +111,7 @@ class VoiceLiveStartButtonTest {
 
         assertEquals("opening the screen must not start a call", 0, sessions.started.get())
         compose.onNodeWithTag("voice_live_start_button").assertIsDisplayed()
-        compose.onNodeWithText("Tap Start to talk to Dua AI.").assertIsDisplayed()
+        compose.onNodeWithText("Tap Start to talk to Dua Gen AI.").assertIsDisplayed()
     }
 
     @Test

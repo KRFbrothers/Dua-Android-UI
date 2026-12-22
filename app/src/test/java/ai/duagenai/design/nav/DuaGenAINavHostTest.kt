@@ -301,6 +301,7 @@ private const val HEADER_INNER_DP = 6f
 
 /** res/values/strings.xml demo_label. */
 private const val DEMO_LABEL = "Demo"
+/** The app's name and, since 23 Dec 2026, the official agent's. */
 private const val APP_NAME_TEXT = "Dua Gen AI"
 
 /* The composer's controls, by their TalkBack descriptions. */
@@ -1373,7 +1374,8 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        assertNotVisible(APP_NAME_TEXT)
+        // The name is on the hero card only, not in the header.
+        assertEquals(1, visibleTextCount(APP_NAME_TEXT))
         assertNotVisible("Teamily AI")
         assertVisibleDescCount("Open menu", 0)
         compose.onNodeWithTag("chats_home_agents").assertExists()
@@ -1506,7 +1508,7 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
         // Chats home: filter, search and Agents in one row, Dua AI hero, Chats, dock. No menu circle.
         assertVisibleDescCount("Open menu", 0)
-        assertNotVisible(APP_NAME_TEXT)
+        assertEquals(1, visibleTextCount(APP_NAME_TEXT))
         compose.onNodeWithTag("chats_home_agents").assertExists()
         assertVisible("Search")
         assertVisible(AGENT_ROLE_LINE)
@@ -3643,7 +3645,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("Weekly summary")
         assertNotVisible("Backup check")
         assertVisible("New schedule")
-        assertVisible("Sign in to save a Dua AI schedule.")
+        assertVisible("Sign in to save a Dua Gen AI schedule.")
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
@@ -6044,7 +6046,7 @@ class DuaGenAINavHostTest {
         """.trimIndent()
         val parsed = parseMessages(body)
         assertEquals(3, parsed.size)
-        assertEquals("Dua AI", parsed[0].agentName)
+        assertEquals("Dua Gen AI", parsed[0].agentName)
         assertEquals("old-agent", parsed[1].agentName)
         assertEquals(customAgentId, parsed[2].agentName)
 

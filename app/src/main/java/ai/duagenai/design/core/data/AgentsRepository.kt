@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.nowLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -436,9 +437,14 @@ fun parseSingleAgent(body: String): AgentItem? = runCatching {
     agentFromJson(root.optJSONObject("agent") ?: root)
 }.getOrNull()
 
+/** The official agent's name on the server. The app shows [DUA_AI_TITLE] instead; a name the owner gave it stays. */
+private const val SERVER_OFFICIAL_AGENT_NAME = "Dua AI"
+
 private fun agentFromJson(obj: JSONObject) = AgentItem(
     id = obj.optString("id"),
-    name = obj.optString("name"),
+    name = obj.optString("name").let { name ->
+        if (isOfficialAgentId(obj.optString("id")) && name == SERVER_OFFICIAL_AGENT_NAME) DUA_AI_TITLE else name
+    },
     description = obj.optString("description", ""),
     mode = obj.optString("mode", "auto"),
     systemPrompt = obj.optString("systemPrompt", ""),

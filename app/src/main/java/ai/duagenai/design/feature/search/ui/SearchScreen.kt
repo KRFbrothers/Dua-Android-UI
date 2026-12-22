@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.search.ui
 
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.foundation.layout.height
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -702,7 +703,7 @@ private fun SearchScreenPreview() {
         SearchScreen(
             results = listOf(
                 SearchResult("c1", SearchKind.Chat, "Roadmap planning", "Chat"),
-                SearchResult("a1", SearchKind.Agent, "Dua AI", "Agent"),
+                SearchResult("a1", SearchKind.Agent, DUA_AI_TITLE, "Agent"),
                 SearchResult("s1", SearchKind.Space, "Launch brief", "Space · document", badge = "MD"),
             ),
         )
