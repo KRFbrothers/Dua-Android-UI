@@ -122,6 +122,7 @@ fun ComputersScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(start = space.lg, end = space.lg, top = space.lg, bottom = space.xxl)
                     .testTag("computers_list"),
                 verticalArrangement = Arrangement.spacedBy(space.s12),
