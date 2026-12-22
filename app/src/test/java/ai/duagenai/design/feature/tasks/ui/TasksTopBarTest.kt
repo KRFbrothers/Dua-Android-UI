@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,7 +24,7 @@ class TasksTopBarTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun eachTopBarButtonOpensItsPlaceAndThereIsNoBack() {
+    fun eachTopBarButtonOpensItsPlaceAndBackReplacesTheMenu() {
         val opened = mutableListOf<String>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -33,21 +34,21 @@ class TasksTopBarTest {
                     onFilterChange = {},
                     onRetry = {},
                     onAdd = {},
-                    onOpenDrawer = { opened += "drawer" },
+                    onBack = { opened += "back" },
                     onOpenSearch = { opened += "search" },
                     onOpenSettings = { opened += "settings" },
                     userName = "Fareed Khan",
                 )
             }
         }
-        compose.onNodeWithTag("tasks_screen_title").assertExists()
-        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        compose.onNodeWithTag("tasks_screen_title").assertTextEquals("All tasks")
+        compose.onNodeWithContentDescription("Open menu").assertDoesNotExist()
         compose.onNodeWithText("F").assertExists()
 
-        compose.onNodeWithTag("tasks_menu_button").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithTag("tasks_global_search_button").performClick()
         compose.onNodeWithTag("tasks_profile_button").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("drawer", "search", "settings"), opened)
+        assertEquals(listOf("back", "search", "settings"), opened)
     }
 }

@@ -150,17 +150,17 @@ class HomePulseTest {
         compose.onNodeWithText("• Read inbox").assertExists()
     }
 
-    /** The clean Dua home draws no Pulse or chips; its open tasks are in the Everything Hub behind the orb. */
+    /** The clean Dua home draws no Pulse or chips; its open tasks are in the Everything Hub. */
     @Test
     fun theCleanHomeKeepsOpenTasksInTheEverythingHub() {
-        var opened = 0
+        val selected = mutableListOf<HomeTab>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Dua,
                     pulseTasks = listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")),
                     pulseNeedsYouCount = 1,
-                    onOpenTasks = { opened++ },
+                    onSelectTab = { selected += it },
                 )
             }
         }
@@ -169,60 +169,56 @@ class HomePulseTest {
         compose.onNodeWithTag("home_smart_prompts").assertDoesNotExist()
         compose.onNodeWithText("Plan the week").assertDoesNotExist()
 
-        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("home_open_hub").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithTag("everything_hub_overlay").assertExists()
-        compose.onNodeWithText("Plan the week").assertExists()
-        compose.onNodeWithText("All tasks").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        assertEquals(1, opened)
-        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+        assertEquals(listOf(HomeTab.Hub), selected)
     }
 
-    /** The Home Everything Hub lists the owner's resolved (Completed) tasks in the Channel Hub's Resolved section. */
-    @Test
-    fun theEverythingHubShowsResolvedTasksAndOpensTasksFromOne() {
-        var opened = 0
+    private fun hub(tasks: List<DuaTask>, onOpenTask: (DuaTask) -> Unit = {}) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    hubTasks = listOf(
-                        task("q", DuaTaskState.Queued, 1, "Plan the week"),
-                        task("d", DuaTaskState.Completed, 2, "Send the invoice"),
-                    ),
-                    onOpenTasks = { opened++ },
+                EverythingHubScreen(
+                    tasks = tasks,
+                    onBack = {},
+                    onOpenTasks = {},
+                    onOpenTask = onOpenTask,
+                    onOpenArtifact = {},
+                    onOpenSearch = {},
+                    onOpenSpace = {},
+                    onOpenAgents = {},
+                    onAsk = {},
+                    onAttach = {},
+                    onOpenVoiceLive = {},
+                    bottomBar = {},
                 )
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+    }
+
+    /** The Home Everything Hub lists the owner's resolved (Completed) tasks in the Channel Hub's Resolved section. */
+    @Test
+    fun theEverythingHubShowsResolvedTasksAndOpensOne() {
+        val opened = mutableListOf<String>()
+        hub(
+            listOf(
+                task("q", DuaTaskState.Queued, 1, "Plan the week"),
+                task("d", DuaTaskState.Completed, 2, "Send the invoice"),
+            ),
+            onOpenTask = { opened += it.id },
+        )
         compose.onNodeWithTag("everything_hub_resolved_section").performScrollTo()
         compose.onNodeWithTag("everything_hub_resolved_section").assertIsDisplayed()
         compose.onNodeWithText("Send the invoice").assertExists()
         compose.onNodeWithTag("everything_hub_resolved_d").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        assertEquals(1, opened)
-        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+        assertEquals(listOf("d"), opened)
     }
 
-    /** Without resolved tasks (here the Pulse fallback, hubTasks null) the Everything Hub draws no Resolved section. */
+    /** Without resolved tasks the Everything Hub draws no Resolved section. */
     @Test
     fun theEverythingHubHidesResolvedWhenNoTaskIsResolved() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    pulseTasks = listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")),
-                )
-            }
-        }
-        compose.waitForIdle()
-        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+        hub(listOf(task("q", DuaTaskState.Queued, 1, "Plan the week")))
         compose.onNodeWithText("Plan the week").assertExists()
         compose.onNodeWithTag("everything_hub_resolved_section").assertDoesNotExist()
     }

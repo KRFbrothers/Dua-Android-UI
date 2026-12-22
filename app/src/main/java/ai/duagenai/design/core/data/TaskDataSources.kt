@@ -99,7 +99,7 @@ interface DuaTasksClient {
 }
 
 /**
- * A task another screen asked the Tasks tab to open in its detail sheet, such as a
+ * A task another screen asked All tasks to open in its detail sheet, such as a
  * task tapped in Global search (Dua-Duet `GlobalSearchSheet` `onOpenTask`). The
  * Tasks screen opens it once the task is loaded and then calls [consume].
  */
@@ -117,8 +117,8 @@ object TaskOpenRequest {
 }
 
 /**
- * Whether the owner has a task to act on, for the red dot on the Tasks dock tab
- * (Duet touch guide 15, owner decision 19 Dec 2026): one waiting to be started
+ * Whether the owner has a task to act on, for the red dot on the dock's
+ * Everything Hub (owner decision 22 Dec 2026): one waiting to be started
  * ([DuaTaskState.Queued]) or one that failed or timed out and wants a Retry.
  * The nav host fills it on sign-in and the Tasks screen after every load and action.
  */

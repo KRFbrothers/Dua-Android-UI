@@ -89,10 +89,12 @@ class SidebarAndChipsTest {
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua AI")
-        listOf("Tasks", "Make", "Computers").forEach { label ->
+        listOf("Make", "Computers").forEach { label ->
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
             compose.onNodeWithText(label).assertExists()
         }
+        // Tasks have one way in, the Everything Hub (owner decision 22 Dec 2026).
+        compose.onNodeWithText("Tasks").assertDoesNotExist()
         compose.onNodeWithText("Friend groups").assertDoesNotExist()
         compose.onNodeWithText("HISTORY").assertDoesNotExist()
         compose.onNodeWithText("No conversations yet").assertDoesNotExist()
@@ -129,8 +131,8 @@ class SidebarAndChipsTest {
         compose.onNodeWithText("Design").assertExists()
         compose.onNodeWithText("Coding").assertExists()
         // The rows sit below the channels in the same LazyColumn.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tasks"))
-        compose.onNodeWithText("Tasks").assertExists()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Make"))
+        compose.onNodeWithText("Make").assertExists()
     }
 
     @Test
@@ -175,13 +177,13 @@ class SidebarAndChipsTest {
     }
 
     @Test
-    fun `Tasks and Make select, and the deleted Code and Soon rows are gone`() {
+    fun `Make and Computers select, and the deleted Code and Soon rows are gone`() {
         val picked = mutableListOf<DrawerDestination>()
         drawer(onSelect = { picked += it })
-        compose.onNodeWithText("Tasks").performClick()
         compose.onNodeWithText("Make").performClick()
+        compose.onNodeWithText("Computers").performClick()
         compose.waitForIdle()
-        assertEquals(listOf(DrawerDestination.Tasks, DrawerDestination.Make), picked)
+        assertEquals(listOf(DrawerDestination.Make, DrawerDestination.Computer), picked)
         listOf("Code", "Library", "Images", "Videos", "Meetings").forEach {
             compose.onNodeWithText(it).assertDoesNotExist()
         }

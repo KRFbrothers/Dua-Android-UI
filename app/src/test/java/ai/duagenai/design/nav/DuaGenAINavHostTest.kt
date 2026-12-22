@@ -1172,10 +1172,10 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Dua)
 
-        // The clean canvas is there: the orb in the top bar and the quick
+        // The clean canvas is there: the line into the hub and the quick
         // composer above the dock…
         assertDuaHomeShown()
-        compose.onNodeWithTag("dua_home_top_pill").assertExists()
+        compose.onNodeWithTag("home_open_hub").assertExists()
         assertComposer(DUA_HOME_COMPOSER_HINT)
 
         // …and nothing agent-list-related is. No section header, no search row,
@@ -1441,7 +1441,7 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.DEFAULT, AgentSilhouette.fromKey(null))
     }
 
-    /** Dua home's top bar (Duet touch guide): menu, Everything Hub orb, Agents and profile (Settings), the centre and the dock. */
+    /** Dua home's top bar (Duet touch guide): menu, Agents and profile (Settings), the centre and the dock with the Everything Hub. */
     @Test
     fun duaHomeHasTheNewTopBarTheCentreAndTheDock() {
         launch()
@@ -1612,14 +1612,14 @@ class DuaGenAINavHostTest {
         // as active, now supplied by the host instead of hardcoded in HomeScreen.
         assertTabSelected(HomeTab.Chats.label)
 
-        // Tapping Canvases moves the selection AND navigates. The indicator is
+        // Tapping Space moves the selection AND navigates. The indicator is
         // asserted after coming back: if the selection were still a constant
         // inside HomeScreen, Home would re-render with Chats active and this
         // would fail.
         compose.onAllNodesWithTag(homeDockTag(HomeTab.Space)).onLast().performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Artifacts, currentKey())
-        // The Canvases screen carries the same dock, with Canvases lit.
+        // The Space screen carries the same dock, with Space lit.
         assertTabSelected(HomeTab.Space.label)
 
         // Back returns Home and the highlight follows the route (it used to
@@ -1630,14 +1630,14 @@ class DuaGenAINavHostTest {
         assertTabSelected(HomeTab.Chats.label)
     }
 
-    /** Tab screens (Tasks, Canvases) share the dock and never stack; Me is a pushed page (no dock); Back returns Home. */
+    /** Tab screens (Everything Hub, Space) share the dock and never stack; Me is a pushed page (no dock); Back returns Home. */
     @Test
     fun tabScreensShareTheDockAndNeverStack() {
         launch()
         switchTo(HomeMode.Agent)
 
         for ((tab, key) in listOf(
-            HomeTab.Tasks to DuaNavKey.Tasks,
+            HomeTab.Hub to DuaNavKey.Hub,
             HomeTab.Space to DuaNavKey.Artifacts,
         )) {
             compose.onAllNodesWithTag(homeDockTag(tab)).onLast().performClick()
@@ -1675,10 +1675,30 @@ class DuaGenAINavHostTest {
         assertTabSelected(HomeTab.Chats.label)
     }
 
+    /** All tasks opens on top of the hub, keeps the dock with the hub lit, and Back goes hub, then Home. */
+    @Test
+    fun allTasksOpensFromTheHubAndBackReturnsToIt() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onAllNodesWithTag(homeDockTag(HomeTab.Hub)).onLast().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("All tasks").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Tasks, currentKey())
+        assertTabSelected(HomeTab.Hub.label)
+        compose.onNodeWithTag("tasks_back_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Hub, currentKey())
+        compose.onNodeWithTag("everything_hub_screen").assertExists()
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
+    }
+
     /**
      * No real unread source yet: by default the Space tab draws no dot and
-     * announces just "Canvases". With hasUnreadSpace = true the
-     * "Canvases, New updates" label comes back.
+     * announces just "Space". With hasUnreadSpace = true the
+     * "Space, New updates" label comes back.
      */
     @Test
     fun spaceTabHasNoUnreadDotUntilARealSourceSaysSo() {
@@ -1693,29 +1713,29 @@ class DuaGenAINavHostTest {
             }
         }
         compose.waitForIdle()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Canvases")).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Space")).fetchSemanticsNodes().size)
         assertEquals(
             0,
-            compose.onAllNodes(hasContentDescription("Canvases, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
         )
-        val bounds = compose.onNode(hasContentDescription("Canvases")).fetchSemanticsNode().boundsInRoot
+        val bounds = compose.onNode(hasContentDescription("Space")).fetchSemanticsNode().boundsInRoot
 
         compose.runOnIdle { unread.value = true }
         compose.waitForIdle()
         assertEquals(
             1,
-            compose.onAllNodes(hasContentDescription("Canvases, New updates")).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasContentDescription("Space, New updates")).fetchSemanticsNodes().size,
         )
         // Same tab size with or without the dot: the dock layout does not move.
         assertEquals(
             bounds,
-            compose.onNode(hasContentDescription("Canvases, New updates")).fetchSemanticsNode().boundsInRoot,
+            compose.onNode(hasContentDescription("Space, New updates")).fetchSemanticsNode().boundsInRoot,
         )
     }
 
-    /** Duet touch guide 15: a task waiting for the owner puts the dot on Tasks and says "Tasks, Needs you". */
+    /** A task waiting for the owner puts the dot on the Everything Hub and says "Everything Hub, Needs you". */
     @Test
-    fun tasksTabShowsADotWhenATaskNeedsTheOwner() {
+    fun theHubShowsADotWhenATaskNeedsTheOwner() {
         val attention = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -1726,14 +1746,14 @@ class DuaGenAINavHostTest {
                 )
             }
         }
-        val dotTag = homeDockTag(HomeTab.Tasks) + "_dot"
+        val dotTag = homeDockTag(HomeTab.Hub) + "_dot"
         compose.onNodeWithTag(dotTag, useUnmergedTree = true).assertDoesNotExist()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Tasks")).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Everything Hub")).fetchSemanticsNodes().size)
 
         compose.runOnIdle { attention.value = true }
         compose.waitForIdle()
         compose.onNodeWithTag(dotTag, useUnmergedTree = true).assertExists()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Tasks, Needs you")).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Everything Hub, Needs you")).fetchSemanticsNodes().size)
         // The Space dot stays off: each dot has its own source.
         compose.onNodeWithTag(homeDockTag(HomeTab.Space) + "_dot", useUnmergedTree = true).assertDoesNotExist()
     }
@@ -2032,7 +2052,9 @@ class DuaGenAINavHostTest {
     fun homeTabForMapsTheTabRoutesOnly() {
         assertEquals(HomeTab.Chats, homeTabFor(DuaNavKey.Home))
         assertEquals(HomeTab.Managed, homeTabFor(DuaNavKey.Agents))
-        assertEquals(HomeTab.Tasks, homeTabFor(DuaNavKey.Tasks))
+        assertEquals(HomeTab.Hub, homeTabFor(DuaNavKey.Hub))
+        // All tasks belongs to the hub that opens it.
+        assertEquals(HomeTab.Hub, homeTabFor(DuaNavKey.Tasks))
         assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Artifacts))
         // Me is opened from the avatar and the sidebar, not from a tab.
         assertEquals(null, homeTabFor(DuaNavKey.Me))
@@ -2044,16 +2066,16 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The home destinations, in the Duet touch guide's order: the dock's
-     * Chats, Tasks, Canvases and Agents chats, then Agents (top bar).
+     * The home destinations, in the dock's order (owner decision 22 Dec 2026):
+     * Chats, Everything Hub, Space and Agents chats, then Agents (top bar).
      *
      * Pinned as a list, not a count: a rename or a reorder is exactly the kind
      * of change that would otherwise slip through a size assertion.
      */
     @Test
-    fun theDockIsChatsTasksCanvasesAgentsChats() {
+    fun theDockIsChatsHubSpaceAgentsChats() {
         assertEquals(
-            listOf("Chats", "Tasks", "Canvases", "Agents chats", "Agents"),
+            listOf("Chats", "Everything Hub", "Space", "Agents chats", "Agents"),
             HomeTab.entries.map { it.label },
         )
     }
@@ -2077,7 +2099,7 @@ class DuaGenAINavHostTest {
             SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
         ).fetchSemanticsNodes()
         assertEquals(4, tabs.size)
-        for (label in listOf("Chats", "Tasks", "Canvases", "Agents chats")) {
+        for (label in listOf("Chats", "Everything Hub", "Space", "Agents chats")) {
             assertEquals(1, compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().size)
         }
     }
@@ -3541,9 +3563,9 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("new_channel_dialog").assertDoesNotExist()
     }
 
-    /** Tasks / Make / Computers rows and the footer Me avatar open their screens; Back returns Home. */
+    /** Make / Computers rows and the footer Me avatar open their screens; Back returns Home. */
     @Test
-    fun drawerMeTasksMakeAndComputersRowsOpenTheirScreens() {
+    fun drawerMeMakeAndComputersRowsOpenTheirScreens() {
         launch()
         openDrawer()
         compose.onNodeWithTag("drawer_me").performClick()
@@ -3553,7 +3575,6 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
         listOf(
-            "Tasks" to DuaNavKey.Tasks,
             "Make" to DuaNavKey.Make,
             "Computers" to DuaNavKey.Computers,
         ).forEach { (label, key) ->
@@ -5323,7 +5344,7 @@ class DuaGenAINavHostTest {
         // so the dot cannot be asserted on the first frame: wait for the load to
         // land, which is exactly when the flag becomes true.
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Canvases, New updates"))
+            compose.onAllNodes(hasContentDescription("Space, New updates"))
                 .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
         }
 
@@ -5336,7 +5357,7 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Canvases, New updates"))
+            compose.onAllNodes(hasContentDescription("Space, New updates"))
                 .fetchSemanticsNodes().count { isOnScreen(it) } == 0
         }
     }

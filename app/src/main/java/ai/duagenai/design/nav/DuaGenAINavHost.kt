@@ -203,7 +203,7 @@ fun DuaGenAINavHost(
             isSignedIn = { TokenStore.isSignedIn },
         )
     }
-    // The Tasks dock dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
+    // The dock's Everything Hub dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
     LaunchedEffect(sessionToken) {
         if (sessionToken == null) {
             TaskAttention.clear()
@@ -360,8 +360,6 @@ fun DuaGenAINavHost(
                                     navigator.resetToHome()
                                     navigator.openNewDuaChat()
                                 }
-                                DrawerDestination.Tasks ->
-                                    navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                                 DrawerDestination.Make ->
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
                                 DrawerDestination.Computer ->
@@ -446,6 +444,7 @@ fun DuaGenAINavHost(
                                 openDrawer = { scope.launch { drawerState.open() } },
                                 openSignIn = openSignIn,
                                 onSelectTab = selectTab,
+                                tabDock = tabDock,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
                                 artifactsViewModel = artifactsViewModel,
@@ -501,7 +500,6 @@ fun DuaGenAINavHost(
                             tasksEntries(
                                 navigator = navigator,
                                 tabDock = tabDock,
-                                openDrawer = { scope.launch { drawerState.open() } },
                                 userName = settingsState.profileName,
                             )
                             computersEntries(
