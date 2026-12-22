@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -49,11 +55,12 @@ fun AgentChatHeaderPill(
     name: String,
     onBack: () -> Unit,
     onOpenProfile: (() -> Unit)?,
-    /** The 3-dot button: this agent's workspace. Null (people, groups) shows no button. */
+    /** This agent's workspace, behind the 3-dot button. Null (people, groups) leaves it out. */
     onOpenWorkspace: (() -> Unit)?,
     modifier: Modifier = Modifier,
     verified: Boolean = isOfficialAgentThread(agentId),
     onToggleSearch: (() -> Unit)? = null,
+    /** Dua threads only: Task history, in the 3-dot menu. */
     onOpenTaskHistory: (() -> Unit)? = null,
 ) {
     val palette = teamilyPalette()
@@ -107,19 +114,43 @@ fun AgentChatHeaderPill(
                 Icon(DuaIcons.Search, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
+        // A Dua thread has two more actions, so they share a menu and the name keeps its room.
+        // Another agent has only its workspace, which the 3-dot button opens directly.
+        // Invite (New Group) and Chat info (reply language) live on the agent's profile.
         if (onOpenTaskHistory != null) {
-            DuaIconButton(
-                onClick = onOpenTaskHistory,
-                contentDescription = stringResource(R.string.chat_task_history_cd),
-            ) {
-                Icon(DuaIcons.History, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-            }
-        }
-        // The 3-dot button opens this agent's workspace. Invite (New Group) and
-        // Chat info (reply language) live on the agent's profile.
-        if (onOpenWorkspace != null) {
+            HeaderMoreMenu(ink = ink, onOpenTaskHistory = onOpenTaskHistory, onOpenWorkspace = onOpenWorkspace)
+        } else if (onOpenWorkspace != null) {
             DuaIconButton(onClick = onOpenWorkspace, contentDescription = workspaceLabel) {
                 Icon(DuaIcons.MoreHoriz, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
+
+/** A Dua thread's 3-dot button: Task history and, when there is one, the agent's workspace. */
+@Composable
+private fun HeaderMoreMenu(ink: Color, onOpenTaskHistory: () -> Unit, onOpenWorkspace: (() -> Unit)?) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        DuaIconButton(onClick = { open = true }, contentDescription = stringResource(R.string.tasks_detail_more_cd)) {
+            Icon(DuaIcons.MoreHoriz, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.chat_task_history_title)) },
+                onClick = {
+                    open = false
+                    onOpenTaskHistory()
+                },
+            )
+            if (onOpenWorkspace != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.agent_action_workspace)) },
+                    onClick = {
+                        open = false
+                        onOpenWorkspace()
+                    },
+                )
             }
         }
     }
