@@ -154,7 +154,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                         navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
                     }
                     SearchKind.Task -> {
-                        // Dua-Duet `onOpenTask`: the Tasks tab opens this task's detail sheet.
+                        // Dua-Duet `onOpenTask`: All tasks opens this task's detail sheet.
                         TaskOpenRequest.request(result.id)
                         navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                     }

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -25,7 +26,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -45,7 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The Everything Hub tells the truth: Back closes it, a failed read is not "nothing urgent", a failed task is not green. */
+/** The Everything Hub tells the truth: a failed read is not "nothing urgent", a failed task is not green. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class EverythingHubStatesTest {
@@ -58,47 +58,58 @@ class EverythingHubStatesTest {
 
     private fun string(id: Int) = compose.activity.getString(id)
 
-    private fun openHub() {
+    /** The hub as its nav entry draws it, over the real dock. */
+    private fun hub(
+        tasks: List<DuaTask> = emptyList(),
+        load: () -> HubTasksLoad = { HubTasksLoad.Loaded },
+        onRetry: () -> Unit = {},
+        artifacts: List<ArtifactItem> = emptyList(),
+        opened: MutableList<String> = mutableListOf(),
+    ) {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                EverythingHubScreen(
+                    tasks = tasks,
+                    tasksLoad = load(),
+                    onRetryTasks = onRetry,
+                    artifacts = artifacts,
+                    onBack = { opened += "back" },
+                    onOpenTasks = { opened += "tasks" },
+                    onOpenTask = { opened += "task:${it.id}" },
+                    onOpenArtifact = { opened += "artifact:$it" },
+                    onOpenSearch = { opened += "search" },
+                    onOpenSpace = { opened += "space" },
+                    onOpenAgents = { opened += "agents" },
+                    onAsk = { opened += "ask:$it" },
+                    onAttach = { opened += "attach" },
+                    onOpenVoiceLive = { opened += "voice" },
+                    bottomBar = { HomeBottomNav(selected = HomeTab.Hub, onSelect = { opened += "tab:${it.name}" }) },
+                )
+            }
+        }
         compose.waitForIdle()
-        compose.onNodeWithTag("dua_home_top_pill").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithTag("everything_hub_overlay").assertExists()
     }
 
+    /** The hub is a dock tab: the dock stays under it, below the composer, and Back is on top. */
     @Test
-    fun thePhonesBackClosesTheHubAndKeepsTheApp() {
-        compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
-        openHub()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
-        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
-        assertFalse(compose.activity.isFinishing)
-    }
-
-    @Test
-    fun theOpenHubSurvivesRecreation() {
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
-        openHub()
-        restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+    fun theHubKeepsTheDockUnderItsComposer() {
+        val opened = mutableListOf<String>()
+        hub(opened = opened)
+        val composerBottom = compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
+        val dockTop = compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).getUnclippedBoundsInRoot().top
+        assertTrue("composer $composerBottom, dock $dockTop", composerBottom <= dockTop)
+        compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).assertIsSelected()
+        compose.onNodeWithTag(homeDockTag(HomeTab.Space)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithContentDescription(string(R.string.everything_hub_back_cd))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf("tab:Space", "back"), opened)
     }
 
     @Test
     fun onlyAFinishedReadSaysNothingUrgent() {
         var load by mutableStateOf(HubTasksLoad.Loading)
         var retries = 0
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    hubTasks = emptyList(),
-                    hubTasksLoad = load,
-                    onRetryHubTasks = { retries++ },
-                )
-            }
-        }
-        openHub()
+        hub(load = { load }, onRetry = { retries++ })
         val empty = string(R.string.everything_hub_important_empty)
         compose.onNodeWithTag("everything_hub_tasks_loading").assertExists()
         compose.onNodeWithText(empty).assertDoesNotExist()
@@ -121,16 +132,10 @@ class EverythingHubStatesTest {
 
     @Test
     fun aFailedRefreshKeepsTheTasksAlreadyShown() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    hubTasks = listOf(DuaTask(id = "q", title = "Plan the week", state = DuaTaskState.Queued, createdAtMs = 1)),
-                    hubTasksLoad = HubTasksLoad.Failed,
-                )
-            }
-        }
-        openHub()
+        hub(
+            tasks = listOf(DuaTask(id = "q", title = "Plan the week", state = DuaTaskState.Queued, createdAtMs = 1)),
+            load = { HubTasksLoad.Failed },
+        )
         compose.onNodeWithTag("everything_hub_tasks_error").assertExists()
         compose.onNodeWithText("Plan the week").assertExists()
     }
@@ -147,12 +152,9 @@ class EverythingHubStatesTest {
 
     @Test
     fun theHubsSendButtonIsNamedSendOnceThereIsText() {
-        val sent = mutableListOf<String>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua, onSendDuaMessage = { sent += it }) }
-        }
-        openHub()
-        val inHub = hasAnyAncestor(hasTestTag("everything_hub_overlay"))
+        val opened = mutableListOf<String>()
+        hub(opened = opened)
+        val inHub = hasAnyAncestor(hasTestTag("everything_hub_screen"))
         compose.onNode(hasContentDescription(string(R.string.voice_note_cd)) and inHub).assertExists()
         compose.onNode(hasSetTextAction() and inHub).performTextInput("What is left today?")
         compose.waitForIdle()
@@ -160,7 +162,7 @@ class EverythingHubStatesTest {
         compose.onNode(hasContentDescription(string(R.string.chat_send_cd)) and inHub)
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        assertEquals(listOf("What is left today?"), sent)
+        assertEquals(listOf("ask:What is left today?"), opened)
     }
 
     @Test
@@ -191,8 +193,11 @@ class EverythingHubStatesTest {
     @Test
     fun homeSaysHowManyTasksNeedTheOwnerAndOpensTheHub() {
         var needsYou by mutableStateOf(0)
+        val selected = mutableListOf<HomeTab>()
         compose.setContent {
-            DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua, pulseNeedsYouCount = needsYou) }
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, pulseNeedsYouCount = needsYou, onSelectTab = { selected += it })
+            }
         }
         compose.waitForIdle()
         compose.onNodeWithTag("home_open_hub").assertTextEquals(string(R.string.everything_hub_open))
@@ -201,27 +206,21 @@ class EverythingHubStatesTest {
         compose.onNodeWithTag("home_open_hub").assertTextEquals(quantity(R.plurals.dua_home_needs_you, 2))
         compose.onNodeWithTag("home_open_hub").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithTag("everything_hub_overlay").assertExists()
+        assertEquals(listOf(HomeTab.Hub), selected)
     }
 
     /** Important is the top three that need the owner; a running task and the rest are counted in All tasks. */
     @Test
     fun importantListsOnlyTheTopThreeThatNeedTheOwner() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    hubTasks = listOf(
-                        task("run", DuaTaskState.Running, 9),
-                        task("q1", DuaTaskState.Queued, 1),
-                        task("q2", DuaTaskState.Queued, 2),
-                        task("q3", DuaTaskState.Queued, 3),
-                        task("bad", DuaTaskState.Failed, 0),
-                    ),
-                )
-            }
-        }
-        openHub()
+        hub(
+            tasks = listOf(
+                task("run", DuaTaskState.Running, 9),
+                task("q1", DuaTaskState.Queued, 1),
+                task("q2", DuaTaskState.Queued, 2),
+                task("q3", DuaTaskState.Queued, 3),
+                task("bad", DuaTaskState.Failed, 0),
+            ),
+        )
         for (shown in listOf("bad", "q3", "q2")) compose.onNodeWithText("Task $shown").assertExists()
         for (hidden in listOf("q1", "run")) compose.onNodeWithText("Task $hidden").assertDoesNotExist()
         compose.onNodeWithText("· 4").assertExists()
@@ -231,40 +230,25 @@ class EverythingHubStatesTest {
     @Test
     fun hubTapsOpenTheTappedItemAndSearchOpensSearch() {
         val opened = mutableListOf<String>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    hubTasks = listOf(task("f", DuaTaskState.Failed, 1)),
-                    hubArtifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
-                    onOpenTasks = { opened += "tasks" },
-                    onSelectTab = { opened += "tab" },
-                    onOpenTask = { opened += "task:${it.id}" },
-                    onOpenArtifact = { opened += "artifact:$it" },
-                    onOpenSearch = { opened += "search" },
-                )
-            }
-        }
-        openHub()
-        compose.onNodeWithText("Task f").performSemanticsAction(SemanticsActions.OnClick)
-        openHub()
-        compose.onNodeWithText("Trip plan").performSemanticsAction(SemanticsActions.OnClick)
-        openHub()
+        hub(
+            tasks = listOf(task("f", DuaTaskState.Failed, 1), task("d", DuaTaskState.Completed, 2)),
+            artifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
+            opened = opened,
+        )
+        fun tap(text: String) = compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
+        tap("Task f")
+        tap(string(R.string.channel_hub_all_tasks))
+        compose.onNodeWithTag("everything_hub_resolved_d").performSemanticsAction(SemanticsActions.OnClick)
+        tap("Trip plan")
         compose.onNodeWithContentDescription(string(R.string.everything_hub_search_cd))
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        assertEquals(listOf("task:f", "artifact:a7", "search"), opened)
-        compose.onNodeWithTag("everything_hub_overlay").assertDoesNotExist()
+        assertEquals(listOf("task:f", "tasks", "task:d", "artifact:a7", "search"), opened)
     }
 
     @Test
     fun theImportantHeaderSaysWhetherItIsExpanded() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, hubTasks = listOf(task("f", DuaTaskState.Failed, 1)))
-            }
-        }
-        openHub()
+        hub(tasks = listOf(task("f", DuaTaskState.Failed, 1)))
         val header = compose.onNodeWithTag("everything_hub_important_header")
         header.assert(hasStateDescription(string(R.string.home_section_expanded)))
         compose.onNodeWithText("Task f").assertExists()
@@ -287,16 +271,13 @@ class EverythingHubStatesTest {
 
     @Test
     fun theKeyboardsSendKeySendsTheHubsText() {
-        val sent = mutableListOf<String>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua, onSendDuaMessage = { sent += it }) }
-        }
-        openHub()
-        val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("everything_hub_overlay")))
+        val opened = mutableListOf<String>()
+        hub(opened = opened)
+        val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("everything_hub_screen")))
         field.performTextInput("What is left today?")
         field.performImeAction()
         compose.waitForIdle()
-        assertEquals(listOf("What is left today?"), sent)
+        assertEquals(listOf("ask:What is left today?"), opened)
     }
 
     /** A short hub scrolls less than the full fold distance; its header must still finish folding. */
@@ -317,30 +298,24 @@ class EverythingHubStatesTest {
 
     @Test
     fun theHubHeaderNeverRestsHalfFolded() {
-        // An empty hub fits this 891dp screen and cannot scroll, so this one is full.
+        // A short hub fits this 891dp screen and cannot scroll, so this one is full.
         val tasks = (1..3).map { task("f$it", DuaTaskState.Failed, it.toLong()) } +
             (4..6).map { task("d$it", DuaTaskState.Completed, it.toLong()) }
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(
-                    mode = HomeMode.Dua,
-                    hubTasks = tasks,
-                    hubArtifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
-                )
-            }
-        }
-        openHub()
-        val hub = compose.onNodeWithTag("everything_hub_scroll")
-        fun axis() = hub.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        hub(
+            tasks = tasks,
+            artifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
+        )
+        val scroll = compose.onNodeWithTag("everything_hub_scroll")
+        fun axis() = scroll.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         val fold = with(compose.density) { 110.dp.roundToPx() }
         val range = hubCollapseRange(fold, axis().maxValue().toInt())
         assertTrue("the hub must scroll for this test", range > 4)
 
-        hub.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, range * 0.75f) }
+        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, range * 0.75f) }
         compose.waitForIdle()
         assertEquals(range.toFloat(), axis().value(), 1f)
 
-        hub.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -range * 0.75f) }
+        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -range * 0.75f) }
         compose.waitForIdle()
         assertEquals(0f, axis().value(), 1f)
     }

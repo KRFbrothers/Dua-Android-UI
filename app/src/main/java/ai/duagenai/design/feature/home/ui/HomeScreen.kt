@@ -90,7 +90,6 @@ import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -122,6 +121,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -268,20 +268,17 @@ enum class HomeMode(val label: String) {
  */
 
 /**
- * The home destinations, laid out as the owner's Duet touch guide (mind map,
- * 19 Dec 2026): the dock capsule holds Chats ([Dua]), [Tasks] and Canvases
- * ([Space]); the dock circle is Agents chats ([Chats]); [Managed] (Agents) is
+ * The home destinations (owner decision 22 Dec 2026): the dock capsule holds
+ * Chats ([Dua]), the Everything Hub ([Hub], where the Tasks tab was) and
+ * [Space]; the dock circle is Agents chats ([Chats]); [Managed] (Agents) is
  * the robot button in the Dua home top bar, not a dock tab.
  */
 enum class HomeTab(@param:StringRes val labelRes: Int) {
     /** The Dua AI home (greeting, composer), labelled "Chats". Same route as [Chats]; the mode tells them apart. */
     Dua(R.string.home_tab_dua),
-    /** The Tasks screen (`DuaNavKey.Tasks`). */
-    Tasks(R.string.home_tab_tasks),
-    /**
-     * The artifact library, labelled "Canvases" in the dock; the screen
-     * behind it is still [ArtifactsScreen] and its route is still `artifacts`.
-     */
+    /** The Everything Hub ([EverythingHubScreen]); all task work starts here, and All tasks opens on top of it. */
+    Hub(R.string.everything_hub_open),
+    /** Space, with its Canvases and Memory panes; its route is still `artifacts`. */
     Space(R.string.home_tab_space),
     /** The agent chats list, labelled "Agents chats": the dock's circle. */
     Chats(R.string.home_tab_chats),
@@ -342,31 +339,12 @@ fun HomeScreen(
      * it defaults to false: no dot, and TalkBack says just "Space".
      */
     hasUnreadSpace: Boolean = false,
-    /** Whether a task waits for the owner ([ai.duagenai.design.core.data.TaskAttention]): a dot on Tasks. */
+    /** Whether a task waits for the owner ([ai.duagenai.design.core.data.TaskAttention]): a dot on the Everything Hub. */
     hasTasksAttention: Boolean = false,
     /** Dua home's Workspace Pulse: at most two open tasks ([ai.duagenai.design.core.data.pulseTasks]). */
     pulseTasks: List<DuaTask> = emptyList(),
     /** How many tasks wait for the owner; above 0 the line under the greeting reads "2 tasks need you". */
     pulseNeedsYouCount: Int = 0,
-    /**
-     * The Everything Hub's Important list: the owner's tasks, of which the hub lists every open one (not Completed or
-     * Stopped), like the Channel Hub. Null (tests, previews) falls back to [pulseTasks].
-     */
-    hubTasks: List<DuaTask>? = null,
-    /** Whether [hubTasks] has been read, so the hub never says "Nothing urgent" about a list it could not load. */
-    hubTasksLoad: HubTasksLoad = HubTasksLoad.Loaded,
-    /** Reads the hub's tasks again after a failure. */
-    onRetryHubTasks: () -> Unit = {},
-    /** The Everything Hub's Artifacts row: the owner's artifacts, newest first as the Space list returns them. */
-    hubArtifacts: List<ArtifactItem> = emptyList(),
-    /** The Pulse's and the Everything Hub's All tasks opens the Tasks tab. */
-    onOpenTasks: () -> Unit = {},
-    /** A task tapped in the Everything Hub opens in its detail sheet; null falls back to [onOpenTasks]. */
-    onOpenTask: ((DuaTask) -> Unit)? = null,
-    /** An artifact card tapped in the Everything Hub opens that artifact, by id; null opens the Space tab. */
-    onOpenArtifact: ((String) -> Unit)? = null,
-    /** The Everything Hub's search circle opens Global search. */
-    onOpenSearch: () -> Unit = {},
     /** Start, Stop or Retry from a Pulse card; null (signed out) shows no circle. A failure shows a snackbar. */
     onPulseAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
     /** The first memory's title, for the "Apply" smart prompt chip; null leaves it out. */
@@ -455,10 +433,7 @@ fun HomeScreen(
                 /* ================= DUA MODE (Dua Warm 5 + Frosted Sage Glass) =================
                  * The greeting and one line into the Everything Hub, between the floating frosted top bar and
                  * the bottom composer + dock.
-                 * Tap the top-center 50dp Dua Orb to open Everything Hub (01_home_dua_mode_light). */
-                var showEverythingHub by rememberSaveable { mutableStateOf(false) }
-                // The hub is an overlay, not a nav entry, so the phone's Back has to close it here.
-                BackHandler(enabled = showEverythingHub) { showEverythingHub = false }
+                 * The line and the dock's middle icon open the hub. */
                 Box(
                     Modifier
                         .weight(1f)
@@ -468,7 +443,7 @@ fun HomeScreen(
                     DuaHomeCenter(
                         userName = userName,
                         needsYouCount = pulseNeedsYouCount,
-                        onOpenHub = { showEverythingHub = true },
+                        onOpenHub = { onSelectTab(HomeTab.Hub) },
                         modifier = Modifier.fillMaxSize(),
                     )
                     // Floating frosted top scrim (matches 01_home_dua_mode_light --top-scrim).
@@ -489,7 +464,6 @@ fun HomeScreen(
                         DuaHomeTopBar(
                             userName = userName,
                             onOpenDrawer = onOpenDrawer,
-                            onOpenDuaAi = { showEverythingHub = true },
                             onOpenAgents = { onSelectTab(HomeTab.Managed) },
                             onOpenSettings = onOpenSettings,
                         )
@@ -521,71 +495,6 @@ fun HomeScreen(
                             onSelect = onSelectTab,
                             hasUnreadSpace = hasUnreadSpace,
                             hasTasksAttention = hasTasksAttention,
-                        )
-                    }
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = showEverythingHub,
-                        enter = androidx.compose.animation.slideInHorizontally(initialOffsetX = { it }) +
-                            androidx.compose.animation.fadeIn(),
-                        exit = androidx.compose.animation.slideOutHorizontally(targetOffsetX = { it }) +
-                            androidx.compose.animation.fadeOut(),
-                    ) {
-                        val hubOpenTasks = remember(hubTasks, pulseTasks) {
-                            hubTasks?.let(::everythingHubOpenTasks) ?: pulseTasks
-                        }
-                        // Resolved tasks come only from the owner's hub tasks; the Pulse fallback has open tasks only.
-                        val hubResolvedTasks = remember(hubTasks) {
-                            hubTasks?.let(::hubResolvedTasks).orEmpty()
-                        }
-                        val metaSeparator = stringResource(R.string.meta_separator)
-                        val hubArtifactCards = remember(hubArtifacts, metaSeparator) {
-                            hubArtifacts.take(HUB_ARTIFACT_LIMIT).map { it.toEverythingHubArtifact(metaSeparator) }
-                        }
-                        EverythingHubOverlay(
-                            tasks = remember(hubOpenTasks) { hubOpenTasks.filter(::taskNeedsOwner) },
-                            openCount = hubOpenTasks.size,
-                            tasksLoad = hubTasksLoad,
-                            onRetryTasks = onRetryHubTasks,
-                            resolvedTasks = hubResolvedTasks,
-                            artifacts = hubArtifactCards,
-                            onBack = { showEverythingHub = false },
-                            onOpenTasks = {
-                                showEverythingHub = false
-                                onOpenTasks()
-                            },
-                            onOpenTask = { task ->
-                                showEverythingHub = false
-                                if (onOpenTask != null) onOpenTask(task) else onOpenTasks()
-                            },
-                            onOpenArtifact = { id ->
-                                showEverythingHub = false
-                                if (onOpenArtifact != null) onOpenArtifact(id) else onSelectTab(HomeTab.Space)
-                            },
-                            onOpenSearch = {
-                                showEverythingHub = false
-                                onOpenSearch()
-                            },
-                            onOpenSpace = {
-                                showEverythingHub = false
-                                onSelectTab(HomeTab.Space)
-                            },
-                            onOpenAgents = {
-                                showEverythingHub = false
-                                onSelectTab(HomeTab.Managed)
-                            },
-                            onAsk = { prompt ->
-                                showEverythingHub = false
-                                onSendDuaMessage(prompt)
-                            },
-                            onAttach = {
-                                showEverythingHub = false
-                                onOpenDuaAiChat()
-                            },
-                            snackbarHostState = snackbarHostState,
-                            onOpenVoiceLive = {
-                                showEverythingHub = false
-                                onOpenVoiceLive()
-                            },
                         )
                     }
                 }
@@ -750,14 +659,13 @@ fun HomeScreen(
 
 /**
  * Dua home's top bar, as the owner's Duet touch guide: the menu circle opens
- * the sidebar (1), the centre orb opens the Everything Hub (2), and the
- * right capsule holds Agents (3) and the profile, which opens Settings (4).
+ * the sidebar and the right capsule holds Agents and the profile, which opens
+ * Settings. The Everything Hub is in the dock (owner decision 22 Dec 2026).
  */
 @Composable
 private fun DuaHomeTopBar(
     userName: String,
     onOpenDrawer: () -> Unit,
-    onOpenDuaAi: () -> Unit,
     onOpenAgents: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -775,26 +683,6 @@ private fun DuaHomeTopBar(
             onClick = onOpenDrawer,
             modifier = Modifier.align(Alignment.CenterStart),
         )
-
-        val pillCd = stringResource(R.string.everything_hub_open)
-        // Standalone floating 50dp Dua Orb button matching 01_home_dua_mode_light/code.html (.top-orb-btn).
-        Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(52.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onOpenDuaAi)
-                .testTag("dua_home_top_pill")
-                .semantics(mergeDescendants = true) { contentDescription = pillCd },
-            contentAlignment = Alignment.Center,
-        ) {
-            DuaWaveFoldOrb(
-                orbSize = 50.dp,
-                state = DuaSmartOrbState.IDLE,
-                showAmbientHalo = true,
-                isCompact = false,
-            )
-        }
 
         DuaTopBarCapsule(modifier = Modifier.align(Alignment.CenterEnd)) {
             DuaTopBarCapsuleButton(
@@ -828,8 +716,8 @@ private fun DuaHomeTopBar(
 
 /**
  * Dua home's centre: the greeting, then one line into the Everything Hub. With tasks waiting for the owner the
- * line says how many ("2 tasks need you"); otherwise it is the hub's name under the tagline, so the hub never
- * hides behind the orb alone. Bottom padding clears the composer and the floating dock.
+ * line says how many ("2 tasks need you"); otherwise it is the hub's name under the tagline.
+ * Bottom padding clears the composer and the floating dock.
  */
 @Composable
 private fun DuaHomeCenter(
@@ -872,7 +760,7 @@ private fun DuaHomeCenter(
                 .heightIn(min = viewport)
                 .navigationBarsPadding()
                 .padding(horizontal = spacing.homeGutter)
-                // Clears the floating 52dp top orb bar and the floating composer + dock.
+                // Clears the floating top bar and the floating composer + dock.
                 .padding(
                     top = 80.dp,
                     bottom = 152.dp,
@@ -1824,8 +1712,8 @@ internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase
 
 /**
  * The floating bottom dock, shaped as Dua-Duet `DuaBottomNavigation` and laid
- * out as the owner's Duet touch guide: a 58dp frosted capsule with the
- * Chats, Tasks and Canvases tabs, and Agents chats as its own 58dp circle
+ * out as the owner decided on 22 Dec 2026: a 58dp frosted capsule with the
+ * Chats, Everything Hub and Space tabs, and Agents chats as its own 58dp circle
  * beside it. The tabs are icons only (owner decision 22 Dec 2026) and keep their names for
  * TalkBack; the selected tab has a filled glyph in the accent ink on a `dockActive` pill.
  *
@@ -1845,7 +1733,7 @@ internal fun HomeBottomNav(
     hasUnreadSpace: Boolean = false,
     /**
      * Whether a task waits for the owner (Queued, Failed or Timed out): the same
-     * dot on Tasks, and TalkBack says "Tasks, Needs you".
+     * dot on the Everything Hub, and TalkBack says "Everything Hub, Needs you".
      */
     hasTasksAttention: Boolean = false,
 ) {
@@ -1885,13 +1773,13 @@ internal fun HomeBottomNav(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                for (tab in listOf(HomeTab.Dua, HomeTab.Tasks, HomeTab.Space)) {
+                for (tab in listOf(HomeTab.Dua, HomeTab.Hub, HomeTab.Space)) {
                     val active = tab == selected
                     val tabLabel = stringResource(tab.labelRes)
-                    val showDot = (tab == HomeTab.Space && hasUnreadSpace) || (tab == HomeTab.Tasks && hasTasksAttention)
+                    val showDot = (tab == HomeTab.Space && hasUnreadSpace) || (tab == HomeTab.Hub && hasTasksAttention)
                     val cd = when {
                         tab == HomeTab.Space && hasUnreadSpace -> stringResource(R.string.home_tab_space_updates, tabLabel)
-                        tab == HomeTab.Tasks && hasTasksAttention -> stringResource(R.string.home_tab_tasks_attention, tabLabel)
+                        tab == HomeTab.Hub && hasTasksAttention -> stringResource(R.string.home_tab_hub_attention, tabLabel)
                         else -> tabLabel
                     }
                     val interaction = remember { MutableInteractionSource() }
@@ -1977,8 +1865,8 @@ internal fun HomeBottomNav(
 }
 
 /**
- * One 22dp dock glyph matching `01_home_dua_mode_light/code.html` SVG paths exactly:
- * smooth chat bubble (Chats), 2-check + dot checklist (Tasks), 3 stacked layers (Space),
+ * One 22dp dock glyph matching the `01_home_dua_mode_light/code.html` SVG paths:
+ * smooth chat bubble (Chats), the Dua orb with its wave (Everything Hub), 3 stacked layers (Space),
  * and overlapping rounded speech bubbles (Agents chats). The [active] glyph is filled.
  */
 @Composable
@@ -1987,7 +1875,7 @@ private fun DockGlyph(tab: HomeTab, active: Boolean, tint: Color) {
     val mod = Modifier.size(iconSize)
     when (tab) {
         HomeTab.Dua -> PrototypeChatBubbleGlyph(tint = tint, filled = active, modifier = mod)
-        HomeTab.Tasks -> PrototypeTasksChecklistGlyph(tint = tint, filled = active, modifier = mod)
+        HomeTab.Hub -> HubOrbGlyph(tint = tint, filled = active, modifier = mod)
         HomeTab.Space -> PrototypeLayersGlyph(tint = tint, filled = active, modifier = mod)
         HomeTab.Chats -> PrototypeDoubleChatGlyph(tint = tint, filled = active, modifier = mod)
         HomeTab.Managed -> PrototypeAgentsGlyph(tint = tint, modifier = mod)
@@ -2057,31 +1945,36 @@ private fun PrototypeChatBubbleGlyph(tint: Color, filled: Boolean, modifier: Mod
     }
 }
 
+/** The Dua orb as a line icon: a circle with the orb's wave across it; the selected one is filled under the wave. */
 @Composable
-private fun PrototypeTasksChecklistGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
+private fun HubOrbGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val sx = size.width / 24f
         val sy = size.height / 24f
-        // Lines have no inside to fill, so the selected checklist is drawn heavier.
-        val sw = (if (filled) 2.5f else 1.75f) * sx
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = sw,
+            width = 1.75f * sx,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
             join = androidx.compose.ui.graphics.StrokeJoin.Round,
         )
-        drawLine(tint, androidx.compose.ui.geometry.Offset(9.5f * sx, 6.5f * sy), androidx.compose.ui.geometry.Offset(19.5f * sx, 6.5f * sy), sw, androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(tint, androidx.compose.ui.geometry.Offset(9.5f * sx, 12f * sy), androidx.compose.ui.geometry.Offset(19.5f * sx, 12f * sy), sw, androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(tint, androidx.compose.ui.geometry.Offset(9.5f * sx, 17.5f * sy), androidx.compose.ui.geometry.Offset(19.5f * sx, 17.5f * sy), sw, androidx.compose.ui.graphics.StrokeCap.Round)
-        val checks = androidx.compose.ui.graphics.Path().apply {
-            moveTo(3.5f * sx, 6.5f * sy)
-            lineTo(4.9f * sx, 7.9f * sy)
-            lineTo(7.5f * sx, 5.1f * sy)
-            moveTo(3.5f * sx, 12f * sy)
-            lineTo(4.9f * sx, 13.4f * sy)
-            lineTo(7.5f * sx, 10.6f * sy)
+        val wave = androidx.compose.ui.graphics.Path().apply {
+            moveTo(3f * sx, 12f * sy)
+            cubicTo(8f * sx, 5.5f * sy, 16f * sx, 18.5f * sy, 21f * sx, 12f * sy)
         }
-        drawPath(checks, color = tint, style = stroke)
-        drawCircle(tint, radius = 1.2f * sx, center = androidx.compose.ui.geometry.Offset(5f * sx, 17.5f * sy))
+        if (filled) {
+            val underWave = androidx.compose.ui.graphics.Path().apply {
+                addPath(wave)
+                arcTo(
+                    rect = androidx.compose.ui.geometry.Rect(3f * sx, 3f * sy, 21f * sx, 21f * sy),
+                    startAngleDegrees = 0f,
+                    sweepAngleDegrees = 180f,
+                    forceMoveTo = false,
+                )
+                close()
+            }
+            drawPath(underWave, color = tint)
+        }
+        drawCircle(tint, radius = 9f * sx, center = androidx.compose.ui.geometry.Offset(12f * sx, 12f * sy), style = stroke)
+        drawPath(wave, color = tint, style = stroke)
     }
 }
 
@@ -2155,9 +2048,6 @@ private fun PrototypeDoubleChatGlyph(tint: Color, filled: Boolean, modifier: Mod
     }
 }
 
-/** The Everything Hub's open tasks, ordered like the Channel Hub by the shared [hubOpenTasks]. */
-internal fun everythingHubOpenTasks(tasks: List<DuaTask>): List<DuaTask> = hubOpenTasks(tasks)
-
 /** Maps a live artifact to the Everything Hub's preview card, with the Channel Hub's tag and meta. */
 private fun ArtifactItem.toEverythingHubArtifact(metaSeparator: String): EverythingHubArtifact = EverythingHubArtifact(
     id = id,
@@ -2189,18 +2079,19 @@ internal fun hubSettleTarget(scroll: Int, range: Int): Int? = when {
 }
 
 /**
- * Everything Hub view matching `01_home_dua_mode_light/code.html` (`.view-hub`):
+ * The Everything Hub tab, where all task work starts, matching `01_home_dua_mode_light/code.html` (`.view-hub`):
  * frosted Back/Search circles, scroll-morphing Dua Orb + "Everything" title,
  * collapsible Important section (the top tasks that need the owner) with status pills & mini doc preview cards,
  * All tasks shortcut with the open count, horizontal Canvases row, Agents card,
- * and bottom "Ask about Everything" composer.
+ * and bottom "Ask about Everything" composer above the shared dock ([bottomBar]).
  */
 @Composable
-private fun EverythingHubOverlay(
-    /** The tasks that need the owner, most urgent first; the first [HUB_IMPORTANT_LIMIT] are listed. */
+internal fun EverythingHubScreen(
+    /**
+     * All of the owner's tasks. The first [HUB_IMPORTANT_LIMIT] that need the owner are listed under Important, the
+     * open ones are counted in All tasks, and the Completed ones are under Resolved.
+     */
     tasks: List<DuaTask>,
-    /** Every open task, for the All tasks row. */
-    openCount: Int,
     onBack: () -> Unit,
     onOpenTasks: () -> Unit,
     onOpenTask: (DuaTask) -> Unit,
@@ -2211,17 +2102,25 @@ private fun EverythingHubOverlay(
     onAsk: (String) -> Unit,
     onAttach: () -> Unit,
     onOpenVoiceLive: () -> Unit,
-    snackbarHostState: SnackbarHostState,
+    bottomBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    artifacts: List<EverythingHubArtifact> = emptyList(),
-    /** Completed tasks for the Resolved section, shared with the Channel Hub; empty hides the section. */
-    resolvedTasks: List<DuaTask> = emptyList(),
+    /** The owner's artifacts, newest first as the Space list returns them. */
+    artifacts: List<ArtifactItem> = emptyList(),
+    /** Whether [tasks] has been read, so the hub never says "Nothing urgent" about a list it could not load. */
     tasksLoad: HubTasksLoad = HubTasksLoad.Loaded,
     onRetryTasks: () -> Unit = {},
 ) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
+    val openTasks = remember(tasks) { hubOpenTasks(tasks) }
+    val importantTasks = remember(openTasks) { openTasks.filter(::taskNeedsOwner) }
+    val resolvedTasks = remember(tasks) { hubResolvedTasks(tasks) }
+    val metaSeparator = stringResource(R.string.meta_separator)
+    val artifactCards = remember(artifacts, metaSeparator) {
+        artifacts.take(HUB_ARTIFACT_LIMIT).map { it.toEverythingHubArtifact(metaSeparator) }
+    }
+    val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
     var importantExpanded by remember { mutableStateOf(true) }
 
@@ -2249,7 +2148,11 @@ private fun EverythingHubOverlay(
         modifier = modifier
             .fillMaxSize()
             .background(palette.bgCanvas)
-            .testTag("everything_hub_overlay"),
+            .statusBarsPadding()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .widthIn(max = MaxContentWidth)
+            .fillMaxSize()
+            .testTag("everything_hub_screen"),
     ) {
         Column(
             modifier = Modifier
@@ -2258,7 +2161,8 @@ private fun EverythingHubOverlay(
                 .verticalScroll(scrollState)
                 .navigationBarsPadding()
                 .padding(horizontal = spacing.homeGutter)
-                .padding(top = 184.dp, bottom = 104.dp),
+                // The bottom clears the composer and the dock.
+                .padding(top = 184.dp, bottom = 176.dp),
             verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             // Important · N accordion
@@ -2290,9 +2194,9 @@ private fun EverythingHubOverlay(
                         color = palette.textPrimary,
                     )
                     // No count for a list that is not read yet: "0" would be a guess.
-                    if (tasksLoad == HubTasksLoad.Loaded || tasks.isNotEmpty()) {
+                    if (tasksLoad == HubTasksLoad.Loaded || importantTasks.isNotEmpty()) {
                         Text(
-                            text = "· ${tasks.size}",
+                            text = "· ${importantTasks.size}",
                             style = MaterialTheme.typography.titleMedium,
                             color = palette.textSecondary,
                         )
@@ -2305,13 +2209,13 @@ private fun EverythingHubOverlay(
                     )
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = importantExpanded) {
-                    if (tasks.isEmpty() && tasksLoad == HubTasksLoad.Loading) {
+                    if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loading) {
                         ListLoadingState(
                             contentDescription = stringResource(R.string.everything_hub_tasks_loading),
                             modifier = Modifier.fillMaxWidth(),
                             testTag = "everything_hub_tasks_loading",
                         )
-                    } else if (tasks.isEmpty() && tasksLoad == HubTasksLoad.Loaded) {
+                    } else if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loaded) {
                         Text(
                             text = stringResource(R.string.everything_hub_important_empty),
                             style = MaterialTheme.typography.bodyMedium,
@@ -2334,7 +2238,7 @@ private fun EverythingHubOverlay(
                                     testTag = "everything_hub_tasks_error",
                                 )
                             }
-                            tasks.take(HUB_IMPORTANT_LIMIT).forEach { task ->
+                            importantTasks.take(HUB_IMPORTANT_LIMIT).forEach { task ->
                                 EverythingHubTaskRow(
                                     task = task,
                                     onClick = { onOpenTask(task) },
@@ -2361,8 +2265,8 @@ private fun EverythingHubOverlay(
                 )
                 Text(
                     // No number until the list is read, as in the Important header.
-                    text = if (tasksLoad == HubTasksLoad.Loaded || openCount > 0) {
-                        pluralStringResource(R.plurals.everything_hub_open_count, openCount, openCount)
+                    text = if (tasksLoad == HubTasksLoad.Loaded || openTasks.isNotEmpty()) {
+                        pluralStringResource(R.plurals.everything_hub_open_count, openTasks.size, openTasks.size)
                     } else {
                         stringResource(R.string.everything_hub_open_tasks)
                     },
@@ -2400,12 +2304,12 @@ private fun EverythingHubOverlay(
                         color = palette.textSecondary,
                     )
                 }
-                if (artifacts.isNotEmpty()) {
+                if (artifactCards.isNotEmpty()) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(spacing.s12),
                         contentPadding = PaddingValues(end = spacing.xs),
                     ) {
-                        items(artifacts, key = { it.id }) { item ->
+                        items(artifactCards, key = { it.id }) { item ->
                             EverythingHubArtifactCard(
                                 artifact = item,
                                 onClick = { onOpenArtifact(item.id) },
@@ -2599,8 +2503,8 @@ private fun EverythingHubOverlay(
             )
         }
 
-        // Bottom frosted "Ask about Everything" composer
-        Box(
+        // Bottom frosted "Ask about Everything" composer, then the dock, laid out as on Dua home
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -2611,9 +2515,7 @@ private fun EverythingHubOverlay(
                         1f to palette.bgCanvas.copy(alpha = 0.82f),
                     ),
                 )
-                .navigationBarsPadding()
-                // ChatBar keeps clear of the keyboard and insets its own sides.
-                .padding(vertical = spacing.s12),
+                .padding(top = spacing.s12),
         ) {
             DuaHomeComposer(
                 onSend = onAsk,
@@ -2623,7 +2525,16 @@ private fun EverythingHubOverlay(
                 modifier = Modifier.testTag("everything_hub_composer"),
                 placeholder = stringResource(R.string.everything_hub_ask_hint),
             )
+            Spacer(Modifier.height(4.dp))
+            bottomBar()
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = spacing.s146),
+        )
     }
 }
 
@@ -2833,73 +2744,36 @@ private fun EverythingHubArtifactCard(
     }
 }
 
-private fun previewEverythingHubArtifacts(): List<EverythingHubArtifact> = listOf(
-    EverythingHubArtifact(
-        id = "a1",
-        tag = "UI · 48",
-        caption = "Light + Warm Dark",
-        title = "Dua app design",
-        meta = "Design · 4 hr ago",
-    ),
-    EverythingHubArtifact(
-        id = "a2",
-        tag = "SHEET",
-        caption = "Token matrix",
-        title = "Dua token sheet",
-        meta = "Sheet · 1 wk ago",
-    ),
-    EverythingHubArtifact(
-        id = "a3",
-        tag = "SPEC",
-        caption = "Dua Warm 5",
-        title = "Design spec",
-        meta = "Doc · 2 d ago",
-    ),
+private fun previewEverythingHubArtifacts(): List<ArtifactItem> = listOf(
+    ArtifactItem(id = "a1", title = "Dua app design", type = "Design", timestamp = "4 hr ago", sizeBytes = 0L, preview = "Light + Warm Dark"),
+    ArtifactItem(id = "a2", title = "Dua token sheet", type = "Sheet", timestamp = "1 wk ago", sizeBytes = 0L, preview = "Token matrix"),
+    ArtifactItem(id = "a3", title = "Design spec", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L, preview = "Dua Warm 5"),
+)
+
+@Composable
+private fun EverythingHubPreview() = EverythingHubScreen(
+    tasks = previewEverythingHubTasks(),
+    artifacts = previewEverythingHubArtifacts(),
+    onBack = {},
+    onOpenTasks = {},
+    onOpenTask = {},
+    onOpenArtifact = {},
+    onOpenSearch = {},
+    onOpenSpace = {},
+    onOpenAgents = {},
+    onAsk = {},
+    onAttach = {},
+    onOpenVoiceLive = {},
+    bottomBar = { HomeBottomNav(selected = HomeTab.Hub, onSelect = {}) },
 )
 
 @Preview(name = "Everything Hub — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun EverythingHubLight() = DuaGenAITheme(darkTheme = false) {
-    val tasks = previewEverythingHubTasks()
-    EverythingHubOverlay(
-        tasks = tasks,
-        openCount = tasks.size,
-        onOpenTask = {},
-        onOpenArtifact = {},
-        onOpenSearch = {},
-        artifacts = previewEverythingHubArtifacts(),
-        onBack = {},
-        onOpenTasks = {},
-        onOpenSpace = {},
-        onOpenAgents = {},
-        onAsk = {},
-        onAttach = {},
-        snackbarHostState = remember { SnackbarHostState() },
-        onOpenVoiceLive = {},
-    )
-}
+private fun EverythingHubLight() = DuaGenAITheme(darkTheme = false) { EverythingHubPreview() }
 
 @Preview(name = "Everything Hub — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun EverythingHubDark() = DuaGenAITheme(darkTheme = true) {
-    val tasks = previewEverythingHubTasks()
-    EverythingHubOverlay(
-        tasks = tasks,
-        openCount = tasks.size,
-        onOpenTask = {},
-        onOpenArtifact = {},
-        onOpenSearch = {},
-        artifacts = previewEverythingHubArtifacts(),
-        onBack = {},
-        onOpenTasks = {},
-        onOpenSpace = {},
-        onOpenAgents = {},
-        onAsk = {},
-        onAttach = {},
-        snackbarHostState = remember { SnackbarHostState() },
-        onOpenVoiceLive = {},
-    )
-}
+private fun EverythingHubDark() = DuaGenAITheme(darkTheme = true) { EverythingHubPreview() }
 
 @Preview(name = "Home Agent — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable

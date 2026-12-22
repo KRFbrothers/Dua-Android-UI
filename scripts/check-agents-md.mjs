@@ -1010,22 +1010,22 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 // Claims that cannot be checked mechanically, listed so they are not forgotten
 // ---------------------------------------------------------------------------
 
-claim("6.19", "HomeTab is the Duet touch guide's five destinations and chat Explore more opens the Agents tab", () => {
+claim("6.19", "HomeTab is the owner's five destinations and chat Explore more opens the Agents tab", () => {
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = read("AGENTS.md");
-  const ok = tabs.join(",") === "Dua,Tasks,Space,Chats,Managed"
+  const ok = tabs.join(",") === "Dua,Hub,Space,Chats,Managed"
     && /onOpenAgentCatalog = \{\s*agentsViewModel\.selectTab\(AgentsTab\.Agents\)\s*navigator\.navigateToTab\(HomeTab\.Managed\)/.test(chat)
     && !read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt").includes("fun AgentCatalogScreen(")
     && read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/navigation/AgentCatalogEntries.kt").includes("navigator.popBack()")
     && agents.includes("the ready-made agent catalog screen and the Agents tab's ready-made section are deleted")
-    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Tasks, Canvases and Agents chats, and Agents in the Dua home top bar");
+    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Everything Hub, Space and Agents chats, and Agents in the Dua home top bar");
   return {
     ok,
-    expected: "HomeTab is Dua, Tasks, Space, Chats, Managed, Explore more opens the Agents tab, and the catalog screen is gone",
+    expected: "HomeTab is Dua, Hub, Space, Chats, Managed, Explore more opens the Agents tab, and the catalog screen is gone",
     actual: ok ? "holds" : "HomeTab is " + (tabs.join(", ") || "not found") + " or Explore more routing drifted",
   };
 });
@@ -1181,18 +1181,20 @@ claim("6.19", "the Workspace Pulse is kept, fed from TaskAttention, but not draw
   };
 });
 
-claim("6.19", "Tasks uses the Dua-Duet top bar built from the shared DuaTopBar pieces", () => {
+claim("6.19", "All tasks opens from the hub with Back and the shared DuaTopBar pieces", () => {
   const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const bar = read("app/src/main/java/ai/duagenai/design/core/ui/DuaTopBar.kt");
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const agents = read("AGENTS.md");
-  const ok = tasks.includes("private fun TasksTopBar(") && tasks.includes("DuaMenuCircle(") && !tasks.includes("R.string.back")
+  const ok = tasks.includes("private fun TasksTopBar(") && !tasks.includes("DuaMenuCircle(") && tasks.includes("tasks_back_button")
+    && home.includes("internal fun EverythingHubScreen(")
+    && read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt").includes("entry<DuaNavKey.Hub>")
     && ["fun DuaMenuCircle(", "fun DuaTopBarCapsule(", "fun DuaTopBarCapsuleButton(", "fun DuaProfileMonogram("].every((f) => bar.includes(f))
     && !home.includes("private fun DuaTopBarCapsuleButton(") && !home.includes("private fun DuaSidebarMenuGlyph(")
     && agents.includes("its top bar is `TasksTopBar`");
   return {
     ok,
-    expected: "TasksTopBar in DuaTasksScreen.kt, no Back; menu circle and capsule shared from DuaTopBar.kt, not copied in HomeScreen.kt",
+    expected: "TasksTopBar in DuaTasksScreen.kt with Back, no menu; EverythingHubScreen behind DuaNavKey.Hub; menu circle and capsule shared from DuaTopBar.kt, not copied in HomeScreen.kt",
     actual: ok ? "holds" : "the Tasks top bar drifted from AGENTS.md",
   };
 });
@@ -1211,17 +1213,17 @@ claim("6.19", "Duet's smart prompt chips are kept but not drawn on Dua home", ()
   };
 });
 
-claim("6.19", "Tasks has Dua-Duet's search, sort and status filters", () => {
+claim("6.19", "All tasks has Active / Done, Today and search, and no status chips or sort menu", () => {
   const filters = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskFilters.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = read("AGENTS.md");
-  const ok = ["internal fun TasksFilterHeader(", "internal fun TaskFilterChipsBar(", "internal fun filterAndSortTasks(", "internal val DEFAULT_TASK_STATES"].every((f) => filters.includes(f))
-    && screen.includes("filterAndSortTasks(scoped, query, states, sort)") && !screen.includes("DuaSegmentedControl(")
-    && agents.includes("Under it sit Dua-Duet's filters");
+  const ok = ["enum class TasksView { Active, Done }", "internal fun TasksFilterHeader(", "internal fun filterTasks("].every((f) => filters.includes(f))
+    && screen.includes("filterTasks(scoped, query, view)") && !filters.includes("TaskFilterChipsBar") && !filters.includes("DropdownMenu(")
+    && agents.includes("has Active / Done (`TasksView`), the Today chip and the search toggle");
   return {
     ok,
-    expected: "TasksFilterHeader, TaskFilterChipsBar and filterAndSortTasks in TaskFilters.kt, used by DuaTasksScreen instead of the Today / All segments",
-    actual: ok ? "holds" : "the Tasks filters drifted from AGENTS.md",
+    expected: "TasksView, TasksFilterHeader and filterTasks in TaskFilters.kt, used by DuaTasksScreen; no chips bar or menus",
+    actual: ok ? "holds" : "the All tasks filters drifted from AGENTS.md",
   };
 });
 

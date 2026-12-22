@@ -29,18 +29,16 @@ class TaskRowsTest {
         DuaTask(id = id, title = title, state = state, createdAtMs = at)
 
     @Test
-    fun statusSortMakesOneGroupPerStateRecentMakesOne() {
-        val sorted = filterAndSortTasks(
+    fun eachStateIsOneGroup() {
+        val sorted = filterTasks(
             listOf(task("q1", DuaTaskState.Queued, 5), task("f", DuaTaskState.Failed, 1), task("q2", DuaTaskState.Queued, 9)),
             "",
-            DEFAULT_TASK_STATES,
-            TaskSort.Status,
+            TasksView.Active,
         )
-        val sections = buildTaskSections(sorted, TaskSort.Status)
+        val sections = buildTaskSections(sorted)
         assertEquals(listOf("failed", "queued"), sections.map { it.key })
         assertEquals(listOf("q2", "q1"), sections[1].tasks.map { it.id })
-        assertEquals(listOf("recent"), buildTaskSections(sorted, TaskSort.Recent).map { it.key })
-        assertEquals(emptyList<TaskSection>(), buildTaskSections(emptyList(), TaskSort.Status))
+        assertEquals(emptyList<TaskSection>(), buildTaskSections(emptyList()))
     }
 
     @Test

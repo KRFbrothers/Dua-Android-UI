@@ -16,11 +16,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.compose.runtime.getValue
 
-/** Registers the Tasks entry: a dock tab, so it draws the shared [tabDock]. */
+/** Registers All tasks, which the Everything Hub opens; it keeps the shared [tabDock]. */
 internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit = {},
-    openDrawer: () -> Unit = {},
     userName: String = "",
 ) {
     entry<DuaNavKey.Tasks> {
@@ -31,7 +30,7 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
         val openTaskRequest by TaskOpenRequest.taskId.collectAsStateWithLifecycle()
         DuaTasksRoute(
             bottomBar = tabDock,
-            onOpenDrawer = openDrawer,
+            onBack = navigator::popBack,
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onAskDua = { navigator.openNewDuaChat() },
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },

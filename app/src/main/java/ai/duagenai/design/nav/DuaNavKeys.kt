@@ -54,6 +54,7 @@ sealed interface DuaNavKey : NavKey {
 
     // Top-level tabs & root surfaces
     @Serializable data object Home : DuaNavKey
+    @Serializable data object Hub : DuaNavKey
     @Serializable data object Agents : DuaNavKey
     @Serializable data object Memory : DuaNavKey
     @Serializable data object Artifacts : DuaNavKey
@@ -142,7 +143,8 @@ sealed interface DuaNavKey : NavKey {
 
 /**
  * The home tab [key] belongs to, or null when [key] is not one of the tab
- * destinations. Artifact and Memory are both Space (Canvases) destinations;
+ * destinations. Artifact and Memory are both Space destinations,
+ * and Tasks (All tasks) belongs to the Everything Hub that opens it;
  * Agents ([HomeTab.Managed]) opens from the Dua home top bar.
  * [DuaNavKey.Home] is shared by Dua and Chats; [DuaNavigator.selectedTab]
  * picks Dua from the mode.
@@ -150,7 +152,8 @@ sealed interface DuaNavKey : NavKey {
 internal fun homeTabFor(key: NavKey?): HomeTab? = when (key) {
     DuaNavKey.Home -> HomeTab.Chats
     DuaNavKey.Agents -> HomeTab.Managed
-    DuaNavKey.Tasks -> HomeTab.Tasks
+    DuaNavKey.Hub -> HomeTab.Hub
+    DuaNavKey.Tasks -> HomeTab.Hub
     DuaNavKey.Artifacts -> HomeTab.Space
     DuaNavKey.Memory -> HomeTab.Space
     else -> null
@@ -213,7 +216,7 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
                 return
             }
             HomeTab.Managed -> DuaNavKey.Agents
-            HomeTab.Tasks -> DuaNavKey.Tasks
+            HomeTab.Hub -> DuaNavKey.Hub
             HomeTab.Space -> DuaNavKey.Artifacts
         }
         if (backStack.lastOrNull() == target) return

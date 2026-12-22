@@ -57,7 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Shared building blocks of the two Everything Hubs: the Home Everything Hub (EverythingHubOverlay in
+// Shared building blocks of the two Everything Hubs: the Home Everything Hub (EverythingHubScreen in
 // feature/home/ui/HomeScreen.kt) and the Channel Hub (ChannelInfoContent in core/ui/ChannelInfoSheet.kt).
 
 /** How many artifact cards a hub's horizontal Artifacts row shows. */

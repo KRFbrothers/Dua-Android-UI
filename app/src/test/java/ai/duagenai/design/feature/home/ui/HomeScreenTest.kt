@@ -235,7 +235,6 @@ class HomeScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Other agent chat").assertDoesNotExist()
-        compose.onNodeWithTag("dua_home_top_pill").assertIsDisplayed()
         compose.onNodeWithTag("dua_home_center").assertIsDisplayed()
         compose.onNodeWithTag("dua_home_composer").assertIsDisplayed()
         // The canvas has the greeting and the line into the Everything Hub, but no Pulse or prompt chips.
@@ -276,14 +275,14 @@ class HomeScreenTest {
         compose.waitForIdle()
         val agents = compose.onNodeWithTag(homeDockTag(HomeTab.Chats)).getUnclippedBoundsInRoot()
         assertEquals((agents.bottom - agents.top).value, (agents.right - agents.left).value, 0.5f)
-        listOf(HomeTab.Dua, HomeTab.Tasks, HomeTab.Space, HomeTab.Chats).forEach { tab ->
+        listOf(HomeTab.Dua, HomeTab.Hub, HomeTab.Space, HomeTab.Chats).forEach { tab ->
             compose.onNodeWithTag(homeDockTag(tab))
                 .assertContentDescriptionEquals(compose.activity.getString(tab.labelRes))
         }
     }
 
     @Test
-    fun `Dua home top bar opens drawer, Everything Hub, Agents and Settings`() {
+    fun `Dua home top bar opens drawer, Agents and Settings`() {
         var drawerOpened = false
         var settingsOpened = false
         val selected = mutableListOf<HomeTab>()
@@ -301,7 +300,7 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        // Agents (3) sits in the right capsule, no longer in the dock.
+        // Agents sits in the right capsule, no longer in the dock.
         compose.onNodeWithTag("dua_home_top_agents")
             .assertContentDescriptionEquals(compose.activity.getString(R.string.home_tab_agents))
             .assertIsDisplayed()
@@ -318,13 +317,10 @@ class HomeScreenTest {
             .performClick()
         assertTrue(settingsOpened)
 
-        // The centre orb opens the Everything Hub over home, so it is tapped last.
-        compose.onNodeWithTag("dua_home_top_pill")
-            .assertContentDescriptionEquals(compose.activity.getString(R.string.everything_hub_open))
-            .assertIsDisplayed()
-            .performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("everything_hub_overlay").assertIsDisplayed()
+        // No centre orb: the Everything Hub is in the dock (owner decision 22 Dec 2026).
+        compose.onNodeWithTag("dua_home_top_pill").assertDoesNotExist()
+        compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).performClick()
+        assertEquals(listOf(HomeTab.Managed, HomeTab.Hub), selected)
     }
 
     @Test

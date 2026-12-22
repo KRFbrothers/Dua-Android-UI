@@ -270,7 +270,6 @@
     <string name="drawer_dest_me">Me</string>
     <string name="drawer_me_cd">Open Me</string>
     <string name="drawer_dest_computer">Computers</string>
-    <string name="dua_bar_tasks">Tasks</string>
     <string name="dua_bar_make">Make</string>
     <string name="dua_bar_computers">Computers</string>
     <string name="drawer_soon_tag">Soon</string>
@@ -708,11 +707,10 @@
     <!-- Home dock tabs and TalkBack labels -->
     <string name="home_tab_dua">Chats</string>
     <string name="home_tab_chats">Agents chats</string>
-    <string name="home_tab_tasks">Tasks</string>
     <string name="home_tab_agents">Agents</string>
-    <string name="home_tab_space">Canvases</string>
+    <string name="home_tab_space">Space</string>
     <string name="home_tab_space_updates">%1$s, New updates</string>
-    <string name="home_tab_tasks_attention">%1$s, Needs you</string>
+    <string name="home_tab_hub_attention">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="home_new_chat_cd">New chat</string>
     <string name="home_hero_cd">%1$s, %2$s</string>
@@ -1138,21 +1136,14 @@
     <string name="tasks_title">Tasks</string>
     <string name="tasks_search_cd">Search workspace and commands</string>
     <string name="tasks_filter_today">Today</string>
-    <string name="tasks_scope_all">All tasks</string>
-    <string name="tasks_scope_cd">Choose which tasks to show</string>
     <string name="tasks_search_tasks_cd">Search tasks</string>
     <string name="tasks_search_close_cd">Close search</string>
     <string name="tasks_search_hint">Search tasks</string>
-    <string name="tasks_filter_cd">Sort and filter tasks</string>
-    <string name="tasks_sort_by">Sort by</string>
-    <string name="tasks_sort_label">Sort: %1$s</string>
-    <string name="tasks_sort_status">Status</string>
-    <string name="tasks_sort_recent">Recent</string>
-    <string name="tasks_status_tags">Status tags</string>
-    <string name="tasks_reset">Reset</string>
     <string name="tasks_reset_defaults">Reset to defaults</string>
+    <string name="tasks_view_active">Active</string>
+    <string name="tasks_active_empty">No open tasks right now.</string>
+    <string name="tasks_done_empty">Nothing finished yet.</string>
     <string name="tasks_no_match">No tasks match these filters.</string>
-    <string name="tasks_selected_cd">Selected</string>
     <string name="tasks_group_header">%1$s · %2$d</string>
     <string name="tasks_group_collapse_cd">Collapse %1$s</string>
     <string name="tasks_group_expand_cd">Expand %1$s</string>

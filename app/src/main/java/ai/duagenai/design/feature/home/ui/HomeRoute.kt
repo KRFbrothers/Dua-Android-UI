@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.home.ui
 
-import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
 import ai.duagenai.design.R
@@ -41,16 +40,6 @@ fun HomeRoute(
     hasTasksAttention: Boolean = false,
     pulseTasks: List<DuaTask> = emptyList(),
     pulseNeedsYouCount: Int = 0,
-    /** All of the owner's tasks for the Everything Hub's Important list; null falls back to [pulseTasks]. */
-    hubTasks: List<DuaTask>? = null,
-    hubTasksLoad: HubTasksLoad = HubTasksLoad.Loaded,
-    onRetryHubTasks: () -> Unit = {},
-    /** The owner's artifacts for the Everything Hub's Artifacts row. */
-    hubArtifacts: List<ArtifactItem> = emptyList(),
-    onOpenTasks: () -> Unit = {},
-    onOpenTask: ((DuaTask) -> Unit)? = null,
-    onOpenArtifact: ((String) -> Unit)? = null,
-    onOpenSearch: () -> Unit = {},
     onPulseAction: (suspend (DuaTask, DuaTaskAction) -> Unit)? = null,
     smartPromptMemoryTitle: String? = null,
     userPhotoPath: String? = null,
@@ -88,14 +77,6 @@ fun HomeRoute(
         hasTasksAttention = hasTasksAttention,
         pulseTasks = pulseTasks,
         pulseNeedsYouCount = pulseNeedsYouCount,
-        hubTasks = hubTasks,
-        hubTasksLoad = hubTasksLoad,
-        onRetryHubTasks = onRetryHubTasks,
-        hubArtifacts = hubArtifacts,
-        onOpenTasks = onOpenTasks,
-        onOpenTask = onOpenTask,
-        onOpenArtifact = onOpenArtifact,
-        onOpenSearch = onOpenSearch,
         onPulseAction = onPulseAction,
         smartPromptMemoryTitle = smartPromptMemoryTitle,
         userPhotoPath = userPhotoPath,

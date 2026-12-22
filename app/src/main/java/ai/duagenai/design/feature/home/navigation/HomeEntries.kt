@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.home.navigation
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.home.ui.HomeRoute
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
@@ -25,18 +26,54 @@ import ai.duagenai.design.core.data.pulseTasks
 import ai.duagenai.design.core.data.taskNeedsOwner
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
-/** Registers the home entries (moved unchanged from MainTabEntries.kt). */
+/** How far the read of the owner's tasks got, and [retry] to read them again. */
+private class OwnerTasksRead(val load: HubTasksLoad, val retry: () -> Unit)
+
+/**
+ * Reads the owner's tasks into [TaskAttention] each time the calling screen opens (signed in only). Shared by Dua
+ * home, which counts the ones that need the owner, and the Everything Hub, which lists them.
+ */
+@Composable
+private fun rememberOwnerTasksRead(sessionToken: String?, tasksSource: RemoteTasksDataSource): OwnerTasksRead {
+    val loaded by TaskAttention.loaded.collectAsStateWithLifecycle()
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sessionToken, attempt) {
+        failed = false
+        if (sessionToken != null) {
+            try {
+                TaskAttention.update(tasksSource.fetchAll())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep the last tasks; the Everything Hub and All tasks show the error and Retry.
+                failed = true
+            }
+        }
+    }
+    val load = when {
+        sessionToken == null -> HubTasksLoad.Loaded
+        failed -> HubTasksLoad.Failed
+        loaded -> HubTasksLoad.Loaded
+        else -> HubTasksLoad.Loading
+    }
+    return OwnerTasksRead(load) { attempt++ }
+}
+
+/** Registers Dua home and the Everything Hub, the dock's middle tab, which draws the shared [tabDock]. */
 internal fun EntryProviderScope<NavKey>.homeEntries(
     navigator: DuaNavigator,
     openDrawer: () -> Unit,
     openSignIn: () -> Unit,
     onSelectTab: (HomeTab) -> Unit,
+    tabDock: @Composable () -> Unit,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
@@ -56,22 +93,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val tasksSource = remember { RemoteTasksDataSource() }
         val memoryState = memoryRepository?.state?.collectAsStateWithLifecycle()
         val firstMemoryTitle = (memoryState?.value as? MemoryUiState.Loaded)?.memories?.firstOrNull()?.title
-        val tasksLoaded by TaskAttention.loaded.collectAsStateWithLifecycle()
-        var tasksLoadFailed by remember { mutableStateOf(false) }
-        var tasksLoadAttempt by remember { mutableIntStateOf(0) }
-        LaunchedEffect(sessionToken, tasksLoadAttempt) {
-            tasksLoadFailed = false
-            if (signedIn) {
-                try {
-                    TaskAttention.update(tasksSource.fetchAll())
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Keep the last tasks; the Everything Hub and the Tasks screen show the error and Retry.
-                    tasksLoadFailed = true
-                }
-            }
-        }
+        rememberOwnerTasksRead(sessionToken, tasksSource)
         HomeRoute(
             viewModel = homeViewModel,
             onOpenDrawer = openDrawer,
@@ -90,26 +112,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             hasTasksAttention = tasksAttention,
             pulseTasks = if (signedIn) pulse else emptyList(),
             pulseNeedsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
-            hubTasks = if (signedIn) allTasks else emptyList(),
-            hubTasksLoad = when {
-                !signedIn -> HubTasksLoad.Loaded
-                tasksLoadFailed -> HubTasksLoad.Failed
-                tasksLoaded -> HubTasksLoad.Loaded
-                else -> HubTasksLoad.Loading
-            },
-            onRetryHubTasks = { tasksLoadAttempt++ },
-            hubArtifacts = if (signedIn) artifactsTabState.artifacts else emptyList(),
             smartPromptMemoryTitle = if (signedIn) firstMemoryTitle else null,
-            onOpenTasks = { onSelectTab(HomeTab.Tasks) },
-            onOpenTask = { task ->
-                TaskOpenRequest.request(task.id)
-                onSelectTab(HomeTab.Tasks)
-            },
-            onOpenArtifact = { id ->
-                artifactsViewModel.requestOpenArtifact(id)
-                onSelectTab(HomeTab.Space)
-            },
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onPulseAction = if (signedIn) { task, action ->
                 val updated = when (action) {
                     DuaTaskAction.Start -> tasksSource.start(task.id)
@@ -124,6 +127,37 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             onSignIn = openSignIn,
             onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
             onNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup()) },
+        )
+    }
+    entry<DuaNavKey.Hub> {
+        val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
+        val signedIn = sessionToken != null
+        val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
+        val tasksRead = rememberOwnerTasksRead(sessionToken, remember { RemoteTasksDataSource() })
+        EverythingHubScreen(
+            tasks = if (signedIn) allTasks else emptyList(),
+            tasksLoad = tasksRead.load,
+            onRetryTasks = tasksRead.retry,
+            artifacts = if (signedIn) artifactsTabState.artifacts else emptyList(),
+            onBack = navigator::popBack,
+            // Pushed on top of the hub, so Back returns here.
+            onOpenTasks = { navigator.navigate(DuaNavKey.Tasks, singleTop = true) },
+            onOpenTask = { task ->
+                TaskOpenRequest.request(task.id)
+                navigator.navigate(DuaNavKey.Tasks, singleTop = true)
+            },
+            onOpenArtifact = { id ->
+                artifactsViewModel.requestOpenArtifact(id)
+                onSelectTab(HomeTab.Space)
+            },
+            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
+            onOpenSpace = { onSelectTab(HomeTab.Space) },
+            onOpenAgents = { onSelectTab(HomeTab.Managed) },
+            onAsk = { text -> navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text) },
+            onAttach = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
+            onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
+            bottomBar = tabDock,
         )
     }
 }
