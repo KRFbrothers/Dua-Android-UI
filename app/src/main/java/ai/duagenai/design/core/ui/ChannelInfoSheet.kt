@@ -145,10 +145,11 @@ fun ChannelInfoSheet(
     onDismiss: () -> Unit,
     schedules: List<AgentTriggerItem>? = null,
     onManageSchedules: (() -> Unit)? = null,
-    tasks: List<DuaTask> = emptyList(),
+    tasks: List<DuaTask>? = emptyList(),
     artifacts: List<ArtifactItem> = emptyList(),
     onOpenSearch: (() -> Unit)? = null,
     onOpenTasks: (() -> Unit)? = null,
+    onOpenTask: ((DuaTask) -> Unit)? = null,
     onOpenArtifacts: (() -> Unit)? = null,
     onOpenArtifact: ((ArtifactItem) -> Unit)? = null,
 ) {
@@ -171,12 +172,17 @@ fun ChannelInfoSheet(
             onBack = onDismiss,
             onOpenSearch = onOpenSearch,
             onOpenTasks = onOpenTasks,
+            onOpenTask = onOpenTask,
             onOpenArtifacts = onOpenArtifacts,
             onOpenArtifact = onOpenArtifact,
             onAskChannel = onDismiss,
         )
     }
 }
+
+/** The canvases [channel]'s hub shows: its own conversation's, or every one for Everything. */
+internal fun channelArtifacts(channel: ChatChannel, artifacts: List<ArtifactItem>): List<ArtifactItem> =
+    if (channel.everything) artifacts else artifacts.filter { it.conversationId.equals(channel.id, ignoreCase = true) }
 
 /** The hub's content, stateless so tests can drive it without the sheet window. */
 @Composable
@@ -191,17 +197,19 @@ fun ChannelInfoContent(
     schedules: List<AgentTriggerItem>? = null,
     /** Opens the Schedule screen for this channel; null (signed out) hides the Schedules part. */
     onManageSchedules: (() -> Unit)? = null,
-    /** Live open tasks for the collapsible Important section. */
-    tasks: List<DuaTask> = emptyList(),
+    /** Live open tasks for the collapsible Important section; null hides the task lists and keeps the All tasks row. */
+    tasks: List<DuaTask>? = emptyList(),
     /** Live artifacts for the horizontal preview strip. */
     artifacts: List<ArtifactItem> = emptyList(),
     /** Closes the hub (Back circle in the top bar). */
     onBack: (() -> Unit)? = null,
     /** Opens Global Search (Search circle in the top bar). */
     onOpenSearch: (() -> Unit)? = null,
-    /** Opens the Tasks screen (All tasks row / Important card). */
+    /** Opens the Tasks screen (All tasks row). */
     onOpenTasks: (() -> Unit)? = null,
-    /** Opens the Space / Artifacts tab ("See all"). */
+    /** Opens one task (an Important or Resolved row). */
+    onOpenTask: ((DuaTask) -> Unit)? = null,
+    /** Opens the Space / Artifacts tab ("See all"); null lists every artifact in the strip instead. */
     onOpenArtifacts: (() -> Unit)? = null,
     /** Opens one artifact preview card. */
     onOpenArtifact: ((ArtifactItem) -> Unit)? = null,
@@ -239,8 +247,8 @@ fun ChannelInfoContent(
     }
 
     val channelTitle = channel.title.ifBlank { stringResource(R.string.drawer_channel_untitled) }
-    val openTasks = remember(tasks) { hubOpenTasks(tasks) }
-    val resolvedTasks = remember(tasks) { hubResolvedTasks(tasks) }
+    val openTasks = remember(tasks) { hubOpenTasks(tasks.orEmpty()) }
+    val resolvedTasks = remember(tasks) { hubResolvedTasks(tasks.orEmpty()) }
     var importantExpanded by remember { mutableStateOf(true) }
 
     Box(
@@ -293,64 +301,66 @@ fun ChannelInfoContent(
 
             // Important · N collapsible section (inline chevron + muted count, flat task items)
             Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = sizes.touchTarget)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = stringResource(
+                if (tasks != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = sizes.touchTarget)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = stringResource(
+                                    if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
+                                ),
+                            ) { importantExpanded = !importantExpanded }
+                            .semantics { heading() }
+                            .testTag("channel_hub_important_header"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                    ) {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
+                                    append(stringResource(R.string.channel_hub_important))
+                                }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
+                                    append(stringResource(R.string.meta_separator))
+                                    append(openTasks.size.toString())
+                                }
+                            },
+                            fontFamily = TeamilySansFontFamily,
+                            fontSize = HubSize15,
+                        )
+                        Icon(
+                            imageVector = if (importantExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = stringResource(
                                 if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
                             ),
-                        ) { importantExpanded = !importantExpanded }
-                        .semantics { heading() }
-                        .testTag("channel_hub_important_header"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-                ) {
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
-                                append(stringResource(R.string.channel_hub_important))
-                            }
-                            withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
-                                append(stringResource(R.string.meta_separator))
-                                append(openTasks.size.toString())
-                            }
-                        },
-                        fontFamily = TeamilySansFontFamily,
-                        fontSize = HubSize15,
-                    )
-                    Icon(
-                        imageVector = if (importantExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                        contentDescription = stringResource(
-                            if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
-                        ),
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(sizes.iconBase),
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = importantExpanded,
-                    enter = if (reduceMotion) fadeIn(tween(0)) else expandVertically() + fadeIn(),
-                    exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
-                ) {
-                    if (openTasks.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.channel_hub_important_empty),
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize14,
-                            color = palette.textSecondary,
-                            modifier = Modifier.padding(vertical = spacing.xs).testTag("channel_hub_important_empty"),
+                            tint = palette.textSecondary,
+                            modifier = Modifier.size(sizes.iconBase),
                         )
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                            openTasks.take(2).forEach { task ->
-                                ImportantTaskItem(
-                                    task = task,
-                                    onClick = { onOpenTasks?.invoke() },
-                                )
+                    }
+
+                    AnimatedVisibility(
+                        visible = importantExpanded,
+                        enter = if (reduceMotion) fadeIn(tween(0)) else expandVertically() + fadeIn(),
+                        exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
+                    ) {
+                        if (openTasks.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.channel_hub_important_empty),
+                                fontFamily = TeamilySansFontFamily,
+                                fontSize = HubSize14,
+                                color = palette.textSecondary,
+                                modifier = Modifier.padding(vertical = spacing.xs).testTag("channel_hub_important_empty"),
+                            )
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                                openTasks.take(2).forEach { task ->
+                                    ImportantTaskItem(
+                                        task = task,
+                                        onClick = { onOpenTask?.invoke(task) ?: onOpenTasks?.invoke() },
+                                    )
+                                }
                             }
                         }
                     }
@@ -390,7 +400,7 @@ fun ChannelInfoContent(
                 // Collapsible Resolved · N section (live Completed tasks), shared with the Home Everything Hub
                 HubResolvedSection(
                     tasks = resolvedTasks,
-                    onTaskClick = { onOpenTasks?.invoke() },
+                    onTaskClick = { task -> onOpenTask?.invoke(task) ?: onOpenTasks?.invoke() },
                     headerTag = "channel_hub_resolved_header",
                     itemTagPrefix = "channel_hub_resolved_",
                 )
@@ -446,7 +456,7 @@ fun ChannelInfoContent(
                         contentPadding = PaddingValues(end = spacing.sm),
                         modifier = Modifier.testTag("channel_hub_artifacts_row"),
                     ) {
-                        items(artifacts.take(HUB_ARTIFACT_LIMIT), key = { it.id }) { artifact ->
+                        items(if (onOpenArtifacts != null) artifacts.take(HUB_ARTIFACT_LIMIT) else artifacts, key = { it.id }) { artifact ->
                             ArtifactMiniCard(
                                 artifact = artifact,
                                 onClick = { onOpenArtifact?.invoke(artifact) ?: onOpenArtifacts?.invoke() },

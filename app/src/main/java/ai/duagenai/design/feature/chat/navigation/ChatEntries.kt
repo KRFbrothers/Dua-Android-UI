@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.chat.navigation
 
+import ai.duagenai.design.core.ui.channelArtifacts
+import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
@@ -199,8 +201,9 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                         navigator.navigate(DuaNavKey.Schedule)
                     }
                 } else null,
-                tasks = liveTasks,
-                artifacts = artifactsState.artifacts,
+                // The backend does not say which chat a task came from, so only Everything lists tasks.
+                tasks = liveTasks.takeIf { channel.everything },
+                artifacts = channelArtifacts(channel, artifactsState.artifacts),
                 onOpenSearch = {
                     channelInfoOpen = false
                     navigator.navigate(DuaNavKey.Search)
@@ -209,10 +212,18 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                     channelInfoOpen = false
                     navigator.navigate(DuaNavKey.Tasks)
                 },
-                onOpenArtifacts = {
+                onOpenTask = { task ->
                     channelInfoOpen = false
-                    navigator.openArtifacts()
+                    TaskOpenRequest.request(task.id)
+                    navigator.navigate(DuaNavKey.Tasks)
                 },
+                // "See all" opens every canvas, so only Everything offers it; a channel lists all of its own.
+                onOpenArtifacts = if (channel.everything) {
+                    {
+                        channelInfoOpen = false
+                        navigator.openArtifacts()
+                    }
+                } else null,
                 onOpenArtifact = { artifact ->
                     channelInfoOpen = false
                     artifactsViewModel.requestOpenArtifact(artifact.id)

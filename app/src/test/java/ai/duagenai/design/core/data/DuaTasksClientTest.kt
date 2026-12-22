@@ -202,4 +202,14 @@ class DuaTasksClientTest {
         assertEquals(1, JSONObject(server.calls[2].body!!).getInt("expectedAttempt"))
     }
 
+    /** A completed task carries its document as `artifact: { title, text, mime }`, with no id or link. */
+    @Test
+    fun aCompletedTaskKeepsItsWrittenResult() {
+        val done = parseSingleDuaTask(
+            """{"task":{"id":"t1","title":"Trip","lifecycleStatus":"completed","artifact":{"title":"Trip","text":"# Plan\nDay one","mime":"text/markdown"}}}""",
+        )
+        assertEquals("# Plan\nDay one", done?.result)
+        val waiting = parseSingleDuaTask("""{"task":{"id":"t2","title":"Trip","lifecycleStatus":"queued","artifact":null}}""")
+        assertEquals("", waiting?.result)
+    }
 }

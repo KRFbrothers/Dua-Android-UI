@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.tasks.ui
 
+import ai.duagenai.design.feature.chat.ui.ChatMarkdown
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
@@ -103,7 +104,8 @@ internal fun TaskDetailSheet(
     var copied by remember { mutableStateOf(false) }
     var stepsOpen by rememberSaveable(task.id) { mutableStateOf(false) }
     var resultOpen by rememberSaveable(task.id) { mutableStateOf(true) }
-    val summary = task.thoughtsSummary.ifBlank { task.prompt }
+    val written = task.result.ifBlank { task.thoughtsSummary }
+    val summary = written.ifBlank { task.prompt }
     val hasStudio = onOpenStudio != null && (task.artifactId != null || !task.artifactUrl.isNullOrBlank())
 
     ModalBottomSheet(
@@ -306,7 +308,7 @@ internal fun TaskDetailSheet(
                 }
 
                 // Duet's deliverable card: what Dua wrote for this task.
-                if (task.thoughtsSummary.isNotBlank()) {
+                if (written.isNotBlank()) {
                     val readCd = stringResource(if (resultOpen) R.string.tasks_detail_result_collapse_cd else R.string.tasks_detail_result_read_cd)
                     Surface(
                         onClick = { resultOpen = !resultOpen },
@@ -334,13 +336,17 @@ internal fun TaskDetailSheet(
                                     modifier = Modifier.size(sizes.iconChevron),
                                 )
                             }
-                            Text(
-                                task.thoughtsSummary,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = palette.textSecondary,
-                                maxLines = if (resultOpen) Int.MAX_VALUE else 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            if (resultOpen && task.result.isNotBlank()) {
+                                ChatMarkdown(task.result)
+                            } else {
+                                Text(
+                                    written,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = palette.textSecondary,
+                                    maxLines = if (resultOpen) Int.MAX_VALUE else 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }

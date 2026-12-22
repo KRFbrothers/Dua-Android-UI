@@ -16,4 +16,6 @@ data class DuaTask(
     val thoughtsSummary: String = "",
     /** Step titles from `steps` on the task. Empty when the plan named none. */
     val steps: List<String> = emptyList(),
+    /** The finished document (`artifact.text`, markdown). Blank until the task completes. */
+    val result: String = "",
 )

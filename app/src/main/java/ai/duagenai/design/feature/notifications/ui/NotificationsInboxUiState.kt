@@ -6,8 +6,11 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/** True when the backend still marks [this] as unread. */
-internal val NotificationItem.isUnread: Boolean get() = status.equals("unread", ignoreCase = true)
+/**
+ * True until the owner reads [this]. The backend stores the delivery state (`sent`, `pending`,
+ * `failed`) until then and writes `read` after `PUT /api/notifications/{id}/read`.
+ */
+internal val NotificationItem.isUnread: Boolean get() = !status.equals("read", ignoreCase = true)
 
 /** True when [this] was created on [today] (`yyyy-MM-dd`, UTC like the backend's ISO times). */
 internal fun NotificationItem.isFrom(today: String): Boolean = createdAt.take(10) == today
