@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuagenAISuccess
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
@@ -145,7 +146,7 @@ fun DuaTextShimmer(
 
     val resolvedBaseColor = baseColor ?: colorScheme.onSurfaceVariant
     val resolvedHighlightColor = highlightColor ?: when (style) {
-        DuaShimmerStyle.WarmClaySweep -> if (isDark) colorScheme.primary else DuagenAISuccess
+        DuaShimmerStyle.WarmClaySweep -> if (isDark) teamilyPalette().accentText else DuagenAISuccess
         DuaShimmerStyle.EditorialGhost -> colorScheme.onBackground
         DuaShimmerStyle.CrossFadeWhisper -> resolvedBaseColor
     }

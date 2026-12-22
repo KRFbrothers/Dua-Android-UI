@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.login.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +50,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -229,7 +229,7 @@ fun LoginScreen(
                                 modifier = Modifier.testTag("login_google_error"),
                             )
                         }
-                        TextButton(
+                        DuaTextButton(
                             onClick = { advancedOpen = !advancedOpen },
                             modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("login_advanced_toggle"),
                         ) {
@@ -397,7 +397,7 @@ fun LoginScreen(
                         }
 
                         if (tokenInput.isNotEmpty()) {
-                            TextButton(
+                            DuaTextButton(
                                 onClick = {
                                     tokenInput = ""
                                     validationError = null
@@ -446,7 +446,7 @@ fun LoginScreen(
                                 },
                                 contentDescription = null,
                                 tint = if (storedEncryptedToken != null) {
-                                    MaterialTheme.colorScheme.primary
+                                    teamilyPalette().accentText
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
@@ -701,7 +701,7 @@ private fun SignInDialog(
                     }
                 }
                 if (onResetPassword != null && email.isNotBlank()) {
-                    TextButton(
+                    DuaTextButton(
                         onClick = {
                             busy = true
                             error = null

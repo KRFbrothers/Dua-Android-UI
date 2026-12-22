@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.create.ui
 
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.imageAltText
 import ai.duagenai.design.R
@@ -31,7 +33,6 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -377,7 +378,7 @@ private fun BuildStudioPanel(
                     Text(stringResource(if (busy) R.string.build_creating_pr else R.string.build_create_pr))
                 }
             } else {
-                TextButton(onClick = { opener.open(done.url) }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+                DuaTextButton(onClick = { opener.open(done.url) }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
                     Text(stringResource(R.string.build_open_pr, "#${done.number}"))
                 }
             }
@@ -460,7 +461,7 @@ private fun ImagineStudioPanel(
             modifier = Modifier.fillMaxWidth(),
             contentScale = ContentScale.Fit,
         )
-        TextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+        DuaTextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.imagine_open_library))
         }
     }
@@ -556,7 +557,7 @@ private fun ImagineVideoStudioPanel(
         Text(
             text = stringResource(R.string.create_video_ready),
             style = DuaGenAITextStyles.rowTitle,
-            color = MaterialTheme.colorScheme.primary,
+            color = teamilyPalette().accentText,
         )
         DuaButton(
             onClick = { opener.open(url) },
@@ -564,7 +565,7 @@ private fun ImagineVideoStudioPanel(
         ) {
             Text(stringResource(R.string.create_video_open))
         }
-        TextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+        DuaTextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.imagine_open_library))
         }
     }

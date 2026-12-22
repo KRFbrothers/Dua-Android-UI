@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.onboarding.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.foundation.layout.heightIn
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -41,7 +42,6 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -104,7 +104,7 @@ fun OnboardingScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StepDots(step = step, modifier = Modifier.weight(1f))
-                TextButton(
+                DuaTextButton(
                     onClick = onDone,
                     modifier = Modifier.minTouchTarget().testTag("onboarding_skip"),
                 ) {

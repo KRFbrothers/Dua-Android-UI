@@ -15,6 +15,7 @@
 
 package ai.duagenai.design.feature.home.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -145,7 +146,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -1009,14 +1009,14 @@ private fun HomeFilterSheetContent(
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onClear, modifier = Modifier.minTouchTarget()) {
+                DuaTextButton(onClick = onClear, modifier = Modifier.minTouchTarget()) {
                     Text(
                         text = stringResource(R.string.artifacts_filter_clear),
                         style = DuaGenAITextStyles.button,
                     )
                 }
                 Spacer(Modifier.width(spacing.xs))
-                TextButton(onClick = onDone, modifier = Modifier.minTouchTarget()) {
+                DuaTextButton(onClick = onDone, modifier = Modifier.minTouchTarget()) {
                     Text(
                         text = stringResource(R.string.artifacts_filter_done),
                         style = DuaGenAITextStyles.button,

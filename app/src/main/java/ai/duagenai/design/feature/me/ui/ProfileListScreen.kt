@@ -361,7 +361,7 @@ internal fun PublicProfileScreen(
                                 Icon(
                                     Icons.Outlined.Person,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = teamilyPalette().accentText,
                                     modifier = Modifier.size(sizes.iconXxl),
                                 )
                             }

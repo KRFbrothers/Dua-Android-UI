@@ -1948,7 +1948,7 @@ private fun AgentArtifactRow(artifact: ArtifactItem, onClick: () -> Unit) {
                     else -> Icons.Outlined.Inventory2
                 },
                 contentDescription = null,
-                tint = if (isDoc) scheme.primary else scheme.onSurfaceVariant,
+                tint = if (isDoc) teamilyPalette().accentText else scheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }

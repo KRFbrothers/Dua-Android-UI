@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.make.ui
 
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.DuaCard
@@ -115,7 +116,7 @@ private fun TemplateCard(template: MakeTemplate, onClick: () -> Unit) {
     DuaCard(Modifier.width(220.dp), onClick = onClick) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(24.dp))
+                Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(24.dp))
                 Icon(DuaIcons.Add, contentDescription = stringResource(R.string.make_template_use_cd, title), tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

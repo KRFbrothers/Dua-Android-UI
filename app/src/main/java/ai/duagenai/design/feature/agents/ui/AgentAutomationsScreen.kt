@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -50,7 +51,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -454,7 +454,7 @@ private fun MyAutomationRow(
                     Text(
                         text = stringResource(R.string.automations_next_run, nextRun),
                         style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -573,7 +573,7 @@ private fun WorkflowRunRow(
                 Text(
                     text = run.status,
                     style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = teamilyPalette().accentText,
                 )
             }
             run.error?.let { err ->
@@ -588,7 +588,7 @@ private fun WorkflowRunRow(
             if (canCancel || canRetry) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     if (canCancel) {
-                        TextButton(
+                        DuaTextButton(
                             onClick = onCancel,
                             enabled = !busy,
                             modifier = Modifier.minTouchTarget(),

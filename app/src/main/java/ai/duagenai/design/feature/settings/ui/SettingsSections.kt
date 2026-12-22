@@ -2,6 +2,7 @@
 
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
@@ -70,7 +71,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -733,7 +733,7 @@ internal fun RuntimesScreen(
                 Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = { check() }, enabled = !checking) {
+                DuaTextButton(onClick = { check() }, enabled = !checking) {
                     Text(stringResource(R.string.runtimes_recheck))
                 }
             }

@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.tasks.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaSearchField
@@ -71,7 +72,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -230,8 +230,8 @@ fun DuaTasksScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(load.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                        TextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
-                            Text(stringResource(R.string.tasks_retry), color = scheme.primary)
+                        DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+                            Text(stringResource(R.string.tasks_retry), color = teamilyPalette().accentText)
                         }
                     }
                     is TasksLoad.Loaded -> {
@@ -248,10 +248,10 @@ fun DuaTasksScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = scheme.onSurfaceVariant,
                                 )
-                                TextButton(
+                                DuaTextButton(
                                     onClick = resetFilters,
                                     modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("tasks_empty_reset_button"),
-                                ) { Text(stringResource(R.string.tasks_reset_defaults), color = scheme.primary) }
+                                ) { Text(stringResource(R.string.tasks_reset_defaults), color = teamilyPalette().accentText) }
                             }
                         } else if (shown.isEmpty() && load.tasks.isNotEmpty()) {
                             Text(
@@ -365,7 +365,7 @@ fun DuaTasksScreen(
                         Icon(
                             DuaIcons.Send,
                             contentDescription = stringResource(R.string.tasks_add_send_cd),
-                            tint = if (draft.isNotBlank() && !adding) scheme.primary else scheme.onSurfaceVariant,
+                            tint = if (draft.isNotBlank() && !adding) teamilyPalette().accentText else scheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -907,7 +907,7 @@ internal fun TaskStateGlyph(state: DuaTaskState) {
     Icon(
         taskStateIcon(state),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
+        tint = teamilyPalette().accentText,
         modifier = Modifier.size(LocalDuaGenAISizes.current.iconChevron),
     )
 }

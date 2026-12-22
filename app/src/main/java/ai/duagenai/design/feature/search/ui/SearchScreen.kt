@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.search.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.foundation.layout.height
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -50,7 +51,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -655,12 +655,12 @@ private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() ->
         )
         Row(horizontalArrangement = Arrangement.spacedBy(space.smd)) {
             if (onShowAll != null) {
-                TextButton(onClick = onShowAll, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_show_all")) {
+                DuaTextButton(onClick = onShowAll, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_show_all")) {
                     Text(stringResource(R.string.search_show_all), color = palette.accentText)
                 }
             }
             if (onClear != null) {
-                TextButton(onClick = onClear, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_clear")) {
+                DuaTextButton(onClick = onClear, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_clear")) {
                     Text(stringResource(R.string.search_clear), color = palette.accentText)
                 }
             }

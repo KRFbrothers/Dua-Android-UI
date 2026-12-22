@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import kotlinx.coroutines.CoroutineScope
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -39,7 +40,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -176,7 +176,7 @@ fun NotificationsInboxScreen(
             when {
                 error != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
                     Text(error.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
-                    TextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    DuaTextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.notifications_retry))
                     }
                 }
