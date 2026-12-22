@@ -11,6 +11,7 @@ import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsUiState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -259,13 +260,26 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        // The dock label adds no semantics of its own, so the tab is found by its tag and name.
+        // The dock draws icons only, so the tab is found by its tag and its TalkBack name.
         compose.onNodeWithTag(homeDockTag(HomeTab.Chats))
             .assertContentDescriptionEquals(compose.activity.getString(R.string.home_tab_chats))
             .assertIsDisplayed()
             .performClick()
 
         assertEquals(listOf(HomeTab.Chats), selected)
+    }
+
+    /** With no text beside its icon, Agents chats is a circle; every tab still has its name for TalkBack. */
+    @Test
+    fun theDockIsIconsOnlyAndKeepsItsNames() {
+        compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
+        compose.waitForIdle()
+        val agents = compose.onNodeWithTag(homeDockTag(HomeTab.Chats)).getUnclippedBoundsInRoot()
+        assertEquals((agents.bottom - agents.top).value, (agents.right - agents.left).value, 0.5f)
+        listOf(HomeTab.Dua, HomeTab.Tasks, HomeTab.Space, HomeTab.Chats).forEach { tab ->
+            compose.onNodeWithTag(homeDockTag(tab))
+                .assertContentDescriptionEquals(compose.activity.getString(tab.labelRes))
+        }
     }
 
     @Test
