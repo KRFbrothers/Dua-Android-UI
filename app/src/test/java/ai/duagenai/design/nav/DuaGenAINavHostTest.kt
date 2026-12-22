@@ -162,12 +162,12 @@ import ai.duagenai.design.core.common.circle
  *  WHY EVERY ASSERTION IS DISPLAY-AWARE
  *  ------------------------------------
  *  `SidebarHost` composes its `drawerContent` even while the drawer is
- *  CLOSED — it is merely translated off-screen. So a naive
+ *  CLOSED — it is measured but never placed. So a naive
  *  `onAllNodesWithText("Dua AI")` would throw
  *  "found 2 nodes" because the drawer has a "Dua AI" title too.
  *
  *  Every helper below therefore counts only nodes that are actually ON SCREEN
- *  (bounds inside the root, non-zero size). That is what the user sees, which is
+ *  (placed, bounds inside the root, a real size). That is what the user sees, which is
  *  what these tests are about.
  *
  *  Three more rules this file follows, each one a bug caught while writing it:
@@ -880,7 +880,7 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * True when [node] is on screen and has a real size.
+     * True when [node] is placed, on screen and has a real size. An unplaced node is never drawn.
      *
      * A [androidx.compose.material3.ModalBottomSheet] or
      * [androidx.compose.material3.TooltipBox] popup is a second semantics root.
@@ -890,7 +890,7 @@ class DuaGenAINavHostTest {
      */
     private fun isOnScreen(node: androidx.compose.ui.semantics.SemanticsNode): Boolean {
         val b = node.boundsInRoot
-        if (b.width <= 0f || b.height <= 0f) return false
+        if (!node.layoutInfo.isPlaced || b.width <= 0f || b.height <= 0f) return false
         val mainRoot = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first()
         val main = mainRoot.boundsInRoot
         var root = node
