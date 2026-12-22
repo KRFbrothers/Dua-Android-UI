@@ -513,10 +513,7 @@ fun HomeScreen(
                             onAttach = onOpenDuaAiChat,
                             onOpenVoiceLive = onOpenVoiceLive,
                             snackbarHostState = snackbarHostState,
-                            // ChatBar insets its capsule 8dp more, so its edge meets the dock's 16dp.
-                            modifier = Modifier
-                                .padding(horizontal = spacing.smd)
-                                .testTag("dua_home_composer"),
+                            modifier = Modifier.testTag("dua_home_composer"),
                         )
                         Spacer(Modifier.height(4.dp))
                         HomeBottomNav(
@@ -2612,8 +2609,8 @@ private fun EverythingHubOverlay(
                     ),
                 )
                 .navigationBarsPadding()
-                // ChatBar keeps clear of the keyboard and insets its capsule 8dp more.
-                .padding(horizontal = spacing.smd, vertical = spacing.s12),
+                // ChatBar keeps clear of the keyboard and insets its own sides.
+                .padding(vertical = spacing.s12),
         ) {
             DuaHomeComposer(
                 onSend = onAsk,
