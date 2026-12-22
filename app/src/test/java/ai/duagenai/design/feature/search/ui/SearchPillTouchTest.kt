@@ -2,9 +2,10 @@ package ai.duagenai.design.feature.search.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -21,10 +22,13 @@ class SearchPillTouchTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun everyScopePillIsAtLeast48dpTall() {
+    fun everyScopePillHasA48dpTouchTarget() {
         compose.setContent { DuaGenAITheme(darkTheme = false) { SearchScreen(results = emptyList()) } }
         SearchScope.entries.forEach {
-            compose.onNodeWithTag("global_search_scope_${it.name.lowercase()}").assertHeightIsAtLeast(48.dp)
+            // The plain height is the drawn 40dp pill; the touch height is the area that takes the tap.
+            compose.onNodeWithTag("global_search_scope_${it.name.lowercase()}")
+                .performScrollTo()
+                .assertTouchHeightIsEqualTo(48.dp)
         }
     }
 }
