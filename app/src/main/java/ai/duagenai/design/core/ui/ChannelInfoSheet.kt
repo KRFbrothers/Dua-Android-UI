@@ -564,6 +564,7 @@ fun ChannelInfoContent(
                         fontFamily = TeamilySansFontFamily,
                         fontSize = HubSize14,
                         color = scheme.error,
+                        modifier = Modifier.testTag("channel_info_delete_failed"),
                     )
                 }
             }
@@ -577,7 +578,7 @@ fun ChannelInfoContent(
                     )
                     when {
                         schedules == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(modifier = Modifier.size(sizes.iconXl))
+                            CircularProgressIndicator(modifier = Modifier.size(sizes.iconXl).testTag("channel_info_schedules_loading"))
                         }
                         schedules.isEmpty() -> Text(
                             text = stringResource(R.string.channel_info_schedules_empty),

@@ -683,7 +683,7 @@ fun HomeScreen(
 
 /**
  * Dua home's top bar, as the owner's Duet touch guide: the menu circle opens
- * the sidebar (1), the centre pill with the Dua mark opens Dua AI (2), and the
+ * the sidebar (1), the centre orb opens the Everything Hub (2), and the
  * right capsule holds Agents (3) and the profile, which opens Settings (4).
  */
 @Composable
@@ -709,7 +709,7 @@ private fun DuaHomeTopBar(
             modifier = Modifier.align(Alignment.CenterStart),
         )
 
-        val pillCd = stringResource(R.string.dua_home_pill_cd)
+        val pillCd = stringResource(R.string.everything_hub_open)
         // Standalone floating 50dp Dua Orb button matching 01_home_dua_mode_light/code.html (.top-orb-btn).
         Box(
             modifier = Modifier

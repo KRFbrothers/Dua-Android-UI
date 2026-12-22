@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.voice.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -223,10 +226,13 @@ fun VoiceLiveScreen(
             }
 
             // Center Visualizer & Headline
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            // A short screen gets a half-size orb, so the headline and Start stay in view.
+            val orbScale = if (maxHeight < CompactVoiceHeight) 0.5f else 1f
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -236,7 +242,7 @@ fun VoiceLiveScreen(
                 // mic is muted or not yet allowed.
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(168.dp),
+                    modifier = Modifier.size(168.dp * orbScale),
                 ) {
                     Box(
                         modifier = Modifier
@@ -248,13 +254,13 @@ fun VoiceLiveScreen(
                     )
                     Box(
                         modifier = Modifier
-                            .size(140.dp)
+                            .size(140.dp * orbScale)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                     )
                     Box(
                         modifier = Modifier
-                            .size(112.dp)
+                            .size(112.dp * orbScale)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
@@ -268,7 +274,7 @@ fun VoiceLiveScreen(
                                 Box(
                                     modifier = Modifier
                                         .width(4.dp)
-                                        .height(h * barScale)
+                                        .height(h * barScale * orbScale)
                                         .clip(CircleShape)
                                         .background(
                                             if (i % 2 == 0) {
@@ -283,7 +289,7 @@ fun VoiceLiveScreen(
                     }
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(24.dp * orbScale))
 
                 // Headline ("Hi Fareed, what's the plan?" or default greeting)
                 val headline = if (userName.isNotBlank()) {
@@ -431,6 +437,7 @@ fun VoiceLiveScreen(
                     }
                 }
             }
+            }
 
             // Bottom control dock: one white 36dp panel with labelled controls and the red End.
             Surface(
@@ -527,6 +534,9 @@ fun VoiceLiveScreen(
         }
     }
 }
+
+/** Below this height the voice orb is drawn at half size. */
+private val CompactVoiceHeight = 420.dp
 
 private val VoiceDockShape = RoundedCornerShape(36.dp)
 
